@@ -188,8 +188,18 @@ class NavbarTest extends TestCase
 
         $this->assertSame($expected, $classes);
         $this->assertStringContainsString('header-scene scene-rain', $html);
-        $this->assertStringContainsString('data-declutter-hide', $html, 'declutter mode must hide the scene like every other distraction');
-        $this->assertStringContainsString('x-show="! $store.focus.active"', $html, 'focus mode must hide the scene, not only dim it');
+    }
+
+    public function test_header_scene_hides_in_every_off_state_through_one_css_rule(): void
+    {
+        $css = file_get_contents(resource_path('css/core/dashboard.css'));
+
+        $this->assertMatchesRegularExpression(
+            '/html\.scene-off \.header-scene,\s*html\.declutter \.header-scene,\s*\.focus-dim \.header-scene\s*\{\s*display:\s*none;\s*\}/',
+            $css,
+            'the user switch, declutter mode and focus mode must all hide the scene',
+        );
+        $this->assertStringContainsString(":class=\"\$store.focus.active ? 'focus-dim' : ''\"", file_get_contents(resource_path('views/components/dashboard/navbars/top.blade.php')), 'the navbar must keep wearing focus-dim, which the rule relies on');
     }
 
     private function headerScene(): string

@@ -3730,6 +3730,8 @@ html.declutter .right-rail:hover button:not(.rail-home) {
     animation: figHop 14s ease-in-out infinite;
 }
 
-html.scene-off .header-scene { display: none; }
+html.scene-off .header-scene,
+html.declutter .header-scene,
+.focus-dim .header-scene { display: none; }
 
 html:not(.scene-off) .scene-hides-brand { display: none; }
