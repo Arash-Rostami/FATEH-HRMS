@@ -2,7 +2,7 @@
 
 @inject('presenter', \App\Livewire\Dashboard\Navbar\Presentation\HeaderScenePresenter::class)
 
-<div wire:ignore aria-hidden="true"
+<div wire:ignore aria-hidden="true" data-declutter-hide x-show="! $store.focus.active"
      class="header-scene {{ $scene }} fixed -top-[60px] lg:-top-[80px] inset-x-0 h-[60px] lg:h-[80px] overflow-hidden pointer-events-none z-0 print:hidden">
     @foreach(range(1, 12) as $i)
         <span class="scene-raindrop"></span>

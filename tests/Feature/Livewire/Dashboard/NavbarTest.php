@@ -188,6 +188,8 @@ class NavbarTest extends TestCase
 
         $this->assertSame($expected, $classes);
         $this->assertStringContainsString('header-scene scene-rain', $html);
+        $this->assertStringContainsString('data-declutter-hide', $html, 'declutter mode must hide the scene like every other distraction');
+        $this->assertStringContainsString('x-show="! $store.focus.active"', $html, 'focus mode must hide the scene, not only dim it');
     }
 
     private function headerScene(): string
