@@ -79,6 +79,15 @@ class Event extends Model
             ->exists();
     }
 
+    public function scopeVisibleTo(Builder $query, ?int $userId): Builder
+    {
+        return $query->where(function (Builder $q) use ($userId) {
+            $q->where('user_id', $userId)
+                ->orWhere('private', false)
+                ->orWhereHas('shares', fn (Builder $sq) => $sq->where('user_id', $userId));
+        });
+    }
+
     public function scopeWithoutOffModuleSyncs(Builder $query): Builder
     {
         foreach (['reservation' => EventSyncService::DESCRIPTION_PREFIX, 'taskboard' => TaskEventSyncService::descriptionPrefix()] as $module => $prefix) {

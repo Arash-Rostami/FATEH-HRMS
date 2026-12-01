@@ -36,7 +36,7 @@ return [
     'body_bytes' => 200000,
     'list_max' => 200,
     'no_refund' => ['too_large', 'blocked'],
-    'poll_seconds' => 4,
+    'poll_seconds' => 5,
 
     'placeholder' => '[…]',
 

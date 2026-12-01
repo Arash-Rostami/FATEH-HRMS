@@ -173,7 +173,7 @@
                         </div>
                     @empty
                         <div wire:key="release-request-empty" class="contents">
-                            <x-ui.empty icon="inbox" title="درخواستی ثبت نشده" description="پس از ثبت، وضعیت درخواست و پاسخ مدیر سامانه را در همین بخش ببینید." variant="list" />
+                            <x-ui.empty icon="inbox" title="درخواستی ثبت نشده" description="پس از ثبت درخواست، می‌توانید وضعیت آن و پاسخ مدیر سامانه را همین‌جا ببینید." variant="list" />
                         </div>
                     @endforelse
                 </div>

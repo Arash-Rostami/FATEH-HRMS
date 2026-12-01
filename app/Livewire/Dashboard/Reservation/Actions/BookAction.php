@@ -5,6 +5,7 @@ namespace App\Livewire\Dashboard\Reservation\Actions;
 use App\Models\Reservation;
 use App\Models\Resource;
 use App\Models\User;
+use App\Services\Reservation\ReservationRefusedException;
 use App\Services\Reservation\ValidationService;
 use Carbon\Carbon;
 use Exception;
@@ -16,17 +17,17 @@ class BookAction
 
     public function __construct(private ValidationService $validator) { }
 
-    public function execute(User $user, Resource $resource, Carbon $start, Carbon $end, bool $isFullDay, ?array $recurrence = null): Reservation
+    public function execute(User $user, Resource $resource, Carbon $start, Carbon $end, bool $isFullDay, ?array $recurrence = null, bool $elevatedBypass = true): Reservation
     {
-        if (!$user->hasElevatedRole() && !$isFullDay && $start->diffInDays($end) >= 1) {
-            throw new Exception('رزرو بلندمدت فقط از طریق پنل ادمین قابل ثبت است.');
+        if ((!$elevatedBypass || !$user->hasElevatedRole()) && !$isFullDay && $start->diffInDays($end) >= 1) {
+            throw new ReservationRefusedException('برای ثبت رزرو بلندمدت از مدیر سامانه کمک بگیرید.');
         }
 
-        return DB::transaction(function () use ($user, $resource, $start, $end, $isFullDay, $recurrence) {
+        return DB::transaction(function () use ($user, $resource, $start, $end, $isFullDay, $recurrence, $elevatedBypass) {
             User::whereKey($user->id)->lockForUpdate()->value('id');
             $resource = Resource::whereKey($resource->id)->lockForUpdate()->firstOrFail();
 
-            $this->validator->validateBooking($user, $resource, $start, $end, $isFullDay, $recurrence);
+            $this->validator->validateBooking($user, $resource, $start, $end, $isFullDay, $recurrence, elevatedBypass: $elevatedBypass);
 
             $master = Reservation::create([
                 'user_id' => $user->id,

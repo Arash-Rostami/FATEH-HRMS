@@ -253,13 +253,11 @@ class PostsTest extends TestCase
     {
         $user = User::factory()->create(['status' => 'active']);
         $post = Post::factory()->notPinned()->create();
-        $this->insertPostNudge($user, $post->id);
 
         Livewire::withoutLazyLoading();
-        Livewire::actingAs($user)
-            ->test(Posts::class)
-            ->call('selectPost', $post->id)
-            ->assertHasNoErrors();
+        $component = Livewire::actingAs($user)->test(Posts::class);
+        $this->insertPostNudge($user, $post->id);
+        $component->call('selectPost', $post->id)->assertHasNoErrors();
 
         $this->assertNotNull(
             DB::table('notifications')
@@ -267,6 +265,43 @@ class PostsTest extends TestCase
                 ->where('data->item_id', $post->id)
                 ->value('read_at')
         );
+    }
+
+    public function test_badge_ignores_unread_rows_of_posts_the_user_cannot_reach_and_opening_the_post_clears_it()
+    {
+        $user = $this->deptViewer('ZZ-PA');
+        $inactive = Post::factory()->notPinned()->create(['departments' => null, 'active' => false]);
+        $foreign = Post::factory()->notPinned()->create(['departments' => ['ZZ-PB']]);
+        $oldPin = Post::factory()->create(['pinned' => true, 'departments' => null, 'created_at' => now()->subDays(3)]);
+        Post::factory()->create(['pinned' => true, 'departments' => null]);
+        $this->insertPostNudge($user, $inactive->id);
+        $this->insertPostNudge($user, $foreign->id);
+        $this->insertPostNudge($user, $oldPin->id);
+
+        $this->actingAs($user);
+        $this->assertFalse(Post::hasReachableUnreadFor($user->id));
+
+        $reachable = Post::factory()->notPinned()->create(['departments' => null]);
+        $this->insertPostNudge($user, $reachable->id);
+        $this->assertTrue(Post::hasReachableUnreadFor($user->id));
+
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs($user)->test(Posts::class)->call('selectPost', $reachable->id);
+        $this->assertFalse(Post::hasReachableUnreadFor($user->id));
+    }
+
+    public function test_mount_loads_enough_pages_to_show_the_oldest_unread_post()
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        Post::query()->delete();
+        $old = Post::factory()->notPinned()->create(['departments' => null, 'created_at' => now()->subDays(10)]);
+        Post::factory()->notPinned()->count(6)->create(['departments' => null]);
+        $this->insertPostNudge($user, $old->id);
+
+        Livewire::withoutLazyLoading();
+        $component = Livewire::actingAs($user)->test(Posts::class);
+
+        $this->assertContains($old->id, $component->instance()->posts->pluck('id')->all());
     }
 
     public function test_select_post_does_not_mark_read_for_guest()
@@ -340,11 +375,13 @@ class PostsTest extends TestCase
         $viewer = $this->deptViewer('ZZ-PA');
         $inactive = Post::factory()->notPinned()->create(['departments' => null, 'active' => false]);
         $foreign = Post::factory()->notPinned()->create(['departments' => ['ZZ-PB']]);
+
+        Livewire::withoutLazyLoading();
+        $component = Livewire::actingAs($viewer)->test(Posts::class);
         $this->insertPostNudge($viewer, $inactive->id);
         $this->insertPostNudge($viewer, $foreign->id);
 
-        Livewire::withoutLazyLoading();
-        Livewire::actingAs($viewer)->test(Posts::class)
+        $component
             ->call('selectPost', $inactive->id)
             ->assertSet('selectedPost', null)
             ->call('selectPost', $foreign->id)

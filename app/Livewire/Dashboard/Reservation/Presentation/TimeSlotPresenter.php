@@ -110,7 +110,7 @@ class TimeSlotPresenter
             && ($max === null || $minutes <= (int) $max);
 
         if ($minutes <= 0) {
-            $text = 'زمان پایان باید بعد از شروع باشد';
+            $text = 'زمان پایان را بعد از زمان شروع انتخاب کنید.';
         } else {
             $text = 'مدت انتخابی: ' . self::humanizeMinutes($minutes);
         }

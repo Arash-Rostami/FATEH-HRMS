@@ -15,7 +15,7 @@ const SCROLL_STORAGE_KEY = 'calendar-scroll-memory';
 const LOCKED_MSG = 'این رویداد از طریق سیستم رزرو مدیریت می‌شود؛ برای تغییر آن به تب رزرو مراجعه کنید.';
 const MOVED_MSG = 'رویداد جابجا شد.';
 const MOVE_FAILED_MSG = 'جابجایی ناموفق بود.';
-const RESIZE_FAILED_MSG = 'تغییر مدت ناموفق بود.';
+const RESIZE_FAILED_MSG = 'تغییر مدت رویداد تأیید نشد.';
 
 const PAD_2 = Array.from({length: 100}, (_, i) => String(i).padStart(2, '0'));
 const pad = (n) => PAD_2[n] ?? String(n).padStart(2, '0');

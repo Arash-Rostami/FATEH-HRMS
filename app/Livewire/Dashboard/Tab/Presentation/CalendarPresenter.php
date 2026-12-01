@@ -111,11 +111,7 @@ class CalendarPresenter
             ->withoutOffModuleSyncs()
             ->with(['shares' => fn($q) => $q->select('id', 'user_id', 'event_id', 'shared_by')->with('sharer:id,name')])
             ->whereBetween('date', [$range->start, $range->end])
-            ->where(function ($q) use ($authId) {
-                $q->where('user_id', $authId)
-                    ->orWhere('private', false)
-                    ->orWhereHas('shares', fn($sq) => $sq->where('user_id', $authId));
-            })
+            ->visibleTo($authId)
             ->get();
 
         $byDay = [];
@@ -451,11 +447,7 @@ class CalendarPresenter
             ->withoutOffModuleSyncs()
             ->with(['shares' => fn($q) => $q->select('id', 'user_id', 'event_id', 'shared_by')->with('sharer:id,name')])
             ->whereDate('date', $gregorianDate)
-            ->where(function ($q) use ($authId) {
-                $q->where('user_id', $authId)
-                    ->orWhere('private', false)
-                    ->orWhereHas('shares', fn($sq) => $sq->where('user_id', $authId));
-            })
+            ->visibleTo($authId)
             ->latest('date')
             ->get()
             ->map(function ($event) use ($authId) {

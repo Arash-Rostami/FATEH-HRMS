@@ -32,6 +32,11 @@ final class TaskAccessPolicy
         return $user !== null && !$task->ticket_id && (self::isWorker($task, $user) || self::isCollaborator($task, $user));
     }
 
+    public static function canMove(Task $task, ?User $user): bool
+    {
+        return self::canChangeStatus($task, $user) && !$task->isFrozenFor($user);
+    }
+
     public static function canEdit(Task $task, ?User $user): bool
     {
         return self::canChangeStatus($task, $user);

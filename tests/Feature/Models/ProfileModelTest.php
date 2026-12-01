@@ -461,6 +461,41 @@ class ProfileModelTest extends TestCase
         $this->assertFalse($profile->isAnniversaryToday());
     }
 
+    public function test_first_work_day_is_not_an_anniversary(): void
+    {
+        $profile = new Profile(['start_date' => today(), 'employment_status' => 'working']);
+
+        $this->assertFalse($profile->isAnniversaryToday());
+        $this->assertNull($profile->todaysOccasionType());
+    }
+
+    public function test_service_badges_compact_stars_into_moons_and_suns(): void
+    {
+        $badges = (new Profile(['start_date' => now()->subYears(12)->subMonths(2), 'employment_status' => 'working']))->serviceBadges();
+
+        $this->assertSame([1, 0, 2, 'star', 3], [$badges['suns'], $badges['moons'], $badges['stars'], $badges['nextKind'], $badges['nextNumber']]);
+        $this->assertGreaterThanOrEqual(1, $badges['monthsLeft']);
+        $this->assertLessThanOrEqual(12, $badges['monthsLeft']);
+        $this->assertGreaterThanOrEqual(0, $badges['progress']);
+        $this->assertLessThanOrEqual(100, $badges['progress']);
+    }
+
+    public function test_service_badges_name_the_next_target(): void
+    {
+        $next = fn (int $years) => (new Profile(['start_date' => now()->subYears($years)->subDay(), 'employment_status' => 'working']))->serviceBadges();
+
+        $this->assertSame(['star', 2], [$next(1)['nextKind'], $next(1)['nextNumber']]);
+        $this->assertSame('moon', $next(4)['nextKind']);
+        $this->assertSame(['sun', 1], [$next(9)['nextKind'], $next(9)['nextNumber']]);
+        $this->assertSame(['sun', 2], [$next(19)['nextKind'], $next(19)['nextNumber']]);
+    }
+
+    public function test_service_badges_are_empty_in_year_zero_and_when_terminated(): void
+    {
+        $this->assertNull((new Profile(['start_date' => now()->subMonths(11), 'employment_status' => 'working']))->serviceBadges());
+        $this->assertNull((new Profile(['start_date' => now()->subYears(8), 'employment_status' => 'terminated']))->serviceBadges());
+    }
+
     public function test_todays_occasion_type_returns_null_when_neither_matches(): void
     {
         $profile = new Profile([

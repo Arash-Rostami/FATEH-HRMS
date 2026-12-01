@@ -6,6 +6,7 @@ use App\Models\Concerns\HasDepartment;
 use App\Models\Concerns\HasModelCache;
 use App\Models\Concerns\HasUser;
 use App\Services\ContentSanitizerService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -38,6 +39,16 @@ class FAQ extends Model
     public static function cachedCategoryFilter(): array
     {
         return static::cached('category_filter', fn () => static::distinct()->orderBy('category')->pluck('category', 'category')->toArray());
+    }
+
+    public function scopeMatching(Builder $query, string $search = '', ?string $category = null): Builder
+    {
+        return $query
+            ->when($search !== '', fn($q) => $q->where(fn($sub) => $sub
+                ->where('question', 'like', "%{$search}%")
+                ->orWhere('answer', 'like', "%{$search}%")
+            ))
+            ->when($category, fn($q, $c) => $q->where('category', 'like', "%{$c}%"));
     }
 
     public static function notifyFields(): array

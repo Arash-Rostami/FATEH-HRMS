@@ -117,7 +117,7 @@
     @empty
         <tr wire:key="launchpad-list-empty">
             <td colspan="8" class="px-4 py-12">
-                <x-ui.empty :icon="$filter !== 'all' || $statusFilter !== 'all' || $typeFilter !== 'all' || $unseenFilter !== 'all' || $search !== '' ? 'filter_alt_off' : 'folder_open'" title="برنامه‌ای پیدا نشد" description="برنامه‌ای با جستجو و فیلتر فعلی شما پیدا نشد. جستجو یا فیلتر را تغییر دهید. برای افزودن برنامه، به بخش «افزودن برنامه» بروید." variant="list"/>
+                <x-ui.empty :icon="$filter !== 'all' || $statusFilter !== 'all' || $typeFilter !== 'all' || $unseenFilter !== 'all' || $search !== '' ? 'filter_alt_off' : 'folder_open'" title="برنامه‌ای پیدا نشد" description="عبارت جست‌وجو یا فیلترها را تغییر دهید. برای ثبت برنامهٔ تازه، «افزودن برنامه» را بزنید." variant="list"/>
             </td>
         </tr>
     @endforelse

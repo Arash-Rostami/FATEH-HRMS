@@ -623,7 +623,7 @@ class Main extends Component
 
     private function hideSubject(Correspondence $letter, int $viewerId): bool
     {
-        return $letter->classification !== Correspondence::CLASSIFICATION_NORMAL && (int) $letter->user_id !== $viewerId;
+        return CorrespondenceAccessPolicy::hidesSubjectFrom($letter, $viewerId);
     }
 
     private function failStale(Collection $rows): void

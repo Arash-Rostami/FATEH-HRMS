@@ -8,7 +8,7 @@
         [
             'icon' => 'mark_chat_unread',
             'label' => 'نمایش و رسید خوانده‌شدن',
-            'hint' => 'یک تیک یعنی پیام ارسال شده است. دو تیک یعنی برای گیرنده خوانده‌شده ثبت شده است.',
+            'hint' => 'یک تیک یعنی پیام ارسال شده است. دو تیک یعنی پیام برای گیرنده خوانده‌شده است.',
         ],
         [
             'icon' => 'edit',
@@ -36,10 +36,10 @@
 
     <div class="flex items-center gap-3 px-1">
         <span class="material-symbols-rounded text-[24px] text-[var(--md-sys-color-primary)]">visibility</span>
-        <p class="text-[14px] font-black text-[var(--md-sys-color-on-surface)]">کاربر در صفحهٔ /contact چه می‌بیند؟</p>
+        <p class="text-[14px] font-black text-[var(--md-sys-color-on-surface)]">کاربر در پیام‌رسان چه می‌بیند؟</p>
     </div>
     <p class="text-[12.5px] text-[var(--md-sys-color-on-surface-variant)] leading-7 font-medium px-1">
-        صفحهٔ پیام‌رسان کاربر یک رابطِ دوستونه دارد: نوار کناریِ فهرست همکاران + پنجرهٔ گفتگو. وقتی کاربری شکایت می‌کند — «پیامم را نخواند»، «نمی‌توانم ویرایش کنم»، «حذف کردم و برگشت» — این زبانه مرجعِ شما برای فهمیدنِ آنچه در صفحهٔ خودش می‌بیند است.
+        کاربر همکار را از نوار کناری انتخاب می‌کند و پیام‌ها را در پنجرهٔ گفت‌وگو می‌بیند. برای پاسخ به پرسش‌های کاربران، محدودیت ویرایش و حذف پیام و معنی نشان‌های ارسال و خواندن را در این راهنما بررسی کنید.
     </p>
 
     <div class="flex flex-col rounded-2xl bg-[var(--md-sys-color-surface)] shadow-md shadow-[var(--md-sys-color-shadow)]/5 overflow-hidden animate-slide-up-fade">

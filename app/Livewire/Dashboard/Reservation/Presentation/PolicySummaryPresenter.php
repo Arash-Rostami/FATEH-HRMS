@@ -65,7 +65,7 @@ class PolicySummaryPresenter
         $flags = [
             'allow_repeat' => ['repeat', 'رزرو تکراری', 'مجاز', 'مجاز نیست', true],
             'allow_full_day' => ['wb_sunny', 'رزرو تمام‌روز', 'مجاز', 'مجاز نیست', ! $isFullDay],
-            'allow_partial_cancel' => ['call_split', 'لغو یک رزرو از سری تکراری', 'فقط همان رزرو لغو می‌شود', 'کل سری لغو می‌شود', true],
+            'allow_partial_cancel' => ['call_split', 'لغو یک رزرو از سری تکراری', 'فقط همان رزرو لغو می‌شود', 'همهٔ نوبت‌های قابل لغو با هم لغو می‌شوند', true],
             'allow_overlap_release' => ['autorenew', 'رزرو آزادشده', 'منبع دوباره قابل رزرو می‌شود', 'منبع همچنان اشغال می‌ماند', true],
         ];
         foreach ($flags as $key => [$icon, $label, $yes, $no, $applies]) {
@@ -75,7 +75,7 @@ class PolicySummaryPresenter
         }
 
         if (! empty($policies['requires_approval'])) {
-            $chips[] = ['icon' => 'verified_user', 'text' => 'ثبت رزرو به معنی تأیید مدیر نیست', 'tone' => 'warning'];
+            $chips[] = ['icon' => 'verified_user', 'text' => 'تنظیم «تأیید مدیر» فعلاً در ثبت رزرو اعمال نمی‌شود', 'tone' => 'warning'];
         }
 
         $rangeDays = $policies['max_range_days'] ?? null;

@@ -725,15 +725,7 @@ class Main extends Component
 
     private function tabQuery(): Builder
     {
-        $userId = auth()->id();
-
-        return Task::query()
-            ->when($this->activeTab !== 'assigned-tasks', fn($q) => $q->ownedBy($userId))
-            ->when($this->activeTab === 'assigned-tasks', fn($q) => $q
-                ->where('user_id', $userId)
-                ->whereNotNull('assigned_to')
-                ->where('assigned_to', '!=', $userId)
-            );
+        return Task::query()->onTab(auth()->id(), $this->activeTab);
     }
 
     private function scopedQuery(bool $withDeadlineFilter = true): Builder

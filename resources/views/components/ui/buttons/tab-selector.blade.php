@@ -124,15 +124,18 @@
                         aria-disabled="{{ $isDisabled ? 'true' : 'false' }}"
                         :aria-selected="$wire.activeTab === '{{ $tab['id'] }}'"
                     @endif
-                    class="{{ $buttonBaseClass }} {{ $isDisabled ? 'opacity-40 grayscale-[35%] cursor-not-allowed hover:bg-transparent' : ($activeTab === $tab['id'] ? $buttonActiveClass : $buttonInactiveClass) }}"
+                    class="{{ $buttonBaseClass }} {{ $isDisabled ? 'opacity-40 grayscale-[35%] cursor-not-allowed hover:bg-transparent' : ($activeTab === $tab['id'] ? $buttonActiveClass . ' ' . ($tab['activeClass'] ?? '') : $buttonInactiveClass . ' ' . ($tab['idleClass'] ?? '')) }}"
                 >
                     <span
-                        class="{{ $iconBaseClass }} {{ $isDisabled ? 'opacity-70' : ($activeTab === $tab['id'] ? $iconActiveClass : $iconInactiveClass) }}">
+                        class="{{ $iconBaseClass }} {{ $isDisabled ? 'opacity-70' : ($activeTab === $tab['id'] ? $iconActiveClass : $iconInactiveClass . ' ' . ($tab['idleIconClass'] ?? '')) }}">
                         {{ $tab['icon'] }}
                     </span>
                     {{ $tab['label'] }}
                     @if($unread > 0)
                         <span class="{{ $badgeBase }} {{ $isActive ? $badgeActive : $badgeInactive }}">{{ $unread > 99 ? '⁹⁹⁺' : $unread }}</span>
+                    @endif
+                    @if(!empty($tab['dot']))
+                        <span wire:key="tab-dot-{{ $tab['id'] }}" class="contents"><x-ui.notification-badge /></span>
                     @endif
                     @if($isDisabled)
                         <span class="material-symbols-rounded text-[15px] opacity-80">lock</span>

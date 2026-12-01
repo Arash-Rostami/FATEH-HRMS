@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
@@ -56,10 +57,63 @@ return new class extends Migration {
                 $table->unique(['department_id', 'title_key'], 'launchpads_department_title_unique');
             });
         }
+
+        if (!Schema::hasTable('mcp_send_receipts')) {
+            Schema::create('mcp_send_receipts', function (Blueprint $table) {
+                $table->id();
+                $table->unsignedBigInteger('user_id');
+                $table->string('request_id', 64)->collation('utf8mb4_bin');
+                $table->char('fp', 40);
+                $table->unsignedBigInteger('message_id')->nullable();
+                $table->timestamp('message_created_at')->nullable();
+                $table->timestamp('created_at')->useCurrent();
+                $table->unique(['user_id', 'request_id'], 'mcp_send_receipts_user_request_unique');
+            });
+        }
+
+        if (!Schema::hasTable('personal_access_tokens')) {
+            Schema::create('personal_access_tokens', function (Blueprint $table) {
+                $table->id();
+                $table->morphs('tokenable');
+                $table->text('name');
+                $table->string('token', 64)->unique();
+                $table->text('abilities')->nullable();
+                $table->timestamp('last_used_at')->nullable();
+                $table->timestamp('expires_at')->nullable()->index();
+                $table->timestamps();
+            });
+        } else {
+            if (!Schema::hasIndex('personal_access_tokens', ['id'], 'primary')) {
+                DB::statement('ALTER TABLE personal_access_tokens MODIFY id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY');
+            } elseif (!collect(Schema::getColumns('personal_access_tokens'))->firstWhere('name', 'id')['auto_increment']) {
+                DB::statement('ALTER TABLE personal_access_tokens MODIFY id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT');
+            }
+
+            if (!Schema::hasColumn('personal_access_tokens', 'expires_at')) {
+                Schema::table('personal_access_tokens', function (Blueprint $table) {
+                    $table->timestamp('expires_at')->nullable();
+                });
+            }
+
+            Schema::table('personal_access_tokens', function (Blueprint $table) {
+                if (!Schema::hasIndex('personal_access_tokens', ['token'], 'unique')) {
+                    $table->unique('token', 'personal_access_tokens_token_unique');
+                }
+
+                if (!Schema::hasIndex('personal_access_tokens', ['tokenable_type', 'tokenable_id'])) {
+                    $table->index(['tokenable_type', 'tokenable_id'], 'personal_access_tokens_tokenable_type_tokenable_id_index');
+                }
+
+                if (!Schema::hasIndex('personal_access_tokens', ['expires_at'])) {
+                    $table->index('expires_at', 'personal_access_tokens_expires_at_index');
+                }
+            });
+        }
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('mcp_send_receipts');
         Schema::dropIfExists('launchpads');
 
         if (Schema::hasColumn('channel_members', 'role')) {

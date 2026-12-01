@@ -86,7 +86,9 @@ class LetterUploads
         $path = LetterRules::directory((int) $letter->id) . '/' . FileNamer::stored('correspondence', $file);
         $bytes = $image && function_exists('imagecreatefromstring') ? self::reencode($meta['tmp'], $meta['mime']) : file_get_contents($meta['tmp']);
         if (!is_string($bytes) || $bytes === '') {
-            LetterRules::invalid($image ? 'form.image' : 'form.files');
+            throw $image
+                ? LetterRules::fail('form.image', 'image_unreadable')
+                : LetterRules::fail('form.files', 'file_unreadable');
         }
         Storage::disk('local')->put($path, $bytes);
 

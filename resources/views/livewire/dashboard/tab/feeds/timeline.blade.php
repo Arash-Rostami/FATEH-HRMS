@@ -82,6 +82,6 @@
 
 @else
     <div wire:key="feeds-empty-timeline" class="w-full h-full flex items-center justify-center px-8">
-        <x-ui.empty icon="feed" title="هیچ خبری برای نمایش وجود ندارد" description="هنوز هیچ پستی در فید منتشر نشده است." variant="welcome" />
+        <x-ui.empty icon="feed" title="هنوز خبری منتشر نشده است" variant="welcome" />
     </div>
 @endif

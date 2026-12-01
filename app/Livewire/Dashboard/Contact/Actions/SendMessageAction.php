@@ -9,6 +9,7 @@ use App\Traits\CleansAttachedFiles;
 use App\Traits\StoresAttachedFiles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class SendMessageAction
 {
@@ -20,20 +21,29 @@ class SendMessageAction
 
         $form->validate();
 
+        return $this->create((int) auth()->id(), $recipientId, $form->body, $form->replyToId, $form->attachments);
+    }
+
+    public function create(int $senderId, int $recipientId, string $body, ?int $replyToId, array $attachments = [], bool $strictReply = false): Message
+    {
         User::visibleOnBoard()->findOrFail($recipientId);
 
-        $senderId = auth()->id();
-
-        $message = DB::transaction(function () use ($form, $recipientId, $senderId) {
-            $stored = $this->storeAttachments($form->attachments, $senderId);
+        $message = DB::transaction(function () use ($attachments, $body, $replyToId, $strictReply, $recipientId, $senderId) {
+            $stored = $this->storeAttachments($attachments, $senderId);
 
             try {
+                $resolvedReplyId = $this->resolveReplyToId($replyToId, $senderId, $recipientId);
+
+                if ($strictReply && $replyToId !== null && $resolvedReplyId === null) {
+                    throw ValidationException::withMessages(['reply_to_id' => 'The message to reply to is not available in this conversation.']);
+                }
+
                 return Message::create([
                     'sender_id'    => $senderId,
                     'recipient_id' => $recipientId,
-                    'body'         => trim($form->body),
+                    'body'         => trim($body),
                     'attachments'  => $stored ?: null,
-                    'reply_to_id'  => $this->resolveReplyToId($form->replyToId, $senderId, $recipientId),
+                    'reply_to_id'  => $resolvedReplyId,
                 ]);
             } catch (\Throwable $e) {
                 static::deleteStoredFiles($stored);

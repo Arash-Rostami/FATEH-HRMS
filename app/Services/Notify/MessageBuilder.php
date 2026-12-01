@@ -9,6 +9,8 @@ final class MessageBuilder
 {
     private const BUILTIN_KEYS = ['model', 'event', 'id', 'actor', 'date'];
 
+    private const VALUE_LIMIT = 1000000;
+
     private const BIDI_PATTERN = '/[\x{200E}\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u';
 
     private const LETTER_PATTERN = '/\p{L}/u';
@@ -45,10 +47,12 @@ final class MessageBuilder
         $labels = NotifyRegistry::fieldLabels((string) ($payload['model'] ?? ''));
 
         foreach ($payload['values'] ?? [] as $key => $value) {
-            $map['{'.$key.'}'] ??= (string) $value;
+            $text = superClean((string) $value, self::VALUE_LIMIT);
+
+            $map['{'.$key.'}'] ??= $text;
 
             if (isset($labels[$key])) {
-                $map['{'.$labels[$key].'}'] ??= (string) $value;
+                $map['{'.$labels[$key].'}'] ??= $text;
             }
         }
 

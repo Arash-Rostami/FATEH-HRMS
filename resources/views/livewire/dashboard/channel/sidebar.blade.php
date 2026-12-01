@@ -177,7 +177,7 @@
                             </p>
                         @else
                             <p class="text-[11px] truncate text-[color-mix(in_srgb,var(--md-sys-color-on-surface-variant)_60%,transparent)]">
-                                {{ $ch['description'] ?: 'پیامی وجود ندارد' }}
+                                {{ $ch['description'] ?: 'هنوز پیامی در این گروه نیست' }}
                             </p>
                         @endif
 

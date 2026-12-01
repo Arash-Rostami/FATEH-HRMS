@@ -39,7 +39,7 @@ return [
 
 
     'placeholders' => [
-        'description' => 'توضیح را اینجا بنویسید... ',
+        'description' => 'توضیح این اختیار را بنویسید…',
     ],
 
     'helper_text' => [

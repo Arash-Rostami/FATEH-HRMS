@@ -5,10 +5,28 @@ namespace App\Livewire\Dashboard\Profile\Presentation;
 use App\Enums\Position;
 use App\Models\SkillUser;
 use App\Models\User;
-use Illuminate\Support\Str;
 
 class ProfilePresenter
 {
+    private const FIELDS = [
+        'gender' => ['جنسیت', 'form.gender', 2],
+        'marital_status' => ['وضعیت تأهل', 'form.marital_status', 2],
+        'id_card_number' => ['شماره ملی', 'form.id_card_number', 2],
+        'degree' => ['مدرک تحصیلی', 'form.degree', 3],
+        'field' => ['رشته تحصیلی', 'form.field', 3],
+        'birthdate' => ['تاریخ تولد', 'form.birthYear', 2],
+        'cellphone' => ['تلفن همراه', 'form.cellphone', 3],
+        'address' => ['آدرس', 'form.address', 3],
+        'department_id' => ['واحد', null, null],
+        'insurance' => ['شماره بیمه', 'form.insurance', 3],
+        'emergency_phone' => ['شمارهٔ تماس اضطراری', 'form.emergency_phone', 3],
+    ];
+
+    private const TENANT_FLAGS = [
+        'tickets' => 'ths',
+        'agent' => 'mcp',
+    ];
+
     public function avatarUrl(User $user): ?string
     {
         return $user->getProfileImageUrl() ?? $user->getInitialsAvatarUrl();
@@ -16,33 +34,19 @@ class ProfilePresenter
 
     public function completion(User $user): int
     {
-        $profile = $user->profile;
-        if (!$profile) return 0;
+        $filled = collect(self::FIELDS)
+            ->keys()
+            ->filter(fn (string $field) => $this->isFilled($user, $field))
+            ->count();
 
-        $fields = [
-            'gender', 'marital_status', 'id_card_number', 'degree', 'field', 'birthdate',
-            'cellphone', 'address', 'department_id', 'insurance', 'emergency_phone',
-        ];
-
-        $filled = collect($fields)->filter(fn($f) => $profile->{$f} !== null && $profile->{$f} !== '')->count();
-
-        return (int)round(($filled / count($fields)) * 100);
+        return (int) round($filled / count(self::FIELDS) * 100);
     }
 
     public function missingFieldLabels(User $user): array
     {
-        $labels = [
-            'gender' => 'جنسیت', 'marital_status' => 'وضعیت تأهل', 'id_card_number' => 'شماره ملی',
-            'degree' => 'مدرک تحصیلی', 'field' => 'رشته تحصیلی', 'birthdate' => 'تاریخ تولد',
-            'cellphone' => 'تلفن همراه', 'address' => 'آدرس', 'department_id' => 'واحد',
-            'insurance' => 'شماره بیمه', 'emergency_phone' => 'شمارهٔ تماس اضطراری',
-        ];
-
-        $profile = $user->profile;
-        if (!$profile) return array_values($labels);
-
-        return collect($labels)
-            ->reject(fn($label, $field) => $profile->{$field} !== null && $profile->{$field} !== '')
+        return collect(self::FIELDS)
+            ->reject(fn (array $row, string $field) => $this->isFilled($user, $field))
+            ->map(fn (array $row) => ['label' => $row[0], 'field' => $row[1], 'step' => $row[2]])
             ->values()
             ->all();
     }
@@ -54,66 +58,57 @@ class ProfilePresenter
 
     public function divisionName(User $user): ?string
     {
-        $unit = $user->profile?->detailsMap()->get('unit');
-        return filled($unit) ? (string)$unit : null;
+        return $this->detail($user, 'unit');
     }
 
     public function sectionName(User $user): ?string
     {
-        $section = $user->profile?->detailsMap()->get('section');
-        return filled($section) ? (string)$section : null;
+        return $this->detail($user, 'section');
     }
 
     public function lastSeen(User $user): string
     {
-        if (!$user->last_seen) return 'هم‌اکنون';
-
-        return toJalaliRelative($user->last_seen);
+        return $user->last_seen ? toJalaliRelative($user->last_seen) : 'هم‌اکنون';
     }
 
     public function memberSince(User $user): string
     {
         $date = $user->profile?->start_date ?? $user->created_at;
-        if (!$date) return 'تازه';
 
-
-        $diff = now()->diff($date);
-        $parts = [];
-
-        if ($diff->y > 0) $parts[] = convertToPersian($diff->y) . ' سال';
-
-        if ($diff->m > 0) $parts[] = convertToPersian($diff->m) . ' ماه';
-
-
-        if (empty($parts)) {
-            if ($diff->d > 0) return convertToPersian($diff->d) . ' روز';
-
+        if (! $date) {
             return 'تازه';
         }
 
-        return implode(' و ', $parts);
-    }
+        $diff = now()->diff($date);
 
+        $parts = array_filter([
+            $diff->y ? convertToPersian($diff->y).' سال' : null,
+            $diff->m ? convertToPersian($diff->m).' ماه' : null,
+        ]);
+
+        if ($parts) {
+            return implode(' و ', $parts);
+        }
+
+        return $diff->d ? convertToPersian($diff->d).' روز' : 'تازه';
+    }
 
     public function bioSnippet(User $user): ?string
     {
-        $aboutMe = $user->profile?->about_me;
+        $about = $user->profile?->about_me;
 
-        $aboutText = is_array($aboutMe)
-            ? collect($aboutMe)->map(fn($v) => is_array($v) ? implode(', ', $v) : (string)$v)->implode(' | ')
-            : (string)$aboutMe;
-        if (blank($aboutText)) return null;
+        $text = is_array($about)
+            ? collect($about)->map(fn ($value) => implode(', ', (array) $value))->implode(' | ')
+            : (string) $about;
 
-        return $aboutText;
+        return filled($text) ? $text : null;
     }
 
     public function position(User $user): string
     {
-        $displayTitle = $user->profile?->detailsMap()->get('display_title');
-
-        return filled($displayTitle)
-            ? (string) $displayTitle
-            : (Position::tryFrom($user->profile?->position ?? '')?->getLabel() ?? Position::Employee->getLabel());
+        return $this->detail($user, 'display_title')
+            ?? Position::tryFrom($user->profile?->position ?? '')?->getLabel()
+            ?? Position::Employee->getLabel();
     }
 
     public function newBadgeVisible(): bool
@@ -130,10 +125,25 @@ class ProfilePresenter
             'about' => ['label' => 'درباره من', 'icon' => 'psychology', 'sub' => 'معرفی کوتاه و علایق', 'title' => 'درباره من', 'component' => 'dashboard.profile.about', 'key' => 'tab-about', 'lazy' => 'on-load'],
             'documents' => ['label' => 'مدارک و اسناد', 'icon' => 'cloud_upload', 'sub' => 'بارگذاری و پیگیری مدارک', 'title' => 'مدیریت مدارک و مستندات', 'component' => 'dashboard.profile.documents', 'key' => 'tab-docs', 'lazy' => 'on-load'],
             'credentials' => ['label' => 'دسترسی و امنیت', 'icon' => 'vpn_key', 'sub' => 'اطلاعات ورود، رمز عبور و کد امضا', 'title' => 'دسترسی‌ها و امنیت حساب', 'component' => 'dashboard.profile.credentials', 'key' => 'tab-creds', 'lazy' => 'on-load'],
+            'agent' => ['label' => 'دستیار', 'icon' => 'smart_toy', 'sub' => 'اتصال دستیار هوشمند به حساب', 'title' => 'اتصال دستیار', 'component' => 'dashboard.profile.agent', 'key' => 'tab-agent', 'lazy' => 'on-load', 'ai' => true],
             'tickets' => ['label' => 'پشتیبانی و تیکت‌ها', 'icon' => 'support_agent', 'sub' => 'پیگیری تیکت‌ها و بازخوردها', 'title' => 'پشتیبانی و تیکت‌های من', 'component' => 'dashboard.profile.tickets', 'key' => 'tab-tickets', 'lazy' => 'on-load'],
             'notifications' => ['label' => 'اعلان‌ها و یادآوری‌ها', 'icon' => 'notifications', 'sub' => 'پیگیری پیام‌ها و موعدها', 'title' => 'اعلان‌ها و یادآوری‌های من', 'component' => 'dashboard.profile.notifications', 'key' => 'tab-notifications', 'lazy' => 'on-load'],
             'onboarding' => ['label' => 'آنبوردینگ', 'icon' => 'apartment', 'sub' => 'آشنایی با شرکت', 'title' => 'آنبوردینگ (آشنایی با شرکت)', 'component' => 'dashboard.profile.onboarding', 'key' => 'tab-onboarding', 'lazy' => 'on-load'],
             'settings' => ['label' => 'تنظیمات', 'icon' => 'tune', 'sub' => 'تنظیمات شخصی و تمرکز', 'title' => 'تنظیمات', 'component' => 'dashboard.profile.settings', 'key' => 'tab-settings', 'lazy' => 'on-load'],
-        ], fn (string $tab) => !tenantOff($tab === 'tickets' ? 'ths' : $tab), ARRAY_FILTER_USE_KEY);
+        ], fn (string $tab) => !tenantOff(self::TENANT_FLAGS[$tab] ?? $tab), ARRAY_FILTER_USE_KEY);
+    }
+
+    private function isFilled(User $user, string $field): bool
+    {
+        $value = $user->profile?->{$field};
+
+        return $value !== null && $value !== '';
+    }
+
+    private function detail(User $user, string $key): ?string
+    {
+        $value = $user->profile?->detailsMap()->get($key);
+
+        return filled($value) ? (string) $value : null;
     }
 }

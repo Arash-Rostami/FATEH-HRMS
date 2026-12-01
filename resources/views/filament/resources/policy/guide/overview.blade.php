@@ -43,7 +43,7 @@
         <div class="px-5 py-4 bg-[var(--md-sys-color-surface-container-low)] border-b border-[var(--md-sys-color-outline-variant)]">
             <h3 class="text-[14px] font-black text-[var(--md-sys-color-on-surface)] flex items-center gap-2">
                 <span class="material-symbols-rounded text-[22px] text-[var(--md-sys-color-primary)]">apps</span>
-                چهار نوع منبع
+                انواع منبع
             </h3>
             <p class="text-[12px] font-semibold text-[var(--md-sys-color-on-surface-variant)] mt-1">هر نوع یک مجموعه قانون مستقل دارد؛ یک قانون روی نوع دیگر اثر نمی‌گذارد.</p>
         </div>
@@ -56,7 +56,7 @@
                         <p class="text-[11px] font-semibold text-[var(--md-sys-color-on-surface-variant)] mt-0.5">کد نوع منبع: <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">{{ $value }}</code></p>
                     </div>
                     @if($value === 'meeting')
-                        <span class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">غیر تمام‌روز</span>
+                        <span class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">ساعتی</span>
                     @else
                         <span class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">تمام‌روز</span>
                     @endif

@@ -42,7 +42,7 @@ class RequestSkillAction
 
             if ($row) {
                 if ($row->status !== SkillRequestStatus::Rejected) {
-                    throw new \RuntimeException('این مهارت در وضعیت قابل درخواست مجدد نیست.');
+                    throw new \RuntimeException('در وضعیت فعلی نمی‌توانید دوباره برای این مهارت درخواست بدهید.');
                 }
 
                 $row->status = SkillRequestStatus::Pending;

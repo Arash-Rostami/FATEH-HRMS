@@ -138,7 +138,7 @@ class AiReportResource extends Resource
                 self::viewAction(),
                 self::deleteAction()->hidden(fn (AiReport $record) => $record->status === AiReport::STATUS_GENERATING && !$record->isStale())->before(function ($action, AiReport $record) {
                     if (AiReport::query()->whereKey($record->getKey())->where('status', AiReport::STATUS_GENERATING)->where('updated_at', '>=', now()->subMinutes(AiReport::staleMinutes()))->exists()) {
-                        Notification::make()->warning()->title('گزارش در حال تولید قابل حذف نیست.')->send();
+                        Notification::make()->warning()->title(__('resources/ai_report/strings.admin.delete_generating'))->send();
                         $action->cancel();
                     }
                 }),
@@ -146,7 +146,7 @@ class AiReportResource extends Resource
             ->groupedBulkActions([
                 static::bulkDeleteAction()->before(function ($action, $records) {
                     if (AiReport::query()->whereKey($records->modelKeys())->where('status', AiReport::STATUS_GENERATING)->where('updated_at', '>=', now()->subMinutes(AiReport::staleMinutes()))->exists()) {
-                        Notification::make()->warning()->title('گزارش در حال تولید قابل حذف نیست.')->send();
+                        Notification::make()->warning()->title(__('resources/ai_report/strings.admin.bulk_delete_generating'))->send();
                         $action->cancel();
                     }
                 }),

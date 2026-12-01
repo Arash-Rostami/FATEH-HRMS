@@ -161,7 +161,7 @@ class StatusTest extends TestCase
 
         Livewire::actingAs($actor)->test(Status::class)
             ->call('sendSms', (string) $target->id)
-            ->assertDispatched('toast', message: 'سرویس پیامک هنوز پیکربندی نشده است؛ با مدیر سیستم تماس بگیرید.', type: 'error');
+            ->assertDispatched('toast', message: 'سرویس پیامک هنوز راه‌اندازی نشده است. با مدیر سامانه تماس بگیرید.', type: 'error');
 
         Http::assertNothingSent();
     }
@@ -182,7 +182,7 @@ class StatusTest extends TestCase
             ->set('smsUserId', $target->id)
             ->set('smsText', 'سلام')
             ->call('submitSms')
-            ->assertDispatched('toast', message: 'ارسال پیامک ناموفق بود؛ کمی بعد دوباره تلاش کنید.', type: 'error');
+            ->assertDispatched('toast', message: 'پیامک ارسال نشد. کمی بعد دوباره تلاش کنید.', type: 'error');
 
         Http::assertSentCount(1);
         $this->assertDatabaseHas('notify_logs', ['source' => 'status', 'sender_id' => $actor->id, 'user_id' => $target->id, 'status' => 'failed']);
@@ -204,7 +204,7 @@ class StatusTest extends TestCase
             ->test(Status::class)
             ->call('sendSms', (string) $target->id)
             ->assertHasNoErrors()
-            ->assertDispatched('toast', message: 'شماره تلفن همراه یافت نشد', type: 'error');
+            ->assertDispatched('toast', message: 'این همکار شمارهٔ موبایل ثبت نکرده است.', type: 'error');
     }
 
     public function test_status_send_sms_rate_limited_on_fourth_send_within_window()

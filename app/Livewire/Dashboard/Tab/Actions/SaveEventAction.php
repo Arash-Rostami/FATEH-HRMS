@@ -29,14 +29,31 @@ class SaveEventAction
                 'id' => $form->editingId,
                 'user_id' => $userId,
             ],
-            [
-                'title' => $validated['title'],
-                'description' => $validated['description'],
-                'date' => $gregorianDate,
-                'duration_minutes' => $validated['durationMinutes'],
-                'private' => $validated['private'],
-                'remind_hours' => $validated['remindHours'],
-            ]
+            $this->attributes(
+                $validated['title'],
+                $validated['description'],
+                $gregorianDate,
+                $validated['durationMinutes'],
+                $validated['private'],
+                $validated['remindHours'],
+            )
         );
+    }
+
+    public function create(int $userId, string $title, ?string $description, Carbon $date, int $durationMinutes, bool $private, ?int $remindHours = null): Event
+    {
+        return Event::create(['user_id' => $userId] + $this->attributes($title, $description, $date, $durationMinutes, $private, $remindHours));
+    }
+
+    private function attributes(string $title, ?string $description, Carbon $date, int $durationMinutes, bool $private, ?int $remindHours): array
+    {
+        return [
+            'title' => $title,
+            'description' => $description,
+            'date' => $date,
+            'duration_minutes' => $durationMinutes,
+            'private' => $private,
+            'remind_hours' => $remindHours,
+        ];
     }
 }

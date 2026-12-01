@@ -35,7 +35,7 @@ class PostNudge implements MenuNudge
 
     public function show($subject, User $user): bool
     {
-        return (bool) $subject->active;
+        return (bool) $subject->active && $subject->isFresh();
     }
 
     public function title($subject, User $user): string

@@ -11,6 +11,8 @@ use App\Support\FileNamer;
 use App\Traits\CleansAttachedFiles;
 use App\Traits\ResolvesTaskDeadline;
 use App\Traits\StoresAttachedFiles;
+use Carbon\Carbon;
+use Closure;
 use Illuminate\Support\Facades\DB;
 
 class CreateTaskAction
@@ -32,30 +34,38 @@ class CreateTaskAction
         $project?->charter()->assertLabels($labels, [], 'form.labels');
         blank($form->departmentId) && $form->departmentId = $project?->charter()->defaultDepartment();
 
-        return DB::transaction(function () use ($form, $deadline, $labels) {
-            $projectId = $form->projectId ?: $this->projects->resolvePendingProject($form);
-            $ownerId = $form->selectedAssignee ?: auth()->id();
+        return DB::transaction(fn() => $this->create(
+            (int) auth()->id(),
+            $form->newTitle,
+            $form->newDescription,
+            $deadline,
+            $form->priority,
+            $form->selectedAssignee ?: null,
+            $form->projectId ?: $this->projects->resolvePendingProject($form),
+            $labels,
+            $form->detailAttributes(),
+            fn() => $this->storeAttachments($form->attachments, 'task/attachments', fn($file) => FileNamer::stored('task', $file)),
+        ));
+    }
 
-            $task = Task::create([
-                'title'       => $form->newTitle,
-                'description' => $form->newDescription,
-                'status'      => TaskStatus::Todo->value,
-                'deadline'    => $deadline,
-                'user_id'     => auth()->id(),
-                'assigned_to' => $form->selectedAssignee ?: null,
-                'project_id'  => $projectId,
-                'rank'        => Task::rankForPriority($projectId, $ownerId, 'todo', $form->priority),
-                'labels'      => $labels,
-                'priority'    => $form->priority,
-            ]);
+    public function create(int $userId, string $title, ?string $description, ?Carbon $deadline, ?string $priority, ?int $assigneeId = null, ?int $projectId = null, array $labels = [], array $detail = [], ?Closure $attachments = null): Task
+    {
+        $task = Task::create([
+            'title'       => $title,
+            'description' => $description,
+            'status'      => TaskStatus::Todo->value,
+            'deadline'    => $deadline,
+            'user_id'     => $userId,
+            'assigned_to' => $assigneeId,
+            'project_id'  => $projectId,
+            'rank'        => Task::rankForPriority($projectId, $assigneeId ?: $userId, 'todo', $priority),
+            'labels'      => $labels,
+            'priority'    => $priority,
+        ]);
 
-            $task->detail()->create([
-                ...$form->detailAttributes(),
-                'attachments' => $this->storeAttachments($form->attachments, 'task/attachments', fn($file) => FileNamer::stored('task', $file)),
-            ]);
+        $task->detail()->create([...$detail, 'attachments' => $attachments ? $attachments() : []]);
 
-            return $task;
-        });
+        return $task;
     }
 
     private function guardProjectVisibility(TaskForm $form): ?Project

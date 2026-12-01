@@ -605,8 +605,7 @@
                     <template x-if="!manual">
                         <div
                             class="p-3.5 rounded-xl bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/25 text-[11px] text-[var(--md-sys-color-on-surface-variant)] leading-relaxed">
-                            میانبرها هم‌اکنون به شیوهٔ <b>هوشمند خودکار</b> بر اساس نرخ تعاملات شما چیده شده‌اند. برای
-                            شخصی‌سازی، آیتم‌ها را از جدول زیر تعیین نمایید.
+                            ترتیب میان‌برها بر اساس میزان استفادهٔ شما تنظیم می‌شود. برای چیدن دلخواه، میان‌برها را از فهرست زیر انتخاب کنید.
                         </div>
                     </template>
                 </div>
@@ -649,12 +648,12 @@
 
 {{-- ═══════════════════════ INTERACTIVE ARCHITECTURAL BLUEPRINT (GUIDE) ═══════════════════════ --}}
 <div x-data="{ activeZone: 'all' }" class="mb-8">
-    <x-ui.title icon="architecture" title="معماری رابط کاربری و زون‌های دسترسی">
+    <x-ui.title icon="architecture" title="بخش‌های سامانه و دسترسی‌ها">
         <x-slot name="actions">
             <div class="hidden sm:flex items-center gap-1 text-[10px] font-bold">
                 <button type="button" @click="activeZone = 'all'"
                         :class="activeZone === 'all' ? 'bg-[var(--md-sys-color-secondary)] text-[var(--md-sys-color-on-secondary)]' : 'bg-[var(--md-sys-color-surface-variant)]/50 text-[var(--md-sys-color-on-surface-variant)]'"
-                        class="px-2.5 py-1 rounded-lg transition-colors">همه زون‌ها</button>
+                        class="px-2.5 py-1 rounded-lg transition-colors">همهٔ بخش‌ها</button>
                 <button type="button" @click="activeZone = 'right'"
                         :class="activeZone === 'right' ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]' : 'bg-[var(--md-sys-color-surface-variant)]/50 text-[var(--md-sys-color-on-surface-variant)]'"
                         class="px-2.5 py-1 rounded-lg transition-colors">نوار راست</button>
@@ -674,7 +673,7 @@
         <div class="grid lg:grid-cols-[280px_1fr] gap-0">
             <div class="p-6 md:p-8 lg:border-l border-[var(--md-sys-color-outline-variant)]/30 bg-[var(--md-sys-color-surface-variant)]/15 flex flex-col justify-between gap-4">
                 <div class="space-y-2">
-                    <h3 class="text-xs font-bold text-[var(--md-sys-color-on-surface)]">شماتیک موقعیت عناصر</h3>
+                    <h3 class="text-xs font-bold text-[var(--md-sys-color-on-surface)]">جای بخش‌ها در صفحه</h3>
                 </div>
 
                 <div class="w-full aspect-[4/3] rounded-xl bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/40 p-2 grid grid-rows-[auto_1fr_auto] gap-1.5 shadow-inner">

@@ -226,6 +226,13 @@ class Task extends Model
         );
     }
 
+    public function scopeOnTab(Builder $query, int $userId, string $tab): void
+    {
+        $tab === 'assigned-tasks'
+            ? $query->where('user_id', $userId)->whereNotNull('assigned_to')->where('assigned_to', '!=', $userId)
+            : $query->ownedBy($userId);
+    }
+
     public function scopeVisibleTo(Builder $query, User $user): void
     {
         $query->where(fn(Builder $q) => $q->ownedBy($user->id)

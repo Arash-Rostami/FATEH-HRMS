@@ -40,6 +40,7 @@ class Posts extends Component
     {
         $view = session('posts_view_mode', 'card');
         $this->view = in_array($view, ['card', 'list'], true) && !tenantOff("announce:{$view}") ? $view : 'card';
+        $this->page = Post::unreadPageFor(auth()->user());
     }
 
     public function placeholder(): View
@@ -120,6 +121,14 @@ class Posts extends Component
         $user = auth()->user();
 
         return $user !== null ? Post::seenIdsFor($user->id) : collect();
+    }
+
+    #[Computed]
+    public function unreadIds()
+    {
+        $user = auth()->user();
+
+        return $user !== null ? Post::unreadItemIds($user->id)->flip() : collect();
     }
 
     #[Computed]

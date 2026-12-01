@@ -46,7 +46,7 @@
         </div>
     @else
         <div wire:key="correspondence-viewer-empty" class="contents">
-            <x-ui.empty icon="mail" title="نامه‌ای باز نیست" description="از فهرست یکی را باز کنید یا نامهٔ تازه بسازید."/>
+            <x-ui.empty icon="mail" title="نامه‌ای باز نیست" description="نامه‌ای از فهرست باز کنید یا «نامهٔ جدید» را بزنید."/>
         </div>
     @endif
 
@@ -146,7 +146,7 @@
             @if($v['delivery'] !== [] || $v['manual'])
                 <div wire:key="correspondence-delivery" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-3 flex flex-col gap-2">
                     <p class="text-sm font-bold">تحویل به گیرنده پس از تأیید</p>
-                    <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">تأیید نهایی به معنی تحویل نامه نیست. برای هر گیرنده، ارسال را انجام دهید یا تحویل خارج از سامانه را ثبت کنید. هر کسی که پیوند مشاهده را داشته باشد، تا پایان اعتبار یا لغو آن بدون ورود به سامانه می‌تواند نامه را باز کند؛ ایمیل گیرنده هویت بازکنندهٔ پیوند را بررسی نمی‌کند.</p>
+                    <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">پس از تأیید نهایی، نامه را برای هر گیرنده بفرستید یا تحویل خارج از سامانه را ثبت کنید. تا پایان اعتبار یا لغو پیوند، هرکس آن را داشته باشد می‌تواند نامه را بدون ورود به سامانه باز کند. اگر گیرنده پیوند را برای شخص دیگری بفرستد، او هم می‌تواند نامه را ببیند.</p>
                     @foreach($v['delivery'] as $item)
                         <div wire:key="correspondence-delivery-{{ $item['index'] }}" class="flex flex-wrap items-center justify-between gap-2">
                             <div class="min-w-0 flex flex-col gap-0.5">
@@ -181,7 +181,7 @@
                             <p class="text-sm font-bold text-[var(--md-sys-color-tertiary)]">متن ایمیل ارسالی</p>
                             <x-ui.forms.input label="عنوان ایمیل (خالی = پیش‌فرض)" name="mailSubject" maxlength="150" wire:model="mailSubject"/>
                             <x-ui.forms.textarea label="متن ایمیل (خالی = پیش‌فرض)" name="mailBody" maxlength="1500" wire:model="mailBody"/>
-                            <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">این متن فقط همراه ایمیل می‌رود و متن خود نامه را عوض نمی‌کند. اگر خالی بگذارید، متن آمادهٔ سامانه استفاده می‌شود. پس از ذخیره، برای ارسال ایمیل باید دکمهٔ ارسال گیرنده را بزنید.</p>
+                            <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">این کادر متن همراه ایمیل را تعیین می‌کند. برای استفاده از متن آماده، کادر را خالی بگذارید. پس از ذخیره، کنار نام گیرنده «ارسال» را بزنید.</p>
                             <x-ui.buttons.form type="button" variant="tonal" icon="mail" loading="saveMailText" wire:click="saveMailText">ذخیره متن ایمیل</x-ui.buttons.form>
                         </div>
                     @endif
@@ -189,7 +189,7 @@
                         <div wire:key="correspondence-manual" class="flex flex-col gap-2">
                             <p class="text-sm font-bold text-[var(--md-sys-color-tertiary)]">{{ __('resources/correspondence/strings.delivery.manual') }}</p>
                             <x-ui.forms.textarea label="ثبت تحویل یا پیگیری خارج از سامانه" name="deliveryNote" wire:model="deliveryNote"/>
-                            <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">بنویسید چه چیزی، به چه کسی و از چه راهی تحویل داده یا پیگیری شده است؛ مثلاً «نسخهٔ کاغذی به دبیرخانهٔ شرکت تحویل شد». ثبت این توضیح، ایمیل ارسال نمی‌کند.</p>
+                            <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">برای ثبت تحویل خارج از سامانه، بنویسید نامه چه‌طور و به چه کسی تحویل شد. مثلاً «نسخهٔ کاغذی به دبیرخانهٔ شرکت تحویل شد». این توضیح در تاریخچه ثبت می‌شود.</p>
                             <x-ui.buttons.form type="button" variant="tonal" icon="local_shipping" loading="markDeliveredManually" wire:click="markDeliveredManually">ثبت</x-ui.buttons.form>
                         </div>
                     @endif
@@ -264,7 +264,7 @@
             @if($v['wet'])
                 <div wire:key="correspondence-wet-steps" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-3 flex flex-wrap items-center gap-2">
                     <p class="text-sm font-bold w-full">امضای دستی</p>
-                    <p class="text-xs text-[var(--md-sys-color-on-surface-variant)] w-full">پس از چاپ واقعی و گرفتن امضا روی کاغذ، انجام هر مرحله را ثبت کنید. این دکمه‌ها فقط سابقه ثبت می‌کنند؛ چاپ یا امضا را انجام نمی‌دهند.</p>
+                    <p class="text-xs text-[var(--md-sys-color-on-surface-variant)] w-full">ابتدا نامه را چاپ کنید و «چاپ شد» را بزنید. پس از گرفتن امضا روی کاغذ، «امضای دستی ثبت شد» را بزنید.</p>
                     <x-ui.buttons.form type="button" variant="tonal" icon="{{ $v['printed'] ? 'task_alt' : 'print' }}" loading="markPrinted" wire:click="markPrinted" :disabled="$v['printed']">۱. چاپ شد</x-ui.buttons.form>
                     <x-ui.buttons.form type="button" variant="tonal" icon="{{ $v['wet_signed'] ? 'task_alt' : 'ink_pen' }}" loading="markWetSigned" wire:click="markWetSigned" :disabled="$v['wet_signed'] || !$v['printed']">۲. امضای دستی ثبت شد</x-ui.buttons.form>
                 </div>

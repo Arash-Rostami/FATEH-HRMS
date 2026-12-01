@@ -11,6 +11,8 @@ final class ChannelAccessPolicy
 {
     public const OWNER = 'owner';
 
+    public const POST_ROLES = [ChannelRole::Member->value, ChannelRole::Admin->value];
+
     public static function role(?Channel $channel, ?User $user): ?string
     {
         if ($channel === null || $user === null) {
@@ -33,7 +35,7 @@ final class ChannelAccessPolicy
 
     private static function allowsPost(?string $role): bool
     {
-        return $role !== null && $role !== ChannelRole::Viewer->value;
+        return $role === self::OWNER || in_array($role, self::POST_ROLES, true);
     }
 
     public static function isOwner(?Channel $channel, ?User $user): bool
@@ -64,6 +66,13 @@ final class ChannelAccessPolicy
     public static function canManageAdmins(Channel $channel, ?User $user): bool
     {
         return self::isOwner($channel, $user) && !$channel->isProjectLinked();
+    }
+
+    public static function canPromote(Channel $channel, ?User $target, ?bool $linked = null): bool
+    {
+        return $target !== null
+            && !($linked ?? $channel->isProjectLinked())
+            && $target->loadMissing('profile:id,user_id,employment_status')->isVisibleOnBoard();
     }
 
     public static function canSetKey(Channel $channel, ?User $user): bool

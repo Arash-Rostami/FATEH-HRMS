@@ -188,7 +188,7 @@
                          style="display: none;"
                          class="flex flex-col gap-2 rounded-xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)] bg-[var(--md-sys-color-surface-container-high)] p-2.5">
                         <p class="text-[11px] font-bold text-[var(--md-sys-color-on-surface)]">کلید دسترسی گروه</p>
-                        <p class="text-[10px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">مدیران سامانه برای دیدن این گروه در پنل مدیریت باید این کلید را وارد کنند. دست‌کم ۸ کاراکتر؛ برای برداشتن کلید، «حذف کلید» را بزنید.</p>
+                        <p class="text-[10px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">کلیدی با دست‌کم ۸ نویسه انتخاب کنید. مدیر سامانه برای باز کردن گروه در پنل مدیریت به این کلید نیاز دارد. اعضا در پنل کاربر همچنان به گروه دسترسی دارند.</p>
                         <x-ui.forms.input type="password" name="channel_key" label="کلید جدید" icon="key" x-model="channelKey" autocomplete="new-password"/>
                         <div class="flex items-center justify-end gap-1.5">
                             <button type="button"

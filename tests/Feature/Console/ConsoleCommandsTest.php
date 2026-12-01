@@ -948,6 +948,9 @@ class ConsoleCommandsTest extends TestCase
     {
         $this->assertSame(1, Artisan::call('tenant:hidden', ['--tenant' => 'bogus-tenant']));
         $this->assertStringContainsString('Unknown tenant: bogus-tenant', Artisan::output());
+
+        $this->assertSame(1, Artisan::call('tenant:hidden', ['--tenant' => '_base']));
+        $this->assertStringContainsString('Unknown tenant: _base', Artisan::output());
     }
 
     private function pruneSetup(): void
@@ -1237,5 +1240,6 @@ class ConsoleCommandsTest extends TestCase
         $out = Artisan::output();
         $this->assertStringContainsString('Tenant: fateh', $out);
         $this->assertStringContainsString('Tenant: persol', $out);
+        $this->assertStringNotContainsString('Tenant: _base', $out);
     }
 }

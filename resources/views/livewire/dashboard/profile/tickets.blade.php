@@ -72,7 +72,7 @@
                         <td colspan="7" class="py-12">
                             <div wire:key="profile-tickets-empty" class="contents">
                                 <x-ui.empty icon="support_agent" title="تیکتی ثبت نشده"
-                                            description="تیکت‌هایی که در «سیستم تیکت» ثبت می‌کنید، در اینجا دیده می‌شوند."
+                                            description="تیکت‌هایی که در «تیکتینگ» ثبت می‌کنید، اینجا نمایش داده می‌شوند."
                                             variant="list"/>
                             </div>
                         </td>

@@ -13,7 +13,7 @@ return [
     'max_recipients' => 20,
     'list_max' => 200,
     'no_refund' => ['too_large', 'blocked'],
-    'poll_seconds' => 4,
+    'poll_seconds' => 5,
     'slow_seconds' => 90,
     'eta_seconds' => [15, 30],
 

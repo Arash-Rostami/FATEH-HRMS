@@ -32,15 +32,22 @@ class TicketForm extends Form
 
     public array $files = [];
 
-    protected function rules(): array
+    public static function optionRules(string $targetDepartment, string $requestType): array
     {
-        $dept = in_array($this->targetDepartment, ['', 'N/A'], true) ? null : $this->targetDepartment;
-        $areas = array_keys(array_filter(Ticket::getCustomRequestAreaOptions($dept, $this->requestType), fn($label, $key) => $key !== '', ARRAY_FILTER_USE_BOTH));
+        $dept = in_array($targetDepartment, ['', 'N/A'], true) ? null : $targetDepartment;
+        $areas = array_keys(array_filter(Ticket::getCustomRequestAreaOptions($dept, $requestType), fn($label, $key) => $key !== '', ARRAY_FILTER_USE_BOTH));
 
         return [
             'targetDepartment' => ['nullable', 'string', Rule::in([...Department::getOfferedTicketOptions()->keys(), 'N/A', ''])],
             'requestType' => ['required', 'string', Rule::in(array_keys(Ticket::getCustomRequestTypeOptions($dept)))],
             'requestArea' => ['required', 'string', Rule::in($areas)],
+        ];
+    }
+
+    protected function rules(): array
+    {
+        return [
+            ...static::optionRules($this->targetDepartment, $this->requestType),
             'files' => 'nullable|array|max:3',
             'files.*' => 'file|max:' . config('file_upload_limits.document') . '|mimes:jpeg,png,gif,bmp,svg,webp,pdf,doc,docx,xls,xlsx,ods,odt',
         ];

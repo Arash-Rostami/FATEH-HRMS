@@ -36,15 +36,20 @@ trait ResolvesTaskDeadline
                 throw new InvalidArgumentException(__('resources/task/strings.validation.invalid_deadline'));
             }
 
-            if ($deadline->isBefore(today())) {
-                throw ValidationException::withMessages([
-                    'form.deadline' => __('resources/task/strings.validation.deadline_past'),
-                ]);
-            }
+            static::assertDeadlineNotPast($deadline);
         }
 
         $project?->charter()->assertDeadline($deadline, $projectChanged ? null : $current, 'form.deadline');
 
         return $deadline;
+    }
+
+    public static function assertDeadlineNotPast(Carbon $deadline, string $key = 'form.deadline'): void
+    {
+        if ($deadline->isBefore(today())) {
+            throw ValidationException::withMessages([
+                $key => __('resources/task/strings.validation.deadline_past'),
+            ]);
+        }
     }
 }

@@ -152,7 +152,7 @@ export default function reservation() {
             const en = this.end;
 
             if (!st || !en) {
-                return { valid: false, text: 'زمان پایان باید بعد از شروع باشد' };
+                return { valid: false, text: 'زمان پایان را بعد از زمان شروع انتخاب کنید.' };
             }
 
             const h1 = parseInt(st.slice(0, 2), 10);
@@ -166,7 +166,7 @@ export default function reservation() {
 
             return {
                 valid,
-                text: m <= 0 ? 'زمان پایان باید بعد از شروع باشد' : ('مدت انتخابی: ' + this.humanize(m))
+                text: m <= 0 ? 'زمان پایان را بعد از زمان شروع انتخاب کنید.' : ('مدت انتخابی: ' + this.humanize(m))
             };
         },
 

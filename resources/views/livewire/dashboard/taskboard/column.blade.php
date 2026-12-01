@@ -150,7 +150,7 @@
 
                 @if($empty['archiveEmpty'])
                     <div wire:key="taskboard-empty-archive" class="contents">
-                        <x-ui.empty icon="archive" title="مورد آرشیو شده‌ای نیست" description="وظایف انجام‌شده‌ی آرشیو‌شده اینجا نمایش داده می‌شوند" variant="list" />
+                        <x-ui.empty icon="archive" title="وظیفهٔ بایگانی‌شده‌ای نیست" variant="list" />
                     </div>
                 @elseif($empty['olderExist'])
                     <div wire:key="taskboard-empty-window" class="contents">

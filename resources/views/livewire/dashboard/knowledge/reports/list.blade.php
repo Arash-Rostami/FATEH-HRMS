@@ -48,11 +48,11 @@
     @empty
         @if($this->search !== '' || $this->activeFilter !== 'all')
             <div wire:key="reports-empty-filtered" class="contents">
-                <x-ui.empty icon="search_off" title="نتیجه‌ای یافت نشد" description="با فیلترهای انتخابی هیچ گزارشی مطابقت ندارد." variant="filtered" />
+                <x-ui.empty icon="search_off" title="نتیجه‌ای یافت نشد" description="عبارت جست‌وجو یا فیلترها را تغییر دهید." variant="filtered" />
             </div>
         @else
             <div wire:key="reports-empty-none" class="contents">
-                <x-ui.empty icon="folder_open" title="هیچ گزارشی یافت نشد" description="هنوز هیچ گزارشی بارگذاری نشده است." variant="list" />
+                <x-ui.empty icon="folder_open" title="گزارشی در دسترس شما نیست" variant="list" />
             </div>
         @endif
     @endforelse

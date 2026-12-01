@@ -8,7 +8,7 @@
         [
             'icon' => 'explore',
             'label' => 'کاوش و پیوستن',
-            'hint' => 'در «کاوش» می‌توانید گروه‌های عمومی‌ای را که هنوز عضو نشده‌اید پیدا کنید. «پیوستن» را بزنید تا عضو شوید.',
+            'hint' => 'در «کاوش»، گروه‌های عمومی را که هنوز عضو آن‌ها نیستید پیدا کنید و «پیوستن» را بزنید.',
         ],
         [
             'icon' => 'add_circle',
@@ -62,7 +62,7 @@
         <p class="text-[14px] font-black text-[var(--md-sys-color-on-surface)]">کاربر در صفحهٔ گروه چه می‌بیند؟</p>
     </div>
     <p class="text-[12.5px] text-[var(--md-sys-color-on-surface-variant)] leading-7 font-medium px-1">
-        صفحهٔ <code class="px-1.5 py-0.5 rounded-md bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] font-mono text-[11px]">/channel</code> کاربر یک پنل گفتگو است — نوار کناریِ گروه‌ها، پنجرهٔپیام‌ها، و قابلیت کاوش/ساخت گروه. وقتی کاربری از وضعیت گروه یا دسترسی‌اش شکایت می‌کند، این زبانه مرجعِ شما برای فهمیدنِ آنچه در صفحهٔ خودش می‌بیند است.
+        کاربر گروه را از نوار کناری باز می‌کند و پیام‌ها را در پنجرهٔ گفت‌وگو می‌بیند. برای پیوستن به گروه‌های قابل مشاهده یا ساخت گروه، گزینه‌های بالای فهرست را بررسی می‌کند.
     </p>
 
     <div class="flex flex-col rounded-2xl bg-[var(--md-sys-color-surface)] shadow-md shadow-[var(--md-sys-color-shadow)]/5 overflow-hidden animate-slide-up-fade">

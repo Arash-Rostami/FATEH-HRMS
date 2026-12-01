@@ -26,12 +26,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\HasApiTokens;
 use Throwable;
 
 class User extends Authenticatable implements HasAvatar, FilamentUser, SkipsAutomaticCacheVersioning
@@ -44,6 +46,7 @@ class User extends Authenticatable implements HasAvatar, FilamentUser, SkipsAuto
         HasExtraPreferences,
         HasPresence,
         HasTodaysDesk,
+        HasApiTokens,
         HasUserHooks;
 
     public const ONLINE_MINUTES = 10;
@@ -55,6 +58,8 @@ class User extends Authenticatable implements HasAvatar, FilamentUser, SkipsAuto
     public const CURRENT_STAFF_SQL = "users.status = 'active' AND users.type != 'guest' AND profiles.employment_status != 'terminated'";
 
     public const INDEFINITE_FOCUS_MINUTES = 525600;
+
+    public const MCP_EXPIRY_NOTICE_DAYS = 6;
 
     public const PROTECTED_ADMIN_KEYS = ['signature', 'sign_code_hash', 'correspondence_registry'];
 
@@ -234,10 +239,15 @@ class User extends Authenticatable implements HasAvatar, FilamentUser, SkipsAuto
         return $this->status === 'active';
     }
 
+    public function isGuest(): bool
+    {
+        return $this->type === UserType::Guest->value;
+    }
+
     public function isVisibleOnBoard(): bool
     {
         return $this->isActive()
-            && $this->type !== UserType::Guest->value
+            && !$this->isGuest()
             && !($this->relationLoaded('profile') && $this->profile?->isTerminated());
     }
 
@@ -270,6 +280,32 @@ class User extends Authenticatable implements HasAvatar, FilamentUser, SkipsAuto
     public function latestEnergyTest(): HasOne
     {
         return $this->hasOne(EnergyTest::class)->latestOfMany('completed_at');
+    }
+
+    public function hasTrustedEmail(): bool
+    {
+        return filled($this->email) && $this->email_verified_at !== null;
+    }
+
+    public function mcpTokens(): MorphMany
+    {
+        return $this->tokens()->whereNotNull('expires_at')->where('abilities', 'not like', '%"*"%');
+    }
+
+    public function liveMcpTokens(): MorphMany
+    {
+        return $this->mcpTokens()->where('expires_at', '>', now());
+    }
+
+    public function expiringMcpTokenCount(): int
+    {
+        if (tenantOff('mcp')) {
+            return 0;
+        }
+
+        return $this->liveMcpTokens()
+            ->where('expires_at', '<=', now()->addDays(self::MCP_EXPIRY_NOTICE_DAYS))
+            ->count();
     }
 
     public function onboardings(): HasMany

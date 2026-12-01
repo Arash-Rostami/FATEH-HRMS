@@ -6,6 +6,7 @@ use App\Enums\ChannelRole;
 use App\Filament\Resources\ChannelResource;
 use App\Models\ChannelMessage;
 use App\Services\Messaging\PollDigestService;
+use App\Support\ChannelAccessPolicy;
 use Filament\Actions\Action;
 use Filament\Actions\AttachAction;
 use Filament\Actions\DetachAction;
@@ -51,10 +52,11 @@ class ChannelMembersRelationManager extends RelationManager
     {
         $ownerId = (int)$this->getOwnerRecord()->owner_id;
         $canEdit = ChannelResource::canEdit($this->getOwnerRecord());
-        $canToggleRole = $canEdit && !$this->getOwnerRecord()->isProjectLinked();
+        $linked = $this->getOwnerRecord()->isProjectLinked();
+        $canToggleRole = $canEdit && !$linked;
 
         return $table
-            ->modifyQueryUsing(fn(Builder $query) => $query->addSelect([
+            ->modifyQueryUsing(fn(Builder $query) => $query->with('profile:id,user_id,employment_status')->addSelect([
                 'last_read_message_body' => ChannelMessage::select('body')
                     ->whereColumn('channel_messages.id', 'channel_members.last_read_message_id')
                     ->limit(1)
@@ -119,17 +121,17 @@ class ChannelMembersRelationManager extends RelationManager
             ])
             ->recordActions([
                 Action::make('toggleRole')
-                    ->label(fn(Model $record): string => $record->pivot->role === ChannelRole::Admin->value ? 'عضو' : 'مدیر')
+                    ->label(fn(Model $record): string => $record->pivot->role === ChannelRole::Admin->value ? 'تغییر نقش به عضو' : 'تغییر نقش به مدیر')
                     ->icon(fn(Model $record): string => $record->pivot->role === ChannelRole::Admin->value ? 'heroicon-o-user' : 'heroicon-o-shield-check')
                     ->iconButton()
                     ->visible(fn(Model $record): bool => (int)$record->id !== $ownerId
                         && $canToggleRole
-                        && ($record->pivot->role === ChannelRole::Admin->value || ($record->pivot->role === ChannelRole::Member->value && $record->pivot->entered_at !== null && $record->isActive())))
+                        && ($record->pivot->role === ChannelRole::Admin->value || ($record->pivot->role === ChannelRole::Member->value && $record->pivot->entered_at !== null && ChannelAccessPolicy::canPromote($this->getOwnerRecord(), $record, $linked))))
                     ->action(function (Model $record): void {
                         $channel = $this->getOwnerRecord();
                         $demote = $record->pivot->role === ChannelRole::Admin->value;
 
-                        if (!ChannelResource::canEdit($channel) || (!$demote && ($record->pivot->role !== ChannelRole::Member->value || $record->pivot->entered_at === null || !$record->isActive()))) {
+                        if (!ChannelResource::canEdit($channel) || (!$demote && ($record->pivot->role !== ChannelRole::Member->value || $record->pivot->entered_at === null || !ChannelAccessPolicy::canPromote($channel, $record)))) {
                             return;
                         }
 
@@ -138,7 +140,7 @@ class ChannelMembersRelationManager extends RelationManager
                         PollDigestService::bump("ch:rv:{$channel->id}");
                     }),
                 Action::make('toggleWriting')
-                    ->label(fn(Model $record): string => $record->pivot->role === ChannelRole::Viewer->value ? 'اجازهٔ نوشتن' : 'تغییر نقش به همراه')
+                    ->label(fn(Model $record): string => $record->pivot->role === ChannelRole::Viewer->value ? 'بازگرداندن اجازهٔ نوشتن' : 'تغییر نقش به همراه')
                     ->icon(fn(Model $record): string => $record->pivot->role === ChannelRole::Viewer->value ? 'heroicon-o-pencil-square' : 'heroicon-o-eye')
                     ->iconButton()
                     ->visible(fn(Model $record): bool => (int)$record->id !== $ownerId

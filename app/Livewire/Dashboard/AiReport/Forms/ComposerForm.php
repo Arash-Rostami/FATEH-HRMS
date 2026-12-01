@@ -68,7 +68,9 @@ class ComposerForm extends Form
             'length.in' => __('resources/ai_report/strings.form.length'),
             'audience.required' => __('resources/ai_report/strings.form.audience'),
             'audience.in' => __('resources/ai_report/strings.form.audience'),
+            'block.regex' => __('resources/ai_report/strings.errors.block_stale'),
             'files.max' => __('resources/ai_report/strings.form.files_max', ['count' => convertToPersian($files)]),
+            'files.*.uploaded' => __('resources/ai_report/strings.errors.file_invalid'),
             'files.*.file' => __('resources/ai_report/strings.errors.file_invalid'),
             'files.*.max' => __('resources/ai_report/strings.form.file_max', ['mb' => convertToPersian($mb)]),
             'files.*.mimes' => self::unsupportedFileMessage(),
@@ -96,8 +98,8 @@ class ComposerForm extends Form
         return __('resources/ai_report/strings.form.encrypted');
     }
 
-    public static function unsupportedFileMessage(): string
+    public static function unsupportedFileMessage(?string $mimes = null): string
     {
-        return __('resources/ai_report/strings.form.unsupported', ['exts' => str_replace(',', ', ', (string) config('ai.report.upload.mimes'))]);
+        return __('resources/ai_report/strings.form.unsupported', ['exts' => str_replace(',', ', ', $mimes ?? (string) config('ai.report.upload.mimes'))]);
     }
 }

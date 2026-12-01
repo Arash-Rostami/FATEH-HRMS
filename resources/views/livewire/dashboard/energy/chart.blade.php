@@ -187,7 +187,7 @@
                     </span>
                     @if(count($personalHistory) > 1)
                         <span wire:key="energy-history-worst" class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-[var(--md-sys-color-error-container)]/60 text-[var(--md-sys-color-on-error-container)] opacity-90"
-                              title="کم‌امتیازترین امتیاز کل پاسخ‌نامه‌های شما">
+                              title="کمترین امتیاز کل پاسخ‌نامه‌های شما">
                             <span class="material-symbols-rounded text-[13px]" aria-hidden="true">arrow_downward</span>
                             کم‌امتیازترین: {{ convertToPersian((string) $worstEntry['overall']) }} ({{ toJalali($worstEntry['completed_at'], 'j F Y') }})
                         </span>

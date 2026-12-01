@@ -138,6 +138,20 @@ class TasksheetTest extends TestCase
         $this->actingAs($viewer)->get($signedUrl)->assertOk();
     }
 
+    public function test_month_presets_resolve_the_full_jalali_month_from_its_first_to_its_last_day(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $component = Livewire::actingAs($user)->test(Main::class);
+
+        foreach (['this_month' => Jalalian::now(), 'last_month' => Jalalian::now()->subMonths(1)] as $preset => $month) {
+            $component->call('setPreset', $preset);
+            $window = $component->instance()->window();
+
+            $this->assertSame((new Jalalian($month->getYear(), $month->getMonth(), 1))->toCarbon()->startOfDay()->toDateTimeString(), $window['start']->toDateTimeString(), $preset);
+            $this->assertSame((new Jalalian($month->getYear(), $month->getMonth(), $month->getMonthDays()))->toCarbon()->endOfDay()->toDateTimeString(), $window['end']->toDateTimeString(), $preset);
+        }
+    }
+
     public function test_baseline_window_toggle_shifts_back_one_equal_period_and_restores(): void
     {
         $user = User::factory()->create(['status' => 'active']);

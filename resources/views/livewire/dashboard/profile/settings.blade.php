@@ -211,6 +211,7 @@
 
         <div class="p-4 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container)]/40 space-y-3">
             <p class="text-xs font-bold text-[var(--md-sys-color-on-surface-variant)]">حالت تمرکز <span class="opacity-60">(قابل مشاهده برای همکاران)</span></p>
+            <p class="text-[11px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">در حالت تمرکز، اعلان مرورگر برای پیام‌ها موقتاً متوقف می‌شود. اگر اعلان پیام‌ها را روشن کرده باشید، پس از پایان زمان تمرکز ممکن است تعداد پیام‌های خوانده‌نشده را در یک اعلان ببینید.</p>
 
             <div x-show="!$store.focus.active" class="space-y-3">
                 <div class="flex flex-wrap gap-2">

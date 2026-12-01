@@ -267,11 +267,12 @@ class TicketPresenter
         $dept = $ticket['target_department_code'] ?? null;
         $freeQueue = $status === 'open' && $dept && Department::freeAssignment($dept)
             && $user !== null && $user->isVisibleOnBoard();
-        $canAssign = $user !== null && !$isRequester && (
-            ($dept && $user->isHeadOfDepartment($dept))
+        $isHead = $user !== null && $dept && $user->isHeadOfDepartment($dept);
+        $canAssign = $user !== null && ($isRequester ? $isHead : (
+            $isHead
             || $user->hasElevatedRole()
             || ($freeQueue && (string) ($user->profile?->department_id ?? '') === $dept)
-        );
+        ));
 
         return match (true) {
             $this->isWithdrawn($ticket) => $this->ball('error', 'cancel', 'لغو شد', 'درخواست‌دهنده این تیکت را لغو کرده است.'),

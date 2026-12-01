@@ -120,9 +120,9 @@ class ValidationService
         return ['count' => (int) $row->total, 'oldest' => $row->oldest ? Carbon::parse($row->oldest) : null];
     }
 
-    public function validateBooking(User $user, Resource $resource, Carbon $start, Carbon $end, bool $isFullDay, ?array $recurrence = null, ?int $excludeId = null, ?User $actor = null): void
+    public function validateBooking(User $user, Resource $resource, Carbon $start, Carbon $end, bool $isFullDay, ?array $recurrence = null, ?int $excludeId = null, ?User $actor = null, bool $elevatedBypass = true): void
     {
-        $this->runPipeline($user, $resource, $start, $end, $isFullDay, $recurrence, $excludeId, true, $actor);
+        $this->runPipeline($user, $resource, $start, $end, $isFullDay, $recurrence, $excludeId, true, $actor, $elevatedBypass);
     }
 
     public function validateCancellation(Reservation $reservation, User $user): void
@@ -158,7 +158,7 @@ class ValidationService
         $this->runPipeline($user, $resource ?? $reservation->resource, $start, $end, $isFullDay, null, $reservation->id, false);
     }
 
-    private function runPipeline(User $user, Resource $resource, Carbon $start, Carbon $end, bool $isFullDay, ?array $recurrence, ?int $excludeId, bool $enforceAllRules, ?User $actor = null): void
+    private function runPipeline(User $user, Resource $resource, Carbon $start, Carbon $end, bool $isFullDay, ?array $recurrence, ?int $excludeId, bool $enforceAllRules, ?User $actor = null, bool $elevatedBypass = true): void
     {
         if ($start->gte($end)) {
             ReservationError::InvalidTimeRange->throw();
@@ -176,7 +176,7 @@ class ValidationService
         );
 
         foreach ($this->bookingRules as $ruleClass => $config) {
-            if (($actor ?? $user)->hasElevatedRole() && $config['skip_admin'] && (!$enforceAllRules || ($config['bend'] ?? false))) {
+            if ($elevatedBypass && ($actor ?? $user)->hasElevatedRole() && $config['skip_admin'] && (!$enforceAllRules || ($config['bend'] ?? false))) {
                 continue;
             }
 

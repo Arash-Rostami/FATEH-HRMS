@@ -56,6 +56,31 @@ class TaskAccessPolicyTest extends TestCase
         $this->assertTrue(TaskAccessPolicy::canChangeStatus($task, $assignee));
     }
 
+    public function test_can_move_is_status_permission_without_a_ticket_link_or_approval_freeze_and_ignores_archive(): void
+    {
+        $owner = User::factory()->create(['status' => 'active', 'role' => 'user']);
+        $member = User::factory()->create(['status' => 'active', 'role' => 'user']);
+        $stranger = User::factory()->create(['status' => 'active', 'role' => 'user']);
+        $plain = Task::factory()->create(['user_id' => $owner->id, 'assigned_to' => $member->id]);
+
+        $this->assertTrue(TaskAccessPolicy::canMove($plain, $member));
+        $this->assertFalse(TaskAccessPolicy::canMove($plain, $stranger));
+        $this->assertFalse(TaskAccessPolicy::canMove($plain, null));
+
+        $archived = Task::factory()->create(['user_id' => $owner->id, 'assigned_to' => $member->id, 'archived_at' => now()]);
+        $this->assertTrue(TaskAccessPolicy::canMove($archived, $member));
+
+        $project = Project::factory()->create(['owner_id' => $owner->id, 'member_ids' => [$member->id], 'departments' => [], 'settings' => ['requires_approval' => true]]);
+        $frozen = Task::factory()->forProject($project)->withStatus('done')->create(['user_id' => $owner->id, 'assigned_to' => $member->id, 'approved_at' => now(), 'approved_by' => $owner->id]);
+
+        $this->assertFalse(TaskAccessPolicy::canMove($frozen, $member));
+        $this->assertTrue(TaskAccessPolicy::canMove($frozen, $owner));
+
+        foreach ([$plain, $archived, $frozen] as $task) {
+            $this->assertSame(TaskAccessPolicy::canChangeStatus($task, $member) && !$task->isFrozenFor($member), TaskAccessPolicy::canMove($task, $member));
+        }
+    }
+
     public function test_can_change_status_returns_true_for_unassigned_owner(): void
     {
         $owner = User::factory()->create(['status' => 'active']);

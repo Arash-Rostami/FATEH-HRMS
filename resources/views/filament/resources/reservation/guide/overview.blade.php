@@ -31,7 +31,7 @@
                 </div>
                 <div class="flex-1 flex flex-col gap-1.5">
                     <p class="text-[13px] font-black text-[var(--md-sys-color-on-surface)]">یک رزرو مستقل</p>
-                    <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">هر ردیف، یک مورد را برای یک فرد و یک بازهٔ زمانی نگه می‌دارد. بازه می‌تواند ساعتی، تمام‌روز یا پیوسته در چند روز باشد. ستون «گروه تکرار» مشخص می‌کند ردیف به رزرو اول گروه وصل است یا مستقل است.</p>
+                    <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">هر ردیف یک نوبت رزرو را نشان می‌دهد. رزرو می‌تواند ساعتی، تمام‌روز یا پیوسته در چند روز باشد. در جزئیات هر نوبت تکراری، رزرو اول گروه را می‌بینید.</p>
                 </div>
             </div>
             <div class="flex items-start gap-4 p-5 hover:bg-[var(--md-sys-color-surface-container)] transition-colors duration-300">
@@ -80,7 +80,7 @@
                                 </span>
                             @endif
                         </div>
-                        <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">@if($t['full']) فقط تاریخ انتخاب می‌شود؛ کل روز آن منبع رزرو می‌گردد. @else ساعت شروع و پایان انتخاب می‌شود — تنها نوع ساعتی. @endif</p>
+                        <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">@if($t['full']) تاریخ را انتخاب کنید تا منبع برای تمام آن روز رزرو شود. @else ساعت شروع و پایان رزرو را انتخاب کنید. @endif</p>
                     </div>
                 </div>
             @endforeach

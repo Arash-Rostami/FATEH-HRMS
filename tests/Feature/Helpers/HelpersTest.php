@@ -781,6 +781,23 @@ class HelpersTest extends TestCase
         $this->assertFalse(tenantOff('taskboard'));
     }
 
+    public function test_the_login_free_ai_helpers_follow_the_same_flags_as_the_logged_in_one(): void
+    {
+        config(['app.ai_assistant_access' => true, 'services.ai_assistant.url' => 'https://ai.example.test', 'app.ai_document_access' => true, 'app.off' => []]);
+
+        $this->assertTrue(aiAssistantEnabled());
+        $this->assertFalse(aiAssistantOn());
+        $this->assertTrue(aiDocumentEnabled());
+
+        config(['app.off' => ['ai-assistant']]);
+        $this->assertFalse(aiAssistantEnabled());
+        $this->assertTrue(aiDocumentEnabled());
+
+        config(['app.off' => [], 'app.ai_assistant_access' => 'lock', 'app.ai_document_access' => false]);
+        $this->assertFalse(aiAssistantEnabled());
+        $this->assertFalse(aiDocumentEnabled());
+    }
+
     public function test_ai_assistant_on_needs_login_access_true_a_url_and_the_module_not_switched_off(): void
     {
         config(['app.ai_assistant_access' => true, 'services.ai_assistant.url' => 'https://ai.example.test', 'app.off' => []]);

@@ -116,11 +116,11 @@ class SaveLetterAction
         }
 
         $head = Letterhead::query()->find($requested, ['id', 'kind', 'active']);
-        $head !== null || LetterRules::invalid('form.letterheadId');
+        $head !== null || throw LetterRules::fail('form.letterheadId', 'letterhead_unavailable');
 
         $kind = $incoming ? Letterhead::KIND_REGISTRY : Letterhead::KIND_HEAD;
         if ($head->kind !== $kind || (!$head->active && $requested !== $current)) {
-            LetterRules::invalid('form.letterheadId');
+            throw LetterRules::fail('form.letterheadId', 'letterhead_unavailable');
         }
 
         return (int) $head->id;

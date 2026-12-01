@@ -3,6 +3,7 @@
 namespace App\Services\Menu;
 
 use App\Services\Menu\Indicators\ActiveAds;
+use App\Services\Menu\Indicators\AgentBadge;
 use App\Services\Menu\Indicators\EnergyTestBadge;
 use App\Services\Menu\Indicators\PendingSuggestions;
 use App\Services\Menu\Indicators\ReminderBadge;
@@ -47,6 +48,7 @@ class StateService
         CorrespondenceBadge::class,
         UnseenLaunchpads::class,
         UnseenMedia::class,
+        AgentBadge::class,
     ];
 
     public function __construct(

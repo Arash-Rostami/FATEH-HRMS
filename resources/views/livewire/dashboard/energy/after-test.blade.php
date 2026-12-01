@@ -11,13 +11,13 @@
             <div>
                 <h3 class="text-base font-bold mb-1.5">پاسخ‌ها ثبت شد</h3>
                 <p class="text-sm text-[var(--md-sys-color-on-surface-variant)] leading-relaxed">
-                    پرسشنامه‌ی انرژی این دوره با موفقیت تکمیل شده است.<br>
-                    برای مشاهده‌ی نتایج تب <strong>نتایج</strong> را باز کنید.
+                    پرسشنامهٔ این دوره تکمیل شد.<br>
+                    برای دیدن امتیازها، «مشاهدهٔ نتایج» را بزنید.
                 </p>
             </div>
             @if($this->cooldownDays !== null)
                 <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] text-xs font-bold"
-                     title="دورهٔ خنک‌سازی ۲۵ روزه است">
+                     title="برای ثبت پرسشنامهٔ بعدی باید ۲۵ روز از ثبت قبلی بگذرد.">
                     <span class="material-symbols-rounded text-[16px]">hourglass_bottom</span>
                     @if($this->cooldownDays === 0)
                         ثبت دورهٔ بعدی: امروز
@@ -29,7 +29,7 @@
             <button @click="activeTab='chart'"
                     class="flex items-center gap-2 mt-2 px-5 py-2.5 rounded-xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] text-sm font-bold transition-all hover:brightness-95 active:scale-[0.97]">
                 <span class="material-symbols-rounded text-[18px]">bar_chart</span>
-                مشاهده‌ی نتایج
+                مشاهدهٔ نتایج
             </button>
         </div>
     </div>

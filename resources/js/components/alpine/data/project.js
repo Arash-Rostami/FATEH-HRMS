@@ -10,6 +10,7 @@ import headerDeclutterMixin from '../mixins/headerDeclutter.js';
 
 const BASE_INTERVAL_MS = 10000;
 const MAX_INTERVAL_MS = 60000;
+const PUSH_JITTER_MS = 800;
 const PULSE_CHANNEL_NAME = 'project-pulse';
 const LS_SETTINGS_KEY = 'chat-settings:project';
 const EVENT_TOAST = 'toast';
@@ -143,14 +144,24 @@ export default function project() {
 
             this.startPolling();
 
+            navigator.serviceWorker?.addEventListener('message', ({ data }) => {
+                if (data?.type === 'chat-push' && data.scope === 'channel' && !document.hidden && !this._isDestroyed && wire.activeTab === 'teamChat' && this._projectId()) this._wakeOnPush();
+            }, { signal: ac.signal });
+
             this._onVisibility = () => {
                 if (document.hidden) {
                     this.stopPolling();
+                    this._releaseLeadership?.();
+                    this._releaseLeadership = null;
+                    this._isLeader = false;
+                    this._leaderProjectId = undefined;
                     return;
                 }
+                this._electLeaderFor(this._projectId());
                 this.resetInterval();
                 if (this._timer) return;
                 this._timer = true;
+                if (this._tickBusy) return;
                 this._tick();
             };
             document.addEventListener('visibilitychange', this._onVisibility);
@@ -189,6 +200,7 @@ export default function project() {
             this._isDestroyed = true;
             ac?.abort();
             clearTimeout(this._declutterTimer);
+            clearTimeout(this._pushTimer);
             this.stopPolling();
             this.cancelWarm();
             clearTimeout(this._openingTimeout);
@@ -589,6 +601,26 @@ export default function project() {
             this._intervalMs = BASE_INTERVAL_MS;
         },
 
+        _wakeOnPush() {
+            this.resetInterval();
+            if (this._pushTimer) return;
+            this._pushTimer = setTimeout(() => {
+                this._pushTimer = null;
+                this._pushTick();
+            }, Math.random() * PUSH_JITTER_MS);
+        },
+
+        _pushTick() {
+            if (this._isDestroyed || document.hidden) return;
+            if (this._tickBusy) {
+                this._tickQueued = true;
+                return;
+            }
+            this.stopPolling();
+            this._timer = true;
+            this._tick(true);
+        },
+
         _scheduleTick() {
             const jitter = this._intervalMs * (0.9 + Math.random() * 0.2);
             this._timer = setTimeout(() => this._tick(), jitter);
@@ -660,25 +692,36 @@ export default function project() {
             } catch {}
         },
 
-        async _tick() {
-            const wire = this.$wire;
-            const projectId = this._projectId();
+        async _tick(force = false) {
+            this._tickBusy = true;
 
-            if (projectId) {
-                this._electLeaderFor(projectId);
-            }
+            try {
+                const wire = this.$wire;
+                const projectId = this._projectId();
 
-            if (projectId && this._isLeader) {
-                try {
-                    const activeTab = wire.activeTab;
-                    const data = await this._fetchPulse(projectId, activeTab);
-                    this._pulseChannel?.postMessage({ projectId, data });
-                    await this._applyPulse(data);
-                } catch {}
+                if (projectId) {
+                    this._electLeaderFor(projectId);
+                }
+
+                if (projectId && (this._isLeader || force)) {
+                    try {
+                        const activeTab = wire.activeTab;
+                        const data = await this._fetchPulse(projectId, activeTab);
+                        this._pulseChannel?.postMessage({ projectId, data });
+                        await this._applyPulse(data);
+                    } catch {}
+                }
+            } finally {
+                this._tickBusy = false;
             }
 
             if (this._timer !== null) {
                 this._scheduleTick();
+            }
+
+            if (this._tickQueued) {
+                this._tickQueued = false;
+                this._pushTick();
             }
         },
 

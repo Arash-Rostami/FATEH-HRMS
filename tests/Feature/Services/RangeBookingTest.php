@@ -263,6 +263,25 @@ class RangeBookingTest extends TestCase
         $this->assertSame(2, substr_count($intraday->display_time, '/'));
     }
 
+    public function test_book_action_long_hold_guard_is_skipped_for_admin_by_default_and_applies_when_the_bypass_is_off(): void
+    {
+        $admin = User::factory()->create(['status' => 'active', 'role' => 'admin']);
+        $resource = Resource::factory()->create(['type' => 'desk', 'status' => 'active']);
+        $longHold = 'برای ثبت رزرو بلندمدت از مدیر سامانه کمک بگیرید.';
+        $message = function (bool $bypass) use ($admin, $resource): string {
+            try {
+                app(BookAction::class)->execute($admin, $resource, Carbon::now(), Carbon::now()->addYear(), false, null, $bypass);
+            } catch (\Throwable $e) {
+                return $e->getMessage();
+            }
+
+            return '';
+        };
+
+        $this->assertNotSame($longHold, $message(true));
+        $this->assertSame($longHold, $message(false));
+    }
+
     public function test_book_action_rejects_range_for_non_admin(): void
     {
         $user = User::factory()->create(['status' => 'active', 'role' => 'user']);
@@ -276,7 +295,7 @@ class RangeBookingTest extends TestCase
         }
 
         $this->assertNotNull($thrown, 'Non-admin must not create a range booking.');
-        $this->assertStringContainsString('ادمین', $thrown->getMessage());
+        $this->assertStringContainsString('مدیر سامانه', $thrown->getMessage());
     }
 
     public function test_range_duration_blocks_range_exceeding_max_range_days(): void

@@ -117,7 +117,7 @@
                     </x-ui.table>
                     </div>
                     @else
-                        <div wire:key="media-episodes-empty" class="contents"><x-ui.empty icon="playlist_play" title="هنوز جلسه‌ای در این سری نیست" /></div>
+                        <div wire:key="media-episodes-empty" class="contents"><x-ui.empty icon="playlist_play" title="هنوز جلسه‌ای به این مجموعه اضافه نشده است" /></div>
                     @endif
                 </div>
                 <div wire:key="media-transcript" x-show="tab === 'transcript'" x-cloak>

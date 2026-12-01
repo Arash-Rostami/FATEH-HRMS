@@ -32,7 +32,7 @@ class SubmitDecisionAction
         $rankedByDept = User::highestRankingInDepartments($form->referralDepts);
         if ($form->decision === 'accepted' && array_diff($form->referralDepts, $rankedByDept->keys()->all())) {
             throw ValidationException::withMessages([
-                'decisionForm.referralDepts' => 'یک یا چند واحد انتخابی سرپرست فعال ندارد و قابل ارجاع نیست.',
+                'decisionForm.referralDepts' => 'یک یا چند واحد انتخاب‌شده سرپرست فعال ندارند. برای ارجاع، فقط واحدهای دارای سرپرست فعال را انتخاب کنید.',
             ]);
         }
 

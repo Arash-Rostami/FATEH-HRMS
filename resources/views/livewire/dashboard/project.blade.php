@@ -88,7 +88,7 @@
 
                         @if($activeTab === 'teamChat' && $this->activeChannel)
                             <a wire:key="project-open-channel-float" href="{{ route('channels', ['open' => $this->activeChannel->id]) }}" target="_blank" rel="noopener noreferrer"
-                               title="مشاهده در گروه کامل (پیوست فایل، ویرایش، حذف، پاسخ و امکانات بیشتر)"
+                               title="باز کردن گروه پروژه در زبانهٔ تازه"
                                class="absolute top-13 end-5 z-30 items-center justify-center w-8 h-8 rounded-xl shadow-sm bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] hover:brightness-110 transition-colors"
                                :class="headerDeclutter ? 'flex md:hidden' : 'hidden'">
                                 <span class="material-symbols-rounded text-base">open_in_new</span>
@@ -115,7 +115,7 @@
                                     :tabs="[
                                         ['id' => 'workflow', 'icon' => 'conversion_path', 'label' => 'چرخهٔ کاری'],
                                         ['id' => 'activity', 'icon' => 'timeline', 'label' => 'فعالیت‌ها و نظرات', 'description' => 'رویدادهای سیستمی وظایف به‌همراه نظرات باز؛ قابل مشاهده و مشارکت برای همهٔ اعضای پروژه', 'unread' => $this->tabDirty['activity'] ? 1 : 0],
-                                        ['id' => 'teamChat', 'icon' => 'forum', 'label' => 'چت زندهٔ تیم', 'description' => 'پیام‌رسانی آنی بین همهٔ اعضای پروژه، مثل یک گروه گفتگوی گروهی', 'unread' => $this->tabDirty['teamChat'] ? 1 : 0],
+                                        ['id' => 'teamChat', 'icon' => 'forum', 'label' => 'چت زندهٔ تیم', 'description' => 'برای هماهنگی، به همهٔ اعضای پروژه پیام بفرستید.', 'unread' => $this->tabDirty['teamChat'] ? 1 : 0],
                                         ['id' => 'projectCalendar', 'icon' => 'calendar_month', 'label' => 'تقویم', 'unread' => $this->tabDirty['projectCalendar'] ? 1 : 0],
                                         ['id' => 'kanban', 'icon' => 'view_kanban', 'label' => 'برد وظایف', 'unread' => ($this->tabDirty['kanban'] ?? false) ? 1 : 0],
                                         ['id' => 'report', 'icon' => 'summarize', 'label' => 'گزارش', 'unread' => ($this->tabDirty['report'] ?? false) ? 1 : 0],
@@ -125,7 +125,7 @@
 
                                 @if($activeTab === 'teamChat' && $this->activeChannel)
                                     <a wire:key="project-open-channel" href="{{ route('channels', ['open' => $this->activeChannel->id]) }}" target="_blank" rel="noopener noreferrer"
-                                       title="مشاهده در گروه کامل (پیوست فایل، ویرایش، حذف، پاسخ و امکانات بیشتر)"
+                                       title="باز کردن گروه پروژه در زبانهٔ تازه"
                                        class="max-md:absolute max-md:top-1 max-md:end-0 md:ms-auto md:me-auto flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-xl shadow-sm bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] hover:brightness-110 transition-colors"
                                        :class="headerDeclutter ? 'max-md:hidden' : ''">
                                         <span class="material-symbols-rounded text-base">open_in_new</span>

@@ -5,6 +5,7 @@ namespace App\Livewire\Dashboard\Reminder\Actions;
 use App\Livewire\Dashboard\Reminder\Forms\ReminderForm;
 use App\Models\Reminder;
 use App\Traits\Livewire\ResolvesReminderDueDate;
+use Carbon\Carbon;
 
 class CreateReminderAction
 {
@@ -14,15 +15,29 @@ class CreateReminderAction
     {
         $form->validate();
 
+        return $this->create(
+            $userId,
+            trim($form->title),
+            $form->notes !== '' ? trim($form->notes) : null,
+            $this->resolveDueAt($form),
+            $form->recurs,
+            $form->toChannels(),
+            $remindableType,
+            $remindableId,
+        );
+    }
+
+    public function create(int $userId, string $title, ?string $notes, ?Carbon $dueAt, string $recurs, array $channels, ?string $remindableType = null, ?int $remindableId = null): Reminder
+    {
         return Reminder::create([
             'user_id' => $userId,
             'remindable_type' => $remindableType,
             'remindable_id' => $remindableId,
-            'title' => trim($form->title),
-            'notes' => $form->notes !== '' ? trim($form->notes) : null,
-            'due_at' => $this->resolveDueAt($form),
-            'recurs' => $form->recurs,
-            'channels' => $form->toChannels(),
+            'title' => $title,
+            'notes' => $notes,
+            'due_at' => $dueAt,
+            'recurs' => $recurs,
+            'channels' => $channels,
         ]);
     }
 }

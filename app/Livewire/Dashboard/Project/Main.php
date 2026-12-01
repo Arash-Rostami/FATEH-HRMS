@@ -20,6 +20,7 @@ use App\Services\ProjectTask\ProjectHeartbeat;
 use App\Services\ProjectTask\ProjectSettings;
 use App\Services\ProjectTask\ReportingService;
 use App\Services\ProjectTask\TaskMetrics;
+use App\Support\TaskAccessPolicy;
 use App\Traits\Livewire\BulkSelectsPeople;
 use App\Traits\Livewire\FocusOnRecord;
 use App\Traits\Livewire\HasProjectMembers;
@@ -301,7 +302,7 @@ class Main extends Component
         $this->populateFormFromTask($task);
         $this->taskReplyForm->reset();
 
-        $this->isReadOnly = !$task->can_change_status || $task->isFrozenFor(auth()->user());
+        $this->isReadOnly = !TaskAccessPolicy::canMove($task, auth()->user());
         $this->isEditMode = !$this->isReadOnly;
         $this->isModalOpen = true;
     }

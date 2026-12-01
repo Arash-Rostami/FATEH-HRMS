@@ -14,7 +14,7 @@
         ],
         [
             'icon' => 'event_available',
-            'text' => '«بازه مجاز پیش‌رزرو (روز)» برای هر نوع فعال، بزرگ‌تر از صفر باشد (معمولاً ۲۱). اگر این مقدار و «حداقل زمان قبل از رزرو» هر دو صفر باشند، آن زبانه برای کاربر غیرفعال نمایش داده می‌شود.',
+            'text' => 'در «قوانین رزرو»، برای هر نوع «بازه مجاز پیش‌رزرو (روز)» و «حداقل زمان قبل از رزرو» را بررسی کنید. اگر هر دو صفر باشند، ثبت رزرو برای آن نوع غیرفعال است.',
         ],
         [
             'icon' => 'layers',
@@ -56,7 +56,7 @@
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-surface-container-lowest)] border-t border-[var(--md-sys-color-outline-variant)]">
             <p class="text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-2">
                 <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">rocket_launch</span>
-                همه تیک خورده؟ کاربر به /reservation می‌رود، زبانهٔ نوع را باز می‌کند، تاریخ را از تقویم برمی‌گزیند و روی کارت منبعِ موجود «رزرو» را می‌زند.
+                پس از بررسی تنظیمات، در پنل کاربر «رزرو» را باز کنید. نوع منبع و تاریخ را انتخاب کنید و روی کارت یک منبع در دسترس، دکمهٔ «رزرو» را بررسی کنید.
             </p>
         </div>
     </div>

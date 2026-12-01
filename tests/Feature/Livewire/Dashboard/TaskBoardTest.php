@@ -1425,6 +1425,24 @@ class TaskBoardTest extends TestCase
         $this->assertSame('12:00:00', $task->deadline->format('H:i:s'));
     }
 
+    public function test_create_task_rejects_a_past_deadline_with_the_deadline_past_message_and_stores_nothing()
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $past = \Morilog\Jalali\Jalalian::fromCarbon(now()->subDays(3));
+
+        Livewire::actingAs($user)
+            ->test(Main::class)
+            ->set('form.newTitle', 'Past deadline probe')
+            ->set('form.deadlineYear', (string) $past->getYear())
+            ->set('form.deadlineMonth', (string) $past->getMonth())
+            ->set('form.deadlineDay', (string) $past->getDay())
+            ->call('createTask')
+            ->assertHasErrors(['form.deadline'])
+            ->assertSee(__('resources/task/strings.validation.deadline_past'));
+
+        $this->assertSame(0, Task::where('title', 'Past deadline probe')->count());
+    }
+
     public function test_update_task_stores_deadline_at_noon()
     {
         $user = User::factory()->create(['status' => 'active']);

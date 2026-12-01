@@ -414,10 +414,15 @@ class LetterForm extends Form
 
     protected function messages(): array
     {
+        $limits = self::limits();
+
         return [
             'subject.required' => 'موضوع نامه را بنویسید.',
             'subject.max' => 'موضوع نباید بیش از ۲۰۰ نویسه باشد.',
-            'type.in' => 'نوع نامه معتبر نیست.',
+            'type.in' => 'نوع نامه را از فهرست انتخاب کنید.',
+            'blocks.max' => 'حداکثر :max بخش می‌توانید به متن نامه اضافه کنید. بخش‌های اضافی را بردارید.',
+            'parties.max' => 'حداکثر :max نفر می‌توانید به نامه اضافه کنید. افراد اضافی را از فهرست بردارید.',
+            'parties.*.email.email' => __('resources/correspondence/strings.errors.invalid_email'),
             'theirNumber.required_if' => 'شمارهٔ درج‌شده روی نامهٔ فرستنده را وارد کنید.',
             'theirDate.required_if' => 'تاریخ درج‌شده روی نامهٔ فرستنده را وارد کنید.',
             'theirDate.regex' => 'تاریخ نامهٔ فرستنده را کامل و به شمسی وارد کنید؛ نمونه: ۱۴۰۵/۰۸/۲۶.',
@@ -425,12 +430,17 @@ class LetterForm extends Form
             'sender.required_if' => 'فرستنده را وارد کنید.',
             'senderCategory.required_if' => 'دستهٔ فرستنده را انتخاب کنید.',
             'prompt.required_if' => 'بنویسید چه نامه‌ای می‌خواهید؛ هدف، مخاطب و اطلاعات لازم را توضیح دهید.',
-            'prompt.min' => 'درخواست خیلی کوتاه است؛ آن را با حداقل :min نویسه و جزئیات بیشتر بنویسید.',
+            'prompt.min' => __('resources/ai_report/strings.form.prompt_min', ['min' => convertToPersian($limits['prompt_min'])]),
+            'prompt.max' => __('resources/ai_report/strings.form.prompt_max', ['max' => convertToPersian($limits['prompt_max'])]),
             'relatedId.required_with' => 'پس از انتخاب نوع مورد مرتبط، شناسهٔ آن را هم وارد کنید یا هر دو قسمت را خالی بگذارید.',
             'files.max' => 'حداکثر :max فایل پیوست مجاز است؛ فایل‌های اضافی را از انتخاب بردارید.',
-            'files.*.mimes' => ComposerForm::unsupportedFileMessage(),
-            'image.mimes' => 'تصویر باید jpg، png یا webp باشد.',
-            'image.max' => 'حجم تصویر باید حداکثر :max کیلوبایت باشد؛ حجم آن را کم کنید و دوباره انتخاب کنید.',
+            'files.*.mimes' => ComposerForm::unsupportedFileMessage($limits['mimes']),
+            'files.*.uploaded' => __('resources/ai_report/strings.errors.file_invalid'),
+            'files.*.file' => __('resources/ai_report/strings.errors.file_invalid'),
+            'files.*.max' => 'حجم پیوست را به حداکثر :max کیلوبایت کاهش دهید و دوباره انتخاب کنید.',
+            'image.uploaded' => 'تصویر بارگذاری نشد. آن را دوباره انتخاب کنید.',
+            'image.mimes' => 'برای تصویر داخل متن، فایلی با پسوند ' . str_replace(',', '، ', $limits['image_mimes']) . ' انتخاب کنید.',
+            'image.max' => 'حجم تصویر را به حداکثر :max کیلوبایت کاهش دهید و دوباره انتخاب کنید.',
         ];
     }
 

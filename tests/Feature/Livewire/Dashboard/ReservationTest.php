@@ -513,10 +513,10 @@ class ReservationTest extends TestCase
         $component = Livewire::actingAs($user)->test(Main::class);
 
         $this->assertNull($component->set('date', '2026-10-11')->get('bookingBlockReason'));
-        $this->assertStringContainsString('رزرو لحظه‌آخری برای شروع تا ۲۴ ساعت آینده', (string) $component->set('date', '2026-10-13')->get('bookingBlockReason'));
+        $this->assertStringContainsString('رزرو لحظه‌آخری برای زمانی که تا شروع آن حداکثر ۲۴ ساعت مانده باشد', (string) $component->set('date', '2026-10-13')->get('bookingBlockReason'));
 
         $this->setPolicy('seat', 'last_minute_hours', null);
-        $this->assertStringNotContainsString('رزرو لحظه‌آخری برای شروع تا ۲۴ ساعت آینده', (string) $component->set('date', '2026-10-14')->get('bookingBlockReason'));
+        $this->assertStringNotContainsString('رزرو لحظه‌آخری برای زمانی که تا شروع آن حداکثر ۲۴ ساعت مانده باشد', (string) $component->set('date', '2026-10-14')->get('bookingBlockReason'));
         $this->travelBack();
     }
 
@@ -1040,7 +1040,7 @@ class ReservationTest extends TestCase
         ];
 
         $text = implode(' | ', array_column($presenter::chips($policies, false), 'text'));
-        foreach (['بدون حداقل مهلت', 'همهٔ روزهای هفته', 'سقف رزرو ماهانه: ۴', 'سقف لغو', 'رزرو تکراری: مجاز', 'رزرو تمام‌روز: مجاز نیست', 'کل سری لغو می‌شود', 'منبع دوباره قابل رزرو می‌شود', 'تأیید مدیر', 'رزرو بلندمدت', 'لحظه‌آخری'] as $needle) {
+        foreach (['بدون حداقل مهلت', 'همهٔ روزهای هفته', 'سقف رزرو ماهانه: ۴', 'سقف لغو', 'رزرو تکراری: مجاز', 'رزرو تمام‌روز: مجاز نیست', 'همهٔ نوبت‌های قابل لغو با هم لغو می‌شوند', 'منبع دوباره قابل رزرو می‌شود', 'تأیید مدیر', 'رزرو بلندمدت', 'لحظه‌آخری'] as $needle) {
             $this->assertStringContainsString($needle, $text, $needle);
         }
 
@@ -1553,7 +1553,7 @@ class ReservationTest extends TestCase
         $this->clearPolicies('seat');
         $this->clearPolicies('car');
         $resource = Resource::factory()->create(['type' => 'seat', 'status' => 'active', 'metadata' => []]);
-        $notice = fn($n, $p) => ($p['message'] ?? null) === 'این مورد با انتخاب جدید شما در دسترس نیست';
+        $notice = fn($n, $p) => ($p['message'] ?? null) === 'این منبع با تاریخ، ساعت یا فیلترهای فعلی نمایش داده نمی‌شود.';
 
         Livewire::withoutLazyLoading();
         Livewire::actingAs($user)

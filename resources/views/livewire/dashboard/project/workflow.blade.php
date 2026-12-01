@@ -46,8 +46,8 @@
 
     @if($activeWorkflows->isEmpty() && !$isEditorOpen)
         <div wire:key="workflow-active-empty" class="contents">
-            <x-ui.empty icon="conversion_path" title="هنوز چرخهٔ کاری‌ای برای این پروژه تعریف نشده"
-                        description="{{ $isOwner ? 'با دکمهٔ «چرخه جدید» یک توالی از مراحل تحویل کار بسازید یا الگویی را اعمال کنید.' : 'مدیر پروژه' . ($this->ownerName ? " ({$this->ownerName})" : '') . ' می‌تواند یک چرخهٔ کاری تعریف کند. گفتگوی تیم و وظایف را از برگه‌های بالا ببینید.' }}"/>
+            <x-ui.empty icon="conversion_path" title="هنوز برای این پروژه چرخهٔ کاری تعریف نشده است"
+                        description="{{ $isOwner ? '«چرخه جدید» را بزنید و مراحل کار را مشخص کنید. می‌توانید از یک الگو هم شروع کنید.' : 'مدیر پروژه' . ($this->ownerName ? " ({$this->ownerName})" : '') . ' می‌تواند یک چرخهٔ کاری تعریف کند. گفتگوی تیم و وظایف را از برگه‌های بالا ببینید.' }}"/>
         </div>
     @else
         <div wire:key="workflow-active-list" class="space-y-3">

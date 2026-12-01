@@ -7,10 +7,15 @@
                 @php
                     $isFresh = $pin->isFresh();
                     $isSeen = $this->seenIds->has($pin->id);
+                    $isUnread = $this->unreadIds->has($pin->id);
                 @endphp
 
                 <div wire:key="posts-pinned-{{ $pin->id }}" class="relative group cursor-pointer rounded-[32px] overflow-hidden bg-[var(--md-sys-color-surface)] transition-all duration-[var(--theme-transition-duration)] ease-[var(--theme-transition-easing)] hover:scale-[1.015] flex-grow flex flex-col shadow-sm border border-[var(--md-sys-color-outline-variant)]/20 hover:-translate-y-1 hover:border-[var(--md-sys-color-primary)]/30"
                      wire:click="selectPost({{ $pin->id }})">
+
+                    @if($isUnread)
+                        <div class="pointer-events-none absolute inset-0 z-40 rounded-[32px] bg-[color-mix(in_srgb,var(--md-sys-color-primary)_14%,transparent)]"></div>
+                    @endif
 
                     <div class="absolute top-0 inset-x-0 h-[5px] bg-gradient-to-r from-[var(--md-sys-color-primary)] via-[var(--md-sys-color-tertiary)] to-[var(--md-sys-color-primary)] z-30 transform origin-left scale-x-100 transition-transform duration-500"></div>
 

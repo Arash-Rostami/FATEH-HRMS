@@ -11,7 +11,7 @@
                 <x-ui.forms.textarea
                     wire:model="form.bio"
                     name="form.bio"
-                    label="من همانم که در ایام حیات..."
+                    label="معرفی کوتاه"
                     placeholder="در چند جمله خودتان و زمینهٔ کارتان را معرفی کنید."
                     rows="4"
                     icon="auto_stories"
@@ -23,7 +23,7 @@
                 <x-ui.forms.input
                     wire:model="form.movies"
                     name="form.movies"
-                    label=" فیلم و سریال و تاتر"
+                    label="فیلم، سریال و تئاتر"
                     placeholder="برای نمونه، فیلم‌های تاریخی یا سریال‌های کمدی"
                     icon="movie"
                 />
@@ -39,7 +39,7 @@
                 <x-ui.forms.input
                     wire:model="form.hobbies"
                     name="form.hobbies"
-                    label="با اینا خستگیمو در می‌کنم"
+                    label="سرگرمی‌ها و علایق"
                     placeholder="برای نمونه، عکاسی، کتاب‌خوانی یا باغبانی"
                     icon="palette"
                 />

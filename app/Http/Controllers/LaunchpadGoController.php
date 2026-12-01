@@ -38,7 +38,7 @@ class LaunchpadGoController extends Controller
             'X-Content-Type-Options' => 'nosniff',
         ];
 
-        if ($sso !== null && ($email === '' || $user->email_verified_at === null)) {
+        if ($sso !== null && !$user->hasTrustedEmail()) {
             return response()->view('livewire.dashboard.launchpad.go', [
                 'notice' => true,
                 'url' => $plain,

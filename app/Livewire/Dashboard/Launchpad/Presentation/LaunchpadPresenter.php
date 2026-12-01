@@ -159,7 +159,7 @@ class LaunchpadPresenter
         return [
             'ok' => $ok,
             'variant' => config("launchpad.refresh.statuses.{$refresh['status']}.variant", 'warning'),
-            'text' => $ok ? 'آخرین به‌روزرسانی: ' . $this->date($refresh['at'] ?? null) : 'آخرین دریافت اطلاعات ناموفق بود؛ اطلاعات ممکن است قدیمی باشد',
+            'text' => $ok ? 'آخرین به‌روزرسانی: ' . $this->date($refresh['at'] ?? null) : 'اطلاعات تازه دریافت نشد. داده‌های فعلی ممکن است قدیمی باشند.',
             'reason' => $manager && !$ok ? $this->reasonText($refresh) : null,
             'manage' => $manager,
         ];

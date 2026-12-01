@@ -4,6 +4,7 @@ namespace App\Services\ProjectTask;
 
 use App\Enums\TaskStatus;
 use App\Models\Task;
+use App\Support\TaskAccessPolicy;
 use Illuminate\Support\Facades\DB;
 
 class UpdateTaskStatusAction
@@ -16,7 +17,7 @@ class UpdateTaskStatusAction
 
         $task = Task::query()->with('project:id,owner_id,settings', 'detail:id,task_id,state,collaborators,responsible_user_id')->find($taskId);
 
-        if (!$task?->can_change_status || $task->ticket_id || $task->isFrozenFor(auth()->user())) {
+        if (!$task || !TaskAccessPolicy::canMove($task, auth()->user())) {
             return false;
         }
 

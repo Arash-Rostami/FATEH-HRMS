@@ -6,6 +6,7 @@ use App\Models\Concerns\HasAudience;
 use App\Models\Concerns\HasModelCache;
 use App\Models\Concerns\HasMenuState;
 use App\Models\Concerns\HasNudgeTracking;
+use App\Models\Concerns\HasReachableUnread;
 use App\Models\Concerns\HasPublicAssetUrl;
 use App\Models\Concerns\HasUser;
 use App\Services\ContentSanitizerService;
@@ -25,6 +26,7 @@ class Post extends Model
         HasFactory,
         HasPublicAssetUrl,
         HasNudgeTracking,
+        HasReachableUnread,
         CleansAttachedFiles,
         HasAudience,
         HasNotifyEvents,

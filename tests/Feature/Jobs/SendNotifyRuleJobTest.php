@@ -422,6 +422,25 @@ class SendNotifyRuleJobTest extends TestCase
         $this->assertSame("\u{202B}سلام Hello\u{202C}", MessageBuilder::isolate("\u{202B}سلام Hello\u{202C}"));
     }
 
+    public function test_html_stored_in_a_record_field_reaches_the_subject_lines_and_mail_as_plain_text(): void
+    {
+        $user = $this->activeUser();
+        $rule = $this->makeRule(['user_ids' => [$user->id], 'subject' => 'عنوان: {url_title}', 'lines' => ['متن {url_title} پایان']]);
+        $payload = array_merge($this->payload(), ['values' => ['url_title' => '<p dir="rtl" style="direction: rtl">word &amp; more</p>']]);
+
+        $this->run_($rule->id, $payload);
+
+        Mail::assertSent(NotifyMail::class, function (NotifyMail $m) {
+            $html = $m->render();
+
+            return str_contains($m->message->subject, 'عنوان: word & more')
+                && $m->message->lines === ['متن word & more پایان']
+                && !str_contains($m->message->subject, '<p')
+                && !str_contains($html, '&lt;p')
+                && !str_contains($html, '&lt;/p');
+        });
+    }
+
     public function test_an_unconfigured_sms_service_is_one_failed_row_for_the_whole_chunk_instead_of_a_false_sent(): void
     {
         config(['services.sms.provider' => 'kavenegar', 'services.kavenegar.key' => null]);

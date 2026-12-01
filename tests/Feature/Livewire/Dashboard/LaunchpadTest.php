@@ -4834,7 +4834,7 @@ B7n05Bmpzmfzd+I7+y+mec8=
         $bad = $this->fileRow($dept, $owner, ['title' => 'LP-fresh-bad', 'audience' => [$viewer->id], 'settings' => ['refresh' => ['at' => $at, 'status' => 'unreachable', 'reason' => 'timeout']]]);
         $plain = $this->fileRow($dept, $owner, ['title' => 'LP-fresh-none', 'audience' => [$viewer->id]]);
         $reason = config('launchpad.refresh.reasons.timeout');
-        $failure = 'آخرین دریافت اطلاعات ناموفق بود؛ اطلاعات ممکن است قدیمی باشد';
+        $failure = 'اطلاعات تازه دریافت نشد. داده‌های فعلی ممکن است قدیمی باشند.';
         $stamp = 'آخرین به‌روزرسانی: ' . convertToPersian(toJalaliSmart($at));
 
         Livewire::actingAs($viewer)->test(Main::class)->call('open', $ok->id)
@@ -4875,7 +4875,7 @@ B7n05Bmpzmfzd+I7+y+mec8=
 
         Livewire::withQueryParams(['embed' => 1, 'a' => $bad->id])->actingAs($owner)->test(Main::class)
             ->assertSeeHtml('wire:key="launchpad-embed-stale"')
-            ->assertSee('آخرین دریافت اطلاعات ناموفق بود؛ اطلاعات ممکن است قدیمی باشد')
+            ->assertSee('اطلاعات تازه دریافت نشد. داده‌های فعلی ممکن است قدیمی باشند.')
             ->assertDontSee(config('launchpad.refresh.reasons.private_sheet'))
             ->assertDontSeeHtml('refreshNow(');
     }

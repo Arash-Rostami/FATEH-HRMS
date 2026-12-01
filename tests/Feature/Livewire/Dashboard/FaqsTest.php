@@ -250,6 +250,26 @@ class FaqsTest extends TestCase
             ->assertSet('open', null);
     }
 
+    public function test_search_and_category_combine_so_only_rows_matching_both_remain()
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $both = FAQ::factory()->create(['user_id' => $user->id, 'department_id' => null, 'category' => 'combo-cat', 'question' => 'combo-token both']);
+        $onlySearch = FAQ::factory()->create(['user_id' => $user->id, 'department_id' => null, 'category' => 'other-cat', 'question' => 'combo-token search only']);
+        $onlyCategory = FAQ::factory()->create(['user_id' => $user->id, 'department_id' => null, 'category' => 'combo-cat', 'question' => 'unrelated text', 'answer' => 'unrelated answer']);
+
+        Livewire::withoutLazyLoading();
+        $ids = Livewire::actingAs($user)->test(Faqs::class)
+            ->set('search', 'combo-token')
+            ->call('filterByCategory', 'combo-cat')
+            ->get('faqs')
+            ->pluck('id')
+            ->all();
+
+        $this->assertContains($both->id, $ids);
+        $this->assertNotContains($onlySearch->id, $ids);
+        $this->assertNotContains($onlyCategory->id, $ids);
+    }
+
     public function test_search_filters_by_question_text()
     {
         $user = User::factory()->create(['status' => 'active']);

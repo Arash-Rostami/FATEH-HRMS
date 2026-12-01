@@ -14,10 +14,10 @@
                 :warn="$usage['level'] === 'warn' ? 'فقط '.convertToPersian((string) $usage['left']).' رزرو دیگر باقی مانده است' : null">
                 <p class="mt-1.5 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">رزروهای فعال و آزادشده در ماه شروع حساب می‌شوند؛ رزروهای لغوشده حساب نمی‌شوند.</p>
                 @if($usage['reset'])
-                    <p wire:key="reservation-quota-reset" class="mt-1.5 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">سهمیه از {{ $usage['reset']['date'] }} بازمی‌گردد ({{ convertToPersian((string) $usage['reset']['days']) }} روز دیگر)</p>
+                    <p wire:key="reservation-quota-reset" class="mt-1.5 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">سهمیه در {{ $usage['reset']['date'] }} دوباره در دسترس است ({{ convertToPersian((string) $usage['reset']['days']) }} روز دیگر)</p>
                 @endif
                 @if($this->lastMinuteOpensAt)
-                    <p wire:key="reservation-last-minute-opens" class="mt-1.5 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">تاریخ انتخابی شما از {{ $this->lastMinuteOpensAt }} برای رزرو لحظه‌آخری باز می‌شود.</p>
+                    <p wire:key="reservation-last-minute-opens" class="mt-1.5 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">برای زمان انتخابی، رزرو لحظه‌آخری از {{ $this->lastMinuteOpensAt }} ممکن است.</p>
                 @endif
                 @if($usage['near'] && $this->lastMinuteHours !== null)
                     <p wire:key="reservation-last-minute-hint" class="mt-1.5 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">اگر مورد آزاد پیدا شود و سایر قوانین اجازه دهند، برای رزروی با شروع تا {{ convertToPersian((string) $this->lastMinuteHours) }} ساعت آینده، سقف ماهانه مانع نیست.</p>
@@ -32,7 +32,7 @@
             <x-ui.quota-meter wire:key="reservation-cancel-usage" icon="event_busy"
                 :label="'لغوهای '.convertToPersian((string) $cancelUsage['days']).' روز اخیر'"
                 :used="$cancelUsage['count']" :cap="$cancelUsage['max']" :pct="$cancelPct" :tone="$cancelTone">
-                <p class="mt-1.5 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">{{ $cancelUsage['max'] === 0 ? 'لغو برای این نوع رزرو مجاز نیست؛ این مورد مانع رزرو تازه نیست.' : 'با پر شدن این سقف، لغو بیشتر و رزرو تازه تا کاهش تعداد لغوهای محاسبه‌شده ممکن نیست.' }}</p>
+                <p class="mt-1.5 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">{{ $cancelUsage['max'] === 0 ? 'برای این نوع رزرو، می‌توانید درخواست تازه ثبت کنید. لغو رزرو غیرفعال است.' : 'اگر به سقف برسید، تا وقتی تعداد لغوهای اخیر از سقف کمتر شود، رزرو تازه و لغو رزرو ممکن نیست.' }}</p>
                 @if($cancelUsage['dropsInDays'])
                     <p wire:key="reservation-cancel-drops" class="mt-1.5 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">یکی از لغوهای شما {{ convertToPersian((string) $cancelUsage['dropsInDays']) }} روز دیگر از شمارش خارج می‌شود</p>
                 @endif

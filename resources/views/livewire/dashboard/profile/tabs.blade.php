@@ -17,9 +17,13 @@
         <button
             wire:click="setTab('{{ $key }}')"
             class="group relative flex items-center gap-3 rounded-xl px-3 py-3 text-right transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]
-                   {{ $activeTab === $key
-                       ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-md shadow-[var(--md-sys-color-primary)]/20'
-                       : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] hover:text-[var(--md-sys-color-on-surface)]' }}"
+                   {{ ($tab['ai'] ?? false)
+                       ? ($activeTab === $key
+                           ? 'bg-[var(--ai-color)] text-[var(--md-sys-color-surface)] shadow-md'
+                           : 'bg-[var(--ai-bg)] text-[var(--ai-text)] hover:bg-[color-mix(in_srgb,var(--ai-bg)_78%,var(--ai-color))]')
+                       : ($activeTab === $key
+                           ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-md shadow-[var(--md-sys-color-primary)]/20'
+                           : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] hover:text-[var(--md-sys-color-on-surface)]') }}"
         >
             <span class="material-symbols-rounded text-xl flex-shrink-0 {{ $activeTab === $key ? '' : 'opacity-70 group-hover:opacity-100' }}">
                 {{ $tab['icon'] }}
@@ -46,6 +50,10 @@
                 </span>
             @elseif($activeTab === $key)
                 <span class="material-symbols-rounded text-lg opacity-80">chevron_left</span>
+            @endif
+
+            @if($key === 'agent' && $expiringTokens)
+                <span wire:key="profile-tab-agent-expiring" class="contents"><x-ui.notification-badge /></span>
             @endif
         </button>
     @endforeach

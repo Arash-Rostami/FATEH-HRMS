@@ -8,22 +8,32 @@ use Illuminate\Support\Facades\Route;
 final class TenantService
 {
     private const DEFAULT_PRIMARY = '#4e5f66';
+
     private const DEFAULT_HEADER = '#08191e';
 
+    private const NAME_PREFIXES = ['filament.admin.resources.', 'filament.admin.pages.', 'dashboard.tab.', 'dashboard.'];
+
     private array $memo = [];
+
     private array $lookups = [];
+
     private array $css = [];
+
     private array $signatures = [];
 
     public function off(string $key): bool
     {
-        if (!config('app.off')) {
+        if (! config('app.off')) {
             return false;
         }
 
         $lookup = $this->lookup();
+        $base = strtok($key, ':');
 
-        return isset($lookup[$key]) || isset($lookup[strtok($key, ':')]) || isset($lookup[$this->word($key)]) || isset($lookup[$this->word(strtok($key, ':'))]);
+        return isset($lookup[$key])
+            || isset($lookup[$base])
+            || isset($lookup[$this->word($key)])
+            || isset($lookup[$this->word($base)]);
     }
 
     public function offKeys(): array
@@ -39,7 +49,7 @@ final class TenantService
             return false;
         }
 
-        foreach (['filament.admin.resources.', 'filament.admin.pages.', 'dashboard.tab.', 'dashboard.'] as $prefix) {
+        foreach (self::NAME_PREFIXES as $prefix) {
             if (str_starts_with($name, $prefix)) {
                 $name = substr($name, strlen($prefix));
                 break;
@@ -56,41 +66,9 @@ final class TenantService
 
     public function lookup(): array
     {
-        return $this->lookups[config('app.tenant') . '|' . implode(',', config('app.off')) . '|' . count(config('modules'))] ??= (function (): array {
-            $off = array_flip(config('app.off'));
-            $modules = config('modules');
+        $key = config('app.tenant').'|'.implode(',', config('app.off')).'|'.count(config('modules'));
 
-            foreach ($modules as $module) {
-                if (!empty($module['views'])) {
-                    unset($off[$module['id'] . ':' . $module['views'][0]]);
-                }
-            }
-
-            for ($pass = count($modules), $added = true; $added && $pass-- > 0;) {
-                $added = false;
-
-                foreach ($modules as $module) {
-                    if (isset($off[$module['id']])) {
-                        foreach ($module['with'] ?? [] as $with) {
-                            if (!isset($off[$with])) {
-                                $off[$with] = 0;
-                                $added = true;
-                            }
-                        }
-                    }
-                }
-            }
-
-            foreach ($modules as $module) {
-                if (isset($off[$module['id']])) {
-                    foreach (array_filter([$module['id'], $module['nav']['key'] ?? null, $module['nav']['target'] ?? null, ...($module['aliases'] ?? [])]) as $word) {
-                        $off[$word] = $off[$this->word($word)] = 0;
-                    }
-                }
-            }
-
-            return $off;
-        })();
+        return $this->lookups[$key] ??= $this->resolve();
     }
 
     public function offCss(): string
@@ -100,40 +78,20 @@ final class TenantService
         }
 
         $routes = Route::getRoutes();
-        $count = $routes->count();
-        $signature = $this->signatures[$count] ??= md5(implode(',', array_map(fn ($r) => $r->getName() . '=' . $r->uri(), $routes->getRoutes())));
-        $key = config('app.tenant') . '|' . implode(',', array_keys($this->lookup())) . '|' . $signature;
+        $list = fn (): array => $routes->getRoutes();
 
-        $compute = function () use ($routes): string {
-            $selectors = [];
+        $signature = $this->signatures[$routes->count()] ??= md5(implode(',', array_map(
+            fn ($route) => $route->getName().'='.$route->uri(),
+            $list(),
+        )));
 
-            foreach ($routes->getRoutes() as $route) {
-                $name = $route->getName();
+        $key = config('app.tenant').'|'.implode(',', array_keys($this->lookup())).'|'.$signature;
 
-                if (!$name || !in_array('GET', $route->methods()) || !$this->offName($name)) {
-                    continue;
-                }
-
-                $uri = $route->uri();
-                $prefix = strstr($uri, '{', true);
-
-                if ($prefix === false) {
-                    $selectors[] = sprintf('a[href$="/%1$s"],a[href*="/%1$s?"],a[href*="/%1$s/"]', addcslashes($uri, '"\\'));
-                } elseif ($prefix !== '') {
-                    $selectors[] = sprintf('a[href*="/%s"]', addcslashes($prefix, '"\\'));
-                }
-            }
-
-            foreach (config('modules') as $module) {
-                if (($module['nav']['type'] ?? null) === 'tab' && $this->off($module['id'])) {
-                    $selectors[] = sprintf('a[href*="tab=%1$s&"],a[href$="tab=%1$s"]', addcslashes($module['nav']['target'], '"\\'));
-                }
-            }
-
-            return $selectors ? implode(',', array_unique($selectors)) . '{display:none!important}' : '';
-        };
-
-        return $this->css[$key] ??= rescue(fn () => Cache::remember('tenant-off-css:' . md5($key), 3600, $compute), $compute, false);
+        return $this->css[$key] ??= rescue(
+            fn () => Cache::remember('tenant-off-css:'.md5($key), 3600, fn () => $this->selectors($list())),
+            fn () => $this->selectors($list()),
+            false,
+        );
     }
 
     public function themeCss(): string
@@ -145,22 +103,108 @@ final class TenantService
 
     public function mailPalette(): array
     {
-        $primary = $this->normalize((string)config('app.theme_primary')) ?? self::DEFAULT_PRIMARY;
-        $container = $this->mix($primary, 0.18, 255);
+        $primary = $this->normalize((string) config('app.theme_primary')) ?? self::DEFAULT_PRIMARY;
 
         return [
             'primary' => $primary,
             'on_primary' => $this->contrast($primary),
-            'container' => $container,
+            'container' => $this->mix($primary, 0.18, 255),
             'on_container' => $this->mix($primary, 0.8, 0),
         ];
+    }
+
+    private function resolve(): array
+    {
+        $modules = config('modules');
+        $off = array_flip(config('app.off'));
+
+        foreach ($modules as $module) {
+            if (! empty($module['views'])) {
+                unset($off[$module['id'].':'.$module['views'][0]]);
+            }
+        }
+
+        return $this->withAliases($this->withDependents($off, $modules), $modules);
+    }
+
+    private function withDependents(array $off, array $modules): array
+    {
+        for ($pass = count($modules), $added = true; $added && $pass-- > 0;) {
+            $added = false;
+
+            foreach ($modules as $module) {
+                if (! isset($off[$module['id']])) {
+                    continue;
+                }
+
+                foreach ($module['with'] ?? [] as $with) {
+                    if (! isset($off[$with])) {
+                        $off[$with] = 0;
+                        $added = true;
+                    }
+                }
+            }
+        }
+
+        return $off;
+    }
+
+    private function withAliases(array $off, array $modules): array
+    {
+        foreach ($modules as $module) {
+            if (! isset($off[$module['id']])) {
+                continue;
+            }
+
+            $words = [$module['id'], $module['nav']['key'] ?? null, $module['nav']['target'] ?? null, ...($module['aliases'] ?? [])];
+
+            foreach (array_filter($words) as $word) {
+                $off[$word] = $off[$this->word($word)] = 0;
+            }
+        }
+
+        return $off;
+    }
+
+    private function selectors(array $routes): string
+    {
+        $selectors = [];
+
+        foreach ($routes as $route) {
+            $name = $route->getName();
+
+            if (! $name || ! in_array('GET', $route->methods(), true) || ! $this->offName($name)) {
+                continue;
+            }
+
+            $uri = $route->uri();
+            $prefix = strstr($uri, '{', true);
+
+            if ($prefix === false) {
+                $selectors[] = sprintf('a[href$="/%1$s"],a[href*="/%1$s?"],a[href*="/%1$s/"]', addcslashes($uri, '"\\'));
+            } elseif ($prefix !== '') {
+                $selectors[] = sprintf('a[href*="/%s"]', addcslashes($prefix, '"\\'));
+            }
+        }
+
+        foreach (config('modules') as $module) {
+            if (($module['nav']['type'] ?? null) === 'tab' && $this->off($module['id'])) {
+                $selectors[] = sprintf('a[href*="tab=%1$s&"],a[href$="tab=%1$s"]', addcslashes($module['nav']['target'], '"\\'));
+            }
+        }
+
+        return $selectors ? implode(',', array_unique($selectors)).'{display:none!important}' : '';
     }
 
     private function word(string $word): string
     {
         $word = str_replace(['-', '_'], '', strtolower($word));
 
-        return str_ends_with($word, 'ies') ? substr($word, 0, -3) . 'y' : (str_ends_with($word, 's') ? substr($word, 0, -1) : $word);
+        return match (true) {
+            str_ends_with($word, 'ies') => substr($word, 0, -3).'y',
+            str_ends_with($word, 's') => substr($word, 0, -1),
+            default => $word,
+        };
     }
 
     private function build(string $header): string
