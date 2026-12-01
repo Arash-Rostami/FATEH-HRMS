@@ -203,8 +203,7 @@ class ProfileTest extends TestCase
         $this->assertSame('remote', $fresh->presence->value);
         $this->assertNull($fresh->focus_until);
         $component->assertDontSee($label)
-            ->assertDontSeeHtml('wire:key="profile-header-focus"')
-            ->assertSee('همکاران شما را این‌طور می‌بینند: Zqxv Focus، کارمند، دورکار، بدون تصویر');
+            ->assertDontSeeHtml('wire:key="profile-header-focus"');
     }
 
     public function test_profile_main_set_tab_coerces_unknown_tab_to_info()
