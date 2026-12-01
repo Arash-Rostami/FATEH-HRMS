@@ -2,7 +2,7 @@ import maximizeMixin from "../mixins/maximize.js";
 import tableToolsMixin from "../mixins/tableTools.js";
 import { mountFrame, drop } from "../../../core/workspace.js";
 
-const STORAGE_KEY = 'hero_gadgets';
+const STORAGE_KEY = 'hero-gadgets';
 const MAX_PANES = 6;
 const NEW_PANE = '__new__';
 const MAX_WIDGET_CLOSE_MS = 350;

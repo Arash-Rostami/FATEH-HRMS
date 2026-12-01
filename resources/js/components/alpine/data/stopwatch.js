@@ -1,6 +1,6 @@
 import persistentStateMixin from "../mixins/persistentState.js";
 
-const STORAGE_KEY = 'stopwatch_state';
+const STORAGE_KEY = 'stopwatch-state';
 const DISMISSED_KEY = 'stopwatch_dismissed_reminder_id';
 const MISSED_GRACE_MS = 60000;
 const MAX_CUSTOM_MINS = 1440;

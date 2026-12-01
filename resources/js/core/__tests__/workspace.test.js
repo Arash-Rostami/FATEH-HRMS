@@ -388,7 +388,7 @@ describe('workspace — refreshCsrf', () => {
         document.head.innerHTML = ''
     })
 
-    test('returns false on a login redirect, a failed response or a network error', async () => {
+    test('returns false on a login redirect or a failed response, and null on a network error', async () => {
         document.body.innerHTML = '<script data-csrf="old"></script>'
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, redirected: true, url: 'http://x/login' }))
         expect(await ws.refreshCsrf()).toBe(false)
@@ -396,8 +396,10 @@ describe('workspace — refreshCsrf', () => {
         expect(await ws.refreshCsrf()).toBe(false)
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }))
         expect(await ws.refreshCsrf()).toBe(false)
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503 }))
+        expect(await ws.refreshCsrf()).toBe(null)
         vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('net')))
-        expect(await ws.refreshCsrf()).toBe(false)
+        expect(await ws.refreshCsrf()).toBe(null)
         expect(document.querySelector('[data-csrf]').getAttribute('data-csrf')).toBe('old')
     })
 })

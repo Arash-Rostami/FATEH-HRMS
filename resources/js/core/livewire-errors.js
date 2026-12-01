@@ -21,7 +21,7 @@ function register() {
                     return
                 }
                 refreshCsrf().then((ok) => {
-                    if (ok) {
+                    if (ok || ok === null) {
                         retry()
                         return
                     }
@@ -38,7 +38,15 @@ function register() {
 
             preventDefault()
 
-            const message = content?.message || 'خطایی رخ داد؛ دوباره تلاش کنید'
+            let body = content
+            if (typeof body === 'string') {
+                try {
+                    body = JSON.parse(body)
+                } catch (e) {
+                    body = null
+                }
+            }
+            const message = body?.message || 'خطایی رخ داد؛ دوباره تلاش کنید'
 
             console.error('Livewire request failed:', message)
             window.dispatchEvent(new CustomEvent('toast', {

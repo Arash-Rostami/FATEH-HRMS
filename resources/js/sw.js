@@ -27,6 +27,24 @@ const safeUrl = (u) => {
     return self.location.origin + '/'
 }
 
+const CHAT_PATHS = ['/contacts', '/channels']
+
+const livePath = (client, seen = false) => new Promise((resolve) => {
+    const creation = () => new URL(client.url).pathname
+    const timer = setTimeout(() => resolve(creation()), 300)
+    try {
+        const channel = new MessageChannel()
+        channel.port1.onmessage = (e) => {
+            clearTimeout(timer)
+            resolve(typeof e.data === 'string' ? e.data : creation())
+        }
+        client.postMessage({ type: 'where', seen }, [channel.port2])
+    } catch (e) {
+        clearTimeout(timer)
+        resolve(creation())
+    }
+})
+
 self.addEventListener('push', (event) => {
     event.waitUntil((async () => {
         let data
@@ -35,19 +53,22 @@ self.addEventListener('push', (event) => {
         } catch (e) {
             return
         }
-        if (!data || (data.type !== 'chat' && data.type !== 'confirm')) return
+        if (!data || !['chat', 'confirm', 'alert'].includes(data.type)) return
 
         const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-        const visible = wins.some((c) => c.visibilityState === 'visible')
+        const shown = wins.filter((c) => c.visibilityState === 'visible')
+        const visible = shown.length > 0
         const target = new URL(safeUrl(data.url)).pathname
-        const onThatPage = wins.some((c) => c.visibilityState === 'visible' && new URL(c.url).pathname === target)
+        const where = () => Promise.all(shown.map((c) => livePath(c, true)))
 
         if (data.type === 'confirm') {
             wins.forEach((c) => c.postMessage({ type: 'push-confirmed', endpoint: data.endpoint }))
             if (visible) return
+        } else if (data.type === 'alert') {
+            if ((await where()).includes(target)) return
         } else {
             wins.forEach((c) => c.postMessage({ type: 'chat-push', endpoint: data.endpoint, scope: data.scope }))
-            if (onThatPage) return
+            if ((await where()).some((p) => CHAT_PATHS.includes(p))) return
         }
 
         await self.registration.showNotification(data.title, {
@@ -85,7 +106,9 @@ self.addEventListener('notificationclick', (event) => {
     event.waitUntil((async () => {
         const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
         const target = new URL(url).pathname
-        const c = wins.find((w) => w.frameType !== 'nested' && new URL(w.url).pathname === target)
+        const tops = wins.filter((w) => w.frameType !== 'nested')
+        const paths = await Promise.all(tops.map((w) => livePath(w)))
+        const c = tops.find((w, i) => paths[i] === target)
 
         if (!c) return self.clients.openWindow(url)
 

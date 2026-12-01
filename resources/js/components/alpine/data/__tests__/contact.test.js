@@ -218,10 +218,13 @@ describe('contact() island-scoped action wiring — wire-capture correctness', (
             c.$wire = createWireMock();
             c.$wire._islands.messages = { send: vi.fn(() => Promise.reject(new Error('boom'))) };
             c.toast = vi.fn();
+            c.$nextTick = (cb) => { cb(); return Promise.resolve(); };
+            c.refitComposer = vi.fn();
             withTextarea('hello');
 
             await c.sendMessage();
             expect(c.toast).toHaveBeenCalledOnce();
+            expect(c.refitComposer).toHaveBeenCalled();
             expect(c.toast).toHaveBeenCalledWith('وضعیت ارسال پیام مشخص نیست. پیش از ارسال دوباره، اتصال اینترنت را بررسی کنید. اگر VPN روشن است، آن را خاموش کنید.', 'error');
 
             vi.advanceTimersByTime(500);

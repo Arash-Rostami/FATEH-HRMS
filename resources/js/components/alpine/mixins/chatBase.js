@@ -24,6 +24,8 @@ const RETURN_RING_GRACE_MS = 8000;
 const POLL_JITTER = 0.2;
 const POLL_JITTER_HIDDEN = 0.5;
 const SAFETY_POLL_MS = 5 * 60 * 1000;
+const PUSH_REPOLL_JITTER_MS = 800;
+const SHARED_DIGEST_FACTOR = 1.5;
 const TYPING_PING_MS = 3000;
 
 const EVENT_TOAST = 'toast';
@@ -156,6 +158,7 @@ export default function chatBase(scope) {
             return [row.dataset.notifyName, sender ? `${sender}: ${body}` : body];
         },
         _playRing(id) {
+            if (this._destroyed) return;
             const now = Date.now();
             if (now - this._lastIncomingAt < INCOMING_DEDUPE_MS) return;
             this._lastIncomingAt = now;
@@ -221,6 +224,13 @@ export default function chatBase(scope) {
         _markerAdvanced: (after, before) => idOf(after) > idOf(before),
         chars: (text) => Array.from(text || '').length,
         _pollIntervalMs: POLL_BASE_MS,
+        _pushRepollTimer: null,
+        _pollBc: null,
+        _pollLeader: false,
+        _pollRequesting: false,
+        _pollRelease: null,
+        _sharedDigest: null,
+        _sharedAt: 0,
         _lastTypingPing: 0,
         _pollInFlight: false,
         _repollQueued: false,
@@ -428,7 +438,69 @@ export default function chatBase(scope) {
             this._sendTypingPing().catch(() => {});
         },
 
-        startPolling() {
+        _joinPollGroup(signal) {
+            if (this._pollBc || typeof BroadcastChannel === 'undefined' || !('locks' in navigator)) return;
+            this._pollBc = new BroadcastChannel(`chat-poll-${scope}`);
+            this._pollBc.onmessage = ({ data }) => {
+                if (data.key !== this._pollKey()) return;
+                this._sharedDigest = data.digest;
+                this._sharedAt = Date.now();
+            };
+            const follow = () => (document.hidden ? this._standDownPoll() : this._standUpPoll());
+            document.addEventListener('visibilitychange', follow, { signal });
+            signal.addEventListener('abort', () => this._leavePollGroup(), { once: true });
+            follow();
+        },
+
+        _standUpPoll() {
+            if (this._destroyed || this._pollLeader || this._pollRequesting) return;
+            this._pollRequesting = true;
+            navigator.locks.request(`chat-poll-${scope}`, () => new Promise((resolve) => {
+                this._pollRequesting = false;
+                if (this._destroyed || document.hidden) {
+                    resolve();
+                    return;
+                }
+                this._pollLeader = true;
+                this._pollRelease = resolve;
+            })).catch(() => {
+                this._pollRequesting = false;
+            });
+        },
+
+        _standDownPoll() {
+            this._pollLeader = false;
+            this._pollRelease?.();
+            this._pollRelease = null;
+        },
+
+        _leavePollGroup() {
+            this._standDownPoll();
+            this._pollBc?.close();
+            this._pollBc = null;
+        },
+
+        _pollKey() {
+            let hash = 5381;
+            for (const char of document.querySelector('meta[name="csrf-token"]')?.content ?? '') hash = ((hash << 5) + hash + char.charCodeAt(0)) | 0;
+            return String(hash);
+        },
+
+        async _pollDigest(force = false) {
+            const shared = !force && this._pollBc && !this._pollLeader && Date.now() - this._sharedAt < this._pollIntervalMs * SHARED_DIGEST_FACTOR;
+            if (shared) return this._sharedDigest;
+            const digest = await this.$wire.pollDigest();
+            this._pollBc?.postMessage({ digest, key: this._pollKey() });
+            return digest;
+        },
+
+        startPolling(signal) {
+            if (signal) {
+                navigator.serviceWorker?.addEventListener('message', ({ data }) => {
+                    if (data?.type === 'chat-push' && data.scope === scope && !document.hidden && !this._navigating) this._wakeOnPush();
+                }, { signal });
+                this._joinPollGroup(signal);
+            }
             if (this._destroyed || this._navigating || this._timer !== null) return;
             if (!this._navWatch) {
                 this._navWatch = true;
@@ -479,6 +551,16 @@ export default function chatBase(scope) {
                     if (!this._destroyed && !document.hidden) this._repollNow();
                 }
             }
+        },
+
+        _wakeOnPush() {
+            const wait = scope === 'contact' ? 0 : Math.random() * PUSH_REPOLL_JITTER_MS;
+            if (!wait) return this._repollNow();
+            if (this._pushRepollTimer) return;
+            this._pushRepollTimer = setTimeout(() => {
+                this._pushRepollTimer = null;
+                this._repollNow();
+            }, wait);
         },
 
         _repollNow(tick = true) {
@@ -537,6 +619,13 @@ export default function chatBase(scope) {
             });
         },
 
+        refitComposer() {
+            const el = byId(ID_TA);
+            if (!el) return;
+            if (el.value === '') this.resetAutoResize(el);
+            this.autoGrow(el, 160);
+        },
+
         fitEdit(el, top = false) {
             if (!el) return;
             const vp = byId(ID_VIEWPORT);
@@ -571,7 +660,8 @@ export default function chatBase(scope) {
             if (!el) return;
 
             el.removeAttribute(ATTR_MANUAL_RESIZE);
-            el.style.height = '';
+            if (el._setAutoHeight) el._setAutoHeight('');
+            else el.style.height = '';
 
             if (el._agRaf) {
                 cancelAnimationFrame(el._agRaf);

@@ -295,6 +295,7 @@ const FRESH_TOKEN_MS = 5000
 async function fetchCsrf() {
     try {
         const res = await fetch(location.href, { credentials: 'same-origin', cache: 'no-store' })
+        if (res.status >= 500) return null
         if (!res.ok || res.redirected) return false
         const doc = new DOMParser().parseFromString(await res.text(), 'text/html')
         if (doc.documentElement.dataset.uid !== document.documentElement.dataset.uid) return false
@@ -309,7 +310,7 @@ async function fetchCsrf() {
         refreshedAt = Date.now()
         return true
     } catch (e) {
-        return false
+        return null
     }
 }
 

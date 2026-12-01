@@ -1444,7 +1444,6 @@
 
 .animate-pulsate {
     animation: pulsateFwd 1s ease-in-out infinite both !important;
-    position: absolute !important;
     will-change: transform;
 }
 
@@ -1675,16 +1674,7 @@
     }
 }
 
-.animate-logo-shine {
-    overflow: hidden;
-}
-
 .animate-logo-shine::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    width: 300%;
-    background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.85) 50%, transparent 60%);
     animation: logoShine 5.5s ease-in-out 1.5s infinite !important;
     will-change: transform;
 }
@@ -1715,64 +1705,13 @@
 .reaction-burst.burst-now .reaction-emoji::before,
 .reaction-burst.burst-now .reaction-emoji::after,
 .reaction-burst.burst-now .reaction-count::before {
-    content: var(--burst-emoji);
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    z-index: 30;
-    pointer-events: none;
-    line-height: 1;
-    opacity: 0;
     animation: reactionBurst 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.reaction-burst.burst-now::before {
-    font-size: 15px;
-    --bx: -6px;
-    --by: -84px;
-    --br: -24deg;
-    --bs: 1.15;
-}
-
-.reaction-burst.burst-now::after {
-    font-size: 13px;
-    --bx: 46px;
-    --by: -72px;
-    --br: 22deg;
-    --bs: 0.9;
-    animation-duration: 0.75s;
-    animation-delay: 0.05s;
-}
-
-.reaction-burst.burst-now .reaction-emoji::before {
-    font-size: 16px;
-    --bx: -58px;
-    --by: -60px;
-    --br: -40deg;
-    --bs: 1.05;
-    animation-duration: 0.95s;
-    animation-delay: 0.03s;
-}
-
-.reaction-burst.burst-now .reaction-emoji::after {
-    font-size: 12px;
-    --bx: 72px;
-    --by: -18px;
-    --br: 35deg;
-    --bs: 0.85;
-    animation-duration: 0.7s;
-    animation-delay: 0.08s;
-}
-
-.reaction-burst.burst-now .reaction-count::before {
-    font-size: 14px;
-    --bx: -68px;
-    --by: -12px;
-    --br: -15deg;
-    --bs: 0.95;
-    animation-duration: 0.8s;
-    animation-delay: 0.02s;
-}
+.reaction-burst.burst-now::after { animation-duration: 0.75s; animation-delay: 0.05s; }
+.reaction-burst.burst-now .reaction-emoji::before { animation-duration: 0.95s; animation-delay: 0.03s; }
+.reaction-burst.burst-now .reaction-emoji::after { animation-duration: 0.7s; animation-delay: 0.08s; }
+.reaction-burst.burst-now .reaction-count::before { animation-duration: 0.8s; animation-delay: 0.02s; }
 
 @media (prefers-reduced-motion: reduce) {
     .reaction-burst::before,
@@ -1801,27 +1740,8 @@
     }
 }
 
-.ai-halo {
-    position: relative;
-}
-
 .ai-halo::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    border-radius: inherit;
-    padding: 1px;
-    background: conic-gradient(from var(--ai-shimmer-angle),
-        transparent 0%, transparent 30%,
-        var(--ai-color) 45%, var(--ai-color) 55%,
-        transparent 70%, transparent 100%);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
     animation: aiHaloSpin 5s linear infinite;
-    pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1830,3 +1750,183 @@
         opacity: 0;
     }
 }
+
+@keyframes wfxRain {
+    from { transform: translate3d(14px, -30px, 0); }
+    to { transform: translate3d(-14px, 190px, 0); }
+}
+
+@keyframes wfxSnow {
+    0% { transform: translate3d(0, -16px, 0); }
+    30% { transform: translate3d(14px, 42px, 0); }
+    60% { transform: translate3d(-10px, 88px, 0); }
+    100% { transform: translate3d(6px, 168px, 0); }
+}
+
+@keyframes wfxCloudRtl {
+    0% { transform: translate3d(calc(10500% / var(--w)), 0, 0); }
+    25% { transform: translate3d(calc(7500% / var(--w)), 3px, 0); }
+    50% { transform: translate3d(calc(5000% / var(--w)), -2px, 0); }
+    75% { transform: translate3d(calc(2500% / var(--w)), 2px, 0); }
+    100% { transform: translate3d(-105%, 0, 0); }
+}
+
+.header-scene .scene-raindrop:nth-child(1) { animation: wfxRain 1.05s linear infinite -0.2s; }
+.header-scene .scene-raindrop:nth-child(2) { animation: wfxRain 0.85s linear infinite -0.55s; }
+.header-scene .scene-raindrop:nth-child(3) { animation: wfxRain 1.2s linear infinite -0.9s; }
+.header-scene .scene-raindrop:nth-child(4) { animation: wfxRain 0.95s linear infinite -0.35s; }
+.header-scene .scene-raindrop:nth-child(5) { animation: wfxRain 1.1s linear infinite -0.75s; }
+.header-scene .scene-raindrop:nth-child(6) { animation: wfxRain 0.9s linear infinite -0.1s; }
+.header-scene .scene-raindrop:nth-child(7) { animation: wfxRain 1.15s linear infinite -0.6s; }
+.header-scene .scene-raindrop:nth-child(8) { animation: wfxRain 0.88s linear infinite -0.45s; }
+.header-scene .scene-raindrop:nth-child(9) { animation: wfxRain 1.25s linear infinite -1s; }
+.header-scene .scene-raindrop:nth-child(10) { animation: wfxRain 0.92s linear infinite -0.25s; }
+.header-scene .scene-raindrop:nth-child(11) { animation: wfxRain 1.08s linear infinite -0.7s; }
+.header-scene .scene-raindrop:nth-child(12) { animation: wfxRain 0.98s linear infinite -0.5s; }
+
+.header-scene .scene-snowflake:nth-child(13) { animation: wfxSnow 5.5s linear infinite -1s; }
+.header-scene .scene-snowflake:nth-child(14) { animation: wfxSnow 7s linear infinite -4.2s; }
+.header-scene .scene-snowflake:nth-child(15) { animation: wfxSnow 4.8s linear infinite -2.6s; }
+.header-scene .scene-snowflake:nth-child(16) { animation: wfxSnow 6.2s linear infinite -0.4s; }
+.header-scene .scene-snowflake:nth-child(17) { animation: wfxSnow 7.5s linear infinite -5.5s; }
+.header-scene .scene-snowflake:nth-child(18) { animation: wfxSnow 5.2s linear infinite -3.1s; }
+.header-scene .scene-snowflake:nth-child(19) { animation: wfxSnow 6.8s linear infinite -1.8s; }
+.header-scene .scene-snowflake:nth-child(20) { animation: wfxSnow 5.8s linear infinite -4.8s; }
+.header-scene .scene-snowflake:nth-child(21) { animation: wfxSnow 7.2s linear infinite -2.2s; }
+.header-scene .scene-snowflake:nth-child(22) { animation: wfxSnow 6.5s linear infinite -0.8s; }
+.header-scene .scene-snowflake:nth-child(23) { animation: wfxSnow 6s linear infinite -3.5s; }
+.header-scene .scene-snowflake:nth-child(24) { animation: wfxSnow 5.4s linear infinite -0.2s; }
+.header-scene .scene-snowflake:nth-child(25) { animation: wfxSnow 7s linear infinite -6s; }
+.header-scene .scene-snowflake:nth-child(26) { animation: wfxSnow 4.6s linear infinite -1.3s; }
+.header-scene .scene-snowflake:nth-child(27) { animation: wfxSnow 6.3s linear infinite -4.4s; }
+.header-scene .scene-snowflake:nth-child(28) { animation: wfxSnow 5.7s linear infinite -2.9s; }
+
+.header-scene .scene-cloud:nth-child(29) { animation: wfxCloudRtl 200s linear infinite -70s; }
+.header-scene .scene-cloud:nth-child(30) { animation: wfxCloudRtl 260s linear infinite -190s; }
+
+.header-scene.scene-drizzle .scene-raindrop { animation-duration: 2.6s; }
+
+.header-scene.scene-christmas .scene-light { animation: fxBulb 3.4s ease-in-out infinite; }
+
+.header-scene.scene-christmas .scene-bell {
+    animation: fxBellSwing 2.8s ease-in-out infinite;
+    transform-origin: top center;
+}
+
+@keyframes fxBellSwing {
+    0%, 100% { transform: rotate(4deg); }
+    50% { transform: rotate(-4deg); }
+}
+
+.header-scene.scene-christmas .scene-stocking {
+    animation: fxSockSway 3.6s ease-in-out infinite;
+    transform-origin: top center;
+}
+
+@keyframes fxSockSway {
+    0%, 100% { transform: rotate(3deg); }
+    50% { transform: rotate(-3deg); }
+}
+
+.header-scene.scene-yalda .scene-glow { animation: fxGlow 55s linear infinite -35s; }
+
+.header-scene.scene-nowruz .scene-glow,
+.header-scene.scene-valentine .scene-glow,
+.header-scene.scene-easter .scene-glow { animation: fxGlow 45s linear infinite -30s; }
+
+.header-scene.scene-nowruz .scene-sun { animation: fxSun 4s ease-in-out infinite; }
+
+.header-scene.scene-nowruz .scene-flowers { animation: fxSway 5s ease-in-out infinite; }
+
+.header-scene.scene-valentine .scene-particle { animation: fxBeat 1.6s ease-in-out infinite; }
+
+.header-scene.scene-easter .scene-particle { animation: fxHop 4s ease-in-out infinite; }
+
+@keyframes fxSun {
+    0%, 100% { opacity: 0.7; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes fxSway {
+    0%, 100% { transform: skewX(-1.5deg); }
+    50% { transform: skewX(1.5deg); }
+}
+
+@keyframes fxBeat {
+    0%, 100% { transform: scale(0.8); opacity: 0.6; }
+    50% { transform: scale(1.15); opacity: 1; }
+}
+
+@keyframes fxHop {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+}
+
+.header-scene.scene-yalda .scene-particle { animation: fxSeed 9s linear infinite; }
+
+@keyframes fxFruitBreathe {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.14); }
+}
+
+@keyframes fxBulb {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+}
+
+@keyframes fxGlow {
+    from { transform: translate3d(325%, 0, 0); }
+    to { transform: translate3d(-100%, 0, 0); }
+}
+
+@keyframes fxSeed {
+    0% { transform: translate3d(0, 10px, 0); opacity: 0; }
+    15% { opacity: 0.9; }
+    85% { opacity: 0.3; }
+    100% { transform: translate3d(-8px, -52px, 0); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .header-scene .scene-garland {
+        display: none !important;
+    }
+
+    .header-scene span {
+        animation: none !important;
+        display: none !important;
+    }
+
+    .header-scene img,
+    .header-scene::before,
+    .header-scene::after {
+        animation: none !important;
+    }
+
+    .header-scene.scene-snow::before { opacity: 0.5; }
+}
+
+@keyframes fxFlakeSpin{to{rotate:360deg}}
+
+@keyframes fxTwinkle{0%{opacity:.1}100%{opacity:.9}}
+
+@keyframes fxRipple{0%{opacity:0}25%{opacity:.85}100%{opacity:0}}
+
+@keyframes fxMist{to{transform:translate3d(-260px,0,0)}}
+
+@keyframes fxFlicker{0%,100%{opacity:.75}30%{opacity:1}55%{opacity:.8}75%{opacity:.95}}
+
+@keyframes figBob{0%,100%{transform:translateY(2px)}50%{transform:translateY(-2px)}}
+
+@keyframes fxLightning{0%,86%{opacity:0}87%{opacity:.95}88.5%{opacity:.1}90%{opacity:.75}92%,100%{opacity:0}}
+
+@keyframes fxBoltMove{0%{left:68%}33.3%{left:24%}66.6%{left:82%}}
+
+@keyframes figBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+
+@keyframes figWobble{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+
+@keyframes figSway{0%,100%{transform:rotate(-3.5deg)}50%{transform:rotate(3.5deg)}}
+
+@keyframes figTwinkle{0%,100%{filter:drop-shadow(0 -2px 8px rgba(60,130,60,.3)) brightness(1)}50%{filter:drop-shadow(0 -2px 12px rgba(255,214,120,.7)) brightness(1.18)}}
+
+@keyframes figHop{0%,84%,100%{transform:translateY(0) scale(1,1)}88%{transform:translateY(0) scale(1.07,.91)}92%{transform:translateY(-10px) scale(.96,1.06)}96%{transform:translateY(0) scale(1.05,.94)}98%{transform:translateY(0) scale(1,1)}}

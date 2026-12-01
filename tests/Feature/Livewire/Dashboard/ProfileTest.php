@@ -3,6 +3,7 @@
 namespace Tests\Feature\Livewire\Dashboard;
 
 use App\Livewire\Dashboard\Profile\About;
+use App\Livewire\Dashboard\Profile\Agent;
 use App\Livewire\Dashboard\Profile\Credentials;
 use App\Livewire\Dashboard\Profile\Details;
 use App\Livewire\Dashboard\Profile\Documents;
@@ -14,6 +15,7 @@ use App\Livewire\Dashboard\Profile\Settings;
 use App\Livewire\Dashboard\Profile\Skills;
 use App\Livewire\Dashboard\Profile\Tickets;
 use App\Livewire\Dashboard\Profile\Actions\ResetDocumentStateAction;
+use App\Livewire\Dashboard\Profile\Presentation\AgentTokenPresenter;
 use App\Livewire\Dashboard\Profile\Presentation\DocumentPresenter;
 use App\Livewire\Dashboard\Profile\Presentation\InfoPresenter;
 use App\Enums\PresenceStatus;
@@ -30,7 +32,11 @@ use App\Models\SkillUser;
 use App\Models\Ticket;
 use App\Enums\SkillIcon;
 use App\Models\User;
+use App\Livewire\Dashboard\Profile\Actions\CreateAgentTokenAction;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use App\Services\Cache\ModelCacheVersion;
+use App\Services\McpService;
+use App\Services\Menu\StateService;
 use App\Services\ProfileDetailCatalog;
 use App\Livewire\Dashboard\Profile\Presentation\ProfilePresenter;
 use App\Livewire\Dashboard\Profile\Presentation\SkillPresenter;
@@ -46,6 +52,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Livewire;
 use Morilog\Jalali\Jalalian;
@@ -63,6 +70,7 @@ class ProfileTest extends TestCase
     protected function tearDown(): void
     {
         DB::rollBack();
+        config(['app.off' => []]);
         parent::tearDown();
     }
 
@@ -171,6 +179,32 @@ class ProfileTest extends TestCase
         $html = Livewire::actingAs($user)->test(Main::class)->html();
 
         $this->assertStringContainsString(convertToPersian($expected) . '%', $html);
+    }
+
+    public function test_profile_header_focus_chip_stops_focus_and_restores_presence(): void
+    {
+        Livewire::withoutLazyLoading();
+        $user = User::factory()->create([
+            'name' => 'Zqxv Focus',
+            'status' => 'active',
+            'presence' => PresenceStatus::Busy,
+            'focus_until' => now()->addMinutes(30),
+        ]);
+        Profile::factory()->create(['user_id' => $user->id, 'image' => null]);
+
+        $label = $user->focusLabel();
+        $component = Livewire::actingAs($user)->test(Main::class);
+
+        $component->assertSee($label)->assertSeeHtml('wire:key="profile-header-focus"');
+
+        $component->call('deactivateFocusMode', 'remote')->assertHasNoErrors();
+
+        $fresh = $user->refresh();
+        $this->assertSame('remote', $fresh->presence->value);
+        $this->assertNull($fresh->focus_until);
+        $component->assertDontSee($label)
+            ->assertDontSeeHtml('wire:key="profile-header-focus"')
+            ->assertSee('همکاران شما را این‌طور می‌بینند: Zqxv Focus، کارمند، دورکار، بدون تصویر');
     }
 
     public function test_profile_main_set_tab_coerces_unknown_tab_to_info()
@@ -590,6 +624,71 @@ class ProfileTest extends TestCase
         $refreshed = Profile::where('user_id', $user->id)->firstOrFail();
         $this->assertSame($expectedBirthdate, $refreshed->birthdate->format('Y-m-d'));
         $this->assertSame('09120000099', $refreshed->cellphone);
+    }
+
+    public function test_info_save_stores_a_blank_id_card_number_as_null_even_when_another_profile_holds_an_empty_string()
+    {
+        if (! Profile::where('id_card_number', '')->exists()) {
+            Profile::factory()->create(['user_id' => User::factory()->create(['status' => 'active'])->id, 'id_card_number' => '']);
+        }
+
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Profile::factory()->create(array_merge(['user_id' => $user->id], $this->validInfoFormOverrides(), ['id_card_number' => null]));
+
+        Livewire::actingAs($user)
+            ->test(Info::class)
+            ->set('form.id_card_number', '')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertNull(Profile::where('user_id', $user->id)->firstOrFail()->id_card_number);
+    }
+
+    public function test_info_save_rejects_an_absurd_number_of_children_instead_of_crashing()
+    {
+        Livewire::actingAs(User::factory()->create(['status' => 'active', 'presence' => 'onsite']))
+            ->test(Info::class)
+            ->set('form.number_of_children', 5000000000)
+            ->call('save')
+            ->assertHasErrors(['form.number_of_children']);
+    }
+
+    public function test_info_every_required_field_carries_the_red_star_and_no_optional_field_does()
+    {
+        $required = ['gender', 'marital_status', 'number_of_children', 'id_booklet_number', 'degree', 'field', 'cellphone', 'zip_code', 'address', 'insurance', 'emergency_phone', 'emergency_relationship', 'work_experience'];
+        $optional = ['id_card_number', 'landline', 'license_plate', 'accessibility', 'interests'];
+
+        $chunks = preg_split('/(?=<x-ui\.forms\.(?:input|select|textarea)\b)/', file_get_contents(resource_path('views/livewire/dashboard/profile/info.blade.php')));
+        $starred = [];
+        foreach ($chunks as $chunk) {
+            if (preg_match('/\sname="form\.([a-zA-Z_]+)"/', $chunk, $name)) {
+                $starred[$name[1]] = (bool) preg_match('/\smark(\s|\/>|>)/', $chunk);
+            }
+        }
+
+        foreach ($required as $field) {
+            $this->assertTrue($starred[$field] ?? false, "{$field} is required but has no red star");
+        }
+        foreach ($optional as $field) {
+            $this->assertFalse($starred[$field] ?? false, "{$field} is optional but shows a red star");
+        }
+    }
+
+    public function test_info_validation_messages_name_the_field_in_persian_and_never_a_raw_key()
+    {
+        $component = Livewire::actingAs(User::factory()->create(['status' => 'active', 'presence' => 'onsite']))
+            ->test(Info::class)
+            ->set('form.cellphone', str_repeat('9', 30))
+            ->set('form.number_of_children', 99)
+            ->call('save');
+
+        $errors = $component->errors();
+
+        $this->assertStringContainsString('تلفن همراه', $errors->first('form.cellphone'));
+        $this->assertStringContainsString('تعداد فرزندان', $errors->first('form.number_of_children'));
+        foreach (['form.cellphone', 'form.number_of_children'] as $key) {
+            $this->assertStringNotContainsString('form.', $errors->first($key));
+        }
     }
 
     public function test_info_save_validates_gender_required()
@@ -1095,7 +1194,8 @@ class ProfileTest extends TestCase
 
         $missing = (new ProfilePresenter())->missingFieldLabels($user->fresh());
 
-        $this->assertSame(['شماره ملی', 'شمارهٔ تماس اضطراری'], $missing);
+        $this->assertSame(['شماره ملی', 'شمارهٔ تماس اضطراری'], array_column($missing, 'label'));
+        $this->assertSame('form.id_card_number', $missing[0]['field']);
     }
 
     public function test_profile_header_shows_a_clickable_missing_fields_popover_only_when_incomplete(): void
@@ -1103,12 +1203,17 @@ class ProfileTest extends TestCase
         $incomplete = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
         Profile::factory()->create(['user_id' => $incomplete->id, 'cellphone' => null]);
 
+        $first = collect((new ProfilePresenter())->missingFieldLabels($incomplete->fresh()))->first(fn (array $row) => filled($row['field']));
+
         Livewire::withoutLazyLoading();
         Livewire::actingAs($incomplete)
             ->test(Main::class)
             ->assertSeeHtml('material-symbols-rounded text-[14px] normal-case')
             ->assertSee('فیلدهای ناقص:')
-            ->assertSee('تلفن همراه');
+            ->assertSee('تلفن همراه')
+            ->assertSeeHtml('form.cellphone')
+            ->assertSeeHtml('data-jump="' . $first['field'] . '"')
+            ->assertSeeHtml('jumpToMissing(');
 
         $complete = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
         Profile::factory()->create([
@@ -1132,6 +1237,30 @@ class ProfileTest extends TestCase
             ->assertDontSee('فیلدهای ناقص:');
     }
 
+    public function test_profile_jump_to_missing_ignores_a_field_that_is_not_missing(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Profile::factory()->create([
+            'user_id' => $user->id,
+            'department_id' => 'HR',
+            'gender' => 'male',
+            'marital_status' => 'single',
+            'id_card_number' => 'IDC-' . uniqid(),
+            'degree' => 'graduate',
+            'field' => 'Computer Science',
+            'birthdate' => now(),
+            'cellphone' => '09120000000',
+            'address' => 'Tehran',
+            'insurance' => 'INS-' . uniqid(),
+            'emergency_phone' => '09120000001',
+        ]);
+
+        Livewire::actingAs($user)->test(Main::class)
+            ->set('activeTab', 'settings')
+            ->call('jumpToMissing', 3, 'form.cellphone')
+            ->assertSet('activeTab', 'settings');
+    }
+
     public function test_presenter_position_prefers_custom_display_title(): void
     {
         $user = User::factory()->create(['status' => 'active']);
@@ -1143,6 +1272,35 @@ class ProfileTest extends TestCase
         ]);
 
         $this->assertSame('مشاور ارشد فناوری', (new ProfilePresenter())->position($user->fresh()));
+    }
+
+    public function test_presenter_division_section_member_since_last_seen_and_bio_read_their_sources(): void
+    {
+        $this->travelTo(now()->startOfDay()->addHours(12));
+
+        $user = User::factory()->create(['status' => 'active', 'last_seen' => null]);
+        $profile = Profile::factory()->create(['user_id' => $user->id, 'start_date' => now()->subYearsNoOverflow(2)->subMonthsNoOverflow(3), 'about_me' => ['a' => 'x', 'b' => ['y', 'z']]]);
+        $profile->details()->create(['key' => 'unit', 'section' => 'employment', 'value' => 'واحد یک']);
+        $profile->details()->create(['key' => 'section', 'section' => 'employment', 'value' => '']);
+
+        $presenter = new ProfilePresenter();
+        $fresh = $user->fresh();
+
+        $this->assertSame('واحد یک', $presenter->divisionName($fresh));
+        $this->assertNull($presenter->sectionName($fresh));
+        $this->assertSame('هم‌اکنون', $presenter->lastSeen($fresh));
+        $this->assertSame(convertToPersian(2).' سال و '.convertToPersian(3).' ماه', $presenter->memberSince($fresh));
+        $this->assertSame('x | y, z', $presenter->bioSnippet($fresh));
+
+        $profile->update(['start_date' => now()->subDays(5), 'about_me' => null]);
+        $fresh = $user->fresh();
+
+        $this->assertSame(convertToPersian(5).' روز', $presenter->memberSince($fresh));
+        $this->assertNull($presenter->bioSnippet($fresh));
+        $this->assertNull($presenter->divisionName(User::factory()->create(['status' => 'active'])));
+
+        $profile->update(['start_date' => now()]);
+        $this->assertSame('تازه', $presenter->memberSince($user->fresh()));
     }
 
     public function test_presenter_position_falls_back_to_known_enum_label_without_custom_title(): void
@@ -2791,5 +2949,955 @@ class ProfileTest extends TestCase
         $html = $component->html();
         $this->assertStringContainsString('wire:key="profile-menu-onboarding"', $html);
         $this->assertStringNotContainsString('wire:key="profile-menu-profile"', $html);
+    }
+
+    private function agentUser(string $status = 'active'): User
+    {
+        return User::factory()->create(['status' => $status, 'presence' => 'onsite', 'role' => 'user']);
+    }
+
+    private function onlyAgentModules(array $keep): void
+    {
+        config(['app.off' => array_values(array_diff(['contact', 'channel', 'announce', 'reminder', 'calendar', 'taskboard', 'ths', 'reservation', 'faq', 'notify'], $keep))]);
+    }
+
+    public function test_agent_form_preselects_read_only_access_for_thirty_days(): void
+    {
+        Livewire::actingAs($this->agentUser())
+            ->test(Agent::class)
+            ->assertSet('agentForm.abilities', ['contact:read', 'channel:read', 'announce:read', 'reminder:read', 'calendar:read', 'taskboard:read', 'ths:read', 'reservation:read', 'faq:read', 'notify:read'])
+            ->assertSet('agentForm.days', 30)
+            ->assertSet('agentForm.name', '');
+    }
+
+    public function test_create_agent_token_stores_one_expiring_token_with_exactly_the_chosen_abilities(): void
+    {
+        $user = $this->agentUser();
+
+        $component = Livewire::actingAs($user)
+            ->test(Agent::class)
+            ->set('agentForm.name', 'Claude Code')
+            ->set('agentForm.abilities', ['contact:read'])
+            ->set('agentForm.days', 30)
+            ->call('createAgentToken')
+            ->assertHasNoErrors();
+
+        $this->assertSame(1, $user->tokens()->count());
+        $token = $user->tokens()->firstOrFail();
+        $this->assertSame('Claude Code', $token->name);
+        $this->assertSame(['contact:read'], $token->abilities);
+        $this->assertNotContains('*', $token->abilities);
+        $this->assertEqualsWithDelta(now()->addDays(30)->timestamp, $token->expires_at->timestamp, 120);
+
+        $plain = $component->viewData('newToken');
+        $this->assertSame($token->id, (int) Str::before($plain, '|'));
+        $this->assertSame($token->token, hash('sha256', Str::after($plain, '|')));
+        $this->assertStringNotContainsString($plain, json_encode($component->snapshot));
+        $component->assertSee($plain)->assertSet('agentForm.name', '')->assertSet('agentForm.abilities', ['contact:read', 'channel:read', 'announce:read', 'reminder:read', 'calendar:read', 'taskboard:read', 'ths:read', 'reservation:read', 'faq:read', 'notify:read']);
+        $this->assertStringContainsString('wire:key="profile-agent-new-token"', $component->html());
+    }
+
+    public function test_create_agent_token_rejects_abilities_outside_the_mcp_service_list(): void
+    {
+        $user = $this->agentUser();
+
+        $component = Livewire::actingAs($user)
+            ->test(Agent::class)
+            ->set('agentForm.name', 'Bad')
+            ->set('agentForm.abilities', ['contact:read', 'payroll:write'])
+            ->call('createAgentToken')
+            ->assertHasErrors(['agentForm.abilities.1'])
+            ->set('agentForm.abilities', ['*'])
+            ->call('createAgentToken')
+            ->assertHasErrors(['agentForm.abilities.0']);
+
+        $this->assertNull($component->viewData('newToken'));
+        $this->assertSame(0, $user->tokens()->count());
+    }
+
+    public function test_create_agent_token_rejects_an_unsupported_expiry(): void
+    {
+        $user = $this->agentUser();
+
+        $component = Livewire::actingAs($user)
+            ->test(Agent::class)
+            ->set('agentForm.name', 'Forever')
+            ->set('agentForm.days', 365)
+            ->call('createAgentToken')
+            ->assertHasErrors(['agentForm.days']);
+
+        $this->assertNull($component->viewData('newToken'));
+        $this->assertSame(0, $user->tokens()->count());
+    }
+
+    public function test_create_agent_token_caps_live_tokens_at_five_and_ignores_expired_ones(): void
+    {
+        $user = $this->agentUser();
+        $user->createToken('expired', ['contact:read'], now()->subDay());
+
+        foreach (range(1, CreateAgentTokenAction::MAX_LIVE_TOKENS - 1) as $i) {
+            $user->createToken('live-' . $i, ['contact:read'], now()->addDays(5));
+        }
+
+        $component = Livewire::actingAs($user)
+            ->test(Agent::class)
+            ->set('agentForm.name', 'last-allowed')
+            ->call('createAgentToken')
+            ->assertHasNoErrors();
+
+        $this->assertSame(CreateAgentTokenAction::MAX_LIVE_TOKENS + 1, $user->tokens()->count());
+
+        $component
+            ->set('agentForm.name', 'over-the-cap')
+            ->call('createAgentToken')
+            ->assertHasErrors(['agentForm.name']);
+
+        $this->assertSame(CreateAgentTokenAction::MAX_LIVE_TOKENS + 1, $user->tokens()->count());
+        $this->assertFalse($user->tokens()->where('name', 'over-the-cap')->exists());
+    }
+
+    public function test_agent_token_actions_and_tab_are_not_found_when_the_mcp_tenant_is_off(): void
+    {
+        $user = $this->agentUser();
+        $token = $user->createToken('keep', ['contact:read'], now()->addDays(5));
+
+        $this->assertArrayHasKey('agent', (new ProfilePresenter())->tabs());
+
+        $create = Livewire::actingAs($user)->test(Agent::class)->set('agentForm.name', 'Off');
+        $revoke = Livewire::actingAs($user)->test(Agent::class);
+        $dismiss = Livewire::actingAs($user)->test(Agent::class);
+
+        config(['app.off' => ['mcp']]);
+
+        $this->assertArrayNotHasKey('agent', (new ProfilePresenter())->tabs());
+
+        $create->call('createAgentToken')->assertStatus(404);
+        $revoke->call('revokeAgentToken', $token->accessToken->id)->assertStatus(404);
+        $dismiss->call('dismissAgentToken')->assertStatus(404);
+
+        $this->assertSame(1, $user->tokens()->count());
+        config(['app.off' => []]);
+    }
+
+    public function test_revoke_agent_token_deletes_only_the_callers_own_token(): void
+    {
+        $user = $this->agentUser();
+        $other = $this->agentUser();
+        $mine = $user->createToken('mine', ['contact:read'], now()->addDays(5))->accessToken;
+        $theirs = $other->createToken('theirs', ['contact:read'], now()->addDays(5))->accessToken;
+
+        Livewire::actingAs($user)
+            ->test(Agent::class)
+            ->call('revokeAgentToken', $theirs->id)
+            ->assertHasNoErrors();
+
+        $this->assertSame(1, $other->tokens()->count());
+        $this->assertSame(1, $user->tokens()->count());
+
+        Livewire::actingAs($user)
+            ->test(Agent::class)
+            ->call('revokeAgentToken', $mine->id);
+
+        $this->assertSame(0, $user->tokens()->count());
+        $this->assertSame(1, $other->tokens()->count());
+    }
+
+    public function test_inactive_user_cannot_create_an_agent_token(): void
+    {
+        $user = $this->agentUser('inactive');
+
+        Livewire::actingAs($user)
+            ->test(Agent::class)
+            ->set('agentForm.name', 'Sneaky')
+            ->call('createAgentToken')
+            ->assertStatus(403);
+
+        $this->assertSame(0, $user->tokens()->count());
+    }
+
+    public function test_user_deactivated_before_the_action_runs_gets_403_and_no_token(): void
+    {
+        $user = $this->agentUser();
+        $stale = User::findOrFail($user->id);
+        $user->forceFill(['status' => 'inactive'])->save();
+
+        try {
+            app(CreateAgentTokenAction::class)->execute($stale, 'Late', ['contact:read'], 30);
+            $this->fail('expected 403');
+        } catch (HttpException $e) {
+            $this->assertSame(403, $e->getStatusCode());
+        }
+
+        $this->assertSame(0, $user->tokens()->count());
+    }
+
+    public function test_dismiss_switch_tab_and_revoke_all_clear_the_one_time_token(): void
+    {
+        $user = $this->agentUser();
+        $mine = $user->createToken('mine', ['contact:read'], now()->addDays(5))->accessToken;
+
+        $component = Livewire::actingAs($user)
+            ->test(Agent::class)
+            ->set('agentForm.name', 'Shown once')
+            ->call('createAgentToken');
+
+        $first = $component->viewData('newToken');
+        $this->assertNotNull($first);
+        $this->assertStringNotContainsString($first, json_encode($component->snapshot));
+        $component->call('dismissAgentToken');
+        $this->assertNull($component->viewData('newToken'));
+        $this->assertStringNotContainsString($first, json_encode($component->snapshot));
+
+        $component->set('agentForm.name', 'Second')->call('createAgentToken');
+        $second = $component->viewData('newToken');
+        $this->assertNotNull($second);
+        $component->call('$refresh');
+        $this->assertNull($component->viewData('newToken'));
+        $this->assertStringNotContainsString($second, json_encode($component->snapshot));
+
+        $component->set('agentForm.name', 'Third')->call('createAgentToken');
+        $this->assertNotNull($component->viewData('newToken'));
+        $component->call('revokeAgentToken', $mine->id);
+        $this->assertNull($component->viewData('newToken'));
+    }
+
+    public function test_legacy_non_expiring_and_wildcard_tokens_are_not_counted_listed_or_revoked(): void
+    {
+        $user = $this->agentUser();
+        $forever = $user->createToken('forever', ['contact:read'])->accessToken;
+        $wild = $user->createToken('wild', ['*'], now()->addDays(5))->accessToken;
+        $mine = $user->createToken('mine', ['contact:read'], now()->addDays(5))->accessToken;
+
+        $this->assertSame(['mine'], array_column((new AgentTokenPresenter())->rows($user), 'name'));
+        $this->assertSame(1, $user->mcpTokens()->count());
+
+        Livewire::actingAs($user)
+            ->test(Agent::class)
+            ->call('revokeAgentToken', $forever->id)
+            ->call('revokeAgentToken', $wild->id);
+
+        $this->assertSame(3, $user->tokens()->count());
+
+        Livewire::actingAs($user)->test(Agent::class)->call('revokeAgentToken', $mine->id);
+
+        $this->assertSame(2, $user->tokens()->count());
+    }
+
+    public function test_agent_token_presenter_lists_newest_first_and_marks_expired_and_never_used(): void
+    {
+        $user = $this->agentUser();
+        $used = $user->createToken('oldest-used', ['contact:read', 'contact:write'], now()->addDays(5))->accessToken;
+        $used->forceFill(['last_used_at' => now()])->save();
+        $user->createToken('middle-expired', ['contact:read'], now()->subDay());
+        $user->createToken('newest-fresh', ['contact:read'], now()->addDays(5));
+        $user->createToken('newest-expired', ['contact:read'], now()->subDay());
+
+        $rows = (new AgentTokenPresenter())->rows($user);
+
+        $this->assertSame(['newest-fresh', 'oldest-used', 'newest-expired', 'middle-expired'], array_column($rows, 'name'));
+        $this->assertSame([false, false, true, true], array_column($rows, 'expired'));
+        $this->assertSame('هنوز استفاده نشده', $rows[0]['lastUsed']);
+        $this->assertNotSame('هنوز استفاده نشده', $rows[1]['lastUsed']);
+        $this->assertSame('هنوز استفاده نشده', $rows[2]['lastUsed']);
+        $this->assertSame(['خواندن پیام‌های خصوصی', 'ارسال پیام خصوصی و ویرایش پیام‌های اخیر شما'], $rows[1]['abilities']);
+    }
+
+    public function test_agent_guide_has_five_ordered_groups_with_nine_steps_and_always_starts_closed(): void
+    {
+        $guide = (new AgentTokenPresenter())->guide();
+
+        $this->assertSame(['ساخت', 'اتصال', 'آزمایش', 'رفع مشکل', 'امنیت'], array_keys($guide));
+        $this->assertSame(9, array_sum(array_map('count', $guide)));
+
+        $user = $this->agentUser();
+
+        $empty = Livewire::actingAs($user)->test(Agent::class);
+        $empty->assertSee('راهنمای اتصال');
+        $this->assertStringContainsString('wire:key="profile-agent-guide" x-data="{ open: false }"', $empty->html());
+        $this->assertStringNotContainsString('open: true', $empty->html());
+
+        $user->createToken('mine', ['contact:read'], now()->addDays(5));
+
+        $filled = Livewire::actingAs($user)->test(Agent::class);
+        $filled->assertSee('راهنمای اتصال');
+        $this->assertStringContainsString('wire:key="profile-agent-guide" x-data="{ open: false }"', $filled->html());
+        $this->assertStringNotContainsString('open: true', $filled->html());
+    }
+
+    public function test_the_agent_tab_wears_the_ai_signature_only_while_mcp_is_on(): void
+    {
+        $user = $this->agentUser();
+
+        Livewire::withoutLazyLoading();
+        $idle = 'bg-[var(--ai-bg)] text-[var(--ai-text)] hover:bg-[color-mix(in_srgb,var(--ai-bg)_78%,var(--ai-color))]';
+        $active = 'bg-[var(--ai-color)] text-[var(--md-sys-color-surface)] shadow-md';
+
+        $html = Livewire::actingAs($user)->test(Main::class)->html();
+
+        $this->assertStringContainsString($idle, $html);
+        $this->assertStringNotContainsString($active, $html);
+
+        Livewire::withoutLazyLoading();
+        $selected = Livewire::actingAs($user)->test(Main::class)->call('setTab', 'agent')->html();
+
+        $this->assertStringContainsString($active, $selected);
+        $this->assertStringNotContainsString($idle, $selected);
+
+        config(['app.off' => ['mcp']]);
+
+        Livewire::withoutLazyLoading();
+        $off = Livewire::actingAs($user)->test(Main::class)->html();
+
+        $this->assertStringNotContainsString($idle, $off);
+        $this->assertStringNotContainsString($active, $off);
+    }
+
+    public function test_token_rows_carry_an_expiry_note_only_in_the_last_six_days(): void
+    {
+        Carbon::setTestNow('2030-01-10 10:00:00');
+
+        $user = $this->agentUser();
+        $user->createToken('three-days', ['contact:read'], now()->addDays(3)->addHour());
+        $user->createToken('today', ['contact:read'], now()->addHours(5));
+        $user->createToken('tomorrow-early', ['contact:read'], now()->addDay()->setTime(9, 0));
+        $user->createToken('six-days', ['contact:read'], now()->addDays(6));
+        $user->createToken('week-edge', ['contact:read'], now()->addDays(7));
+        $user->createToken('far', ['contact:read'], now()->addDays(30));
+        $user->createToken('gone', ['contact:read'], now()->subDay());
+
+        $notes = collect((new AgentTokenPresenter())->rows($user))->pluck('expiryNote', 'name');
+
+        Carbon::setTestNow();
+
+        $this->assertSame('تا ۴ روز دیگر اعتبار دارد', $notes['three-days']);
+        $this->assertSame('اعتبار امروز تمام می‌شود', $notes['today']);
+        $this->assertSame('تا ۲۴ ساعت دیگر اعتبار دارد', $notes['tomorrow-early']);
+        $this->assertSame('تا ۶ روز دیگر اعتبار دارد', $notes['six-days']);
+        $this->assertNull($notes['week-edge']);
+        $this->assertNull($notes['far']);
+        $this->assertNull($notes['gone']);
+    }
+
+    public function test_the_expiry_badge_is_the_apps_red_dot_on_the_profile_tab_and_the_agent_tab(): void
+    {
+        Livewire::withoutLazyLoading();
+        Carbon::setTestNow('2030-01-10 10:00:00');
+
+        $user = $this->agentUser();
+        $main = function () use ($user): string {
+            Livewire::withoutLazyLoading();
+
+            return Livewire::actingAs($user)->test(Main::class)->html();
+        };
+        $user->createToken('far', ['contact:read'], now()->addDays(7));
+        Cache::flush();
+
+        $this->assertStringNotContainsString('profile-tab-agent-expiring', $main());
+
+        $user->createToken('near', ['contact:read'], now()->addDays(6));
+        Cache::flush();
+
+        $profile = $main();
+        $this->assertStringContainsString('profile-tab-agent-expiring', $profile);
+        $this->assertStringContainsString('!animate-ping', Str::after($profile, 'profile-tab-agent-expiring'));
+        $this->assertStringNotContainsString('profile-tab-settings-expiring', $profile);
+
+        config(['app.off' => ['settings']]);
+        Cache::flush();
+
+        $this->assertSame(1, $user->expiringMcpTokenCount());
+        $this->assertStringContainsString('profile-tab-agent-expiring', $main());
+
+        config(['app.off' => ['mcp']]);
+        Cache::flush();
+
+        $this->assertStringNotContainsString('profile-tab-agent-expiring', $main());
+
+        Carbon::setTestNow();
+    }
+
+    public function test_agent_connection_uses_the_tenant_key_and_stays_client_neutral(): void
+    {
+        config(['app.name_en' => 'WinterrA']);
+
+        $rows = (new AgentTokenPresenter())->connection();
+        $text = implode("\n", array_column($rows, 'value'));
+
+        $this->assertSame(['نشانی سرور', 'روش اتصال', 'سربرگ اتصال'], array_slice(array_column($rows, 'label'), 0, 3));
+        $this->assertSame(url('/mcp'), $rows[0]['value']);
+        $this->assertStringContainsString('claude mcp add --transport http winterra ' . url('/mcp'), $rows[3]['value']);
+        $this->assertSame("read -rsp 'MCP token: ' WINTERRA_MCP_TOKEN && printf '\\n' && export WINTERRA_MCP_TOKEN && codex mcp add winterra --url " . url('/mcp') . ' --bearer-token-env-var WINTERRA_MCP_TOKEN', $rows[4]['value']);
+        $this->assertStringNotContainsString('<token>', $rows[4]['value']);
+        $this->assertSame('فایل mcp.json برای Cursor', $rows[6]['label']);
+        $this->assertStringContainsString('gemini mcp add --transport http --header "Authorization: Bearer $WINTERRA_MCP_TOKEN" winterra ' . url('/mcp'), $rows[5]['value']);
+        $this->assertStringContainsString('"winterra"', $rows[6]['value']);
+        $this->assertStringNotContainsStringIgnoringCase('fateh', $text);
+        $this->assertSame([3], array_keys(array_filter($rows, fn (array $row): bool => str_contains($row['label'], 'Claude'))));
+        $this->assertSame([4], array_keys(array_filter($rows, fn (array $row): bool => str_contains($row['label'], 'OpenAI'))));
+        $this->assertSame([5], array_keys(array_filter($rows, fn (array $row): bool => str_contains($row['label'], 'Gemini'))));
+        $this->assertSame([], array_keys(array_filter($rows, fn (array $row): bool => str_contains($row['value'], 'Claude') || str_contains($row['value'], 'OpenAI') || str_contains($row['value'], 'Gemini'))));
+
+        config(['app.name_en' => '', 'app.tenant' => 'persol']);
+
+        $this->assertStringContainsString('"persol"', (new AgentTokenPresenter())->connection()[6]['value']);
+    }
+
+    public function test_agent_env_var_name_is_a_valid_shell_identifier_for_a_digit_led_tenant(): void
+    {
+        config(['app.name_en' => '', 'app.tenant' => '3d-lab']);
+
+        $rows = (new AgentTokenPresenter())->connection();
+
+        foreach ([3, 4, 5] as $index) {
+            $this->assertSame(1, preg_match('/^read -rsp \'MCP token: \' (\S+) &&/', $rows[$index]['value'], $match));
+            $this->assertMatchesRegularExpression('/^[A-Z_][A-Z0-9_]*$/', $match[1]);
+        }
+
+        $this->assertStringContainsString('MCP_3D_LAB_MCP_TOKEN', $rows[4]['value']);
+    }
+
+    private function mintAgentTokens(User $user, int $live, int $expired = 0): void
+    {
+        for ($i = 0; $i < $live; $i++) {
+            $user->createToken('live-' . $i, ['contact:read'], now()->addDays(5));
+        }
+
+        for ($i = 0; $i < $expired; $i++) {
+            $user->createToken('old-' . $i, ['contact:read'], now()->subDay());
+        }
+    }
+
+    public function test_agent_connection_with_a_token_fills_only_the_header_and_config_file_rows(): void
+    {
+        config(['app.name_en' => 'WinterrA']);
+
+        $presenter = new AgentTokenPresenter();
+        $filled = $presenter->connection('7|plainsecret');
+        $permanent = $presenter->connection();
+
+        $this->assertSame([2, 6, 7], array_keys(array_filter($filled, fn (array $row): bool => $row['secret'] ?? false)));
+        $this->assertSame([2, 6, 7], array_keys(array_filter($permanent, fn (array $row): bool => $row['secret'] ?? false)));
+        $stdio = json_decode($filled[7]['value'], true)['mcpServers']['winterra'];
+        $this->assertSame('npx', $stdio['command']);
+        $this->assertSame(['mcp-remote', url('/mcp'), '--header', 'Authorization:${AUTH_HEADER}'], $stdio['args']);
+        $this->assertSame('Bearer 7|plainsecret', $stdio['env']['AUTH_HEADER']);
+        $this->assertSame('Bearer <token>', json_decode($permanent[7]['value'], true)['mcpServers']['winterra']['env']['AUTH_HEADER']);
+        $this->assertSame('Authorization: Bearer 7|plainsecret', $filled[2]['value']);
+        $this->assertSame('Bearer 7|plainsecret', json_decode($filled[6]['value'], true)['mcpServers']['winterra']['headers']['Authorization']);
+        $this->assertSame('Authorization: Bearer <token>', $permanent[2]['value']);
+        $this->assertSame('Bearer <token>', json_decode($permanent[6]['value'], true)['mcpServers']['winterra']['headers']['Authorization']);
+        $this->assertSame(['claude', 'codex', 'gemini', 'cursor', 'stdio'], array_values(array_column($permanent, 'client')));
+        $this->assertSame([], array_keys(array_filter(array_slice($permanent, 0, 3), fn (array $row): bool => isset($row['client']))));
+    }
+
+    public function test_agent_command_line_rows_never_carry_a_token_and_always_ask_for_it(): void
+    {
+        config(['app.name_en' => 'WinterrA']);
+
+        foreach ([null, '7|plainsecret'] as $token) {
+            $cli = array_filter((new AgentTokenPresenter())->connection($token), fn (array $row): bool => str_contains($row['label'], 'Bash یا Git Bash'));
+
+            $this->assertSame([3, 4, 5], array_keys($cli));
+
+            foreach ($cli as $row) {
+                $this->assertStringStartsWith("read -rsp 'MCP token: ' WINTERRA_MCP_TOKEN && printf '\\n' && export WINTERRA_MCP_TOKEN && ", $row['value']);
+                $this->assertStringNotContainsString("\n", $row['value']);
+                $this->assertGreaterThanOrEqual(3, substr_count($row['value'], 'WINTERRA_MCP_TOKEN'));
+                $this->assertStringNotContainsString('<token>', $row['value']);
+                $this->assertStringNotContainsString('plainsecret', $row['value']);
+                $this->assertStringNotContainsString('7|', $row['value']);
+                $this->assertArrayNotHasKey('secret', $row);
+            }
+        }
+    }
+
+    public function test_one_time_block_renders_the_filled_rows_once_and_is_gone_on_the_next_request(): void
+    {
+        $component = Livewire::actingAs($this->agentUser())
+            ->test(Agent::class)
+            ->set('agentForm.name', 'Once')
+            ->call('createAgentToken');
+
+        $plain = $component->viewData('newToken');
+        $html = $component->html();
+
+        $this->assertStringContainsString('wire:key="profile-agent-new-token" data-secret', $html);
+        $this->assertStringContainsString('livewire:navigating', $html);
+        $this->assertStringContainsString('pagehide', $html);
+        $this->assertSame(3, substr_count($html, 'wire:key="profile-agent-secret-row-'));
+        $this->assertStringContainsString(e('Authorization: Bearer ' . $plain), $html);
+        $this->assertStringContainsString(e('"Authorization": "Bearer ' . $plain . '"'), $html);
+        $this->assertStringContainsString(e('"AUTH_HEADER": "Bearer ' . $plain . '"'), $html);
+
+        $after = $component->set('agentForm.name', 'next')->html();
+
+        $this->assertStringNotContainsString('wire:key="profile-agent-new-token"', $after);
+        $this->assertStringNotContainsString($plain, $after);
+    }
+
+    public function test_waiting_token_shows_the_badge_and_polls_until_its_first_use(): void
+    {
+        $user = $this->agentUser();
+        $token = $user->createToken('Fresh', ['contact:read'], now()->addDays(5))->accessToken;
+
+        $component = Livewire::actingAs($user)->test(Agent::class);
+        $html = $component->html();
+
+        $this->assertStringContainsString('در انتظار اتصال', $html);
+        $this->assertStringContainsString('wire:key="profile-agent-token-waiting-', $html);
+        $this->assertStringNotContainsString('wire:key="profile-agent-token-connected-', $html);
+        $this->assertStringContainsString('wire:poll.15s.visible', $html);
+
+        $token->forceFill(['last_used_at' => now()])->save();
+        $html = $component->call('$refresh')->html();
+
+        $this->assertStringContainsString('wire:key="profile-agent-token-connected-', $html);
+        $this->assertStringContainsString('استفاده شده', $html);
+        $this->assertStringNotContainsString('در انتظار اتصال', $html);
+        $this->assertStringNotContainsString('wire:poll.15s', $html);
+    }
+
+    public function test_poll_is_off_while_the_secret_is_revealed_and_when_nothing_is_waiting(): void
+    {
+        $component = Livewire::actingAs($this->agentUser())->test(Agent::class);
+
+        $this->assertStringNotContainsString('wire:poll.15s', $component->html());
+
+        $revealed = $component->set('agentForm.name', 'Reveal')->call('createAgentToken')->html();
+
+        $this->assertStringContainsString('wire:key="profile-agent-token-waiting-', $revealed);
+        $this->assertStringNotContainsString('wire:poll.15s', $revealed);
+
+        $this->assertStringContainsString('wire:poll.15s.visible', $component->call('dismissAgentToken')->html());
+    }
+
+    public function test_expired_tokens_get_neither_the_waiting_nor_the_connected_badge(): void
+    {
+        $user = $this->agentUser();
+        $this->mintAgentTokens($user, 0, 1);
+        $user->createToken('old-used', ['contact:read'], now()->subDay())->accessToken->forceFill(['last_used_at' => now()->subDays(2)])->save();
+
+        $html = Livewire::actingAs($user)->test(Agent::class)->html();
+
+        $this->assertStringContainsString('پایان اعتبار در', $html);
+        $this->assertStringNotContainsString('wire:key="profile-agent-token-waiting-', $html);
+        $this->assertStringNotContainsString('wire:key="profile-agent-token-connected-', $html);
+        $this->assertStringNotContainsString('wire:poll.15s', $html);
+    }
+
+    public function test_agent_prompts_are_persian_strings_rendered_with_copy_buttons(): void
+    {
+        $prompts = (new AgentTokenPresenter())->prompts();
+
+        $this->assertCount(12, $prompts);
+
+        foreach ($prompts as $prompt) {
+            $this->assertIsString($prompt);
+            $this->assertMatchesRegularExpression('/\p{Arabic}/u', $prompt);
+        }
+
+        $html = Livewire::actingAs($this->agentUser())->test(Agent::class)->html();
+
+        $this->assertSame(12, substr_count($html, 'wire:key="profile-agent-prompt-'));
+
+        foreach ($prompts as $prompt) {
+            $this->assertStringContainsString('data-text="' . e($prompt) . '"', $html);
+        }
+    }
+
+    public function test_the_agent_card_lives_in_its_own_lazy_profile_tab_and_settings_no_longer_renders_it(): void
+    {
+        Livewire::withoutLazyLoading();
+        $user = $this->agentUser();
+
+        $tabs = array_keys((new ProfilePresenter())->tabs());
+        $this->assertSame('agent', $tabs[array_search('credentials', $tabs, true) + 1]);
+        $this->assertSame('dashboard.profile.agent', (new ProfilePresenter())->tabs()['agent']['component']);
+        $this->assertSame('on-load', (new ProfilePresenter())->tabs()['agent']['lazy']);
+
+        $settings = Livewire::actingAs($user)->test(Settings::class)->call('switchTab', 'agent');
+        $this->assertSame('appearance', $settings->get('activeSection'));
+        $this->assertStringNotContainsString('profile-settings-agent-card', $settings->html());
+        $this->assertStringNotContainsString('agentForm', $settings->html());
+
+        $this->assertStringContainsString('profile-settings-agent-card', Livewire::actingAs($user)->test(Agent::class)->html());
+        $this->assertSame('دستیار', (new ProfilePresenter())->tabs()['agent']['label']);
+        Livewire::withoutLazyLoading();
+        Livewire::withoutLazyLoading();
+        $this->assertStringContainsString('دستیار', Livewire::actingAs($user)->test(Main::class)->call('setTab', 'agent')->assertSet('activeTab', 'agent')->html());
+
+        config(['app.off' => ['mcp']]);
+
+        $this->assertArrayNotHasKey('agent', (new ProfilePresenter())->tabs());
+        Livewire::withoutLazyLoading();
+        Livewire::withoutLazyLoading();
+        $this->assertSame('info', Livewire::actingAs($user)->withQueryParams(['tab' => 'agent'])->test(Main::class)->get('activeTab'));
+    }
+
+    public function test_agent_card_with_only_faq_has_no_write_preset_and_never_dead_ends(): void
+    {
+        $this->onlyAgentModules(['faq']);
+
+        $component = Livewire::actingAs($this->agentUser())->test(Agent::class);
+
+        $component->assertSet('agentForm.abilities', ['faq:read'])->assertDontSee('خواندن و نوشتن');
+        $this->assertStringContainsString('chosen().length ? chosen() : null', $component->html());
+
+        $component->call('applyAgentPreset', 'write')->assertSet('agentForm.abilities', [])
+            ->call('applyAgentPreset', 'read', null)->assertSet('agentForm.abilities', ['faq:read']);
+    }
+
+    public function test_agent_card_hides_the_notification_module_unless_a_source_section_is_on(): void
+    {
+        $this->onlyAgentModules(['notify']);
+
+        $presenter = new AgentTokenPresenter();
+        $this->assertSame([], $presenter->moduleOptions());
+        $this->assertSame([], $presenter->prompts());
+        $this->assertSame('', $presenter->readSummary());
+        $this->assertStringContainsString('profile-agent-no-available-modules', Livewire::actingAs($this->agentUser())->test(Agent::class)->html());
+
+        $this->onlyAgentModules(['notify', 'reminder']);
+
+        $presenter = new AgentTokenPresenter();
+        $this->assertSame(['reminder', 'notify'], array_column($presenter->moduleOptions(), 'key'));
+        $this->assertStringContainsString('فقط از بخش‌هایی که خودتان هم اجازه می‌دهید', $presenter->readSummary());
+        $this->assertCount(2, $presenter->prompts());
+    }
+
+    public function test_agent_card_with_calendar_and_faq_offers_write_only_for_the_calendar(): void
+    {
+        $this->onlyAgentModules(['calendar', 'faq']);
+
+        $presenter = new AgentTokenPresenter();
+        $this->assertSame([true, false], array_column($presenter->moduleOptions(), 'writable'));
+        $this->assertSame('رویداد خصوصی در تقویم ثبت کند', $presenter->writeSummary());
+
+        Livewire::actingAs($this->agentUser())->test(Agent::class)
+            ->assertSet('agentForm.abilities', ['calendar:read', 'faq:read'])
+            ->call('applyAgentPreset', 'write', null)->assertSet('agentForm.abilities', ['calendar:read', 'calendar:write'])
+            ->call('applyAgentPreset', 'read', null)->assertSet('agentForm.abilities', ['calendar:read', 'faq:read']);
+    }
+
+    public function test_agent_card_with_zero_modules_shows_the_notice_and_disables_the_submit(): void
+    {
+        $this->onlyAgentModules([]);
+
+        $html = Livewire::actingAs($this->agentUser())->test(Agent::class)->html();
+
+        $this->assertStringContainsString('profile-agent-no-available-modules', $html);
+        $this->assertStringContainsString('disabled', Str::after($html, 'wire:key="profile-agent-form"'));
+        $this->assertSame([], (new AgentTokenPresenter())->moduleOptions());
+    }
+
+    public function test_agent_preset_click_sequences_keep_a_consistent_selection(): void
+    {
+        $component = Livewire::actingAs($this->agentUser())->test(Agent::class);
+
+        $readAll = array_values(array_filter(McpService::abilities(), fn (string $ability): bool => str_ends_with($ability, ':read')));
+        $component->call('applyAgentPreset', 'write', null);
+        $writeAll = $component->get('agentForm.abilities');
+        $this->assertNotContains('faq:read', $writeAll);
+        $this->assertContains('contact:write', $writeAll);
+
+        $component->call('applyAgentPreset', 'read', null)->assertSet('agentForm.abilities', $readAll);
+        $component->call('applyAgentPreset', 'write', null)->assertSet('agentForm.abilities', $writeAll);
+        $component->call('applyAgentPreset', 'read', ['contact', 'faq'])->assertSet('agentForm.abilities', ['contact:read', 'faq:read']);
+        $component->call('applyAgentPreset', 'write', ['contact', 'faq'])->assertSet('agentForm.abilities', ['contact:read', 'contact:write']);
+        $component->call('applyAgentPreset', 'read', [])->assertSet('agentForm.abilities', []);
+    }
+
+    private function legendText(): string
+    {
+        return view('livewire.dashboard.profile.legend')->render();
+    }
+
+    public function test_legend_follows_the_offered_modules_when_notifications_have_no_source(): void
+    {
+        $this->onlyAgentModules(['faq', 'notify']);
+
+        $legend = $this->legendText();
+
+        $this->assertStringNotContainsString('بخش‌های مجاز', $legend);
+        $this->assertStringNotContainsString('با «خواندن و نوشتن»', $legend);
+        $this->assertStringNotContainsString('برچسب «فقط خواندن»', $legend);
+        $this->assertStringNotContainsString('اجازهٔ نوشتن دادید', $legend);
+        $this->assertStringContainsString('ایمیلش توسط مدیر سامانه تأیید شده باشد', $legend);
+    }
+
+    public function test_legend_shows_every_sentence_when_all_modules_are_offered(): void
+    {
+        $this->onlyAgentModules(['contact', 'channel', 'announce', 'reminder', 'calendar', 'taskboard', 'ths', 'reservation', 'faq', 'notify']);
+
+        $legend = $this->legendText();
+
+        foreach (['بخش‌های مجاز', 'با «خواندن و نوشتن»، می‌تواند', 'برچسب «فقط خواندن»', 'اجازهٔ نوشتن دادید', 'ایمیلش توسط مدیر سامانه تأیید شده باشد'] as $sentence) {
+            $this->assertStringContainsString($sentence, $legend);
+        }
+    }
+
+    public function test_legend_for_a_single_writable_module_has_no_tick_instruction_but_keeps_write_and_email(): void
+    {
+        $this->onlyAgentModules(['calendar']);
+
+        $legend = $this->legendText();
+
+        $this->assertStringNotContainsString('بخش‌های مجاز', $legend);
+        $this->assertStringNotContainsString('برچسب «فقط خواندن»', $legend);
+        $this->assertStringContainsString('با «خواندن و نوشتن»، می‌تواند', $legend);
+        $this->assertStringContainsString('اجازهٔ نوشتن دادید', $legend);
+        $this->assertStringContainsString('ایمیلش توسط مدیر سامانه تأیید شده باشد', $legend);
+    }
+
+    public function test_agent_card_wording_names_only_the_enabled_modules(): void
+    {
+        config(['app.off' => ['contact', 'channel', 'announce', 'reminder', 'taskboard', 'ths', 'reservation', 'faq', 'notify']]);
+
+        $presenter = new AgentTokenPresenter();
+        $this->assertSame('رویدادهای تقویم', $presenter->readSummary());
+        $this->assertSame('رویداد خصوصی در تقویم ثبت کند', $presenter->writeSummary());
+
+        $html = Livewire::actingAs($this->agentUser())->test(Agent::class)->html();
+
+        $this->assertStringContainsString('رویدادهای تقویم', $html);
+
+        foreach (['پیام‌های خصوصی', 'پیام‌های گروه‌ها', 'اعلانات', 'یادآورها', 'وظایف شما', 'تیکت‌های شما', 'وظیفهٔ شخصی', 'تیکت جدید', 'رزروهای خودتان', 'پرسش‌های متداول سازمان', 'اعلان‌های زنگوله'] as $phrase) {
+            $this->assertStringNotContainsString($phrase, $html);
+        }
+
+        config(['app.off' => ['calendar']]);
+
+        $this->assertStringNotContainsString('رویدادهای تقویم', (new AgentTokenPresenter())->readSummary());
+        $this->assertStringContainsString('اعلانات', (new AgentTokenPresenter())->readSummary());
+        $this->assertStringNotContainsString('اعلانات', (new AgentTokenPresenter())->writeSummary());
+    }
+
+    public function test_agent_module_chips_tag_read_only_modules_and_offer_a_write_hint_only_on_writable_ones(): void
+    {
+        $options = collect((new AgentTokenPresenter())->moduleOptions())->pluck('writable', 'key');
+
+        $this->assertSame(['announce', 'faq', 'notify'], $options->reject()->keys()->values()->all());
+        $this->assertTrue($options['contact'] && $options['reservation'] && $options['ths']);
+
+        $html = Livewire::actingAs($this->agentUser())->test(Agent::class)->html();
+
+        $chips = fn (string $html, string $text): int => preg_match_all('/!text-\[10px\][^<]{0,240}?>\s*' . preg_quote($text, '/') . '\s*<\/span>/u', $html);
+
+        $this->assertStringContainsString("x-bind:disabled=\"locked('announce')\"", $html);
+        $this->assertSame($options->reject()->count(), $chips($html, 'فقط خواندن'));
+        $this->assertSame($options->filter()->count(), $chips($html, '+ نوشتن'));
+
+        config(['app.off' => ['faq:mcp']]);
+
+        $html = Livewire::actingAs($this->agentUser())->test(Agent::class)->html();
+
+        $this->assertSame(2, $chips($html, 'فقط خواندن'));
+    }
+
+    public function test_agent_keys_cannot_be_created_until_the_email_is_trusted_and_the_card_says_why(): void
+    {
+        $user = $this->agentUser();
+        $user->forceFill(['email_verified_at' => null])->save();
+
+        $html = Livewire::actingAs($user)->test(Agent::class)->html();
+
+        $this->assertStringContainsString('ایمیل حساب شما هنوز توسط مدیر سامانه تأیید نشده است', $html);
+
+        Livewire::actingAs($user)->test(Agent::class)
+            ->set('agentForm.name', 'کلید آزمایشی')
+            ->call('applyAgentPreset', 'read')
+            ->call('createAgentToken')
+            ->assertHasErrors(['agentForm.name']);
+
+        $this->assertSame(0, $user->tokens()->count());
+
+        $user->forceFill(['email_verified_at' => now()])->save();
+
+        $html = Livewire::actingAs($user->fresh())->test(Agent::class)->html();
+
+        $this->assertStringNotContainsString('ایمیل حساب شما هنوز توسط مدیر سامانه تأیید نشده است', $html);
+    }
+
+    public function test_agent_presets_set_only_the_matching_abilities_and_ignore_anything_else(): void
+    {
+        $component = Livewire::actingAs($this->agentUser())->test(Agent::class);
+
+        $writable = array_values(array_filter(McpService::abilities(), fn (string $ability): bool => !in_array(strstr($ability, ':', true), ['announce', 'faq', 'notify'], true)));
+
+        $component->call('applyAgentPreset', 'write')
+            ->assertSet('agentForm.abilities', $writable)
+            ->call('applyAgentPreset', 'write', ['announce', 'faq', 'notify'])
+            ->assertSet('agentForm.abilities', []);
+
+        $component->call('applyAgentPreset', 'read')
+            ->assertSet('agentForm.abilities', ['contact:read', 'channel:read', 'announce:read', 'reminder:read', 'calendar:read', 'taskboard:read', 'ths:read', 'reservation:read', 'faq:read', 'notify:read']);
+
+        $component->call('applyAgentPreset', 'write', ['channel'])
+            ->assertSet('agentForm.abilities', ['channel:read', 'channel:write'])
+            ->call('applyAgentPreset', 'read', ['contact'])
+            ->assertSet('agentForm.abilities', ['contact:read'])
+            ->call('applyAgentPreset', 'read', [])
+            ->assertSet('agentForm.abilities', []);
+
+        $component->set('agentForm.abilities', ['contact:write'])
+            ->call('applyAgentPreset', 'admin')
+            ->call('applyAgentPreset', '')
+            ->call('applyAgentPreset', '*')
+            ->assertSet('agentForm.abilities', ['contact:write']);
+    }
+
+    public function test_create_action_drops_unknown_abilities_and_refuses_when_none_are_left(): void
+    {
+        $user = $this->agentUser();
+        $action = app(CreateAgentTokenAction::class);
+
+        try {
+            $action->execute($user, 'Nothing valid', ['payroll:write', '*'], 30);
+            $this->fail('expected a validation error');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('agentForm.abilities', $e->errors());
+        }
+
+        $this->assertSame(0, $user->tokens()->count());
+
+        $action->execute($user, 'Mixed', ['contact:read', 'payroll:write'], 30);
+
+        $this->assertSame(['contact:read'], $user->tokens()->firstOrFail()->abilities);
+    }
+
+    public function test_revoke_all_deletes_only_the_callers_own_mcp_tokens_and_clears_the_secret(): void
+    {
+        $user = $this->agentUser();
+        $other = $this->agentUser();
+        $this->mintAgentTokens($user, 2, 1);
+        $user->createToken('forever', ['contact:read']);
+        $user->createToken('wild', ['*'], now()->addDays(5));
+        $other->createToken('theirs', ['contact:read'], now()->addDays(5));
+
+        $component = Livewire::actingAs($user)
+            ->test(Agent::class)
+            ->set('agentForm.name', 'Fresh')
+            ->call('createAgentToken');
+
+        $this->assertNotNull($component->viewData('newToken'));
+        $this->assertSame(4, $user->mcpTokens()->count());
+
+        $component->call('revokeAllAgentTokens');
+
+        $this->assertNull($component->viewData('newToken'));
+        $this->assertSame(0, $user->mcpTokens()->count());
+        $this->assertEqualsCanonicalizing(['forever', 'wild'], $user->tokens()->pluck('name')->all());
+        $this->assertSame(1, $other->tokens()->count());
+    }
+
+    public function test_revoke_all_button_renders_only_when_a_token_exists(): void
+    {
+        $user = $this->agentUser();
+
+        $empty = Livewire::actingAs($user)->test(Agent::class)->html();
+
+        $this->assertStringNotContainsString('wire:key="profile-agent-revoke-all"', $empty);
+
+        $this->mintAgentTokens($user, 1);
+
+        $filled = Livewire::actingAs($user)->test(Agent::class)->html();
+
+        $this->assertStringContainsString('wire:key="profile-agent-revoke-all"', $filled);
+    }
+
+    public function test_revoke_all_and_presets_are_not_found_when_the_mcp_tenant_is_off(): void
+    {
+        $user = $this->agentUser();
+        $this->mintAgentTokens($user, 2);
+
+        $revokeAll = Livewire::actingAs($user)->test(Agent::class);
+        $preset = Livewire::actingAs($user)->test(Agent::class);
+
+        config(['app.off' => ['mcp']]);
+
+        $revokeAll->call('revokeAllAgentTokens')->assertStatus(404);
+        $preset->call('applyAgentPreset', 'write')->assertStatus(404);
+
+        $this->assertSame(2, $user->tokens()->count());
+        config(['app.off' => []]);
+    }
+
+    public function test_client_select_offers_five_clients_and_each_example_is_guarded_by_its_client(): void
+    {
+        $html = Livewire::actingAs($this->agentUser())->test(Agent::class)->html();
+
+        $this->assertStringContainsString("x-data=\"{ client: 'claude' }\"", $html);
+        $this->assertStringContainsString('x-model="client"', $html);
+        $this->assertStringNotContainsString('wire:model.live="client"', $html);
+
+        foreach (['claude' => 'Claude Code', 'codex' => 'OpenAI Codex', 'gemini' => 'Gemini CLI', 'cursor' => 'Cursor mcp.json', 'stdio' => 'اتصال از طریق stdio'] as $client => $label) {
+            $this->assertStringContainsString('<option value="' . $client . '">' . $label . '</option>', $html);
+        }
+
+        foreach ([0, 1, 2] as $fact) {
+            $this->assertStringContainsString('wire:key="profile-agent-connection-row-' . $fact . '"', $html);
+        }
+
+        foreach (['claude' => 3, 'codex' => 4, 'gemini' => 5, 'cursor' => 6, 'stdio' => 7] as $client => $index) {
+            $this->assertSame(1, preg_match('/<div [^>]*wire:key="profile-agent-connection-row-' . $index . '"[^>]*>/', $html, $tag));
+            $this->assertStringContainsString("x-show=\"client === '{$client}'\"", $tag[0]);
+            $this->assertStringContainsString('x-cloak', $tag[0]);
+        }
+
+        $selectAt = strpos($html, 'wire:key="profile-agent-client-select"');
+        $this->assertNotFalse($selectAt);
+        $this->assertGreaterThan(strpos($html, 'wire:key="profile-agent-connection-row-2"'), $selectAt);
+        $this->assertLessThan(strpos($html, 'wire:key="profile-agent-connection-row-3"'), $selectAt);
+    }
+
+    public function test_revoke_confirmation_names_the_token_and_escapes_it(): void
+    {
+        $user = $this->agentUser();
+        $user->createToken('Claude Code', ['contact:read'], now()->addDays(5));
+        $user->createToken('a"b', ['contact:read'], now()->addDays(5));
+
+        $html = Livewire::actingAs($user)->test(Agent::class)->html();
+
+        $this->assertStringContainsString('کلید «Claude Code» لغو شود؟ دسترسی برنامه‌هایی که از این کلید استفاده می‌کنند قطع می‌شود.', $html);
+        $this->assertStringContainsString('کلید «a\&quot;b» لغو شود؟', $html);
+        $this->assertStringNotContainsString('کلید «a"b»', $html);
+    }
+
+    public function test_capacity_meter_counts_live_tokens_only_and_warns_at_the_cap(): void
+    {
+        $user = $this->agentUser();
+        $this->mintAgentTokens($user, 2, 1);
+
+        $component = Livewire::actingAs($user)->test(Agent::class);
+        $html = $component->html();
+
+        $this->assertStringContainsString('کلیدهای فعال: ۲ / ۵', $html);
+        $this->assertStringContainsString('aria-valuenow="2"', $html);
+        $this->assertStringContainsString('aria-valuemax="' . CreateAgentTokenAction::MAX_LIVE_TOKENS . '"', $html);
+        $this->assertStringContainsString('width: 40%', $html);
+        $this->assertStringNotContainsString('wire:key="profile-agent-capacity-warn"', $html);
+
+        $this->mintAgentTokens($user, CreateAgentTokenAction::MAX_LIVE_TOKENS - 2);
+
+        $full = $component->call('$refresh');
+
+        $this->assertStringContainsString('کلیدهای فعال: ۵ / ۵', $full->html());
+        $this->assertStringContainsString('width: 100%', $full->html());
+        $this->assertStringContainsString('wire:key="profile-agent-capacity-warn"', $full->html());
+        $this->assertStringContainsString('ابتدا یکی از کلیدهای فعال را لغو کنید', $full->html());
+        $this->assertTrue($full->viewData('agentCapacity')['full']);
+    }
+
+    public function test_capacity_presenter_leaves_room_below_the_cap_and_ignores_expired_rows(): void
+    {
+        $user = $this->agentUser();
+        $this->mintAgentTokens($user, CreateAgentTokenAction::MAX_LIVE_TOKENS - 1, 3);
+        $presenter = new AgentTokenPresenter();
+
+        $capacity = $presenter->capacity($presenter->rows($user));
+
+        $this->assertSame(CreateAgentTokenAction::MAX_LIVE_TOKENS - 1, $capacity['used']);
+        $this->assertFalse($capacity['full']);
+        $this->assertSame(80, $capacity['pct']);
     }
 }

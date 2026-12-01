@@ -1,7 +1,7 @@
 import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest'
 import calculator from '../calculator.js'
 
-const STORAGE_KEY = 'calculator_state'
+const STORAGE_KEY = 'calculator-state'
 
 beforeEach(() => {
     localStorage.clear()

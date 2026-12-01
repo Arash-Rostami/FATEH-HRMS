@@ -36,7 +36,7 @@ export default function headerDeclutterMixin() {
                 if (e?.detail?.on !== undefined) apply(e.detail.on);
             }, { signal });
 
-            if (localStorage.getItem('menu_declutter') === 'true') apply(true);
+            if (localStorage.getItem('menu-declutter') === 'true') apply(true);
         },
 
         toggleHeaderDeclutter() {

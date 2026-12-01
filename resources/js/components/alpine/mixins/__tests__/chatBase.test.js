@@ -413,9 +413,188 @@ describe('chatBase pingTyping — leading-edge throttle', () => {
     });
 });
 
+describe('chatBase shared poll digest', () => {
+    const make = (scope = 'channel') => {
+        const c = chatBase(scope);
+        c.$wire = { pollDigest: vi.fn().mockResolvedValue('fresh') };
+        c._pollBc = { postMessage: vi.fn(), close: vi.fn() };
+        return c;
+    };
+
+    test('a leader asks the server and broadcasts the digest', async () => {
+        const c = make();
+        c._pollLeader = true;
+
+        expect(await c._pollDigest()).toBe('fresh');
+        expect(c.$wire.pollDigest).toHaveBeenCalledTimes(1);
+        expect(c._pollBc.postMessage).toHaveBeenCalledWith({ digest: 'fresh', key: c._pollKey() });
+    });
+
+    test('a follower reuses a fresh shared digest and never calls the server', async () => {
+        const c = make();
+        c._sharedDigest = 'shared';
+        c._sharedAt = Date.now();
+
+        expect(await c._pollDigest()).toBe('shared');
+        expect(c.$wire.pollDigest).not.toHaveBeenCalled();
+        expect(c._pollBc.postMessage).not.toHaveBeenCalled();
+    });
+
+    test('a follower asks the server itself when the shared digest is stale or the poll is forced', async () => {
+        const c = make();
+        c._sharedDigest = 'shared';
+        c._sharedAt = Date.now() - c._pollIntervalMs * 2;
+
+        expect(await c._pollDigest()).toBe('fresh');
+        c._sharedAt = Date.now();
+        expect(await c._pollDigest(true)).toBe('fresh');
+        expect(c.$wire.pollDigest).toHaveBeenCalledTimes(2);
+        expect(c._pollBc.postMessage).toHaveBeenCalledTimes(2);
+    });
+
+    test('without the shared channel it simply asks the server', async () => {
+        const c = make();
+        c._pollBc = null;
+
+        expect(await c._pollDigest()).toBe('fresh');
+        expect(c.$wire.pollDigest).toHaveBeenCalledTimes(1);
+    });
+
+    test('the visible tab becomes the leader, a hidden tab lets go, and the group closes on abort', async () => {
+        const closes = [];
+        class FakeChannel {
+            constructor(name) { this.name = name; }
+            postMessage() {}
+            close() { closes.push(this.name); }
+        }
+        const released = [];
+        const locks = { request: vi.fn((name, cb) => cb().then(() => released.push(name))) };
+        let hidden = false;
+        const visibility = vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
+        vi.stubGlobal('BroadcastChannel', FakeChannel);
+        vi.stubGlobal('navigator', { locks });
+        const controller = new AbortController();
+        const c = chatBase('channel');
+        try {
+            c._joinPollGroup(controller.signal);
+            expect(locks.request).toHaveBeenCalledWith('chat-poll-channel', expect.any(Function));
+            expect(c._pollLeader).toBe(true);
+
+            c._pollBc.onmessage({ data: { digest: 'other-account', key: 'another-session-token' } });
+            expect(c._sharedDigest).toBeNull();
+            c._pollBc.onmessage({ data: { digest: 'mine', key: c._pollKey() } });
+            expect(c._sharedDigest).toBe('mine');
+            expect(c._pollKey()).toMatch(/^-?\d+$/);
+
+            hidden = true;
+            document.dispatchEvent(new Event('visibilitychange'));
+            await Promise.resolve();
+            await Promise.resolve();
+            expect(c._pollLeader).toBe(false);
+            expect(released).toEqual(['chat-poll-channel']);
+
+            hidden = false;
+            document.dispatchEvent(new Event('visibilitychange'));
+            expect(c._pollLeader).toBe(true);
+
+            controller.abort();
+            expect(c._pollLeader).toBe(false);
+            expect(closes).toEqual(['chat-poll-channel']);
+            expect(c._pollBc).toBeNull();
+        } finally {
+            controller.abort();
+            visibility.mockRestore();
+            vi.unstubAllGlobals();
+        }
+    });
+
+    test('a browser without Web Locks or BroadcastChannel keeps polling on its own', () => {
+        vi.stubGlobal('navigator', {});
+        const c = chatBase('contact');
+        try {
+            c._joinPollGroup(new AbortController().signal);
+            expect(c._pollBc).toBeNull();
+            expect(c._pollLeader).toBe(false);
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+});
+
 describe('chatBase polling lifecycle', () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
+
+    test.each(['contact', 'channel'])('%s: visible matching pushes wake polling and coalesce mid-poll into one follow-up', async (scope) => {
+        const worker = new EventTarget();
+        const controller = new AbortController();
+        const c = chatBase(scope);
+        const poll = c._pollTick = vi.fn().mockResolvedValue(undefined);
+        const send = (type, target) => worker.dispatchEvent(new MessageEvent('message', { data: { type, scope: target } }));
+        let hidden = false;
+        const visibility = vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
+        const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+        vi.stubGlobal('navigator', { serviceWorker: worker });
+        try {
+            c.startPolling(controller.signal);
+            send('push-confirmed', scope);
+            send('chat-push', scope === 'contact' ? 'channel' : 'contact');
+            hidden = true;
+            send('chat-push', scope);
+            hidden = false;
+            c._navigating = true;
+            send('chat-push', scope);
+            c._navigating = false;
+            expect(poll).not.toHaveBeenCalled();
+            let finishPoll;
+            poll.mockImplementationOnce(() => new Promise(resolve => { finishPoll = resolve; }));
+            const running = c._runPollTick();
+            send('chat-push', scope);
+            send('chat-push', scope);
+            expect(poll).toHaveBeenCalledExactlyOnceWith(false);
+            expect(c._repollQueued).toBe(true);
+            finishPoll();
+            await running;
+            expect(poll.mock.calls).toEqual([[false], [true]]);
+            send('chat-push', scope);
+            expect(poll.mock.calls).toEqual([[false], [true], [true]]);
+            controller.abort();
+            send('chat-push', scope);
+            await vi.advanceTimersByTimeAsync(0);
+            expect(poll).toHaveBeenCalledTimes(3);
+        } finally {
+            controller.abort();
+            c.stopPolling();
+            visibility.mockRestore();
+            random.mockRestore();
+            vi.unstubAllGlobals();
+        }
+    });
+
+    test.each([['contact', 0], ['channel', 1]])('%s: a push wakes polling %s after a random delay and coalesces bursts into one timer', async (scope, delayed) => {
+        const worker = new EventTarget();
+        const controller = new AbortController();
+        const c = chatBase(scope);
+        const poll = c._pollTick = vi.fn().mockResolvedValue(undefined);
+        const random = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        vi.stubGlobal('navigator', { serviceWorker: worker });
+        try {
+            c.startPolling(controller.signal);
+            worker.dispatchEvent(new MessageEvent('message', { data: { type: 'chat-push', scope } }));
+            if (delayed) worker.dispatchEvent(new MessageEvent('message', { data: { type: 'chat-push', scope } }));
+            expect(poll).toHaveBeenCalledTimes(delayed ? 0 : 1);
+            await vi.advanceTimersByTimeAsync(399);
+            expect(poll).toHaveBeenCalledTimes(delayed ? 0 : 1);
+            await vi.advanceTimersByTimeAsync(2);
+            expect(poll).toHaveBeenCalledTimes(1);
+            expect(c._pushRepollTimer).toBeNull();
+        } finally {
+            controller.abort();
+            c.stopPolling();
+            random.mockRestore();
+            vi.unstubAllGlobals();
+        }
+    });
 
     test('startPolling schedules a timer; stopPolling clears it; a second startPolling is a no-op', () => {
         const c = chatBase('contact');
@@ -712,7 +891,7 @@ describe('chatBase header declutter', () => {
     });
 
     test('aborting the bridge signal stops an old room from reacting to the menu declutter switch', () => {
-        localStorage.removeItem('menu_declutter');
+        localStorage.removeItem('menu-declutter');
         const ac = new AbortController();
         const c = chatBase('contact');
         c.headerDeclutterMenuBridge(ac.signal);
@@ -726,7 +905,7 @@ describe('chatBase header declutter', () => {
     });
 
     test('the hamburger-menu declutter bridge is unconditional both ways and persists, cancelling a mid-exit timer', async () => {
-        localStorage.removeItem('menu_declutter');
+        localStorage.removeItem('menu-declutter');
         const c = chatBase('contact');
         c.headerDeclutterMenuBridge();
         const on = () => window.dispatchEvent(new CustomEvent('declutter', { detail: { on: true } }));
@@ -755,8 +934,8 @@ describe('chatBase header declutter', () => {
         expect(c.headerDeclutter).toBe(false);
     });
 
-    test('on boot it syncs collapsed from the persisted menu_declutter pref; a remounted instance stays consistent', () => {
-        localStorage.setItem('menu_declutter', 'true');
+    test('on boot it syncs collapsed from the persisted menu-declutter pref; a remounted instance stays consistent', () => {
+        localStorage.setItem('menu-declutter', 'true');
         const off = () => window.dispatchEvent(new CustomEvent('declutter', { detail: { on: false } }));
 
         const a = chatBase('contact');
@@ -771,7 +950,7 @@ describe('chatBase header declutter', () => {
         off();
         expect(b.headerDeclutter).toBe(false);
         expect(JSON.parse(localStorage.getItem('chat-settings:contact')).headerDeclutter).toBe(false);
-        localStorage.removeItem('menu_declutter');
+        localStorage.removeItem('menu-declutter');
     });
 });
 
@@ -1308,6 +1487,39 @@ describe('chatBase auto-resize helpers', () => {
         expect(el.hasAttribute('data-manual-resize')).toBe(false);
         expect(el.style.height).toBe('');
     });
+
+    test('resetAutoResize writes the height through the programmatic setter when the box is initialised', () => {
+        const c = chatBase('contact');
+        const el = document.createElement('textarea');
+        el._setAutoHeight = vi.fn();
+        el.style.height = '80px';
+
+        c.resetAutoResize(el);
+
+        expect(el._setAutoHeight).toHaveBeenCalledWith('');
+    });
+
+    test('refitComposer resets the manual size only when the box is empty, then re-fits', () => {
+        const c = chatBase('contact');
+        const el = document.createElement('textarea');
+        el.id = 'msg-ta';
+        document.body.appendChild(el);
+        el.setAttribute('data-manual-resize', '1');
+        el.style.height = '200px';
+        const reset = vi.spyOn(c, 'resetAutoResize');
+        const grow = vi.spyOn(c, 'autoGrow').mockImplementation(() => {});
+
+        el.value = 'draft';
+        c.refitComposer();
+        expect(reset).not.toHaveBeenCalled();
+        expect(grow).toHaveBeenCalledWith(el, 160);
+
+        el.value = '';
+        c.refitComposer();
+        expect(reset).toHaveBeenCalledWith(el);
+        expect(el.hasAttribute('data-manual-resize')).toBe(false);
+        el.remove();
+    });
 });
 
 describe('chatBase _ringIncoming while the tab is hidden (background pop-up polling keeps running)', () => {
@@ -1320,6 +1532,21 @@ describe('chatBase _ringIncoming while the tab is hidden (background pop-up poll
 
     afterEach(() => {
         delete document.hidden;
+    });
+
+    test.each(['contact', 'channel'])('a destroyed %s stays silent for late arrivals and previously queued rings', (scope) => {
+        const c = chatBase(scope);
+        c.$store = { sound: { playIncoming: vi.fn() } };
+        c._ringIncoming(null);
+        expect(c._ringPending).toEqual({ id: null });
+
+        c._destroyed = true;
+        hidden = false;
+        c._ringIncoming(5);
+        expect(c.$store.sound.playIncoming).not.toHaveBeenCalled();
+        c._flushPendingRing();
+        expect(c._ringPending).toBeNull();
+        expect(c.$store.sound.playIncoming).not.toHaveBeenCalled();
     });
 
     test('a hidden ring is deferred silently and plays exactly once when the tab becomes visible', () => {

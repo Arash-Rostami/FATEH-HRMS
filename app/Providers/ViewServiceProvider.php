@@ -17,6 +17,7 @@ use App\View\Composers\NavUnreadComposer;
 use App\View\Composers\OccasionComposer;
 use App\View\Composers\ReleaseModulesComposer;
 use App\View\Composers\ScreenSaverComposer;
+use App\Livewire\Dashboard\Navbar\Presentation\HeaderScenePresenter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -39,6 +40,11 @@ class ViewServiceProvider extends ServiceProvider
         ChatFontComposer::class => ['livewire.dashboard.messaging.font-picker', 'livewire.dashboard.profile.settings.chat-card',],
         ManifestComposer::class => 'components.manifest',
     ];
+
+    public function register(): void
+    {
+        $this->app->scoped(HeaderScenePresenter::class);
+    }
 
     public function boot(): void
     {

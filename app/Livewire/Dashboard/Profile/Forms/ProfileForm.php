@@ -17,7 +17,7 @@ class ProfileForm extends Form
     #[Validate('required|in:single,married')]
     public string $marital_status = '';
 
-    #[Validate('required|integer|min:0')]
+    #[Validate('required|integer|min:0|max:50')]
     public int $number_of_children = 0;
 
     #[Validate('nullable|string|max:50')]
@@ -92,6 +92,37 @@ class ProfileForm extends Form
         ];
     }
 
+    protected function validationAttributes(): array
+    {
+        return [
+            'gender' => 'جنسیت',
+            'marital_status' => 'وضعیت تأهل',
+            'number_of_children' => 'تعداد فرزندان',
+            'employment_status' => 'وضعیت استخدام',
+            'id_card_number' => 'شماره ملی',
+            'id_booklet_number' => 'شماره شناسنامه',
+            'degree' => 'مدرک تحصیلی',
+            'field' => 'رشته تحصیلی',
+            'landline' => 'تلفن ثابت',
+            'cellphone' => 'تلفن همراه',
+            'license_plate' => 'شماره پلاک خودرو',
+            'zip_code' => 'کد پستی',
+            'address' => 'نشانی محل سکونت',
+            'accessibility' => 'نیازهای ویژه',
+            'insurance' => 'شماره بیمه',
+            'emergency_phone' => 'شمارهٔ تماس اضطراری',
+            'emergency_relationship' => 'نسبت فرد تماس اضطراری',
+            'work_experience' => 'سابقه کار',
+            'interests' => 'علایق و سرگرمی‌ها',
+            'image' => 'تصویر پروفایل',
+            'birthYear' => 'سال تولد',
+            'birthMonth' => 'ماه تولد',
+            'birthDay' => 'روز تولد',
+            'favoriteColors' => 'رنگ‌های موردعلاقه',
+            'favoriteColors.*' => 'رنگ انتخاب‌شده',
+        ];
+    }
+
     private function validBirthDate(): Closure
     {
         return function ($attribute, $value, $fail) {
@@ -112,7 +143,10 @@ class ProfileForm extends Form
         return [
             'gender.required' => 'انتخاب جنسیت الزامی است.',
             'marital_status.required' => 'انتخاب وضعیت تأهل الزامی است.',
-            'number_of_children.required' => 'وارد کردن تعداد فرزندان الزامی است.',
+            'number_of_children.required' => 'تعداد فرزندان را وارد کنید. اگر فرزندی ندارید، صفر بنویسید.',
+            'number_of_children.integer' => 'تعداد فرزندان را به‌صورت عدد صحیح وارد کنید.',
+            'number_of_children.min' => 'تعداد فرزندان باید بین ۰ تا ۵۰ باشد.',
+            'number_of_children.max' => 'تعداد فرزندان باید بین ۰ تا ۵۰ باشد.',
             'id_booklet_number.required' => 'وارد کردن شماره شناسنامه الزامی است.',
             'id_card_number.unique' => __('resources/profile/strings.validation.id_card_number.unique'),
             'id_booklet_number.unique' => __('resources/profile/strings.validation.id_booklet_number.unique'),
@@ -144,7 +178,7 @@ class ProfileForm extends Form
             'gender' => $this->gender,
             'marital_status' => $this->marital_status,
             'number_of_children' => $this->number_of_children,
-            'id_card_number' => $this->id_card_number,
+            'id_card_number' => filled($this->id_card_number) ? $this->id_card_number : null,
             'id_booklet_number' => $this->id_booklet_number,
             'degree' => $this->degree,
             'field' => $this->field,

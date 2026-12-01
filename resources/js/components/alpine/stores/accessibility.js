@@ -1,6 +1,6 @@
-const LS_FONT_SIZE = 'fontSizeLevel';
-const LS_READING_RULER = 'readingRuler';
-const LS_DOUBLE_CLICK_COPY = 'doubleClickCopy';
+const LS_FONT_SIZE = 'font-size-level';
+const LS_READING_RULER = 'reading-ruler';
+const LS_DOUBLE_CLICK_COPY = 'double-click-copy';
 const SCALE_STEP = 0.1;
 
 const root = document.documentElement;

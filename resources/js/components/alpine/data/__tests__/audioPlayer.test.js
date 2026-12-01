@@ -135,10 +135,10 @@ describe('audioPlayer.setVolume', () => {
         a.setVolume(0.9)
 
         vi.advanceTimersByTime(399)
-        expect(localStorage.getItem('audio_player_state')).toBeNull()
+        expect(localStorage.getItem('audio-player-state')).toBeNull()
 
         vi.advanceTimersByTime(1)
-        const saved = JSON.parse(localStorage.getItem('audio_player_state'))
+        const saved = JSON.parse(localStorage.getItem('audio-player-state'))
         expect(saved.volume).toBe(0.9)
     })
 })
@@ -182,13 +182,13 @@ describe('audioPlayer.load', () => {
     test('persist=false skips writing to localStorage', () => {
         const a = audioPlayer('d.mp3', 'D')
         a.load('track.mp3', 'Track', false, false)
-        expect(localStorage.getItem('audio_player_state')).toBeNull()
+        expect(localStorage.getItem('audio-player-state')).toBeNull()
     })
 
     test('persist defaults to true and writes the snapshot', () => {
         const a = audioPlayer('d.mp3', 'D')
         a.load('track.mp3', 'Track', false)
-        expect(JSON.parse(localStorage.getItem('audio_player_state')).src).toBe('track.mp3')
+        expect(JSON.parse(localStorage.getItem('audio-player-state')).src).toBe('track.mp3')
     })
 })
 
@@ -201,7 +201,7 @@ describe('audioPlayer.persist — custom vs library track branching', () => {
 
         a.persist()
 
-        const saved = JSON.parse(localStorage.getItem('audio_player_state'))
+        const saved = JSON.parse(localStorage.getItem('audio-player-state'))
         expect(saved).toMatchObject({ src: 'track.mp3', name: 'Track', custom: false, time: 12, playing: true })
     })
 
@@ -217,7 +217,7 @@ describe('audioPlayer.persist — custom vs library track branching', () => {
 
         a.persist()
 
-        const saved = JSON.parse(localStorage.getItem('audio_player_state'))
+        const saved = JSON.parse(localStorage.getItem('audio-player-state'))
         expect(saved.time).toBe(30)
         expect(saved.src).toBe('track.mp3')
         expect(saved.muted).toBe(true)
@@ -230,7 +230,7 @@ describe('audioPlayer.toggleMute', () => {
         const a = audioPlayer('d.mp3', 'D')
         a.toggleMute()
         expect(a.muted).toBe(true)
-        expect(JSON.parse(localStorage.getItem('audio_player_state')).muted).toBe(true)
+        expect(JSON.parse(localStorage.getItem('audio-player-state')).muted).toBe(true)
 
         a.toggleMute()
         expect(a.muted).toBe(false)

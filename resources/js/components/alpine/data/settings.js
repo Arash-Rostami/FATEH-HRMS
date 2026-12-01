@@ -67,17 +67,17 @@ const LAYOUT_CHOICES = Object.freeze([
     layoutChoice('نمایش نوار پایین در گوشی', 'setBottomLabels', 'labels', LABEL_PRESETS, { all: 'آیکون و نام (پیش‌فرض)', icons: 'فقط آیکون', smart: 'پنهان شدن خودکار نوار' }),
     layoutChoice('زبان نمایش ساعت', 'setClockMode', 'clock', CLOCK_MODES, { fa: 'فارسی', en: 'انگلیسی' })
 ]);
-const LAYOUT_KEYS =Object.freeze(['menu_view_mode', 'menu_sort_alpha', 'btm-labels', 'timer-mode']);
+const LAYOUT_KEYS =Object.freeze(['menu-view-mode', 'menu-sort-alpha', 'btm-labels', 'timer-mode']);
 const chatKey = (scope) => `chat-settings:${scope}`;
 const sidebarKey = (scope) => `sb-collapsed:${scope}`;
 
 const EXPORT_KEYS = Object.freeze([
     'user-theme', 'user-mode', 'app-density',
-    'backgroundEnabled', 'patternEnabled', 'activePattern', 'bgTone',
-    'fontSizeLevel', 'readingRuler', 'doubleClickCopy',
+    'background-enabled', 'pattern-enabled', 'active-pattern', 'bg-tone',
+    'font-size-level', 'reading-ruler', 'double-click-copy',
     'dms-col-hidden', 'ths-col-hidden', 'reservation-col-hidden', 'taskboard-col-hidden', 'ai-report-col-hidden', 'correspondence-col-hidden', 'launchpad-col-hidden', 'media-col-hidden',
     'table-tools:dms', 'table-tools:ths', 'table-tools:reservation', 'table-tools:taskboard', 'table-tools:ai-report', 'table-tools:correspondence', 'table-tools:launchpad', 'table-tools:media',
-    'menu_declutter', 'menu_view_mode', 'menu_sort_alpha', 'btm-labels', 'timer-mode',
+    'menu-declutter', 'menu-view-mode', 'menu-sort-alpha', 'btm-labels', 'timer-mode', 'header-scene',
     'chat-muted-channels', 'chat-muted-contacts', 'chat-muted-projects', 'notification-sound-muted',
     'chat-push-channel', 'chat-push-contact', 'chat-push-project',
     'chat-ui-scale', 'chat-settings:contact', 'chat-settings:channel', 'chat-settings:project',
@@ -95,6 +95,7 @@ export default function settings() {
         ...focusModeMixin(),
         ...chatScaleMixin(),
         open: false,
+        sceneOn: true,
         focusDuration: null,
         currentPresence: 'onsite',
 
@@ -136,6 +137,7 @@ export default function settings() {
 
             this.initFocusFromSnapshot();
             this.refreshTableState();
+            this.sceneOn = this._read('header-scene') !== 'false';
 
             if (!this.$store.focus.active) {
                 const serverUntil = parseInt(ds?.focusUntil || '', 10);
@@ -257,6 +259,7 @@ export default function settings() {
             this.resetFontSize();
             if (this.readingRuler) this.toggleReadingRuler();
             if (this.doubleClickCopy) this.toggleDoubleClickCopy();
+            this.setScene(true);
         },
 
         resetNotifications() {
@@ -295,7 +298,7 @@ export default function settings() {
             this.tableState = {
                 modules,
                 compact: !!this.$store.density?.compact,
-                menuDeclutter: this._readFlag('menu_declutter', 'true')
+                menuDeclutter: this._readFlag('menu-declutter', 'true')
             };
         },
 
@@ -398,12 +401,12 @@ export default function settings() {
         },
 
         refreshLayoutState() {
-            const view = this._readJson('menu_view_mode');
+            const view = this._readJson('menu-view-mode');
             const labels = this._read('btm-labels');
             this.layout = {
                 viewMode: MENU_VIEW_MODES.includes(view) ? view : 'grid',
-                sortAlpha: !!this._readJson('menu_sort_alpha'),
-                declutter: this._readFlag('menu_declutter', 'true'),
+                sortAlpha: !!this._readJson('menu-sort-alpha'),
+                declutter: this._readFlag('menu-declutter', 'true'),
                 labels: LABEL_PRESETS.includes(labels) ? labels : 'all',
                 clock: this._read('timer-mode') === 'en' ? 'en' : 'fa'
             };
@@ -411,22 +414,33 @@ export default function settings() {
 
         setMenuViewMode(mode) {
             if (!MENU_VIEW_MODES.includes(mode)) return;
-            this._write('menu_view_mode', JSON.stringify(mode));
+            this._write('menu-view-mode', JSON.stringify(mode));
             this.layout.viewMode = mode;
         },
 
         toggleMenuSortAlpha() {
             const on = !this.layout.sortAlpha;
-            this._write('menu_sort_alpha', JSON.stringify(on));
+            this._write('menu-sort-alpha', JSON.stringify(on));
             this.layout.sortAlpha = on;
         },
 
         setDeclutter(on) {
             on = !!on;
-            this._write('menu_declutter', on ? 'true' : 'false');
+            this._write('menu-declutter', on ? 'true' : 'false');
             document.documentElement.classList.toggle('declutter', on);
             window.dispatchEvent(new CustomEvent('declutter', { detail: { on } }));
             this.refreshLayoutState();
+        },
+
+        setScene(on) {
+            on = !!on;
+            this.sceneOn = on;
+            this._write('header-scene', on ? 'true' : 'false');
+            document.documentElement.classList.toggle('scene-off', !on);
+        },
+
+        toggleScene() {
+            this.setScene(!this.sceneOn);
         },
 
         setBottomLabels(preset) {

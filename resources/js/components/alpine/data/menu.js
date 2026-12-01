@@ -58,12 +58,12 @@ const HOME_TABS = [
 
 const tabIsOff = (tab, off) => (tab.off || [tab.id]).some((key) => off.has(key));
 
-const RECENT_KEY = 'menu_recent_items';
+const RECENT_KEY = 'menu-recent-items';
 const RECENT_MAX = 8;
-const LAST_ITEM_KEY = 'menu_last_item_id';
-const VIEW_MODE_KEY = 'menu_view_mode';
-const SORT_ALPHA_KEY = 'menu_sort_alpha';
-const DECLUTTER_KEY = 'menu_declutter';
+const LAST_ITEM_KEY = 'menu-last-item-id';
+const VIEW_MODE_KEY = 'menu-view-mode';
+const SORT_ALPHA_KEY = 'menu-sort-alpha';
+const DECLUTTER_KEY = 'menu-declutter';
 const MQ_LARGE = '(min-width: 640px)';
 const SWIPE_THRESHOLD = 50;
 const VIEW_MODES = new Set(['grid', 'list', 'grouped']);

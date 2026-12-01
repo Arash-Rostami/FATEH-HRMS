@@ -61,6 +61,18 @@
 
             <x-dashboard.settings.background-picker compact/>
 
+            @inject('headerScene', \App\Livewire\Dashboard\Navbar\Presentation\HeaderScenePresenter::class)
+            @if ($headerScene->enabled())
+                <x-dashboard.settings.toggle-row
+                    icon="partly_cloudy_day"
+                    label="جلوه‌های نوار بالا"
+                    color="teal"
+                    active="sceneOn"
+                    action="toggleScene()"
+                    compact
+                />
+            @endif
+
             <div class="h-px bg-[var(--md-sys-color-outline-variant)]/10 my-1 mx-2"></div>
 
             {{-- Reset --}}

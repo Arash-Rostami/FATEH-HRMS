@@ -286,12 +286,12 @@ describe('taskboard header declutter', () => {
         expect(c.headerDeclutter).toBe(false)
     })
 
-    test('on boot it syncs collapsed from the persisted menu_declutter pref', () => {
-        localStorage.setItem('menu_declutter', 'true')
+    test('on boot it syncs collapsed from the persisted menu-declutter pref', () => {
+        localStorage.setItem('menu-declutter', 'true')
         const c = instance()
         c.init()
         expect(c.headerDeclutter).toBe(true)
-        localStorage.removeItem('menu_declutter')
+        localStorage.removeItem('menu-declutter')
     })
 })
 

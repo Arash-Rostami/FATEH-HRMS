@@ -19,6 +19,11 @@
         {{-- Menu Modal --}}
         <x-dashboard.modal.menu/>
 
+        @inject('headerScene', \App\Livewire\Dashboard\Navbar\Presentation\HeaderScenePresenter::class)
+        @if ($headerScene->name() !== '')
+            <x-dashboard.navbars.top.scene :scene="$headerScene->name()"/>
+        @endif
+
         <div class="flex items-center gap-2 lg:gap-3">
             <x-dashboard.navbars.top.hamburger />
             <div x-data="{ isHome: @json($navbarIsHome) }" x-on:tab-switched.window="isHome = $event.detail.tab === 'home'" :class="isHome ? '' : 'max-md:hidden'" data-declutter-hide>

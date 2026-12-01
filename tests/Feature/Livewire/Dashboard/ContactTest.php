@@ -808,6 +808,24 @@ class ContactTest extends TestCase
             ->assertHasNoErrors();
     }
 
+    public function test_contact_selecting_another_contact_or_going_back_clears_a_stale_open_link(): void
+    {
+        $me = User::factory()->create(['status' => 'active']);
+        $linked = User::factory()->create(['status' => 'active']);
+        $other = User::factory()->create(['status' => 'active']);
+
+        Livewire::actingAs($me)
+            ->test(Main::class)
+            ->set('open', $linked->id)
+            ->call('selectContact', $linked->id)
+            ->assertSet('open', $linked->id)
+            ->call('selectContact', $other->id)
+            ->assertSet('open', null)
+            ->set('open', $linked->id)
+            ->call('backToList')
+            ->assertSet('open', null);
+    }
+
     public function test_contact_online_filter_hides_offline_contacts(): void
     {
         $me = User::factory()->create(['status' => 'active']);

@@ -312,6 +312,15 @@ if (!function_exists('toJalali')) {
     }
 }
 
+if (!function_exists('versionedAsset')) {
+    function versionedAsset(string $path): string
+    {
+        $file = public_path($path);
+
+        return asset($path).'?v='.(is_file($file) ? filemtime($file) : 0);
+    }
+}
+
 if (!function_exists('toJalaliSmart')) {
     function toJalaliSmart(mixed $date): string
     {
@@ -602,13 +611,26 @@ if (!function_exists('tenantOffKeys')) {
     }
 }
 
+if (!function_exists('aiAssistantEnabled')) {
+    function aiAssistantEnabled(): bool
+    {
+        return config('app.ai_assistant_access') === true
+            && filled(config('services.ai_assistant.url'))
+            && !tenantOff('ai-assistant');
+    }
+}
+
 if (!function_exists('aiAssistantOn')) {
     function aiAssistantOn(): bool
     {
-        return auth()->check()
-            && config('app.ai_assistant_access') === true
-            && filled(config('services.ai_assistant.url'))
-            && !tenantOff('ai-assistant');
+        return auth()->check() && aiAssistantEnabled();
+    }
+}
+
+if (!function_exists('aiDocumentEnabled')) {
+    function aiDocumentEnabled(): bool
+    {
+        return config('app.ai_document_access') === true;
     }
 }
 

@@ -111,6 +111,27 @@ describe('livewire-errors — the fail handler', () => {
         window.removeEventListener('toast', toastSpy)
     })
 
+    test('a 419 whose token refresh fails on the network only toasts a retry hint and never reloads', async () => {
+        arm()
+        document.body.innerHTML = '<script data-csrf="old"></script>'
+        const reload = vi.fn()
+        vi.stubGlobal('location', { reload, href: '/x' })
+        vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('net')))
+        const toastSpy = vi.fn()
+        window.addEventListener('toast', toastSpy)
+
+        vi.useFakeTimers()
+        hookFailCallback({ status: 419, content: {}, preventDefault: vi.fn() })
+        await vi.waitFor(() => expect(toastSpy).toHaveBeenCalledTimes(1))
+        vi.advanceTimersByTime(5000)
+
+        expect(toastSpy.mock.calls[0][0].detail.message).toBe('دوباره تلاش کنید')
+        expect(reload).not.toHaveBeenCalled()
+        vi.useRealTimers()
+        vi.unstubAllGlobals()
+        window.removeEventListener('toast', toastSpy)
+    })
+
     test('on expired session (419) prevents default, toasts once, and schedules exactly one reload', async () => {
         arm()
         const reload = vi.fn()
@@ -147,6 +168,19 @@ describe('livewire-errors — the fail handler', () => {
         expect(preventDefault).toHaveBeenCalled()
         expect(toastSpy).toHaveBeenCalledTimes(1)
         expect(toastSpy.mock.calls[0][0].detail).toEqual({ message: 'دیتابیس در دسترس نیست', type: 'error' })
+        window.removeEventListener('toast', toastSpy)
+    })
+
+    test('reads the server message from a raw JSON string body, which is what Livewire hands over', () => {
+        arm()
+        const toastSpy = vi.fn()
+        window.addEventListener('toast', toastSpy)
+
+        hookFailCallback({ status: 500, content: JSON.stringify({ message: 'اطلاعات تکراری است' }), preventDefault: vi.fn() })
+        hookFailCallback({ status: 500, content: '<html>not json</html>', preventDefault: vi.fn() })
+
+        expect(toastSpy.mock.calls[0][0].detail.message).toBe('اطلاعات تکراری است')
+        expect(toastSpy.mock.calls[1][0].detail.message).toBe('خطایی رخ داد؛ دوباره تلاش کنید')
         window.removeEventListener('toast', toastSpy)
     })
 

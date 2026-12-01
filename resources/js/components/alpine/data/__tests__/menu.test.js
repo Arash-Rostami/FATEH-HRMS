@@ -758,10 +758,10 @@ describe('menu.toggleDeclutter', () => {
         m._saveState = vi.fn()
         m.toggleDeclutter()
         expect(m.declutter).toBe(true)
-        expect(m._saveState).toHaveBeenCalledWith('menu_declutter', true)
+        expect(m._saveState).toHaveBeenCalledWith('menu-declutter', true)
         m.toggleDeclutter()
         expect(m.declutter).toBe(false)
-        expect(m._saveState).toHaveBeenCalledWith('menu_declutter', false)
+        expect(m._saveState).toHaveBeenCalledWith('menu-declutter', false)
     })
 
     test('toggles the declutter class on the document root', () => {

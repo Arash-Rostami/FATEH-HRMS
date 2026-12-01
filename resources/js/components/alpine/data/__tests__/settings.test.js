@@ -76,7 +76,7 @@ describe('settings table panel', () => {
     test('refreshTableState reports hidden columns, collapsed toolbar and maximized flags', () => {
         localStorage.setItem('table-tools:ths', 'true')
         localStorage.setItem('max:taskboard:7', 'true')
-        localStorage.setItem('menu_declutter', 'true')
+        localStorage.setItem('menu-declutter', 'true')
         const s = make({ compact: true })
         s.refreshTableState()
         expect(s.tableState.modules.dms.hiddenCols).toBe(2)
@@ -88,14 +88,14 @@ describe('settings table panel', () => {
     })
 
     test('resetDeclutter writes false, removes html class and dispatches the event', () => {
-        localStorage.setItem('menu_declutter', 'true')
+        localStorage.setItem('menu-declutter', 'true')
         document.documentElement.classList.add('declutter')
         const listener = vi.fn()
         window.addEventListener('declutter', listener)
         const s = make()
         s.resetDeclutter()
         window.removeEventListener('declutter', listener)
-        expect(localStorage.getItem('menu_declutter')).toBe('false')
+        expect(localStorage.getItem('menu-declutter')).toBe('false')
         expect(document.documentElement.classList.contains('declutter')).toBe(false)
         expect(listener.mock.calls[0][0].detail.on).toBe(false)
         expect(s.tableState.menuDeclutter).toBe(false)
@@ -115,11 +115,11 @@ describe('settings table panel', () => {
             localStorage.setItem(`table-tools:${id}`, 'true')
             localStorage.setItem(`max:${id}:7`, 'true')
         })
-        localStorage.setItem('menu_declutter', 'true')
+        localStorage.setItem('menu-declutter', 'true')
         const s = make({ compact: true })
         s.resetTables()
         expect(localStorage.length).toBe(1)
-        expect(localStorage.getItem('menu_declutter')).toBe('false')
+        expect(localStorage.getItem('menu-declutter')).toBe('false')
         expect(s.$store.colVisibility.reset.mock.calls.map(c => c[0])).toEqual(['dms', 'ths', 'reservation', 'taskboard', 'ai-report', 'correspondence', 'launchpad', 'media'])
         expect(s.$store.density.toggle).toHaveBeenCalledTimes(1)
     })
@@ -302,17 +302,46 @@ describe('settings layout card', () => {
         const s = make()
 
         s.setDeclutter(true)
-        expect(localStorage.getItem('menu_declutter')).toBe('true')
+        expect(localStorage.getItem('menu-declutter')).toBe('true')
         expect(document.documentElement.classList.contains('declutter')).toBe(true)
         expect(listener.mock.calls[0][0].detail.on).toBe(true)
         expect(s.layout.declutter).toBe(true)
 
         s.setDeclutter(false)
         window.removeEventListener('declutter', listener)
-        expect(localStorage.getItem('menu_declutter')).toBe('false')
+        expect(localStorage.getItem('menu-declutter')).toBe('false')
         expect(document.documentElement.classList.contains('declutter')).toBe(false)
         expect(listener.mock.calls[1][0].detail.on).toBe(false)
         expect(s.layout.declutter).toBe(false)
+    })
+
+    test('toggleScene writes the header-scene key and flips html.scene-off; a missing key means on', () => {
+        localStorage.removeItem('header-scene')
+        document.documentElement.classList.remove('scene-off')
+        const s = make()
+        expect(s.sceneOn).toBe(true)
+
+        s.toggleScene()
+        expect(s.sceneOn).toBe(false)
+        expect(localStorage.getItem('header-scene')).toBe('false')
+        expect(document.documentElement.classList.contains('scene-off')).toBe(true)
+
+        s.toggleScene()
+        expect(s.sceneOn).toBe(true)
+        expect(localStorage.getItem('header-scene')).toBe('true')
+        expect(document.documentElement.classList.contains('scene-off')).toBe(false)
+    })
+
+    test('resetAppearance switches the header scene back on', () => {
+        const s = make()
+        s.$store.background = { toggleBackground: vi.fn(), togglePattern: vi.fn(), setTone: vi.fn() }
+        s.$store.accessibility = { fontSizeLevel: 0, readingRuler: false, doubleClickCopy: false, resetFontSize: vi.fn() }
+        s.setScene(false)
+
+        s.resetAppearance()
+
+        expect(s.sceneOn).toBe(true)
+        expect(document.documentElement.classList.contains('scene-off')).toBe(false)
     })
 
     test('_resetDeclutter goes through setDeclutter(false)', () => {
@@ -327,14 +356,14 @@ describe('settings layout card', () => {
         s.refreshLayoutState()
 
         s.setMenuViewMode('list')
-        expect(localStorage.getItem('menu_view_mode')).toBe('"list"')
+        expect(localStorage.getItem('menu-view-mode')).toBe('"list"')
         expect(s.layout.viewMode).toBe('list')
 
         s.toggleMenuSortAlpha()
-        expect(localStorage.getItem('menu_sort_alpha')).toBe('true')
+        expect(localStorage.getItem('menu-sort-alpha')).toBe('true')
         expect(s.layout.sortAlpha).toBe(true)
         s.toggleMenuSortAlpha()
-        expect(localStorage.getItem('menu_sort_alpha')).toBe('false')
+        expect(localStorage.getItem('menu-sort-alpha')).toBe('false')
 
         s.setBottomLabels('icons')
         expect(localStorage.getItem('btm-labels')).toBe('icons')
@@ -346,16 +375,16 @@ describe('settings layout card', () => {
     })
 
     test('refreshLayoutState reads the stored values and falls back on unknown ones', () => {
-        localStorage.setItem('menu_view_mode', '"grouped"')
-        localStorage.setItem('menu_sort_alpha', 'true')
-        localStorage.setItem('menu_declutter', 'true')
+        localStorage.setItem('menu-view-mode', '"grouped"')
+        localStorage.setItem('menu-sort-alpha', 'true')
+        localStorage.setItem('menu-declutter', 'true')
         localStorage.setItem('btm-labels', 'smart')
         localStorage.setItem('timer-mode', 'en')
         const s = make()
         s.refreshLayoutState()
         expect(s.layout).toEqual({ viewMode: 'grouped', sortAlpha: true, declutter: true, labels: 'smart', clock: 'en' })
 
-        localStorage.setItem('menu_view_mode', '{bad')
+        localStorage.setItem('menu-view-mode', '{bad')
         localStorage.setItem('btm-labels', 'weird')
         localStorage.removeItem('timer-mode')
         s.refreshLayoutState()
@@ -380,25 +409,25 @@ describe('settings layout card', () => {
         s.setMenuViewMode('cards')
         s.setBottomLabels('tiny')
         s.setClockMode('ar')
-        expect(localStorage.getItem('menu_view_mode')).toBeNull()
+        expect(localStorage.getItem('menu-view-mode')).toBeNull()
         expect(localStorage.getItem('btm-labels')).toBeNull()
         expect(localStorage.getItem('timer-mode')).toBeNull()
         expect(s.layout).toMatchObject({ viewMode: 'grid', labels: 'all', clock: 'fa' })
     })
 
     test('resetLayout removes the four keys and turns declutter off', () => {
-        localStorage.setItem('menu_view_mode', '"list"')
-        localStorage.setItem('menu_sort_alpha', 'true')
+        localStorage.setItem('menu-view-mode', '"list"')
+        localStorage.setItem('menu-sort-alpha', 'true')
         localStorage.setItem('btm-labels', 'icons')
         localStorage.setItem('timer-mode', 'en')
-        localStorage.setItem('menu_declutter', 'true')
+        localStorage.setItem('menu-declutter', 'true')
         document.documentElement.classList.add('declutter')
         const s = make()
 
         s.resetLayout()
 
-        ;['menu_view_mode', 'menu_sort_alpha', 'btm-labels', 'timer-mode'].forEach(key => expect(localStorage.getItem(key)).toBeNull())
-        expect(localStorage.getItem('menu_declutter')).toBe('false')
+        ;['menu-view-mode', 'menu-sort-alpha', 'btm-labels', 'timer-mode'].forEach(key => expect(localStorage.getItem(key)).toBeNull())
+        expect(localStorage.getItem('menu-declutter')).toBe('false')
         expect(document.documentElement.classList.contains('declutter')).toBe(false)
         expect(s.layout).toEqual({ viewMode: 'grid', sortAlpha: false, declutter: false, labels: 'all', clock: 'fa' })
     })
@@ -423,7 +452,7 @@ describe('settings layout card', () => {
     })
 
     test('export covers the menu, bottom-nav and clock keys', async () => {
-        const keys = ['menu_view_mode', 'menu_sort_alpha', 'btm-labels', 'timer-mode']
+        const keys = ['menu-view-mode', 'menu-sort-alpha', 'btm-labels', 'timer-mode']
         keys.forEach(key => localStorage.setItem(key, '1'))
         let blob
         URL.createObjectURL = vi.fn((b) => { blob = b; return 'blob:x' })

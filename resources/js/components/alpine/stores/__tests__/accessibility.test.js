@@ -25,30 +25,30 @@ beforeEach(() => {
 
 describe('accessibility — readInt/readBool via init()', () => {
     test('readInt falls back to 0 on a non-numeric stored value', () => {
-        localStorage.setItem('fontSizeLevel', 'abc')
+        localStorage.setItem('font-size-level', 'abc')
         const s = fresh()
         s.init()
         expect(s.fontSizeLevel).toBe(0)
     })
 
     test('readInt truncates a decimal stored value via parseInt', () => {
-        localStorage.setItem('fontSizeLevel', '2.9')
+        localStorage.setItem('font-size-level', '2.9')
         const s = fresh()
         s.init()
         expect(s.fontSizeLevel).toBe(2)
     })
 
     test('readBool only treats the exact string "true" as true', () => {
-        localStorage.setItem('readingRuler', '1')
+        localStorage.setItem('reading-ruler', '1')
         const s = fresh()
         s.init()
         expect(s.readingRuler).toBe(false)
     })
 
     test('init restores persisted font level/ruler/copy flags and applies them to the DOM', () => {
-        localStorage.setItem('fontSizeLevel', '2')
-        localStorage.setItem('readingRuler', 'true')
-        localStorage.setItem('doubleClickCopy', 'true')
+        localStorage.setItem('font-size-level', '2')
+        localStorage.setItem('reading-ruler', 'true')
+        localStorage.setItem('double-click-copy', 'true')
         const s = fresh()
         s.init()
         expect(s.fontSizeLevel).toBe(2)
@@ -105,7 +105,7 @@ describe('accessibility.applyFontSize — scale = 1 + level*0.1', () => {
         s.applyFontSize()
         expect(document.documentElement.style.getPropertyValue('--app-font-scale')).toBe('1.2')
         expect(document.documentElement.style.fontSize).toBe('120%')
-        expect(localStorage.getItem('fontSizeLevel')).toBe('2')
+        expect(localStorage.getItem('font-size-level')).toBe('2')
     })
 
     test('level 1 rounds to a clean font-size percentage — fixed 2026-10-01, floating-point artifacts from scale*100 are rounded away', () => {
@@ -121,12 +121,12 @@ describe('accessibility — reading-ruler / double-click-copy toggles: state + p
         const s = fresh()
         s.toggleReadingRuler()
         expect(s.readingRuler).toBe(true)
-        expect(localStorage.getItem('readingRuler')).toBe('true')
+        expect(localStorage.getItem('reading-ruler')).toBe('true')
         expect(document.documentElement.classList.contains('reading-ruler')).toBe(true)
 
         s.toggleReadingRuler()
         expect(s.readingRuler).toBe(false)
-        expect(localStorage.getItem('readingRuler')).toBe('false')
+        expect(localStorage.getItem('reading-ruler')).toBe('false')
         expect(document.documentElement.classList.contains('reading-ruler')).toBe(false)
     })
 
@@ -134,11 +134,11 @@ describe('accessibility — reading-ruler / double-click-copy toggles: state + p
         const s = fresh()
         s.toggleDoubleClickCopy()
         expect(s.doubleClickCopy).toBe(true)
-        expect(localStorage.getItem('doubleClickCopy')).toBe('true')
+        expect(localStorage.getItem('double-click-copy')).toBe('true')
 
         s.toggleDoubleClickCopy()
         expect(s.doubleClickCopy).toBe(false)
-        expect(localStorage.getItem('doubleClickCopy')).toBe('false')
+        expect(localStorage.getItem('double-click-copy')).toBe('false')
     })
 })
 
