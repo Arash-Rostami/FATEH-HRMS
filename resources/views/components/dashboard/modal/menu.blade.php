@@ -273,6 +273,9 @@
                                                                 <template x-if="item.ai">
                                                                     <span aria-hidden="true" :class="item.disabled ? '' : 'group-hover:text-[var(--md-sys-color-surface)]'" class="absolute top-1 left-1 z-10 material-symbols-rounded !text-[11px] text-[var(--ai-color)] transition-colors duration-200 pointer-events-none">auto_awesome</span>
                                                                 </template>
+                                                                <template x-if="item.agent">
+                                                                    <span aria-hidden="true" :class="item.disabled ? '' : (item.ai ? 'group-hover:text-[var(--md-sys-color-surface)]' : 'group-hover:text-[var(--md-sys-color-on-primary)]')" class="absolute bottom-1 right-1 z-10 material-symbols-rounded !text-[10px] text-[var(--ai-color)] transition-colors duration-200 pointer-events-none">smart_toy</span>
+                                                                </template>
                                                                 <span class="relative material-symbols-rounded text-[20px] sm:text-[22px] text-[var(--md-sys-color-primary)] transition-colors duration-200"
                                                                       :class="[item.aiIcon || item.disabled ? '' : 'group-hover:text-[var(--md-sys-color-on-primary)]', item.aiIcon ? '!text-[var(--ai-color)]' : '', item.ai && !item.disabled ? 'group-hover:!text-[var(--md-sys-color-surface)]' : '']"
                                                                       x-text="item.icon"></span>
@@ -346,14 +349,7 @@
 
                             <!-- Left Side: Version, Notifications, Shortcut Hint -->
                             <div class="flex items-center gap-3">
-                                <div data-player-hide class="flex h-8 w-8 items-center justify-center rounded-lg border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-surface-variant)_40%,transparent)] text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[color-mix(in_srgb,var(--md-sys-color-surface-variant)_60%,transparent)]"
-                                     title="v:{{ config('app.version') }}">
-                                    <x-dashboard.modal.release>
-                                        <x-slot:trigger>
-                                            <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">new_releases</span>
-                                        </x-slot:trigger>
-                                    </x-dashboard.modal.release>
-                                </div>
+
 
                                 <div x-show="pinEditMode" x-cloak x-transition.opacity
                                      class="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--md-sys-color-primary)_20%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] px-3 text-[11px] font-medium text-[var(--md-sys-color-primary)]">
@@ -371,6 +367,17 @@
                                 <div class="hidden h-8 items-center gap-2 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] sm:flex">
                                     <kbd class="flex h-5 min-w-[26px] items-center justify-center rounded border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-surface-variant)_50%,transparent)] px-1.5 font-mono text-[10px] text-[var(--md-sys-color-on-surface)] shadow-[0_1px_0_color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]">Ctrl</kbd>
                                     <span>+ کلیک = باز نگه‌داشتن</span>
+                                </div>
+
+                                <div data-player-hide x-show="hasAiItems || hasAgentItems" x-cloak
+                                     role="group" aria-label="راهنمای نشان‌ها"
+                                     class="hidden flex-col justify-center gap-0.5 text-[10px] font-medium leading-none text-[var(--md-sys-color-on-surface-variant)] sm:flex">
+                                    <span x-show="hasAiItems" title="بخش‌هایی که از هوش مصنوعی کمک می‌گیرند" class="inline-flex items-center gap-1">
+                                        <span aria-hidden="true" class="material-symbols-rounded !text-[12px] text-[var(--ai-color)]">auto_awesome</span>هوشمند (AI)
+                                    </span>
+                                    <span x-show="hasAgentItems" title="بخش‌هایی که ایجنت شخصی شما می‌تواند به آن‌ها وصل شود" class="inline-flex items-center gap-1">
+                                        <span aria-hidden="true" class="material-symbols-rounded !text-[12px] text-[var(--ai-color)]">smart_toy</span>ایجنت (Agent)
+                                    </span>
                                 </div>
                             </div>
 

@@ -69,10 +69,7 @@ return array_replace_recursive(require __DIR__ . '/_base.php', [
         ],
     ],
 
-    'modules' => [
-        'status:chart' => false,
-        'feed:ai' => false
-    ],
+    'modules' => [],
 
     'sibling' => tenantSiblings('persol', [
         ['name' => 'ai', 'title' => 'AI Assistant', 'url' => 'https://ai.bmsflow.org/', 'sso' => ['on' => true, 'receiver' => 'https://ai.bmsflow.org/sso/receive', 'aud' => 'ai']],

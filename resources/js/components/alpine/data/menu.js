@@ -107,6 +107,14 @@ export default function menu(options = {}) {
 
         _pinsVersion: 0,
 
+        get hasAiItems() {
+            return this.items.some((item) => item.ai);
+        },
+
+        get hasAgentItems() {
+            return this.items.some((item) => item.agent);
+        },
+
         get sortedItems() {
             const pins = this.$store.pinned.sets.menu;
             const alpha = this.sortAlpha;
@@ -458,6 +466,7 @@ export default function menu(options = {}) {
                         ...base,
                         ai,
                         aiIcon: ai === true,
+                        agent: (options.agentModules || []).includes(base.module),
                         get hasNotification() {
                             return globalThis.Alpine?.store('menuBadges')?.on(id, menuState[id]) ?? !!menuState[id];
                         },

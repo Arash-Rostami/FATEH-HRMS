@@ -2986,6 +2986,20 @@ html.declutter .right-rail:hover button:not(.rail-home) {
 .reaction-burst.burst-now .reaction-count::before { font-size: 14px; --bx: -68px; --by: -12px; --br: -15deg; --bs: 0.95; }
 
 .ai-halo { position: relative; }
+
+.agent-glyph {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    z-index: 10;
+    color: inherit;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.agent-glyph.material-symbols-rounded { font-size: 11px; }
+
+.agent-glyph-ai { color: var(--ai-color); }
 .ai-halo::before {
     content: "";
     position: absolute;

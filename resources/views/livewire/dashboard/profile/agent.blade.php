@@ -143,7 +143,7 @@
                     </div>
                 </div>
                 @if($errors->has('agentForm.abilities') || $errors->has('agentForm.abilities.*'))
-                    <p wire:key="profile-agent-abilities-error" class="mt-1 text-xs text-[var(--md-sys-color-error)] animate-pulse">{{ $errors->first('agentForm.abilities') ?: $errors->first('agentForm.abilities.*') }}</p>
+                    <p wire:key="profile-agent-abilities-error" class="mt-1 text-xs text-[var(--md-sys-color-error)] animate-alert-soft">{{ $errors->first('agentForm.abilities') ?: $errors->first('agentForm.abilities.*') }}</p>
                 @endif
             </div>
 

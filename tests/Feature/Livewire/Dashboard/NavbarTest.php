@@ -10,6 +10,7 @@ use App\Livewire\Dashboard\Navbar\Presentation\HeaderScenePresenter;
 use App\Livewire\Dashboard\Navbar\QuickSettings;
 use App\Livewire\Dashboard\Navbar\StatusSwitcher;
 use App\Livewire\Dashboard\Navbar\Weather;
+use App\Livewire\Dashboard\Tabs;
 use App\Models\Onboarding;
 use App\Models\Profile;
 use App\Models\Ticket;
@@ -153,6 +154,29 @@ class NavbarTest extends TestCase
         $this->assertSame(0, preg_match('/class="header-scene /', $html), 'a tenant that switched the scene off must render no layer');
         $this->assertStringNotContainsString('scene-hides-brand', $html);
         $this->assertStringNotContainsString('toggleScene()', $html);
+    }
+
+    public function test_right_rail_marks_the_agent_enabled_home_tabs_and_follows_the_tenant_switch(): void
+    {
+        Livewire::withoutLazyLoading();
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+
+        $html = Livewire::actingAs($user)->test(Tabs::class)->html();
+
+        foreach (['post', 'calendar', 'faqs'] as $tab) {
+            $this->assertStringContainsString("wire:key=\"{$tab}-rail-agent\"", $html, "the {$tab} tab is backed by an agent module");
+        }
+        $this->assertStringNotContainsString('wire:key="feed-rail-agent"', $html);
+        $this->assertStringNotContainsString('wire:key="home-rail-agent"', $html);
+
+        config(['app.off' => ['mcp']]);
+        $off = Livewire::actingAs($user)->test(Tabs::class)->html();
+        $this->assertStringNotContainsString('rail-agent', $off, 'a tenant that switched mcp off must show no agent marker');
+
+        config(['app.off' => ['faq:mcp']]);
+        $partial = Livewire::actingAs($user)->test(Tabs::class)->html();
+        $this->assertStringContainsString('wire:key="post-rail-agent"', $partial);
+        $this->assertStringNotContainsString('wire:key="faqs-rail-agent"', $partial);
     }
 
     public function test_header_scene_presenter_keeps_the_garland_slot_order_the_css_depends_on(): void

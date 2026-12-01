@@ -31,7 +31,7 @@ class ViewServiceProvider extends ServiceProvider
         OccasionComposer::class => 'components.dashboard.modal.occasion',
         ModuleAssetChunksComposer::class => 'components.dashboard.module-chunks',
         ScreenSaverComposer::class => 'components.ui.loaders.screen-saver',
-        AiAssistantComposer::class => ['components.dashboard.ai-assistant', 'components.dashboard.navbars.top.ai-assistant', 'components.dashboard.navbars.top',],
+        AiAssistantComposer::class => ['components.dashboard.ai-assistant', 'components.dashboard.navbars.top.ai-assistant', 'components.dashboard.navbars.top', 'components.dashboard.navbars.right',],
         AdminActionsStartComposer::class => 'filament.resources.dashboard.actions-start',
         LeftNavComposer::class => 'components.dashboard.navbars.left',
         ReleaseModulesComposer::class => 'components.dashboard.modal.release',

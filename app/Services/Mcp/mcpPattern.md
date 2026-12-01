@@ -41,6 +41,10 @@ True only when ALL hold: the current token is a real `PersonalAccessToken` (a se
 
 MCP filters a hidden tool BEFORE `handle()` runs: a `tools/call` on it returns JSON-RPC `-32602` "Tool [x] not found.", mapped to HTTP 400. The `handle()` "Tool unavailable." answer is only a fallback. Denied discovery attempts are therefore not audited (known limitation).
 
+## Where an agent-enabled module is marked in the UI (2026-12-01)
+
+A module in `McpService::MODULES` shows a tiny `smart_toy` glyph in the app so users learn which sections their agent can reach: the menu tiles (grid and list), the right-rail home tabs (`post` => announce, `calendar` => calendar, `faqs` => faq, set as `'agent'` in `Tabs::tabs()`), and a two-line legend in the menu modal footer. The list comes from the existing `AiAssistantComposer`, which supplies `agentModules` (`McpService::modules()` keys; empty when `tenantOff('mcp')`; a module off through `<module>:mcp` is absent), so a tenant switch removes the marker with the tools. No new composer exists for it. Details and the colour rules (plain glyph, no chip, the rail inherits its icon colour): `resources/views/viewPattern.md` §8.38.
+
 ## Tokens
 
 - Always explicit abilities `<module>:read` / `<module>:write` plus an expiry; never `*`. Issue read-only by default.

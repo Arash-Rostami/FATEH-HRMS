@@ -362,6 +362,53 @@ describe('menu AI assistant entry — tenancy gate, accent flag and click action
     })
 })
 
+describe('menu agent marker — follows the agentModules option and never touches the AI state', () => {
+    const item = (m, id) => m.items.find((i) => i.id === id)
+
+    test('flags exactly the listed agent modules, including every item of a module that has several', () => {
+        withBootedMenu({ agentModules: ['ths', 'contact', 'reservation'] }, (m) => {
+            expect(item(m, 'ths-controller').agent).toBe(true)
+            expect(item(m, 'contacts-controller').agent).toBe(true)
+            expect(item(m, 'reservation-seat').agent).toBe(true)
+            expect(item(m, 'reservation-car').agent).toBe(true)
+            expect(item(m, 'dms-controller').agent).toBe(false)
+            expect(item(m, 'channels').agent).toBe(false)
+        })
+    })
+
+    test('no option, or an empty one, flags nothing', () => {
+        withBootedMenu({}, (m) => expect(m.items.some((i) => i.agent)).toBe(false))
+        withBootedMenu({ agentModules: [] }, (m) => expect(m.items.some((i) => i.agent)).toBe(false))
+    })
+
+    test('the footer legend getters follow the markers that are actually on the menu', () => {
+        withBootedMenu({}, (m) => {
+            expect(m.hasAiItems).toBe(true)
+            expect(m.hasAgentItems).toBe(false)
+        })
+        withBootedMenu({ agentModules: ['ths'] }, (m) => expect(m.hasAgentItems).toBe(true))
+        withBootedMenu({}, (m) => {
+            m.items = [{ ai: false, agent: false }]
+            expect(m.hasAiItems).toBe(false)
+            expect(m.hasAgentItems).toBe(false)
+            m.items = [{ ai: true, agent: false }, { ai: false, agent: true }]
+            expect(m.hasAiItems).toBe(true)
+            expect(m.hasAgentItems).toBe(true)
+        })
+    })
+
+    test('the agent marker is independent of the AI state: both, one or none', () => {
+        withBootedMenu({ aiViews: { ths: true }, agentModules: ['ths', 'channel'] }, (m) => {
+            expect(item(m, 'ths-controller')).toMatchObject({ ai: true, agent: true })
+            expect(!!item(m, 'channels').ai).toBe(false)
+            expect(item(m, 'channels').agent).toBe(true)
+            expect(!!item(m, 'dms-controller').ai).toBe(false)
+            expect(item(m, 'dms-controller').agent).toBe(false)
+        })
+        withBootedMenu({ aiViews: { ths: true } }, (m) => expect(item(m, 'ths-controller')).toMatchObject({ ai: true, agent: false }))
+    })
+})
+
 describe('menu ticketing AI pulse — follows the ths:ai tenant key and the per-view availability', () => {
     const ths = (m) => m.items.find((i) => i.id === 'ths-controller')
 
