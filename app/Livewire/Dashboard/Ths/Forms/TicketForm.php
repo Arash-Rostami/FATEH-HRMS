@@ -49,7 +49,7 @@ class TicketForm extends Form
         return [
             ...static::optionRules($this->targetDepartment, $this->requestType),
             'files' => 'nullable|array|max:3',
-            'files.*' => 'file|max:' . config('file_upload_limits.document') . '|mimes:jpeg,png,gif,bmp,svg,webp,pdf,doc,docx,xls,xlsx,ods,odt',
+            'files.*' => 'file|max:' . config('uploads.document') . '|mimes:jpeg,png,gif,bmp,svg,webp,pdf,doc,docx,xls,xlsx,ods,odt',
         ];
     }
 

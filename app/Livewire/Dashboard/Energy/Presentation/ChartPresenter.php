@@ -2,8 +2,12 @@
 
 namespace App\Livewire\Dashboard\Energy\Presentation;
 
+use App\Traits\Livewire\FormatsMeters;
+
 class ChartPresenter extends BaseEnergyPresenter
 {
+    use FormatsMeters;
+
     public function getDimensions(): array
     {
         return ['physique', 'emotion', 'mind', 'soul'];
@@ -25,7 +29,7 @@ class ChartPresenter extends BaseEnergyPresenter
         // Score is a raw yes-count (dimension max = 4, overall max = 16).
         // Normalize to a 0-100 percentage, then apply the burnout thresholds:
         // >=70 danger (error) / >=45 warning (tertiary) / else success (secondary).
-        $pct = $max > 0 ? (int) round($score / $max * 100) : 0;
+        $pct = (int) self::percent($score, $max);
 
         return match (true) {
             $pct >= 70 => '--md-sys-color-error',

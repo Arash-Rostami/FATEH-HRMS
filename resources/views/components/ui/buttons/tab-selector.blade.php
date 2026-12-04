@@ -195,6 +195,8 @@
                                 @if($rowDisabled)
                                     disabled
                                     title="{{ $tab['disabledReason'] ?? 'این گزینه در حال حاضر توسط مدیریت غیرفعال شده است' }}"
+                                @elseif(isset($tab['alpine']))
+                                    x-on:click="moreOpen = false; {{ $tab['alpine'] }}"
                                 @else
                                     x-on:click="moreOpen = false; $wire.switchTab('{{ $tab['id'] }}')"
                                 @endif

@@ -13,6 +13,7 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workflow;
+use App\Support\ProjectAccessPolicy;
 use App\Services\ProjectTask\ActivityLogger;
 use App\Services\ProjectTask\ChannelProvisioner;
 use App\Services\ProjectTask\CreateProjectAction;
@@ -462,6 +463,25 @@ class Main extends Component
     public function openCreate(): void
     {
         $this->projectForm->reset();
+        $this->isEditing = false;
+        $this->isFormOpen = true;
+    }
+
+    public function openCreateLike(): void
+    {
+        $project = $this->activeProject;
+        if (!$project || !ProjectAccessPolicy::canManageAudience($project, auth()->user())) {
+            return;
+        }
+
+        $this->projectForm->reset();
+        $this->projectForm->fill([
+            'name' => mb_substr($project->name, 0, 249) . ' (کپی)',
+            'memberIds' => array_values(array_intersect($project->member_ids ?? [], array_column($this->memberCandidates, 'id'))),
+            'departments' => array_values(array_intersect($project->departments ?? [], array_keys($this->availableDepartments))),
+        ]);
+        app(ProjectSettings::class)->fillForm($this->projectForm, $project);
+        $this->projectForm->fill(['deadlineYear' => '', 'deadlineMonth' => '', 'deadlineDay' => '']);
         $this->isEditing = false;
         $this->isFormOpen = true;
     }

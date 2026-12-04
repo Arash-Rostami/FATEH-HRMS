@@ -16,7 +16,7 @@ class ReplyForm extends Form
     {
         return [
             'files' => 'nullable|array|max:3',
-            'files.*' => 'file|max:' . config('file_upload_limits.document') . '|mimes:jpeg,png,gif,bmp,webp,svg,pdf,doc,docx,xls,xlsx,odt,ods',
+            'files.*' => 'file|max:' . config('uploads.document') . '|mimes:jpeg,png,gif,bmp,webp,svg,pdf,doc,docx,xls,xlsx,odt,ods',
         ];
     }
 

@@ -184,6 +184,7 @@ return [
         'id' => 'taskboard',
         'icon' => 'view_kanban',
         'nav' => ['key' => 'tasks', 'type' => 'route', 'target' => 'tasks'],
+        'views' => ['card', 'list', 'table', 'timeline'],
         'with' => ['projects', 'tasksheet', 'ths'],
         'title' => 'تسک بورد',
         'nav_category' => 'فرآیندها و تصمیم‌گیری',

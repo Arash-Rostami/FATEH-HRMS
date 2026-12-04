@@ -261,7 +261,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
                         else this.newBelow += this._rowsNewerThan(lastBefore);
                     }
                     if (incoming && nearBottom && !document.hidden && this.$wire.focusAnchorId == null) this.$wire.markRead(this.$wire.activeUserId);
-                    if (incoming) this._ringIncoming(this.$wire.activeUserId);
+                    if (incoming) this._ringIncoming(this.$wire.activeUserId, lastAfter);
                     else if (unreadRose && !threadChanged) this._ringIncoming(null);
                     changed ||= lastAfter !== lastBefore || this._readTypingMarker() !== typingBefore;
                 }

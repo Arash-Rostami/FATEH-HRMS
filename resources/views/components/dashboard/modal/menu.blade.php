@@ -11,8 +11,8 @@
 
             <div class="w-full h-[85dvh] sm:h-[680px] sm:max-h-[88vh] sm:w-[920px] sm:max-w-[95%] bg-[var(--md-sys-color-surface)] rounded-3xl modal-lift overflow-hidden flex flex-col"
                  @click.stop
-                 @touchstart="touchStartX = $event.changedTouches[0].screenX"
-                 @touchend="touchEndX = $event.changedTouches[0].screenX; handleSwipe()">
+                 @touchstart="touchStartX = $event.changedTouches[0].screenX; touchStartY = $event.changedTouches[0].screenY"
+                 @touchend="touchEndX = $event.changedTouches[0].screenX; touchEndY = $event.changedTouches[0].screenY; handleSwipe()">
 
                 <div dir="rtl" class="flex flex-col h-full min-h-0">
 
@@ -226,9 +226,9 @@
 
                                 <template x-if="viewMode === 'grid'">
                                 <div class="contents">
-                                <div dir="ltr" class="overflow-hidden rounded-2xl w-full flex-1 flex flex-col">
+                                <div dir="rtl" class="overflow-hidden rounded-2xl w-full flex-1 flex flex-col" @wheel="handleWheel($event)">
                                     <div class="flex transition-transform duration-300 ease-out will-change-transform flex-1"
-                                         :style="`width: ${activePages.length * 100}%; transform: translateX(-${activeIndex * (100 / activePages.length)}%)`">
+                                         :style="`width: ${activePages.length * 100}%; transform: translateX(${activeIndex * (100 / activePages.length)}%)`">
 
                                         <template x-for="(pageItems, pIndex) in activePages" :key="pIndex">
                                             <div class="flex-shrink-0 px-1 h-full" :style="`width: ${100 / activePages.length}%`">
@@ -304,11 +304,11 @@
                                 </div>
 
                                 <div class="flex items-center justify-center gap-2 sm:gap-3 pt-2 sm:pt-3">
-                                    <button @click="next"
-                                            :disabled="current >= activePages.length - 1"
-                                            aria-label="صفحه بعد"
+                                    <button @click="prev"
+                                            :disabled="current === 0"
+                                            aria-label="صفحه قبل"
                                             class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center bg-[var(--md-sys-color-surface-container)] hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)] active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition-all duration-200 shadow-sm hover:shadow-md border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]">
-                                        <span class="material-symbols-rounded text-lg sm:text-xl rtl:-scale-x-100">chevron_left</span>
+                                        <span class="material-symbols-rounded text-lg sm:text-xl">chevron_right</span>
                                     </button>
 
                                     <div class="flex items-center gap-2 sm:gap-2.5">
@@ -328,11 +328,11 @@
                                         </template>
                                     </div>
 
-                                    <button @click="prev"
-                                            :disabled="current === 0"
-                                            aria-label="صفحه قبل"
+                                    <button @click="next"
+                                            :disabled="current >= activePages.length - 1"
+                                            aria-label="صفحه بعد"
                                             class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center bg-[var(--md-sys-color-surface-container)] hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)] active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition-all duration-200 shadow-sm hover:shadow-md border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]">
-                                        <span class="material-symbols-rounded text-lg sm:text-xl rtl:-scale-x-100">chevron_right</span>
+                                        <span class="material-symbols-rounded text-lg sm:text-xl">chevron_left</span>
                                     </button>
                                 </div>
                                 </div>

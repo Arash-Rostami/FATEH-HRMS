@@ -17,7 +17,7 @@
                 <x-ui.buttons.module-links :active="$activeTab" :tabs="[
                     ['id' => 'report', 'icon' => 'edit_note', 'label' => 'گزارش و فرم', 'condition' => $activeTab !== 'compose', 'click' => '$wire.switchTab(\'report\')'],
                     ['id' => 'table', 'icon' => 'table_rows', 'label' => 'جدول گزارش‌ها', 'condition' => $activeTab !== 'compose', 'click' => '$wire.switchTab(\'table\')'],
-                    ['id' => 'knowledge', 'icon' => 'show_chart', 'label' => 'گزارش‌های سازمانی', 'short' => 'گزارش‌ها', 'condition' => !tenantOff('knowledge'), 'route' => route('knowledge')],
+                    ['id' => 'knowledge', 'icon' => 'menu_book', 'label' => 'کتابخانه (گزارشات)', 'short' => 'کتابخانه', 'condition' => !tenantOff('knowledge'), 'route' => route('knowledge')],
                 ]"/>
                 <x-ui.buttons.title-more guide="ai-report">
                 <x-slot:actions>

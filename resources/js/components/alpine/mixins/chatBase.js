@@ -37,6 +37,8 @@ const DAYS_CLIENT_TTL_MS = 300000;
 const LEAVE_DRAFT_MS = 4000;
 const DRAFT_PREFIX = 'chat-draft:';
 const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
+const UNREAD_MARK_PREFIX = 'chat-unread:';
+const NEWEST_UNREAD_SEL = '[data-newest-unread]';
 const SEND_WATCHDOG_MS = 30000;
 const ROW_WAIT_MS = 15000;
 const ROW_REFRESHES = 3;
@@ -95,6 +97,7 @@ export default function chatBase(scope) {
     let sends = 0;
     const draftKey = (room) => `${DRAFT_PREFIX}${document.documentElement.dataset.uid ?? ''}:${scope}:${room}`;
     const rowSel = (id) => `[data-rf="${BOOKMARKS}-${id}"]`;
+    const heardKey = () => `${UNREAD_MARK_PREFIX}${document.documentElement.dataset.uid ?? ''}:${scope}`;
 
     return {
         ...persistentStateMixin(),
@@ -157,27 +160,51 @@ export default function chatBase(scope) {
             const sender = row.dataset.notifySender?.trim();
             return [row.dataset.notifyName, sender ? `${sender}: ${body}` : body];
         },
-        _playRing(id) {
-            if (this._destroyed) return;
+        _newestOf(id, marker) {
+            const raw = marker ? idOf(marker) || undefined : document.querySelector(NEWEST_UNREAD_SEL)?.dataset.newestUnread;
+            if (raw === undefined || (id !== null && this.$store.sound?.isMuted(id, scope))) return undefined;
+            return Number(raw) || 0;
+        },
+        _heard(id, marker) {
+            const newest = this._newestOf(id, marker);
+            if (newest === undefined) return false;
+
+            try {
+                return newest <= (Number(localStorage.getItem(heardKey())) || 0);
+            } catch (e) {
+                return false;
+            }
+        },
+        _markHeard(id, marker) {
+            const newest = this._newestOf(id, marker);
+            if (newest === undefined) return;
+
+            try {
+                if (newest > (Number(localStorage.getItem(heardKey())) || 0)) localStorage.setItem(heardKey(), newest);
+            } catch (e) {}
+        },
+        _playRing(id, marker) {
+            if (this._destroyed || this._heard(id, marker)) return false;
             const now = Date.now();
-            if (now - this._lastIncomingAt < INCOMING_DEDUPE_MS) return;
+            if (now - this._lastIncomingAt < INCOMING_DEDUPE_MS) return true;
             this._lastIncomingAt = now;
             this.$store.sound?.playIncoming(id, scope);
+            if (!this.$store.sound?.globalHush) this._markHeard(id, marker);
+            return true;
         },
-        _ringIncoming(id) {
+        _ringIncoming(id, marker) {
             if (id === null && this._riseOnlyMuted()) return;
             if (document.hidden) {
-                this._ringPending = { id };
+                this._ringPending = { id, marker };
                 return;
             }
-            this._playRing(id);
+            this._playRing(id, marker);
         },
         _flushPendingRing() {
             const pending = this._ringPending;
             if (!pending || document.hidden) return;
             this._ringPending = null;
-            this._playRing(pending.id);
-            this._lastIncomingAt = Date.now() + RETURN_RING_GRACE_MS - INCOMING_DEDUPE_MS;
+            if (this._playRing(pending.id, pending.marker)) this._lastIncomingAt = Date.now() + RETURN_RING_GRACE_MS - INCOMING_DEDUPE_MS;
         },
         showScrollFab: false,
         newBelow: 0,

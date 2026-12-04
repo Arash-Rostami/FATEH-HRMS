@@ -1607,6 +1607,180 @@ describe('chatBase _ringIncoming while the tab is hidden (background pop-up poll
     });
 });
 
+describe('chatBase ring memory — one ding per newest incoming message across pages (chat-unread:{uid}:{scope})', () => {
+    let hidden;
+
+    const newest = (value) => {
+        document.querySelectorAll('[data-newest-unread]').forEach((el) => el.remove());
+        if (value === null) return;
+        const el = document.createElement('aside');
+        el.setAttribute('data-newest-unread', String(value));
+        document.body.appendChild(el);
+    };
+
+    const page = (scope = 'contact', muted = false) => {
+        const c = chatBase(scope);
+        c.$store = { sound: { playIncoming: vi.fn(), isMuted: vi.fn(() => muted) } };
+        return c;
+    };
+
+    beforeEach(() => {
+        hidden = false;
+        document.documentElement.dataset.uid = '3';
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    });
+
+    afterEach(() => {
+        delete document.hidden;
+        delete document.documentElement.dataset.uid;
+        newest(null);
+    });
+
+    test('the same newest message rings once across two pages and a higher id rings again', () => {
+        const a = page();
+        const b = page();
+
+        newest(10);
+        a._ringIncoming(null);
+        b._ringIncoming(null);
+        expect(a.$store.sound.playIncoming).toHaveBeenCalledOnce();
+        expect(b.$store.sound.playIncoming).not.toHaveBeenCalled();
+        expect(localStorage.getItem('chat-unread:3:contact')).toBe('10');
+
+        newest(11);
+        b._lastIncomingAt = 0;
+        b._ringIncoming(null);
+        expect(b.$store.sound.playIncoming).toHaveBeenCalledOnce();
+        expect(localStorage.getItem('chat-unread:3:contact')).toBe('11');
+    });
+
+    test('a parked ring is dropped at flush when another page already rang, and it starts no deaf window', () => {
+        const a = page();
+        const b = page();
+
+        hidden = true;
+        newest(10);
+        b._ringIncoming(null);
+        expect(b._ringPending).toEqual({ id: null, marker: undefined });
+        expect(localStorage.getItem('chat-unread:3:contact')).toBeNull();
+
+        hidden = false;
+        a._ringIncoming(null);
+        b._flushPendingRing();
+
+        expect(a.$store.sound.playIncoming).toHaveBeenCalledOnce();
+        expect(b.$store.sound.playIncoming).not.toHaveBeenCalled();
+        expect(b._lastIncomingAt).toBe(0);
+    });
+
+    test('a parked ring nobody else handled still rings once on return and saves the mark', () => {
+        const b = page();
+
+        hidden = true;
+        newest(10);
+        b._ringIncoming(null);
+        expect(localStorage.getItem('chat-unread:3:contact')).toBeNull();
+
+        hidden = false;
+        b._flushPendingRing();
+        expect(b.$store.sound.playIncoming).toHaveBeenCalledOnce();
+        expect(localStorage.getItem('chat-unread:3:contact')).toBe('10');
+    });
+
+    test('the mark is kept per scope and per user', () => {
+        newest(10);
+        page('contact')._ringIncoming(null);
+        const channel = page('channel');
+        channel._ringIncoming(null);
+        expect(channel.$store.sound.playIncoming).toHaveBeenCalledOnce();
+
+        document.documentElement.dataset.uid = '4';
+        const other = page('contact');
+        other._ringIncoming(null);
+        expect(other.$store.sound.playIncoming).toHaveBeenCalledOnce();
+        expect(['chat-unread:3:contact', 'chat-unread:3:channel', 'chat-unread:4:contact'].map((k) => localStorage.getItem(k))).toEqual(['10', '10', '10']);
+    });
+
+    test('an open thread uses its own last-message marker, and a muted thread never advances the mark', () => {
+        const c = page();
+        c._ringIncoming(7, 'message-42');
+        expect(c.$store.sound.playIncoming).toHaveBeenCalledOnce();
+        expect(localStorage.getItem('chat-unread:3:contact')).toBe('42');
+
+        const again = page();
+        again._ringIncoming(7, 'message-42');
+        expect(again.$store.sound.playIncoming).not.toHaveBeenCalled();
+
+        localStorage.clear();
+        const muted = page('contact', true);
+        muted._ringIncoming(7, 'message-50');
+        expect(muted.$store.sound.playIncoming).toHaveBeenCalledOnce();
+        expect(localStorage.getItem('chat-unread:3:contact')).toBeNull();
+    });
+
+    test('an unparseable marker, a missing attribute and a throwing storage all fail open', () => {
+        const noAttr = page();
+        noAttr._ringIncoming(null);
+        expect(noAttr.$store.sound.playIncoming).toHaveBeenCalledOnce();
+
+        const badMarker = page();
+        badMarker._ringIncoming(7, 'message-x');
+        expect(badMarker.$store.sound.playIncoming).toHaveBeenCalledOnce();
+
+        newest(10);
+        const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
+        const blocked = page();
+        blocked._ringIncoming(null);
+        expect(blocked.$store.sound.playIncoming).toHaveBeenCalledOnce();
+        spy.mockRestore();
+    });
+
+    test('a message skipped by the 1.5 s cooldown is not saved as heard, so another page still rings it', () => {
+        const a = page();
+        const b = page();
+
+        newest(10);
+        a._ringIncoming(null);
+        newest(11);
+        a._ringIncoming(null);
+        expect(a.$store.sound.playIncoming).toHaveBeenCalledOnce();
+        expect(localStorage.getItem('chat-unread:3:contact')).toBe('10');
+
+        b._ringIncoming(null);
+        expect(b.$store.sound.playIncoming).toHaveBeenCalledOnce();
+        expect(localStorage.getItem('chat-unread:3:contact')).toBe('11');
+    });
+
+    test('global hush saves nothing as heard', () => {
+        const c = page();
+        c.$store.sound.globalHush = true;
+        newest(10);
+        c._ringIncoming(null);
+        expect(localStorage.getItem('chat-unread:3:contact')).toBeNull();
+    });
+
+    test('a muted-only rise stays silent and saves nothing, so an unheard earlier message can still ring', () => {
+        const a = page();
+        a._riseOnlyMuted = () => true;
+
+        newest(101);
+        a._ringIncoming(null);
+        expect(a.$store.sound.playIncoming).not.toHaveBeenCalled();
+        expect(localStorage.getItem('chat-unread:3:contact')).toBeNull();
+
+        const thread = page();
+        thread._ringIncoming(7, 'message-100');
+        expect(thread.$store.sound.playIncoming).toHaveBeenCalledOnce();
+    });
+
+    test('an attribute of 0 (nothing unread any more) drops a stale ring', () => {
+        const c = page();
+        newest(0);
+        c._ringIncoming(null);
+        expect(c.$store.sound.playIncoming).not.toHaveBeenCalled();
+    });
+});
+
 describe('chatBase.loadOlderKeepingPlace — anchor-row restore (added 2026-11-02)', () => {
     let docTop
     let vp

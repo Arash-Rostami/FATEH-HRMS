@@ -111,7 +111,7 @@ describe('settings table panel', () => {
     })
 
     test('resetTables resets every module, density and declutter', () => {
-        ;['dms', 'ths', 'reservation', 'taskboard', 'ai-report', 'correspondence', 'launchpad', 'media'].forEach(id => {
+        ;['dms', 'ths', 'reservation', 'taskboard', 'taskboard-table', 'ai-report', 'correspondence', 'launchpad', 'media'].forEach(id => {
             localStorage.setItem(`table-tools:${id}`, 'true')
             localStorage.setItem(`max:${id}:7`, 'true')
         })
@@ -120,7 +120,7 @@ describe('settings table panel', () => {
         s.resetTables()
         expect(localStorage.length).toBe(1)
         expect(localStorage.getItem('menu-declutter')).toBe('false')
-        expect(s.$store.colVisibility.reset.mock.calls.map(c => c[0])).toEqual(['dms', 'ths', 'reservation', 'taskboard', 'ai-report', 'correspondence', 'launchpad', 'media'])
+        expect(s.$store.colVisibility.reset.mock.calls.map(c => c[0])).toEqual(['dms', 'ths', 'reservation', 'taskboard', 'taskboard-table', 'taskboard-list', 'ai-report', 'correspondence', 'launchpad', 'media'])
         expect(s.$store.density.toggle).toHaveBeenCalledTimes(1)
     })
 
@@ -129,12 +129,30 @@ describe('settings table panel', () => {
         s.$store.colVisibility.maps['ai-report'] = ['owner', 'state']
         localStorage.setItem('table-tools:ai-report', 'true')
         s.refreshTableState()
-        expect(s.tableModules.map(m => m.id)).toEqual(['dms', 'ths', 'reservation', 'taskboard', 'ai-report', 'correspondence', 'launchpad', 'media'])
+        expect(s.tableModules.map(m => m.id)).toEqual(['dms', 'ths', 'reservation', 'taskboard', 'taskboard-table', 'taskboard-list', 'ai-report', 'correspondence', 'launchpad', 'media'])
         expect(s.tableState.modules['ai-report']).toEqual({ hiddenCols: 2, toolbarCollapsed: true, maximized: false })
 
         s.resetTableModule('ai-report')
         expect(s.$store.colVisibility.reset).toHaveBeenCalledWith('ai-report')
         expect(localStorage.getItem('table-tools:ai-report')).toBeNull()
+    })
+
+    test('taskboard-table is its own table module: counts its hidden columns, resets its mask and exports its key', async () => {
+        const s = make()
+        s.$store.colVisibility.maps['taskboard-table'] = ['status', 'owner']
+        s.refreshTableState()
+        expect(s.tableState.modules['taskboard-table'].hiddenCols).toBe(2)
+        expect(s.tableState.modules.taskboard.hiddenCols).toBe(0)
+
+        s.resetTableModule('taskboard-table')
+        expect(s.$store.colVisibility.reset).toHaveBeenCalledWith('taskboard-table')
+
+        localStorage.setItem('taskboard-table-col-hidden', '["status"]')
+        let blob
+        URL.createObjectURL = vi.fn((b) => { blob = b; return 'blob:x' })
+        URL.revokeObjectURL = vi.fn()
+        s.exportSettings()
+        expect(JSON.parse(await blob.text())).toEqual({ 'taskboard-table-col-hidden': '["status"]' })
     })
 
     test('correspondence reset clears only its own toolbar and column keys', () => {

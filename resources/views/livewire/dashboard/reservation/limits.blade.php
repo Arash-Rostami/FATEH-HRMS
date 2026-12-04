@@ -1,14 +1,10 @@
+        @use('App\Livewire\Dashboard\Reservation\Presentation\PolicySummaryPresenter')
         @if($this->activeLimitUsage !== null || $this->cancelLimitUsage !== null)
-        @php($tones = [
-            'full' => ['text' => 'text-[var(--md-sys-color-error)]', 'fill' => 'bg-[var(--md-sys-color-error)]'],
-            'warn' => ['text' => 'text-[var(--tool-gold-color)]', 'fill' => 'bg-[var(--tool-gold-color)]'],
-            'ok' => ['text' => 'text-[var(--md-sys-color-on-surface-variant)]', 'fill' => 'bg-[var(--md-sys-color-primary)]'],
-        ])
         <div wire:key="reservation-limits" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 animate-slide-up-fade">
         @if($this->activeLimitUsage !== null)
             @php($usage = $this->activeLimitUsage)
-            @php($tone = $tones[$usage['level']])
-            @php($pct = $usage['max'] > 0 ? min(100, (int) round($usage['count'] * 100 / $usage['max'])) : 100)
+            @php($tone = PolicySummaryPresenter::quotaTone($usage['level']))
+            @php($pct = PolicySummaryPresenter::quotaPct($usage['count'], $usage['max']))
             <x-ui.quota-meter wire:key="reservation-limit-usage" warn-key="reservation-quota-left"
                 label="سهمیهٔ رزرو در ماه انتخابی" :used="$usage['count']" :cap="$usage['max']" :pct="$pct" :tone="$tone"
                 :warn="$usage['level'] === 'warn' ? 'فقط '.convertToPersian((string) $usage['left']).' رزرو دیگر باقی مانده است' : null">
@@ -27,8 +23,8 @@
 
         @if($this->cancelLimitUsage !== null)
             @php($cancelUsage = $this->cancelLimitUsage)
-            @php($cancelTone = $tones[$cancelUsage['level']])
-            @php($cancelPct = $cancelUsage['max'] > 0 ? min(100, (int) round($cancelUsage['count'] * 100 / $cancelUsage['max'])) : 100)
+            @php($cancelTone = PolicySummaryPresenter::quotaTone($cancelUsage['level']))
+            @php($cancelPct = PolicySummaryPresenter::quotaPct($cancelUsage['count'], $cancelUsage['max']))
             <x-ui.quota-meter wire:key="reservation-cancel-usage" icon="event_busy"
                 :label="'لغوهای '.convertToPersian((string) $cancelUsage['days']).' روز اخیر'"
                 :used="$cancelUsage['count']" :cap="$cancelUsage['max']" :pct="$cancelPct" :tone="$cancelTone">

@@ -398,7 +398,7 @@ class LaunchpadTest extends TestCase
             ->assertHasErrors('form.files');
         $this->assertDatabaseMissing('launchpads', ['title' => 'LP-reject-empty']);
 
-        $originals = ['launchpad.max_files' => config('launchpad.max_files'), 'file_upload_limits.launchpad' => config('file_upload_limits.launchpad'), 'file_upload_limits.launchpad_total' => config('file_upload_limits.launchpad_total')];
+        $originals = ['launchpad.max_files' => config('launchpad.max_files'), 'uploads.launchpad' => config('uploads.launchpad'), 'uploads.launchpad_total' => config('uploads.launchpad_total')];
         try {
             config(['launchpad.max_files' => 3]);
             $this->saveLaunch($owner, 'LP-reject-too-many', [], [$this->entryFile(),
@@ -408,12 +408,12 @@ class LaunchpadTest extends TestCase
             ])->assertSet('precheck.errors', ['too_many'])->assertHasErrors('form.files');
             $this->assertDatabaseMissing('launchpads', ['title' => 'LP-reject-too-many']);
 
-            config(['file_upload_limits.launchpad' => 1]);
+            config(['uploads.launchpad' => 1]);
             $this->saveLaunch($owner, 'LP-reject-per-file', [], [UploadedFile::fake()->createWithContent('index.html', str_repeat('a', 2048))])
                 ->assertHasErrors('form.files.0');
             $this->assertDatabaseMissing('launchpads', ['title' => 'LP-reject-per-file']);
 
-            config(['file_upload_limits.launchpad_total' => 1]);
+            config(['uploads.launchpad_total' => 1]);
             $this->saveLaunch($owner, 'LP-reject-total', [], [
                 UploadedFile::fake()->createWithContent('index.html', str_repeat('a', 700)),
                 UploadedFile::fake()->createWithContent('style.css', str_repeat('b', 700)),

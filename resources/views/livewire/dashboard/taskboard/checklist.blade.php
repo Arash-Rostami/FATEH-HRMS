@@ -331,7 +331,7 @@
                        multiple
                        wire:model="form.attachments"
                        class="w-full p-2.5 text-xs border rounded-xl border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-on-surface)] file:ml-2 file:px-3 file:py-1.5 file:border-0 file:rounded-lg file:text-xs file:font-bold file:bg-[var(--md-sys-color-primary-container)] file:text-[var(--md-sys-color-on-primary-container)]">
-                <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 mt-1">حداکثر ۵ فایل، با احتساب فایل‌های قبلی؛ هر فایل تا {{ convertToPersian((string) (config('file_upload_limits.document') / 1024)) }} مگابایت. تصویر، PDF، Word و Excel پذیرفته می‌شوند. حذف فایل قبلی با ذخیرهٔ تغییرات انجام می‌شود.</p>
+                <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 mt-1">می‌توانید تا ۵ فایل پیوست داشته باشید. فایل‌های قبلی هم در این تعداد حساب می‌شوند. حجم هر تصویر یا فایل PDF، Word و Excel حداکثر {{ convertToPersian((string) (config('uploads.document') / 1024)) }} مگابایت است. برای حذف فایل قبلی، آن را بردارید و تغییرات را ذخیره کنید.</p>
 
                 <div wire:loading wire:target="form.attachments" class="mt-2 text-xs text-[var(--md-sys-color-primary)]">
                     در حال بارگذاری…

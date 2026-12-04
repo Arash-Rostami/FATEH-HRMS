@@ -12,7 +12,7 @@
         <div x-show="open" x-collapse x-cloak class="flex flex-wrap gap-2 px-6 pb-4 pt-3 border-t border-[var(--md-sys-color-outline-variant)]/40">
             @foreach($attachments as $group)
                 @foreach($group['attachments'] as $attachment)
-                    @php($isImage = str_starts_with($attachment['mime'] ?? '', 'image/'))
+                    @php($isImage = $projectPresenter->isImage($attachment['mime'] ?? null))
                     @php($fileIcon = $dmsPresenter->extensionIcon(pathinfo($attachment['path'] ?? '', PATHINFO_EXTENSION)))
                     <div class="flex flex-col gap-1 w-[calc(50%-0.25rem)] md:w-40 rounded-xl border border-[var(--md-sys-color-outline-variant)]/50 bg-[var(--md-sys-color-surface)] p-2">
                         @if($isImage)

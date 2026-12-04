@@ -17,9 +17,11 @@ class TaskboardModule implements AgentModule
     {
         return [
             ListTasksTool::class,
+            ListTodayTasksTool::class,
             ReadTaskTool::class,
             ReadTasksheetTool::class,
             CreateTaskTool::class,
+            AddCommentTool::class,
         ];
     }
 }

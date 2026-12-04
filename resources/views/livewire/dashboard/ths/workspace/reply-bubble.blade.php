@@ -32,7 +32,7 @@
                 @foreach($reply->files as $file)
                     @php
                         $url = \App\Models\Reply::resolvePublicAssetUrl($file['path'] ?? null);
-                        $isImage = str_starts_with($file['mime'] ?? '', 'image/');
+                        $isImage = $presenter->isImage($file['mime'] ?? null);
                     @endphp
                     @if($isImage)
                         <a href="{{ $url }}" data-fancybox="reply-{{ $reply->id }}" data-caption="{{ $file['name'] ?? '' }}"

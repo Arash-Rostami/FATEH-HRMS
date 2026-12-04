@@ -127,6 +127,31 @@ describe('colVisibility taskboard scope', () => {
     })
 })
 
+describe('colVisibility taskboard-table scope', () => {
+    test('restores, persists to taskboard-table-col-hidden, renders the table rule apart from the card scope and resets', async () => {
+        localStorage.setItem('taskboard-table-col-hidden', JSON.stringify(['owner']))
+        const s = fresh()
+        s.init()
+        expect(s.maps['taskboard-table']).toEqual(['owner'])
+        expect(s.maps.taskboard).toEqual([])
+
+        s.toggle('status', 'taskboard-table')
+        await flushMicrotask()
+        expect(JSON.parse(localStorage.getItem('taskboard-table-col-hidden'))).toEqual(['owner', 'status'])
+        expect(localStorage.getItem('taskboard-col-hidden')).toBeNull()
+
+        await flushRaf()
+        const css = document.getElementById('dms-col-visibility-style').textContent
+        expect(css).toContain('.taskboard-table [data-col="owner"]{display:none!important}')
+        expect(css).toContain('.taskboard-table [data-col="status"]{display:none!important}')
+        expect(css).not.toContain('.taskboard-card')
+
+        s.reset('taskboard-table')
+        await flushMicrotask()
+        expect(JSON.parse(localStorage.getItem('taskboard-table-col-hidden'))).toEqual([])
+    })
+})
+
 describe('colVisibility ai-report scope', () => {
     test('restores, persists to ai-report-col-hidden, renders the table rule and resets', async () => {
         localStorage.setItem('ai-report-col-hidden', JSON.stringify(['owner']))

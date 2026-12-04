@@ -1079,6 +1079,42 @@
         @apply !py-0
     }
 
+    .app-density-compact .taskboard-table tbody td {
+        @apply !py-0
+    }
+
+    .app-density-compact .taskboard-list-row {
+        @apply !py-1.5
+    }
+
+    .taskboard-list-rail {
+        @apply ms-auto flex shrink-0 items-center gap-1;
+    }
+
+    [data-rf]:has([data-tagpal][aria-expanded="true"]) {
+        content-visibility: visible;
+        position: relative;
+        z-index: 30;
+    }
+
+    @media (min-width: 768px) and (max-width: 1023px) and (hover: hover) {
+        .taskboard-list-rail {
+            @apply basis-full justify-end;
+        }
+    }
+
+    @media (hover: none) {
+        .taskboard-list-rail * {
+            opacity: 1 !important;
+        }
+    }
+
+    @media (min-width: 768px) and (hover: none) {
+        .taskboard-list-rail {
+            @apply basis-full justify-end;
+        }
+    }
+
     .correspondence-editor .ProseMirror {
         min-height: 8rem;
         outline: none;
@@ -3749,3 +3785,6 @@ html.declutter .header-scene,
 .focus-dim .header-scene { display: none; }
 
 html:not(.scene-off) .scene-hides-brand { display: none; }
+
+html, body { overscroll-behavior-x: none; }
+.overflow-x-auto { overscroll-behavior-x: contain; }

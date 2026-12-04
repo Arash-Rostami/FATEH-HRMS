@@ -81,7 +81,7 @@ class ProfileForm extends Form
         $profileId = Auth::user()?->profile?->getKey();
 
         return [
-            'image' => 'nullable|image|max:' . config('file_upload_limits.image'),
+            'image' => 'nullable|image|max:' . config('uploads.image'),
             'id_card_number' => ['nullable', 'string', 'max:20', Rule::unique('profiles', 'id_card_number')->ignore($profileId)],
             'id_booklet_number' => ['required', 'string', 'max:20', Rule::unique('profiles', 'id_booklet_number')->ignore($profileId)],
             'birthYear' => 'nullable|integer|min:1300|max:1500|required_with:birthMonth,birthDay',

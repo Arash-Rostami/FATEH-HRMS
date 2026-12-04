@@ -4,9 +4,12 @@ namespace App\Livewire\Dashboard\ReleaseRequest\Presentation;
 
 use App\Enums\ReleaseRequestStatus;
 use App\Enums\ReleaseRequestType;
+use App\Traits\Livewire\FormatsMeters;
 
 class ReleaseRequestPresenter
 {
+    use FormatsMeters;
+
     public function typeMeta(string $type): array
     {
         $t = ReleaseRequestType::from($type);

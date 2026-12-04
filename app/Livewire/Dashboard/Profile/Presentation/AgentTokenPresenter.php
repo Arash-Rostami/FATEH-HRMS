@@ -8,10 +8,13 @@ use App\Services\Mcp\Contracts\AgentModule;
 use App\Services\Mcp\Contracts\AgentTool;
 use App\Services\Mcp\Modules\Notify\NotifyModule;
 use App\Services\McpService;
+use App\Traits\Livewire\FormatsMeters;
 use Illuminate\Support\Str;
 
 class AgentTokenPresenter
 {
+    use FormatsMeters;
+
     private ?array $abilityList = null;
 
     private const LABELS = [
@@ -25,13 +28,15 @@ class AgentTokenPresenter
         'calendar:read' => 'خواندن رویدادهای تقویم',
         'calendar:write' => 'ایجاد رویداد شخصی در تقویم',
         'taskboard:read' => 'خواندن وظایفی که اجازهٔ دیدنشان را دارید',
-        'taskboard:write' => 'ایجاد وظیفهٔ شخصی جدید',
+        'taskboard:write' => 'ایجاد وظیفهٔ شخصی جدید و نوشتن نظر روی وظایفی که می‌بینید',
         'ths:read' => 'خواندن تیکت‌هایی که اجازهٔ دیدنشان را دارید',
         'ths:write' => 'ثبت تیکت جدید',
         'reservation:read' => 'خواندن رزروهای شما و بررسی منابع آزاد',
         'reservation:write' => 'ثبت رزرو جدید برای شما',
         'faq:read' => 'خواندن پرسش‌های متداول',
         'notify:read' => 'خواندن فهرست اعلان‌های زنگوله',
+        'projects:read' => 'خواندن پروژه‌هایی که اجازهٔ دیدنشان را دارید',
+        'projects:write' => 'ایجاد وظیفه در پروژه‌هایی که می‌بینید',
     ];
 
     private const MODULE_LABELS = [
@@ -45,6 +50,7 @@ class AgentTokenPresenter
         'reservation' => 'رزرو منابع',
         'faq' => 'پرسش‌های متداول',
         'notify' => 'اعلان‌های زنگوله',
+        'projects' => 'پروژه‌ها',
     ];
 
     private const READ_PHRASES = [
@@ -58,6 +64,7 @@ class AgentTokenPresenter
         'reservation' => 'رزروهای خودتان و منابع آزاد قابل رزرو برای شما',
         'faq' => 'پرسش‌های متداول سازمان',
         'notify' => 'فهرست اعلان‌های زنگولهٔ شما، فقط از بخش‌هایی که خودتان هم اجازه می‌دهید',
+        'projects' => 'پروژه‌هایی که اجازهٔ دیدنشان را دارید، با پیشرفت، نام اعضا و وظایفشان',
     ];
 
     private const PROMPTS = [
@@ -75,6 +82,7 @@ class AgentTokenPresenter
         'reservation' => ['رزروهای پیش‌رو و منابع آزاد فردا را بگو.'],
         'faq' => ['پاسخ پرسش‌های متداول دربارهٔ [موضوع] را پیدا کن.'],
         'notify' => ['اعلان‌های خوانده‌نشدهٔ زنگولهٔ من را بگو.'],
+        'projects' => ['پیشرفت پروژه‌های فعال من را بگو و موارد عقب‌افتاده را جدا کن.'],
     ];
 
     private const TASKSHEET_PHRASE = ' و گزارش عملکرد شخصی (تسک‌شیت)';
@@ -84,7 +92,8 @@ class AgentTokenPresenter
         'channel' => 'از طرف شما در گروه‌ها پیام بفرستد و پیام‌های اخیر خودتان را ویرایش کند',
         'reminder' => 'یادآور شخصی بسازد',
         'calendar' => 'رویداد خصوصی در تقویم ثبت کند',
-        'taskboard' => 'وظیفهٔ شخصی جدید بسازد',
+        'taskboard' => 'وظیفهٔ شخصی جدید بسازد و از طرف شما روی وظایفی که می‌بینید نظر بنویسد (افراد مرتبط با وظیفه اعلان می‌گیرند)',
+        'projects' => 'در پروژه‌هایی که می‌بینید وظیفهٔ جدید بسازد',
         'ths' => 'تیکت جدید ثبت کند',
         'reservation' => 'با رعایت همهٔ قوانین رزرو و بدون استثنای مدیریتی، منبعی را برای شما رزرو کند',
     ];
@@ -160,9 +169,7 @@ class AgentTokenPresenter
             'cap' => $cap,
             'pct' => min(100, (int) round($used * 100 / $cap)),
             'full' => $full,
-            'tone' => $full
-                ? ['text' => 'text-[var(--md-sys-color-error)]', 'fill' => 'bg-[var(--md-sys-color-error)]']
-                : ['text' => 'text-[var(--md-sys-color-primary)]', 'fill' => 'bg-[var(--md-sys-color-primary)]'],
+            'tone' => $this->meterTone($full),
         ];
     }
 

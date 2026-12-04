@@ -340,7 +340,7 @@ export default function channel() {
                         else this.newBelow += this._rowsNewerThan(lastBefore);
                     }
                     if (incoming && nearBottom && !document.hidden && this.$wire.focusAnchorId == null) this.$wire.markRead(this.$wire.activeChannelId);
-                    if (incoming) this._ringIncoming(this.$wire.activeChannelId);
+                    if (incoming) this._ringIncoming(this.$wire.activeChannelId, lastAfter);
                     else if (unreadRose && !threadChanged) this._ringIncoming(null);
                     changed ||= lastAfter !== lastBefore || this._readTypingMarker() !== typingBefore;
                 }

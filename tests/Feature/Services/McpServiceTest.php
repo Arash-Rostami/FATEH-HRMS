@@ -43,12 +43,18 @@ use App\Services\Mcp\Modules\Faq\ListFaqTool;
 use App\Services\Mcp\Modules\Faq\ReadFaqTool;
 use App\Services\Mcp\Modules\Notify\ListNotificationsTool;
 use App\Services\Mcp\Modules\Reminder\ListRemindersTool;
+use App\Services\Mcp\Modules\Projects\CreateTaskTool as CreateProjectTaskTool;
+use App\Services\Mcp\Modules\Taskboard\AddCommentTool;
+use App\Services\Mcp\Modules\Projects\ListProjectsTool;
+use App\Services\Mcp\Modules\Projects\ListProjectTasksTool;
+use App\Services\Mcp\Modules\Projects\ReadProjectTool;
 use App\Services\Mcp\Modules\Reservation\CheckAvailabilityTool;
 use App\Services\Mcp\Modules\Reservation\CreateReservationTool;
 use App\Services\Mcp\Modules\Reservation\ListReservationsTool;
 use App\Services\Mcp\Modules\Reservation\ReadReservationTool;
 use App\Services\Mcp\Modules\Taskboard\CreateTaskTool;
 use App\Services\Mcp\Modules\Taskboard\ListTasksTool;
+use App\Services\Mcp\Modules\Taskboard\ListTodayTasksTool;
 use App\Services\Mcp\Modules\Taskboard\ReadTaskTool;
 use App\Services\Mcp\Modules\Taskboard\ReadTasksheetTool;
 use App\Support\TicketAccessPolicy;
@@ -200,17 +206,17 @@ class McpServiceTest extends TestCase
         config(['app.off' => ['contact']]);
 
         $this->assertSame([], $this->names(AppServer::actingAs($this->tokenFor($this->member(), ['contact:read', 'contact:write']))->tools()));
-        $this->assertSame(['channel:read', 'channel:write', 'announce:read', 'reminder:read', 'reminder:write', 'calendar:read', 'calendar:write', 'taskboard:read', 'taskboard:write', 'ths:read', 'ths:write', 'reservation:read', 'reservation:write', 'faq:read', 'notify:read'], McpService::abilities());
+        $this->assertSame(['channel:read', 'channel:write', 'announce:read', 'reminder:read', 'reminder:write', 'calendar:read', 'calendar:write', 'projects:read', 'projects:write', 'taskboard:read', 'taskboard:write', 'ths:read', 'ths:write', 'reservation:read', 'reservation:write', 'faq:read', 'notify:read'], McpService::abilities());
 
         config(['app.off' => ['contact:mcp']]);
 
         $this->assertSame([], $this->names(AppServer::actingAs($this->tokenFor($this->member(), ['contact:read', 'contact:write']))->tools()));
-        $this->assertSame(['channel:read', 'channel:write', 'announce:read', 'reminder:read', 'reminder:write', 'calendar:read', 'calendar:write', 'taskboard:read', 'taskboard:write', 'ths:read', 'ths:write', 'reservation:read', 'reservation:write', 'faq:read', 'notify:read'], McpService::abilities());
+        $this->assertSame(['channel:read', 'channel:write', 'announce:read', 'reminder:read', 'reminder:write', 'calendar:read', 'calendar:write', 'projects:read', 'projects:write', 'taskboard:read', 'taskboard:write', 'ths:read', 'ths:write', 'reservation:read', 'reservation:write', 'faq:read', 'notify:read'], McpService::abilities());
 
         config(['app.off' => ['channel:mcp']]);
 
         $this->assertSame([], $this->names(AppServer::actingAs($this->tokenFor($this->member(), ['channel:read', 'channel:write']))->tools()));
-        $this->assertSame(['contact:read', 'contact:write', 'announce:read', 'reminder:read', 'reminder:write', 'calendar:read', 'calendar:write', 'taskboard:read', 'taskboard:write', 'ths:read', 'ths:write', 'reservation:read', 'reservation:write', 'faq:read', 'notify:read'], McpService::abilities());
+        $this->assertSame(['contact:read', 'contact:write', 'announce:read', 'reminder:read', 'reminder:write', 'calendar:read', 'calendar:write', 'projects:read', 'projects:write', 'taskboard:read', 'taskboard:write', 'ths:read', 'ths:write', 'reservation:read', 'reservation:write', 'faq:read', 'notify:read'], McpService::abilities());
     }
 
     public function test_service_exposes_the_contact_and_channel_tools_and_their_abilities(): void
@@ -233,9 +239,15 @@ class McpServiceTest extends TestCase
             ListEventsTool::class,
             CreateEventTool::class,
             ListTasksTool::class,
+            ListTodayTasksTool::class,
             ReadTaskTool::class,
             ReadTasksheetTool::class,
             CreateTaskTool::class,
+            AddCommentTool::class,
+            ListProjectsTool::class,
+            ReadProjectTool::class,
+            ListProjectTasksTool::class,
+            CreateProjectTaskTool::class,
             ListTicketsTool::class,
             ReadTicketTool::class,
             ListTicketOptionsTool::class,
@@ -248,13 +260,14 @@ class McpServiceTest extends TestCase
             ReadFaqTool::class,
             ListNotificationsTool::class,
         ], McpService::tools());
-        $this->assertSame(['contact:read', 'contact:write', 'channel:read', 'channel:write', 'announce:read', 'reminder:read', 'reminder:write', 'calendar:read', 'calendar:write', 'taskboard:read', 'taskboard:write', 'ths:read', 'ths:write', 'reservation:read', 'reservation:write', 'faq:read', 'notify:read'], McpService::abilities());
+        $this->assertSame(['contact:read', 'contact:write', 'channel:read', 'channel:write', 'announce:read', 'reminder:read', 'reminder:write', 'calendar:read', 'calendar:write', 'projects:read', 'projects:write', 'taskboard:read', 'taskboard:write', 'ths:read', 'ths:write', 'reservation:read', 'reservation:write', 'faq:read', 'notify:read'], McpService::abilities());
         $this->assertEqualsCanonicalizing([
             'contact_list_contacts', 'contact_search_messages', 'contact_read_thread', 'contact_send_message', 'contact_edit_message',
             'channel_list_channels', 'channel_search_messages', 'channel_read_messages', 'channel_send_message', 'channel_edit_message',
             'announce_list_posts', 'announce_read_post', 'reminder_list_reminders', 'reminder_create_reminder',
             'calendar_list_events', 'calendar_create_event',
-            'taskboard_list_tasks', 'taskboard_read_task', 'taskboard_read_tasksheet', 'taskboard_create_task',
+            'taskboard_list_tasks', 'taskboard_list_today_tasks', 'taskboard_read_task', 'taskboard_read_tasksheet', 'taskboard_create_task', 'taskboard_add_comment',
+            'projects_list_projects', 'projects_read_project', 'projects_list_project_tasks', 'projects_create_task',
             'ths_list_tickets', 'ths_read_ticket', 'ths_list_ticket_options', 'ths_create_ticket',
             'reservation_list_reservations', 'reservation_read_reservation', 'reservation_check_availability', 'reservation_create_reservation',
             'faq_list_faq', 'faq_read_faq', 'notify_list_notifications',
@@ -1023,13 +1036,14 @@ class McpServiceTest extends TestCase
 
     public function test_new_modules_register_their_tools_and_only_verbs_they_own(): void
     {
-        $this->assertSame(['contact:read', 'contact:write', 'channel:read', 'channel:write', 'announce:read', 'reminder:read', 'reminder:write', 'calendar:read', 'calendar:write', 'taskboard:read', 'taskboard:write', 'ths:read', 'ths:write', 'reservation:read', 'reservation:write', 'faq:read', 'notify:read'], McpService::abilities());
+        $this->assertSame(['contact:read', 'contact:write', 'channel:read', 'channel:write', 'announce:read', 'reminder:read', 'reminder:write', 'calendar:read', 'calendar:write', 'projects:read', 'projects:write', 'taskboard:read', 'taskboard:write', 'ths:read', 'ths:write', 'reservation:read', 'reservation:write', 'faq:read', 'notify:read'], McpService::abilities());
         $this->assertNotContains('announce:write', McpService::abilities());
         $this->assertSame(['announce_list_posts', 'announce_read_post'], $this->names(AppServer::actingAs($this->tokenFor($this->member(), ['announce:read']))->tools()));
         $this->assertSame(['reminder_create_reminder', 'reminder_list_reminders'], $this->names(AppServer::actingAs($this->tokenFor($this->member(), ['reminder:read', 'reminder:write']))->tools()));
         $this->assertSame(['calendar_create_event', 'calendar_list_events'], $this->names(AppServer::actingAs($this->tokenFor($this->member(), ['calendar:read', 'calendar:write']))->tools()));
-        $this->assertSame(['taskboard_create_task', 'taskboard_list_tasks', 'taskboard_read_task', 'taskboard_read_tasksheet'], $this->names(AppServer::actingAs($this->tokenFor($this->member(), ['taskboard:read', 'taskboard:write']))->tools()));
-        $this->assertSame(['taskboard_list_tasks', 'taskboard_read_task', 'taskboard_read_tasksheet'],$this->names(AppServer::actingAs($this->tokenFor($this->member(), ['taskboard:read']))->tools()));
+        $this->assertSame(['projects_create_task', 'projects_list_project_tasks', 'projects_list_projects', 'projects_read_project'], $this->names(AppServer::actingAs($this->tokenFor($this->member(), ['projects:read', 'projects:write']))->tools()));
+        $this->assertSame(['taskboard_add_comment', 'taskboard_create_task', 'taskboard_list_tasks', 'taskboard_list_today_tasks', 'taskboard_read_task', 'taskboard_read_tasksheet'], $this->names(AppServer::actingAs($this->tokenFor($this->member(), ['taskboard:read', 'taskboard:write']))->tools()));
+        $this->assertSame(['taskboard_list_tasks', 'taskboard_list_today_tasks', 'taskboard_read_task', 'taskboard_read_tasksheet'], $this->names(AppServer::actingAs($this->tokenFor($this->member(), ['taskboard:read']))->tools()));
         $this->assertSame(['ths_create_ticket', 'ths_list_ticket_options', 'ths_list_tickets', 'ths_read_ticket'], $this->names(AppServer::actingAs($this->tokenFor($this->member(), ['ths:read', 'ths:write']))->tools()));
         $this->assertSame(['reservation_check_availability', 'reservation_create_reservation', 'reservation_list_reservations', 'reservation_read_reservation'], $this->names(AppServer::actingAs($this->tokenFor($this->member(), ['reservation:read', 'reservation:write']))->tools()));
         $this->assertSame(['reservation_check_availability', 'reservation_list_reservations', 'reservation_read_reservation'], $this->names(AppServer::actingAs($this->tokenFor($this->member(), ['reservation:read']))->tools()));
@@ -1289,6 +1303,23 @@ class McpServiceTest extends TestCase
         AppServer::actingAs($me)->tool(ListTasksTool::class, ['limit' => 31])->assertHasErrors();
     }
 
+    public function test_list_today_tasks_follow_the_board_queue_order_and_skip_done_pending_and_foreign_rows(): void
+    {
+        $viewer = $this->member();
+        $me = $this->tokenFor($viewer, ['taskboard:read']);
+        $soon = Task::factory()->ownedBy($viewer)->create(['deadline' => now()->addDay()]);
+        $late = Task::factory()->ownedBy($viewer)->withStatus('in-progress')->create(['deadline' => now()->subDays(2)]);
+        $undated = Task::factory()->ownedBy($viewer)->create(['deadline' => null]);
+        Task::factory()->ownedBy($viewer)->withStatus('done')->create(['deadline' => now()->subDays(9)]);
+        Task::factory()->ownedBy($viewer)->withStatus('pending')->create(['deadline' => now()->subDays(9)]);
+        Task::factory()->ownedBy($this->member())->create(['deadline' => now()->subDays(9)]);
+
+        $rows = $this->payload(AppServer::actingAs($me)->tool(ListTodayTasksTool::class));
+
+        $this->assertSame([$late->id, $soon->id, $undated->id], array_column($rows, 'id'));
+        $this->assertSame(['id', 'title', 'status', 'priority', 'deadline', 'assignee', 'in_project', 'created_at'], array_keys($rows[0]));
+    }
+
     public function test_task_read_follows_the_panel_view_policy_and_never_changes_read_state(): void
     {
         $viewer = $this->member();
@@ -1371,7 +1402,7 @@ class McpServiceTest extends TestCase
         $this->assertSame($replies, Reply::count());
 
         config(['app.off' => ['tasksheet']]);
-        $this->assertSame(['taskboard_list_tasks', 'taskboard_read_task'], $this->names(AppServer::actingAs($me)->tools()));
+        $this->assertSame(['taskboard_list_tasks', 'taskboard_list_today_tasks', 'taskboard_read_task'], $this->names(AppServer::actingAs($me)->tools()));
         AppServer::actingAs($me)->tool(ReadTasksheetTool::class)->assertHasErrors();
     }
 
@@ -1976,6 +2007,89 @@ class McpServiceTest extends TestCase
         AppServer::actingAs($me)->tool(ReadFaqTool::class, ['faq_id' => 999999999])->assertHasErrors()->assertSee('Not available.');
         AppServer::actingAs($me)->tool(ListFaqTool::class, ['search' => ['x']])->assertHasErrors();
         $this->assertNotContains('faq:write', McpService::abilities());
+    }
+
+    public function test_project_read_tools_expose_only_visible_projects_and_the_panels_own_numbers(): void
+    {
+        $viewer = $this->member();
+        $me = $this->tokenFor($viewer, ['projects:read']);
+        $other = $this->member();
+        $open = Project::factory()->create(['owner_id' => $other->id, 'member_ids' => [$viewer->id], 'departments' => []]);
+        $closed = Project::factory()->create(['owner_id' => $other->id, 'member_ids' => [], 'departments' => []]);
+        $task = Task::factory()->ownedBy($other)->forProject($open)->create();
+        Task::factory()->ownedBy($other)->forProject($closed)->create();
+
+        $rows = $this->payload(AppServer::actingAs($me)->tool(ListProjectsTool::class));
+        $this->assertContains($open->id, array_column($rows, 'id'));
+        $this->assertNotContains($closed->id, array_column($rows, 'id'));
+        $this->assertSame(1, collect($rows)->firstWhere('id', $open->id)['task_total']);
+        $this->assertContains($open->id, array_column($this->payload(AppServer::actingAs($me)->tool(ListProjectsTool::class, ['search' => $open->name])), 'id'));
+
+        $read = $this->payload(AppServer::actingAs($me)->tool(ReadProjectTool::class, ['project_id' => $open->id]));
+        $this->assertSame(1, $read['task_total']);
+        $this->assertSame(0, $read['at_risk']);
+        $this->assertSame([$task->id], array_column($this->payload(AppServer::actingAs($me)->tool(ListProjectTasksTool::class, ['project_id' => $open->id])), 'id'));
+        $this->assertSame([], $this->payload(AppServer::actingAs($me)->tool(ListProjectTasksTool::class, ['project_id' => $open->id, 'filter' => 'mine'])));
+
+        AppServer::actingAs($me)->tool(ReadProjectTool::class, ['project_id' => $closed->id])->assertHasErrors()->assertSee('Not available.');
+        AppServer::actingAs($me)->tool(ListProjectTasksTool::class, ['project_id' => $closed->id])->assertHasErrors()->assertSee('Not available.');
+    }
+
+    public function test_project_write_tools_create_in_visible_projects_only_and_comment_through_the_task_policy(): void
+    {
+        $viewer = $this->member();
+        $me = $this->tokenFor($viewer, ['projects:write', 'taskboard:write']);
+        $other = $this->member();
+        $open = Project::factory()->create(['owner_id' => $other->id, 'member_ids' => [$viewer->id], 'departments' => [], 'settings' => ['deadline' => now()->addDays(2)->toDateString()]]);
+        $closed = Project::factory()->create(['owner_id' => $other->id, 'member_ids' => [], 'departments' => []]);
+        $archived = Project::factory()->create(['owner_id' => $other->id, 'member_ids' => [$viewer->id], 'departments' => [], 'archived_at' => now()]);
+        $args = ['project_id' => $open->id, 'title' => 'ثبت از دستیار', 'request_id' => 'proj-task-000001'];
+
+        $first = $this->payload(AppServer::actingAs($me)->tool(CreateProjectTaskTool::class, $args));
+        $replay = $this->payload(AppServer::actingAs($me)->tool(CreateProjectTaskTool::class, $args));
+        $created = Task::findOrFail($first['id']);
+
+        $this->assertSame($first, $replay);
+        $this->assertSame([$open->id, $viewer->id, null], [$created->project_id, $created->user_id, $created->assigned_to]);
+        $this->assertSame(1, Task::where('project_id', $open->id)->where('title', 'ثبت از دستیار')->count());
+
+        foreach ([$closed, $archived] as $index => $project) {
+            AppServer::actingAs($me)->tool(CreateProjectTaskTool::class, ['project_id' => $project->id, 'request_id' => 'proj-task-00000' . ($index + 2)] + $args)->assertHasErrors()->assertSee('Not available.');
+        }
+        AppServer::actingAs($me)->tool(CreateProjectTaskTool::class, ['deadline_date' => $this->jalaliDay(10), 'request_id' => 'proj-task-000004'] + $args)->assertHasErrors();
+        $this->assertSame(0, Task::where('project_id', $closed->id)->where('user_id', $viewer->id)->count());
+
+        $comment = ['task_id' => $created->id, 'body' => 'نظر از دستیار', 'request_id' => 'task-comment-0001'];
+        $reply = $this->payload(AppServer::actingAs($me)->tool(AddCommentTool::class, $comment));
+        $this->assertSame($reply, $this->payload(AppServer::actingAs($me)->tool(AddCommentTool::class, $comment)));
+        $this->assertSame(1, Reply::where('repliable_type', Task::class)->where('repliable_id', $created->id)->where('type', TaskActivityType::Comment->value)->count());
+
+        AppServer::actingAs($me)->tool(AddCommentTool::class, ['body' => str_repeat('ا', 4001), 'request_id' => 'task-comment-0003'] + $comment)->assertHasErrors();
+
+        $outsider = $this->tokenFor($this->member(), ['taskboard:write']);
+        AppServer::actingAs($outsider)->tool(AddCommentTool::class, ['request_id' => 'task-comment-0002'] + $comment)->assertHasErrors()->assertSee('Not available.');
+        $this->assertSame(1, Reply::where('repliable_type', Task::class)->where('repliable_id', $created->id)->where('type', TaskActivityType::Comment->value)->count());
+        $this->assertContains('projects:write', McpService::abilities());
+    }
+
+    public function test_project_task_tools_follow_the_task_board_switch_and_never_share_a_request_id_with_personal_tasks(): void
+    {
+        $viewer = $this->member();
+        $me = $this->tokenFor($viewer, ['projects:read', 'projects:write', 'taskboard:write']);
+        $project = Project::factory()->create(['owner_id' => $viewer->id, 'member_ids' => [], 'departments' => []]);
+        $shared = ['title' => 'همان عنوان', 'request_id' => 'shared-req-000001'];
+
+        $this->assertSame(['projects_create_task', 'projects_list_project_tasks', 'projects_list_projects', 'projects_read_project', 'taskboard_add_comment', 'taskboard_create_task'], $this->names(AppServer::actingAs($me)->tools()));
+
+        $this->payload(AppServer::actingAs($me)->tool(CreateTaskTool::class, $shared));
+        AppServer::actingAs($me)->tool(CreateProjectTaskTool::class, ['project_id' => $project->id] + $shared)->assertHasErrors();
+
+        $project->delete();
+        AppServer::actingAs($me)->tool(CreateProjectTaskTool::class, ['project_id' => $project->id, 'title' => 'پس از حذف', 'request_id' => 'shared-req-000002'])->assertHasErrors()->assertSee('Not available.');
+
+        config(['app.off' => ['taskboard:mcp']]);
+        $this->assertSame(['projects_list_projects', 'projects_read_project'], $this->names(AppServer::actingAs($me)->tools()));
+        config(['app.off' => []]);
     }
 
     public function test_notification_list_shows_only_the_owners_bell_rows_and_never_changes_state(): void

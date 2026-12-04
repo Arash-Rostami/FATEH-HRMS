@@ -2957,14 +2957,14 @@ class ProfileTest extends TestCase
 
     private function onlyAgentModules(array $keep): void
     {
-        config(['app.off' => array_values(array_diff(['contact', 'channel', 'announce', 'reminder', 'calendar', 'taskboard', 'ths', 'reservation', 'faq', 'notify'], $keep))]);
+        config(['app.off' => array_values(array_diff(['contact', 'channel', 'announce', 'reminder', 'calendar', 'taskboard', 'ths', 'reservation', 'faq', 'notify', 'projects'], $keep))]);
     }
 
     public function test_agent_form_preselects_read_only_access_for_thirty_days(): void
     {
         Livewire::actingAs($this->agentUser())
             ->test(Agent::class)
-            ->assertSet('agentForm.abilities', ['contact:read', 'channel:read', 'announce:read', 'reminder:read', 'calendar:read', 'taskboard:read', 'ths:read', 'reservation:read', 'faq:read', 'notify:read'])
+            ->assertSet('agentForm.abilities', ['contact:read', 'channel:read', 'announce:read', 'reminder:read', 'calendar:read', 'projects:read', 'taskboard:read', 'ths:read', 'reservation:read', 'faq:read', 'notify:read'])
             ->assertSet('agentForm.days', 30)
             ->assertSet('agentForm.name', '');
     }
@@ -2992,7 +2992,7 @@ class ProfileTest extends TestCase
         $this->assertSame($token->id, (int) Str::before($plain, '|'));
         $this->assertSame($token->token, hash('sha256', Str::after($plain, '|')));
         $this->assertStringNotContainsString($plain, json_encode($component->snapshot));
-        $component->assertSee($plain)->assertSet('agentForm.name', '')->assertSet('agentForm.abilities', ['contact:read', 'channel:read', 'announce:read', 'reminder:read', 'calendar:read', 'taskboard:read', 'ths:read', 'reservation:read', 'faq:read', 'notify:read']);
+        $component->assertSee($plain)->assertSet('agentForm.name', '')->assertSet('agentForm.abilities', ['contact:read', 'channel:read', 'announce:read', 'reminder:read', 'calendar:read', 'projects:read', 'taskboard:read', 'ths:read', 'reservation:read', 'faq:read', 'notify:read']);
         $this->assertStringContainsString('wire:key="profile-agent-new-token"', $component->html());
     }
 
@@ -3488,7 +3488,7 @@ class ProfileTest extends TestCase
     {
         $prompts = (new AgentTokenPresenter())->prompts();
 
-        $this->assertCount(12, $prompts);
+        $this->assertCount(13, $prompts);
 
         foreach ($prompts as $prompt) {
             $this->assertIsString($prompt);
@@ -3497,7 +3497,7 @@ class ProfileTest extends TestCase
 
         $html = Livewire::actingAs($this->agentUser())->test(Agent::class)->html();
 
-        $this->assertSame(12, substr_count($html, 'wire:key="profile-agent-prompt-'));
+        $this->assertSame(13, substr_count($html, 'wire:key="profile-agent-prompt-'));
 
         foreach ($prompts as $prompt) {
             $this->assertStringContainsString('data-text="' . e($prompt) . '"', $html);
@@ -3650,7 +3650,7 @@ class ProfileTest extends TestCase
 
     public function test_agent_card_wording_names_only_the_enabled_modules(): void
     {
-        config(['app.off' => ['contact', 'channel', 'announce', 'reminder', 'taskboard', 'ths', 'reservation', 'faq', 'notify']]);
+        config(['app.off' => ['contact', 'channel', 'announce', 'reminder', 'taskboard', 'ths', 'reservation', 'faq', 'notify', 'projects']]);
 
         $presenter = new AgentTokenPresenter();
         $this->assertSame('رویدادهای تقویم', $presenter->readSummary());
@@ -3729,7 +3729,7 @@ class ProfileTest extends TestCase
             ->assertSet('agentForm.abilities', []);
 
         $component->call('applyAgentPreset', 'read')
-            ->assertSet('agentForm.abilities', ['contact:read', 'channel:read', 'announce:read', 'reminder:read', 'calendar:read', 'taskboard:read', 'ths:read', 'reservation:read', 'faq:read', 'notify:read']);
+            ->assertSet('agentForm.abilities', ['contact:read', 'channel:read', 'announce:read', 'reminder:read', 'calendar:read', 'projects:read', 'taskboard:read', 'ths:read', 'reservation:read', 'faq:read', 'notify:read']);
 
         $component->call('applyAgentPreset', 'write', ['channel'])
             ->assertSet('agentForm.abilities', ['channel:read', 'channel:write'])

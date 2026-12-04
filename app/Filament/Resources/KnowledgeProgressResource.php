@@ -24,7 +24,7 @@ class KnowledgeProgressResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('resources/report/strings.nav_label');
+        return __('resources/media/strings.nav_label');
     }
 
     public static function canCreate(): bool

@@ -190,9 +190,15 @@ class Main extends Component
     }
 
     #[Computed]
+    public function unreadMark(): object
+    {
+        return Message::unreadMarkFor(auth()->id());
+    }
+
+    #[Computed]
     public function totalUnread(): int
     {
-        return Message::totalUnreadFor(auth()->id());
+        return (int) $this->unreadMark->total;
     }
 
     #[Computed]

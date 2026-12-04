@@ -81,7 +81,7 @@
                                                 </div>
                                                 <a href="{{ route('contact', ['open' => $member->id]) }}" wire:navigate
                                                    class="w-full text-center text-[11px] font-bold py-1.5 rounded-lg bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] hover:opacity-90 transition-opacity">
-                                                    شروع گفتگو
+                                                    گفت‌وگو با همکار
                                                 </a>
                                             </div>
                                         </x-slot:body>
@@ -121,9 +121,43 @@
                 @endif
             </div>
 
+            @php($agentPulse = $teamPulse->where('has_agent', true)->values())
+            @if($agentPulse->isNotEmpty())
+                <div wire:key="home-team-agents" x-show="slide === 0"
+                     class="relative z-10 px-5 pt-1 pb-2 flex items-center justify-end gap-2 text-xs text-[var(--md-sys-color-on-primary-container)]/80">
+                    <span class="flex items-center gap-0.5">
+                        @foreach($agentPulse->take(15) as $member)
+                            <x-ui.hover-popover wire:key="home-team-agent-{{ $member->id }}" width="w-48">
+                                <x-slot:trigger>
+                                    <span class="flex w-6 h-6 items-center justify-center rounded-[28%] bg-[var(--ai-color)] text-[var(--md-sys-color-on-tertiary)] ring-2 ring-[var(--md-sys-color-primary-container)]" title="استفادهٔ اخیر {{ $member->casual_name }} از دستیار">
+                                        <span aria-hidden="true" class="material-symbols-rounded !text-[15px] leading-none">smart_toy</span>
+                                    </span>
+                                </x-slot:trigger>
+                                <x-slot:body>
+                                    <div class="p-3 flex flex-col items-center gap-2 text-center">
+                                        <span class="flex rounded-[28%] ring-2 ring-[var(--md-sys-color-primary-container)]">
+                                            <x-dashboard.user-avatar :user="$member" size="md"/>
+                                        </span>
+                                        <div>
+                                            <p class="text-xs font-bold text-[var(--md-sys-color-on-surface)]">{{ $member->casual_name }}</p>
+                                            <p class="mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold text-[var(--ai-color)]"><span aria-hidden="true" class="material-symbols-rounded !text-[12px]">smart_toy</span>در ۱۵ دقیقهٔ اخیر از دستیار استفاده کرده است</p>
+                                        </div>
+                                        <a href="{{ route('contact', ['open' => $member->id]) }}" wire:navigate
+                                           class="w-full text-center text-[11px] font-bold py-1.5 rounded-lg bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] hover:opacity-90 transition-opacity">
+                                            گفت‌وگو با همکار
+                                        </a>
+                                    </div>
+                                </x-slot:body>
+                            </x-ui.hover-popover>
+                        @endforeach
+                    </span>
+                    <span class="text-[10px] font-bold whitespace-nowrap">{{ convertToPersian($agentPulse->count()) }} دستیار</span>
+                </div>
+            @endif
+
             <div wire:key="home-team-search" x-data="{ show: false }" x-on:open-team-search.window="show = true">
                 <x-ui.modals.panel icon="chat" title="گفتگو با همکاران آنلاین"
-                                    subtitle="برای شروع گفتگو، همکار مورد نظر را انتخاب کنید"
+                                    subtitle="برای گفت‌وگو با همکار، همکار مورد نظر را انتخاب کنید"
                                     max-width="max-w-md sm:max-w-lg" height="h-[75dvh] sm:h-[560px]">
                     <x-slot:search>
                         <x-ui.forms.search name="teamSearch" model="teamSearch" placeholder="جستجوی همکار..."

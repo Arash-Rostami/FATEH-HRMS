@@ -3,7 +3,7 @@
 return [
     'label'         => 'پرسش متداول',
     'plural_label'  => 'پرسش‌های متداول',
-    'nav_group'         => 'محتوا و ارتباطات',
+    'nav_group'         => 'دانش سازمانی',
     'no_department' => 'بدون واحد',
 
     'fields' => [

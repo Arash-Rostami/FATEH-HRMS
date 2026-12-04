@@ -3,7 +3,7 @@
 return [
     'label' => 'سند',
     'plural_label' => 'مدیریت اسناد',
-    'nav_group'    => 'سیستم‌ها و ابزارها',
+    'nav_group'    => 'دانش سازمانی',
 
     'fields' => [
         'title' => 'عنوان سند',

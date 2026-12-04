@@ -66,7 +66,7 @@ abstract class AgentTool extends Tool
 
     private const HIDDEN_STATUSES = [403, 404];
 
-    private const AUDIT_TARGETS = ['peer_id', 'channel_id', 'message_id', 'post_id', 'task_id', 'ticket_id'];
+    private const AUDIT_TARGETS = ['peer_id', 'channel_id', 'message_id', 'post_id', 'task_id', 'ticket_id', 'project_id'];
 
     private const RECEIPTS = 'mcp_send_receipts';
 

@@ -3,6 +3,7 @@
 return [
     'label' => 'رسانه',
     'plural_label' => 'رسانه‌ها',
+    'nav_label' => 'رسانه',
     'progress' => [
         'label' => 'پیشرفت',
         'plural_label' => 'پیشرفت یادگیری',

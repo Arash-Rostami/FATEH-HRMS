@@ -6,6 +6,8 @@
         'ths-col-hidden': '.ths-ticket-table',
         'reservation-col-hidden': '.reservation-command-table',
         'taskboard-col-hidden': '.taskboard-card',
+        'taskboard-table-col-hidden': '.taskboard-table',
+        'taskboard-list-col-hidden': '.taskboard-list',
         'ai-report-col-hidden': '.ai-report-table',
         'correspondence-col-hidden': '.correspondence-table',
         'launchpad-col-hidden': '.launchpad-table',

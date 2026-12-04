@@ -535,19 +535,20 @@ class ReportResourceTest extends TestCase
         $this->assertSame(ReportResource::class, $group[0]);
     }
 
-    public function test_the_knowledge_sidebar_entry_is_single_labelled_and_follows_permissions(): void
+    public function test_the_knowledge_sidebar_has_a_library_entry_and_a_media_entry_and_follows_permissions(): void
     {
+        app()->setLocale('fa');
         $this->actingAs($this->developer());
 
         $this->assertSame(ReportResource::class, ReportResource::knowledgeEntry());
         $this->assertTrue(ReportResource::shouldRegisterNavigation());
-        $this->assertFalse(MediaResource::shouldRegisterNavigation());
+        $this->assertTrue(MediaResource::shouldRegisterNavigation());
         $this->assertFalse(KnowledgeProgressResource::shouldRegisterNavigation());
         $this->assertFalse(AiReportResource::shouldRegisterNavigation());
 
-        foreach ([ReportResource::class, MediaResource::class, KnowledgeProgressResource::class] as $resource) {
-            $this->assertSame(__('resources/report/strings.nav_label'), $resource::getNavigationLabel());
-        }
+        $this->assertSame('کتابخانه (گزارشات)', ReportResource::getNavigationLabel());
+        $this->assertSame('رسانه', MediaResource::getNavigationLabel());
+        $this->assertSame('رسانه', KnowledgeProgressResource::getNavigationLabel());
 
         $mediaOnly = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
         Permission::create(['user_id' => $mediaOnly->id, 'is_super_admin' => false, 'abilities' => [['module' => 'media', 'actions' => ['view']]]]);

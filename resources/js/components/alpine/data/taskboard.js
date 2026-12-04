@@ -6,6 +6,7 @@ import tableToolsMixin from "../mixins/tableTools.js";
 import settings from "./settings.js";
 
 const COLUMN_SELECTOR = "[data-column]";
+const COLLAPSIBLE_COLUMNS = ["todo", "in-progress", "pending", "done"];
 const COLLAPSED_STORAGE_PREFIX = "taskboard-collapsed-";
 const FAVORITES_STORAGE_KEY = "taskboard-favorites";
 const SWIPE_HINT_STORAGE_KEY = "taskboard-swipe-hint-dismissed";
@@ -33,17 +34,25 @@ export default function taskboard() {
 
             this.initTableTools();
 
-            const columns = document.querySelectorAll(COLUMN_SELECTOR);
+            this.$watch('$wire.viewMode', (mode) => {
+                if (mode === 'card') return this.$nextTick(() => this.seedCollapsed());
+                if (this.maximizedColumn) this.toggleMaximize(this.maximizedColumn);
+                this.clearSpotlight();
+            });
 
-            for (let i = 0, len = columns.length; i < len; i++) {
-                const name = columns[i].dataset.column;
+            this.seedCollapsed();
 
-                if (name && this.collapsed[name] === undefined) {
+            this.initMaximize();
+        },
+
+        seedCollapsed() {
+            for (let i = 0, len = COLLAPSIBLE_COLUMNS.length; i < len; i++) {
+                const name = COLLAPSIBLE_COLUMNS[i];
+
+                if (this.collapsed[name] === undefined) {
                     this.collapsed[name] = localStorage.getItem(COLLAPSED_STORAGE_PREFIX + name) === "1";
                 }
             }
-
-            this.initMaximize();
         },
 
         initPattern() {

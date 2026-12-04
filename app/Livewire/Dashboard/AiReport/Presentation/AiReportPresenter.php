@@ -5,12 +5,15 @@ namespace App\Livewire\Dashboard\AiReport\Presentation;
 use App\Models\AiReport;
 use App\Services\AiReport\BlockCatalog;
 use App\Support\AiReportAccessPolicy;
+use App\Traits\Livewire\FormatsMeters;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 
 final class AiReportPresenter
 {
+    use FormatsMeters;
+
     public function canSave(AiReport $r): bool
     {
         return AiReportAccessPolicy::canSave($r, auth()->user());
@@ -257,17 +260,6 @@ final class AiReportPresenter
             'quotaTone' => $this->quotaTone($exhausted, $quotaPct),
             'rules' => $this->composerRules($quota, $limits),
         ];
-    }
-
-    private function quotaTone(bool $exhausted, int $quotaPct): array
-    {
-        if ($exhausted) {
-            return ['text' => 'text-[var(--md-sys-color-error)]', 'fill' => 'bg-[var(--md-sys-color-error)]'];
-        }
-
-        return $quotaPct >= 80
-            ? ['text' => 'text-[var(--tool-gold-color)]', 'fill' => 'bg-[var(--tool-gold-color)]']
-            : ['text' => 'text-[var(--md-sys-color-on-surface-variant)]', 'fill' => 'bg-[var(--ai-color)]'];
     }
 
     private function composerRules(array $quota, array $limits): array

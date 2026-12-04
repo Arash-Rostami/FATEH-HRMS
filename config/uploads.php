@@ -6,7 +6,7 @@
  * Livewire Form/Action `'max:N'` rules reference these same keys instead of
  * hardcoding a number, so fields that write to the same underlying storage
  * from both panels (Task, Ths, ReleaseRequest, Profile) can't silently drift
- * apart. Read straight through the config repository: config('file_upload_limits.image').
+ * apart. Read straight through the config repository: config('uploads.image').
  *
  * Add a new tier here if none of the tiers below fit — never a bespoke number on the call site. */
 

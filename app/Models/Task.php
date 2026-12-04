@@ -53,6 +53,7 @@ class Task extends Model
         HasTaskHooks;
 
     public const MENU_STATE_EVENTS = ['created', 'updated', 'deleted', 'restored', 'forceDeleted'];
+    public const TODAY_LIMIT = 5;
     protected static array $statusCountsCache = [];
     protected static bool $ticketSyncing = false;
     protected static array $movedProjects = [];
@@ -231,6 +232,26 @@ class Task extends Model
         $tab === 'assigned-tasks'
             ? $query->where('user_id', $userId)->whereNotNull('assigned_to')->where('assigned_to', '!=', $userId)
             : $query->ownedBy($userId);
+    }
+
+    public function scopeTodayQueue(Builder $query): void
+    {
+        $query->whereNotIn('status', [TaskStatus::Done->value, TaskStatus::Pending->value])
+            ->whereNull('archived_at')
+            ->whereDoesntHave('detail', fn(Builder $d) => $d->where('state', TaskState::Suspension->value))
+            ->orderByRaw('deadline IS NULL')
+            ->orderBy('deadline')
+            ->orderByRaw("FIELD(COALESCE(priority, 'low'), 'urgent', 'high', 'medium', 'low')")
+            ->limit(self::TODAY_LIMIT);
+    }
+
+    public function scopePendingApprovalOf(Builder $query, int $userId): void
+    {
+        $query->where('status', TaskStatus::Done->value)
+            ->whereNull('approved_at')
+            ->whereHas('project', fn(Builder $p) => $p
+                ->where('owner_id', $userId)
+                ->where('settings->requires_approval', true));
     }
 
     public function scopeVisibleTo(Builder $query, User $user): void

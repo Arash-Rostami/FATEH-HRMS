@@ -4,7 +4,7 @@ import { createWireMock, installWireProbe, stubResizeObserver } from '../../mixi
 
 stubResizeObserver();
 
-beforeEach(() => { document.body.innerHTML = ''; });
+beforeEach(() => { document.body.innerHTML = ''; localStorage.clear(); });
 
 // Force-override rather than "if missing": jsdom ships its own rAF whose timing is not
 // guaranteed to fire within a short test-level await, which made this suite flaky.
@@ -828,7 +828,7 @@ describe('channel() DOM read helpers', () => {
     test('syncPushNotify fires a push notification only when unread count increased since last check, and also plays the unscoped incoming sound while no channel is open', () => {
         const c = channel();
         c.$wire = { activeChannelId: null };
-        c.$store = { push: { notify: vi.fn() }, sound: { playIncoming: vi.fn() } };
+        c.$store = { push: { notify: vi.fn() }, sound: { playIncoming: vi.fn(), isMuted: () => false } };
         const el = document.createElement('div');
         el.setAttribute('data-total-unread', '2');
         document.body.appendChild(el);
@@ -851,7 +851,7 @@ describe('channel() DOM read helpers', () => {
     test('syncPushNotify leaves the sound to _pollTick while a channel IS open (the open-thread rule owns it)', () => {
         const c = channel();
         c.$wire = { activeChannelId: 9 };
-        c.$store = { push: { notify: vi.fn() }, sound: { playIncoming: vi.fn() } };
+        c.$store = { push: { notify: vi.fn() }, sound: { playIncoming: vi.fn(), isMuted: () => false } };
         const el = document.createElement('div');
         el.setAttribute('data-total-unread', '2');
         document.body.appendChild(el);
@@ -871,7 +871,7 @@ describe('channel() DOM read helpers', () => {
         c.$wire = createWireMock({ activeChannelId: 9 });
         c.$nextTick = (cb) => { cb(); return Promise.resolve(); };
         c.scrollToBottom = vi.fn();
-        c.$store = { push: { notify: vi.fn() }, sound: { playIncoming: vi.fn() } };
+        c.$store = { push: { notify: vi.fn() }, sound: { playIncoming: vi.fn(), isMuted: () => false } };
         const el = document.createElement('div');
         el.setAttribute('data-total-unread', '1');
         document.body.appendChild(el);
@@ -921,7 +921,7 @@ describe('channel() DOM read helpers', () => {
         c.$wire = createWireMock({ activeChannelId: 9 });
         c.$nextTick = (cb) => { cb(); return Promise.resolve(); };
         c.scrollToBottom = vi.fn();
-        c.$store = { sound: { playIncoming: vi.fn() } };
+        c.$store = { sound: { playIncoming: vi.fn(), isMuted: () => false } };
         const vp = document.createElement('div');
         vp.innerHTML = '<div data-rf="channel-message-1" class="justify-start"></div>';
         document.body.appendChild(vp);
@@ -945,7 +945,7 @@ describe('channel() DOM read helpers', () => {
         c.$wire = createWireMock({ activeChannelId: 9 });
         c.$nextTick = (cb) => { cb(); return Promise.resolve(); };
         c.scrollToBottom = vi.fn();
-        c.$store = { sound: { playIncoming: vi.fn() } };
+        c.$store = { sound: { playIncoming: vi.fn(), isMuted: () => false } };
         const vp = document.createElement('div');
         vp.innerHTML = '<div data-rf="channel-message-1" class="justify-end"></div>';
         document.body.appendChild(vp);
@@ -966,7 +966,7 @@ describe('channel() DOM read helpers', () => {
     test('_pollTick does NOT play the incoming sound when the channel\'s last message is simply deleted, leaving it empty (fixed 2026-10-05: lastAfter being null is a removal, not an arrival)', async () => {
         const c = channel();
         c.$wire = createWireMock({ activeChannelId: 9 });
-        c.$store = { sound: { playIncoming: vi.fn() } };
+        c.$store = { sound: { playIncoming: vi.fn(), isMuted: () => false } };
         const vp = document.createElement('div');
         vp.innerHTML = '<div data-rf="channel-message-1" class="justify-end"></div>';
         document.body.appendChild(vp);
@@ -988,7 +988,7 @@ describe('channel() DOM read helpers', () => {
     test('_pollTick does NOT play the incoming sound on the first tick after opening a thread (lastBefore is null — ambiguous "just loaded" vs "new message")', async () => {
         const c = channel();
         c.$wire = createWireMock({ activeChannelId: 9 });
-        c.$store = { sound: { playIncoming: vi.fn() } };
+        c.$store = { sound: { playIncoming: vi.fn(), isMuted: () => false } };
         const vp = document.createElement('div');
         document.body.appendChild(vp);
         c._msgViewportEl = vp;
@@ -1008,7 +1008,7 @@ describe('channel() DOM read helpers', () => {
     test('_pollTick does nothing sound-related while no channel is open', async () => {
         const c = channel();
         c.$wire = createWireMock({ activeChannelId: null });
-        c.$store = { sound: { playIncoming: vi.fn() } };
+        c.$store = { sound: { playIncoming: vi.fn(), isMuted: () => false } };
 
         await c._pollTick();
 
@@ -1271,7 +1271,7 @@ describe('channel() scroll behaviour — programmatic guard, upward-only auto-lo
             c.$wire = createWireMock({ activeChannelId: 9 });
             c.$nextTick = sync;
             c.scrollToBottom = vi.fn();
-            c.$store = { sound: { playIncoming: vi.fn() } };
+            c.$store = { sound: { playIncoming: vi.fn(), isMuted: () => false } };
             c.$wire._islands.messages = {
                 refreshActive: vi.fn(() => {
                     vp.innerHTML = '<div data-rf="channel-message-1" class="justify-start"></div><div data-rf="channel-message-2" class="justify-end"></div><div data-rf="channel-message-3" class="justify-end"></div>';

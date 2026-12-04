@@ -9,6 +9,7 @@ use App\Services\Mcp\Modules\Channel\ChannelModule;
 use App\Services\Mcp\Modules\Contact\ContactModule;
 use App\Services\Mcp\Modules\Faq\FaqModule;
 use App\Services\Mcp\Modules\Notify\NotifyModule;
+use App\Services\Mcp\Modules\Projects\ProjectsModule;
 use App\Services\Mcp\Modules\Reminder\ReminderModule;
 use App\Services\Mcp\Modules\Reservation\ReservationModule;
 use App\Services\Mcp\Modules\Taskboard\TaskboardModule;
@@ -17,7 +18,7 @@ use Illuminate\Support\Str;
 
 class McpService
 {
-    public const MODULES = [ContactModule::class, ChannelModule::class, AnnounceModule::class, ReminderModule::class, CalendarModule::class, TaskboardModule::class, ThsModule::class, ReservationModule::class, FaqModule::class, NotifyModule::class];
+    public const MODULES = [ContactModule::class, ChannelModule::class, AnnounceModule::class, ReminderModule::class, CalendarModule::class, ProjectsModule::class, TaskboardModule::class, ThsModule::class, ReservationModule::class, FaqModule::class, NotifyModule::class];
 
     public static function modules(): array
     {

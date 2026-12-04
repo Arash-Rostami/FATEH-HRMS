@@ -16,6 +16,7 @@ class NotifyModule implements AgentModule
         'shared-events' => 'calendar',
         'tasks-controller' => 'taskboard',
         'ths-controller' => 'ths',
+        'projects-controller' => 'projects',
     ];
 
     public function key(): string

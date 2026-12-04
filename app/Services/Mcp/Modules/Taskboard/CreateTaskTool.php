@@ -10,7 +10,7 @@ use Laravel\Mcp\Request;
 
 class CreateTaskTool extends AgentTool
 {
-    private const EMPTY_DETAIL = ['collaborators' => [], 'checklist' => [], 'meta' => []];
+    protected const EMPTY_DETAIL = ['collaborators' => [], 'checklist' => [], 'meta' => []];
 
     protected string $description = 'Creates ONE personal task for the token owner in the "todo" column of their task board, with an optional Jalali deadline date (Y/m/d, for example 1405/09/20, today or later) and an optional priority. It is created exactly like a task added by hand without a project: no assignee, project, labels, checklist or attachments, and it cannot be edited, moved or deleted afterwards through this tool. Notification rules the administrator configured for new tasks still apply. Call only when the user explicitly asks to create the task. Always pass a stable request_id and reuse it on every retry of the same creation, so a retry returns the original task instead of creating twice. A receipt is kept for 24 hours; reusing a request_id for a different task is rejected.';
 
@@ -35,20 +35,32 @@ class CreateTaskTool extends AgentTool
         ];
     }
 
-    protected function run(Request $request, int $viewerId): array
+    protected function rules(): array
     {
-        $data = $request->validate([
+        return [
             'title' => 'required|string|min:2|max:191',
             'description' => 'nullable|string|max:5000',
             'deadline_date' => 'nullable|string',
             'priority' => 'nullable|string|in:' . implode(',', array_column(TaskPriority::cases(), 'value')),
             'request_id' => $this->requestIdRule(true),
-        ]);
+        ];
+    }
 
-        $title = $this->cleanTitle($data['title'], 191);
-        $description = $this->optionalText($data['description'] ?? null);
-        $priority = $data['priority'] ?? null;
-        $deadline = filled($data['deadline_date'] ?? null) ? $this->jalaliDateTime($data['deadline_date'], '12:00', 'deadline_date') : null;
+    protected function fields(array $data): array
+    {
+        return [
+            $this->cleanTitle($data['title'], 191),
+            $this->optionalText($data['description'] ?? null),
+            filled($data['deadline_date'] ?? null) ? $this->jalaliDateTime($data['deadline_date'], '12:00', 'deadline_date') : null,
+            $data['priority'] ?? null,
+        ];
+    }
+
+    protected function run(Request $request, int $viewerId): array
+    {
+        $data = $request->validate($this->rules());
+
+        [$title, $description, $deadline, $priority] = $this->fields($data);
 
         $create = function () use ($viewerId, $title, $description, $deadline, $priority): array {
             if ($deadline) {

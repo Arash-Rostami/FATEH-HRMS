@@ -165,8 +165,8 @@
                         <p class="text-xs font-bold text-[var(--md-sys-color-on-surface)]" x-text="mod.label"></p>
                         <div class="flex flex-wrap gap-1.5 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
                             <span x-show="mod.cols" class="px-2 py-0.5 rounded-full bg-[var(--md-sys-color-surface-variant)]/60"><span x-text="(tableState.modules[mod.id]?.hiddenCols ?? 0) + ' ' + (mod.colsLabel ?? 'ستون') + ' مخفی'"></span></span>
-                            <span class="px-2 py-0.5 rounded-full bg-[var(--md-sys-color-surface-variant)]/60" x-text="'نوار ابزار: ' + (tableState.modules[mod.id]?.toolbarCollapsed ? 'جمع‌شده' : 'باز')"></span>
-                            <span class="px-2 py-0.5 rounded-full bg-[var(--md-sys-color-surface-variant)]/60" x-text="'تمام‌صفحه: ' + (tableState.modules[mod.id]?.maximized ? 'روشن' : 'خاموش')"></span>
+                            <span x-show="mod.flags !== false" class="px-2 py-0.5 rounded-full bg-[var(--md-sys-color-surface-variant)]/60" x-text="'نوار ابزار: ' + (tableState.modules[mod.id]?.toolbarCollapsed ? 'جمع‌شده' : 'باز')"></span>
+                            <span x-show="mod.flags !== false" class="px-2 py-0.5 rounded-full bg-[var(--md-sys-color-surface-variant)]/60" x-text="'تمام‌صفحه: ' + (tableState.modules[mod.id]?.maximized ? 'روشن' : 'خاموش')"></span>
                         </div>
                     </div>
                     <button type="button" @click="resetTableModule(mod.id)"

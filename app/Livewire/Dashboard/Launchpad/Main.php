@@ -529,8 +529,8 @@ class Main extends Component
     {
         return [
             'max_files' => LaunchpadForm::maxFiles(),
-            'per_file_mb' => (int) ((int) config('file_upload_limits.launchpad') / 1024),
-            'total_mb' => (int) ((int) config('file_upload_limits.launchpad_total') / 1024),
+            'per_file_mb' => (int) ((int) config('uploads.launchpad') / 1024),
+            'total_mb' => (int) ((int) config('uploads.launchpad_total') / 1024),
         ];
     }
 

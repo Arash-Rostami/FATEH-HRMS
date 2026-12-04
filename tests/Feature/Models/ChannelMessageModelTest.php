@@ -134,11 +134,12 @@ class ChannelMessageModelTest extends TestCase
         ]);
 
         ChannelMessage::factory()->create(['channel_id' => $channel->id, 'sender_id' => $owner->id, 'body' => 'test']);
-        ChannelMessage::factory()->create(['channel_id' => $channel->id, 'sender_id' => $owner->id, 'body' => 'test']);
+        $newest = ChannelMessage::factory()->create(['channel_id' => $channel->id, 'sender_id' => $owner->id, 'body' => 'test']);
 
         $baseline = ChannelMessage::totalUnreadFor($member->id);
 
         $this->assertSame(2, $baseline);
+        $this->assertSame($newest->id, (int) ChannelMessage::unreadMarkFor($member->id)->newest);
     }
 
     public function test_force_deleting_removes_attachment_directory(): void

@@ -9,6 +9,7 @@ use App\Models\Letterhead;
 use App\Models\User;
 use App\Support\CorrespondenceAccessPolicy;
 use App\Services\Correspondence\CorrespondenceFonts;
+use App\Traits\Livewire\FormatsMeters;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -18,6 +19,8 @@ use Throwable;
 
 final class CorrespondencePresenter
 {
+    use FormatsMeters;
+
     public const REGISTRY_STATUSES = [
         Correspondence::STATUS_SHARED,
         Correspondence::STATUS_APPROVED,
@@ -1288,17 +1291,6 @@ final class CorrespondencePresenter
             'محرمانه' => __('resources/correspondence/strings.errors.confidential_smart'),
             'الگو' => 'جاهای خالی ' . implode(' و ', LetterForm::MERGE_TOKENS) . '، مثل «[…]»، تا پر شدن مانع ارسال و تأیید می‌شوند.',
         ];
-    }
-
-    private function quotaTone(bool $exhausted, int $quotaPct): array
-    {
-        if ($exhausted) {
-            return ['text' => 'text-[var(--md-sys-color-error)]', 'fill' => 'bg-[var(--md-sys-color-error)]'];
-        }
-
-        return $quotaPct >= 80
-            ? ['text' => 'text-[var(--tool-gold-color)]', 'fill' => 'bg-[var(--tool-gold-color)]']
-            : ['text' => 'text-[var(--md-sys-color-on-surface-variant)]', 'fill' => 'bg-[var(--ai-color)]'];
     }
 
     private const DOTS = [

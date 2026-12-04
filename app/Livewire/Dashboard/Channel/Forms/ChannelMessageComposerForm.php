@@ -19,7 +19,7 @@ class ChannelMessageComposerForm extends Form
     {
         return [
             'attachments' => 'nullable|array|max:5',
-            'attachments.*' => 'file|max:' . config('file_upload_limits.document') . '|mimes:jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,zip,rar,mp4,webm,mov',
+            'attachments.*' => 'file|max:' . config('uploads.document') . '|mimes:jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,zip,rar,mp4,webm,mov',
         ];
     }
 

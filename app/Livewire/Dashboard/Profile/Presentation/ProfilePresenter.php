@@ -5,9 +5,12 @@ namespace App\Livewire\Dashboard\Profile\Presentation;
 use App\Enums\Position;
 use App\Models\SkillUser;
 use App\Models\User;
+use App\Traits\Livewire\FormatsMeters;
 
 class ProfilePresenter
 {
+    use FormatsMeters;
+
     private const FIELDS = [
         'gender' => ['جنسیت', 'form.gender', 2],
         'marital_status' => ['وضعیت تأهل', 'form.marital_status', 2],
@@ -39,7 +42,7 @@ class ProfilePresenter
             ->filter(fn (string $field) => $this->isFilled($user, $field))
             ->count();
 
-        return (int) round($filled / count(self::FIELDS) * 100);
+        return (int) self::percent($filled, count(self::FIELDS));
     }
 
     public function missingFieldLabels(User $user): array

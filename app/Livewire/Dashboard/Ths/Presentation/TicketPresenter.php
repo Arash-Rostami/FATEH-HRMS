@@ -11,12 +11,14 @@ use App\Models\Reply;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\Ticket\TicketInsightsService;
+use App\Traits\Livewire\FormatsMeters;
 use App\Traits\Livewire\RiskEscalationChip;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 
 class TicketPresenter
 {
+    use FormatsMeters;
     use RiskEscalationChip;
 
     private const STATUS_ORDER = ['open', 'in-progress', 'closed'];

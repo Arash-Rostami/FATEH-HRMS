@@ -62,15 +62,20 @@ class KnowledgeTest extends TestCase
         return Department::factory()->create(['code' => $code, 'name' => $code, 'description' => $code]);
     }
 
-    public function test_the_shell_starts_on_the_reports_pane_and_links_only_the_other_pane(): void
+    public function test_the_reports_pane_title_has_no_media_or_self_link_and_the_media_pane_links_back(): void
     {
         Livewire::actingAs($this->user())->test(Knowledge::class)
             ->assertSet('activeTab', 'reports')
             ->assertSeeHtml('wire:key="knowledge-reports-pane"')
             ->assertDontSeeHtml('wire:key="knowledge-library-pane"')
-            ->assertSeeHtmlInOrder(['دانش سازمانی (گزارش‌ها)</h2>', 'href="' . route('knowledge', ['tab' => 'media']) . '"', 'id="knowledge-header-tools"'])
-            ->assertDontSeeHtml('href="' . route('knowledge', ['tab' => 'reports']) . '"')
-            ->assertDontSeeHtml('tracking-tight max-sm:hidden');
+            ->assertSeeHtml('کتابخانه (گزارشات)</h2>')
+            ->assertDontSeeHtml('href="' . route('knowledge', ['tab' => 'media']) . '"')
+            ->assertDontSeeHtml('href="' . route('knowledge', ['tab' => 'reports']) . '"');
+
+        Livewire::withoutLazyLoading();
+
+        Livewire::actingAs($this->user())->withQueryParams(['tab' => 'media'])->test(Knowledge::class)
+            ->assertSeeHtml('href="' . route('knowledge', ['tab' => 'reports']) . '"');
     }
 
     public function test_the_tab_query_param_opens_the_media_pane_and_updates_move_between_panes(): void
@@ -81,7 +86,7 @@ class KnowledgeTest extends TestCase
             ->assertSet('activeTab', 'media')
             ->assertSeeHtml('wire:key="knowledge-library-pane"')
             ->assertDontSeeHtml('wire:key="knowledge-reports-pane"')
-            ->assertSeeHtml('دانش سازمانی (رسانه)');
+            ->assertSeeHtml('>رسانه</h2>');
 
         Livewire::actingAs($user)->test(Knowledge::class)
             ->set('activeTab', 'media')

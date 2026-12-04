@@ -152,7 +152,7 @@ const dragMove = (e) => {
 const unlistenDrag = () => {
     window.removeEventListener('pointermove', dragMove);
     window.removeEventListener('pointerup', dragUp);
-    window.removeEventListener('pointercancel', dragUp);
+    window.removeEventListener('pointercancel', dragCancel);
 };
 
 const dragUp = (e) => {
@@ -189,7 +189,13 @@ const dragDown = (e) => {
 
     window.addEventListener('pointermove', dragMove, {passive: false});
     window.addEventListener('pointerup', dragUp, {passive: true});
-    window.addEventListener('pointercancel', dragUp, {passive: true});
+    window.addEventListener('pointercancel', dragCancel, {passive: true});
+};
+
+const dragCancel = () => {
+    if (!drag.active || drag.rec.destroyed) return;
+    if (drag.started) drag.rec.root.style.opacity = '';
+    abortDrag();
 };
 
 const abortDrag = () => {

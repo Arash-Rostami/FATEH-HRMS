@@ -106,9 +106,20 @@ cat > /etc/apache2/conf-available/perf.conf << 'EOF'
     Header set Access-Control-Allow-Origin "*"
 </LocationMatch>
 AddOutputFilterByType DEFLATE text/html application/json
+RequestReadTimeout header=20-60,minrate=250 body=30,minrate=250
+EOF
+cat > /etc/apache2/conf-available/zz-fateh-workers.conf << 'EOF'
+<IfModule mpm_event_module>
+ServerLimit 3
+StartServers 1
+ThreadsPerChild 25
+MinSpareThreads 25
+MaxSpareThreads 75
+MaxRequestWorkers 75
+</IfModule>
 EOF
 a2enmod -q deflate headers expires >/dev/null
-a2enconf -q servername perf >/dev/null
+a2enconf -q servername perf zz-fateh-workers >/dev/null
 
 sed -i 's/^APP_DEBUG=.*/APP_DEBUG=false/; s/^LOG_LEVEL=.*/LOG_LEVEL=warning/' .env
 
@@ -131,7 +142,9 @@ pgrep -x supervisord >/dev/null || service supervisor start
 pgrep -x cron >/dev/null || service cron start
 [ -f $APP/scripts/fix-workers.sh ] && bash $APP/scripts/fix-workers.sh
 php-fpm$PHPV -t && service php$PHPV-fpm restart
-apache2ctl configtest && service apache2 reload
+apache2ctl configtest && { service apache2 restart || apache2ctl start; }
+sleep 2
+curl -s -o /dev/null --max-time 8 http://localhost/ || { a2disconf -q zz-fateh-workers; service apache2 restart || apache2ctl start; echo "WARN: Apache did not answer; zz-fateh-workers disabled"; }
 supervisorctl reread >/dev/null; supervisorctl update >/dev/null; supervisorctl restart all
 
 echo "=== VERIFY ==="

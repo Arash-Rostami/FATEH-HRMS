@@ -32,7 +32,7 @@ class SuggestionFormPresenter
             ->previewable()
             ->acceptedFileTypes(['application/pdf', 'image/png', 'image/jpeg'])
             ->imageEditor()
-            ->maxSize(config('file_upload_limits.document'))
+            ->maxSize(config('uploads.document'))
             ->getUploadedFileNameForStorageUsing(
                 fn(TemporaryUploadedFile $file): string => FileNamer::stored('suggestion', $file)
             )

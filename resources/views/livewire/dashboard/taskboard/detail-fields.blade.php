@@ -25,7 +25,7 @@
         @endforeach
     </x-ui.forms.select>
 
-    <div class="space-y-1.5">
+    <div class="space-y-1.5 md:col-span-2">
         <label class="{{ $labelClass }}">مسئول پیگیری</label>
         <x-dashboard.member-picker
             wire:key="taskboard-responsible-picker"

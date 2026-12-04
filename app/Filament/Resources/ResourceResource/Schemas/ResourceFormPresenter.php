@@ -113,7 +113,7 @@ class ResourceFormPresenter
             ->previewable()
             ->disk('public')
             ->directory('resources')
-            ->maxSize(config('file_upload_limits.image'))
+            ->maxSize(config('uploads.image'))
             ->getUploadedFileNameForStorageUsing(
                 fn(TemporaryUploadedFile $file): string => FileNamer::stored('resource', $file)
             )

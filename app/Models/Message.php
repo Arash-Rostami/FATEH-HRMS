@@ -78,12 +78,19 @@ class Message extends Model
             ->toArray();
     }
 
-    public static function totalUnreadFor(int $userId): int
+    public static function unreadMarkFor(int $userId): object
     {
         return static::where('recipient_id', $userId)
             ->whereNull('read_at')
             ->whereHas('sender', fn($q) => $q->visibleOnBoard())
-            ->count();
+            ->toBase()
+            ->selectRaw('COUNT(*) AS total, MAX(messages.id) AS newest')
+            ->first();
+    }
+
+    public static function totalUnreadFor(int $userId): int
+    {
+        return (int) static::unreadMarkFor($userId)->total;
     }
 
     public static function pairVersionKey(int $a, int $b): string

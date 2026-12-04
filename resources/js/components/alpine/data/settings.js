@@ -41,10 +41,12 @@ const TABLE_MODULES = Object.freeze([
     { id: 'ths', label: 'تیکت‌های پشتیبانی', cols: true },
     { id: 'reservation', label: 'رزرو امکانات', cols: true },
     { id: 'taskboard', label: 'تسک‌بورد', cols: true, colsLabel: 'بخش کارت' },
+    { id: 'taskboard-table', label: 'تسک‌بورد (جدول)', cols: true, flags: false },
+    { id: 'taskboard-list', label: 'تسک‌بورد (فهرست)', cols: true, flags: false },
     { id: 'ai-report', label: 'گزارش ساز هوشمند', cols: true },
     { id: 'correspondence', label: 'مکاتبات', cols: true },
     { id: 'launchpad', label: 'پیشخوان برنامه‌ها', cols: true },
-    { id: 'media', label: 'دانش سازمانی', cols: true }
+    { id: 'media', label: 'رسانه', cols: true }
 ]);
 
 const MODULES_BY_ID = new Map(TABLE_MODULES.map(mod => [mod.id, mod]));
@@ -75,7 +77,7 @@ const EXPORT_KEYS = Object.freeze([
     'user-theme', 'user-mode', 'app-density',
     'background-enabled', 'pattern-enabled', 'active-pattern', 'bg-tone',
     'font-size-level', 'reading-ruler', 'double-click-copy',
-    'dms-col-hidden', 'ths-col-hidden', 'reservation-col-hidden', 'taskboard-col-hidden', 'ai-report-col-hidden', 'correspondence-col-hidden', 'launchpad-col-hidden', 'media-col-hidden',
+    'dms-col-hidden', 'ths-col-hidden', 'reservation-col-hidden', 'taskboard-col-hidden', 'taskboard-table-col-hidden', 'taskboard-list-col-hidden', 'ai-report-col-hidden', 'correspondence-col-hidden', 'launchpad-col-hidden', 'media-col-hidden',
     'table-tools:dms', 'table-tools:ths', 'table-tools:reservation', 'table-tools:taskboard', 'table-tools:ai-report', 'table-tools:correspondence', 'table-tools:launchpad', 'table-tools:media',
     'menu-declutter', 'menu-view-mode', 'menu-sort-alpha', 'btm-labels', 'timer-mode', 'header-scene',
     'chat-muted-channels', 'chat-muted-contacts', 'chat-muted-projects', 'notification-sound-muted',

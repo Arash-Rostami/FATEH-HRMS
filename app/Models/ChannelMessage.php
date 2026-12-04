@@ -60,6 +60,11 @@ class ChannelMessage extends Model
 
     public static function totalUnreadFor(int $userId): int
     {
+        return (int) static::unreadMarkFor($userId)->total;
+    }
+
+    public static function unreadMarkFor(int $userId): object
+    {
         return DB::table('channel_messages')
             ->join('channel_members', function ($join) use ($userId) {
                 $join->on('channel_members.channel_id', '=', 'channel_messages.channel_id')
@@ -71,7 +76,8 @@ class ChannelMessage extends Model
                     ->whereNull('channels.deleted_at');
             })
             ->whereNull('channel_messages.deleted_at')
-            ->count();
+            ->selectRaw('COUNT(*) AS total, MAX(channel_messages.id) AS newest')
+            ->first();
     }
 
     public function prunable()

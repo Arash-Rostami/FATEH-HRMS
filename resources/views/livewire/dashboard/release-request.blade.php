@@ -142,7 +142,7 @@
                             @if(!empty($item->attachments))
                                 <div class="flex flex-wrap gap-1.5 mt-1.5">
                                     @foreach($item->attachments as $attachment)
-                                        @php($isImage = str_starts_with($attachment['mime'] ?? '', 'image/'))
+                                        @php($isImage = $this->presenter->isImage($attachment['mime'] ?? null))
                                         @if($isImage)
                                             <a href="{{ asset('storage/' . $attachment['path']) }}" data-fancybox="release-request-{{ $item->id }}" data-caption="{{ $attachment['name'] ?? '' }}"
                                                class="block w-14 h-14 rounded-md overflow-hidden border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]">

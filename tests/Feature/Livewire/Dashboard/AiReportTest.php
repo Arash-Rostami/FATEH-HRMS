@@ -6013,7 +6013,7 @@ JSON, true);
         $this->assertStringContainsString('$wire.switchTab(&#039;report&#039;)', $html);
         $this->assertStringContainsString('ابزارهای بیشتر', $html);
         $this->assertSame(1, substr_count($html, 'href="' . route('knowledge') . '"'));
-        $this->assertStringContainsString('max-sm:hidden">گزارش‌های سازمانی', $html);
-        $this->assertStringContainsString('sm:hidden">گزارش‌ها<', $html);
+        $this->assertStringContainsString('max-sm:hidden">کتابخانه (گزارشات)', $html);
+        $this->assertStringContainsString('sm:hidden">کتابخانه<', $html);
     }
 }

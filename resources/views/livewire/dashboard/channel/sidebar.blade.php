@@ -12,7 +12,7 @@
     'bg-[var(--md-sys-color-surface)]',
     'border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]'
 ]) x-bind:class="{ 'hidden': $wire.mobileShowChat, 'flex': !$wire.mobileShowChat, 'animate-slide-from-left': !$wire.mobileShowChat && window.innerWidth < 768, 'sb-collapsed': sbCollapsed, 'animate-sidebar-slide': sbSlide }"
-   aria-label="لیست گروه‌ها" data-channel-count="{{ count($this->allChannelIds) }}" data-total-unread="{{ $totalUnread }}">
+   aria-label="فهرست گروه‌ها" data-channel-count="{{ count($this->allChannelIds) }}" data-total-unread="{{ $totalUnread }}" data-newest-unread="{{ (int) $this->unreadMark->newest }}">
 
     <div class="flex-shrink-0 px-4 pt-4 pb-3">
         <div class="sb-head flex items-center justify-between mb-4">
@@ -48,8 +48,8 @@
                     <button type="button"
                             x-on:click="$store.sound.toggleAll('channel')"
                             :aria-pressed="$store.sound.isAllMuted('channel')"
-                            :aria-label="$store.sound.isAllMuted('channel') ? 'باصدا کردن همه گروه‌ها' : 'بی‌صدا کردن همه گروه‌ها'"
-                            :title="$store.sound.isAllMuted('channel') ? 'باصدا کردن همه گروه‌ها' : 'بی‌صدا کردن همه گروه‌ها'"
+                            :aria-label="$store.sound.isAllMuted('channel') ? 'روشن کردن صدای همهٔ گروه‌ها' : 'بی‌صدا کردن همهٔ گروه‌ها'"
+                            :title="$store.sound.isAllMuted('channel') ? 'روشن کردن صدای همهٔ گروه‌ها' : 'بی‌صدا کردن همهٔ گروه‌ها'"
                             class="sb-fade w-6 h-6 rounded-lg flex items-center justify-center transition-all bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] active:scale-90"
                             :class="$store.sound.isAllMuted('channel') ? '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' : 'hover:brightness-95'">
                         <span class="material-symbols-rounded text-[14px]" x-text="$store.sound.isAllMuted('channel') ? 'volume_off' : 'volume_up'"></span>

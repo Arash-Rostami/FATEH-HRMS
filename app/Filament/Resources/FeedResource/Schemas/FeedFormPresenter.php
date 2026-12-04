@@ -73,7 +73,7 @@ class FeedFormPresenter
             ->multiple()
             ->disk('public')
             ->directory('feed/image')
-            ->maxSize(config('file_upload_limits.image'))
+            ->maxSize(config('uploads.image'))
             ->maxFiles(8)
             ->previewable()
             ->downloadable()
@@ -100,7 +100,7 @@ class FeedFormPresenter
             ->previewable()
             ->downloadable()
             ->openable()
-            ->maxSize(config('file_upload_limits.video'))
+            ->maxSize(config('uploads.video'))
             ->maxFiles(1)
             ->acceptedFileTypes([
                 'video/mp4',

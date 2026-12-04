@@ -5,12 +5,14 @@ namespace App\Livewire\Dashboard\Tab\Presentation;
 use App\Enums\FeedCategory;
 use App\Models\Comment;
 use App\Models\Feed;
+use App\Traits\Livewire\FormatsMeters;
 use App\Traits\Livewire\HasTimelineMonths;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class FeedPresenter
 {
+    use FormatsMeters;
     use HasTimelineMonths;
 
     private array $meterMemo = [];
@@ -80,7 +82,7 @@ class FeedPresenter
 
         return [
             'count'  => $count,
-            'pct'    => $total > 0 ? (int) round(($count / $total) * 100) : 0,
+            'pct'    => (int) self::percent($count, $total),
             'isMine' => in_array($index, $pollData['userVotes'], true),
         ];
     }

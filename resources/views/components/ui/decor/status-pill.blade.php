@@ -28,4 +28,5 @@
 <span {{ $attributes->merge(['class' => "inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-[10px] font-bold leading-none ring-1 ring-inset shadow-sm animate-status-morph $container"]) }}>
     <span class="w-1.5 h-1.5 rounded-full {{ $dot }} animate-subtle-pulse"></span>
     {{ $title }}
+    {{ $slot }}
 </span>

@@ -77,7 +77,7 @@ App\Services\Menu\
 │   └── ReminderDueTodayEdge.php    key=reminders-controller:due-today-edge  triggers=Reminder created/updated/deleted  subject=self  show=not completed, not future-snoozed, due_at->isToday() && due_at <= now, channelEnabled(..., 'edge'), and not hostTrashed() — strictly today, tighter than the nudge's due-or-overdue window  for=[owner]  icon=notifications  url=route('tasks'|'ths'|'projects'|'dms'|'reservation', ['open'=>id]) keyed on remindable_type (Task/Ticket/Project/DMS/Reservation), else null  also swept by `reminders:sweep-due`
 ├── StateService.php                cache + version + sync orchestration (badge side)
 ├── BadgeSyncService.php            one-row-per-indicator reconcile (badge side)
-├── NudgeService.php          registry + dumb engine (nudge side); register(MenuNudge) adapts a nudge into the rule array the engine consumes
+├── NudgeService.php          registry + dumb engine (nudge side); register(MenuNudge) adapts a nudge into the rule array the engine consumes. Stale-row removal goes through `purge()` (pluck ids, then delete by key) — never delete straight off the `data->menu_key` JSON filter: it scans/locks wide ranges and deadlocked concurrent hourly jobs in production (2026-12-03)
 └── EdgeService.php           registry + reconcile engine (edge side); register(MenuEdge) adapts a toast, reconcile() lock-diff upserts/prunes the edges table, forUser() reads it (payload carries localRoute), dismiss() snoozes by dismissRule(), keys() lists registered rule keys (used by edges:prune-stale)
 
 App\Jobs\ReconcileNudgeJob.php            queued unit of work for a per-record reconcile (nudge side)
@@ -112,7 +112,7 @@ all structurally identical (no per-user method, no sub-interface).
 
 | Indicator | `getKey()` | `isActive()` |
 |---|---|---|
-| `TasksPendingApproval` | `tasks-pending-approval` (bell-only — no `BadgeLegendCatalog` entry, deliberately: it is the project owner's lever, not ambient chrome) | `auth()->user() !== null` and the user owns a project with `settings->requires_approval` that has a done task with `approved_at IS NULL` (the `isPendingApproval()` shape, batched as one existence query — see `taskboardPattern.md` §19.2) |
+| `TasksPendingApproval` | `tasks-pending-approval` (bell-only — no `BadgeLegendCatalog` entry, deliberately: it is the project owner's lever, not ambient chrome) | `auth()->user() !== null` and the user owns a project with `settings->requires_approval` that has a done task with `approved_at IS NULL` (the `isPendingApproval()` shape, batched as one existence query through `Task::pendingApprovalOf($userId)`, the same scope the TaskBoard «امروز» popover lists from — see `taskboardPattern.md` §19.2) |
 | `ActiveAds` | `ads-controller` | `Ad::active()->exists()` |
 | `PendingSuggestions` | `suggestion-controller` | `Suggestion::attentionRequired()->exists()` |
 | `SharedEvents` | `shared-events` | `auth()->user() !== null && (EventShare::hasImminentFor($user) \|\| Event::hasImminentSharedFor($user))` |
@@ -311,6 +311,11 @@ hit the DB and the rest are cache hits.
   verified 2026-08-13 — a prior revision of this doc incorrectly listed both as menu-invisible), so they
   render there. `shared-events`, `posts-controller`, `feeds`, `special-days` have **no** item id in
   `menu.js` → menu-invisible by design; their surface is the sidebar tab (or no surface).
+  Since 2026-12-03 every Home tab is also a LAST-page menu item (`post-tab`, `feed-tab`, `calendar-tab`, `status-tab`, `gallery-tab`, `links-tab`, `faq-tab` → `/dashboard?tab=…`, tenant key = the module id); knowledge is TWO menu entries in the «دانش سازمانی» group: `library-controller`
+  «کتابخانه (گزارشات)» (`/knowledge?tab=reports`) and `media-controller` «رسانه»
+  (`/knowledge?tab=media`, hidden alone by the `offKey: 'knowledge:media'` field) — so the
+  `UnseenMedia` dot now sits on «رسانه», not on a combined «دانش سازمانی» entry; `dms-controller`
+  moved into the same group and `faq-tab` (`/dashboard?tab=faqs`, module `faq`) is its Home-tab item.
 - **Sidebar tabs** — `Tabs::tabs()` entries may carry a `'badge' => '<indicator key>'` field (string
   **or** array of keys — see "Array `badge` slot" below). `navbars/right.blade.php` and
   `navbars/bottom.blade.php` render the ping dot when

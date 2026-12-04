@@ -1228,4 +1228,23 @@ class SearchServiceTest extends TestCase
         config(['app.off' => ['correspondence']]);
         $this->assertNotContains('correspondence', $ids('نامه'));
     }
+
+    public function test_knowledge_media_navigation_entry_is_separate_from_the_library_and_obeys_its_tenant_switch(): void
+    {
+        $service = app(NavigationService::class);
+        $ids = fn (string $query) => array_column($service->search($query), 'id');
+        $entry = collect($service->search('رسانه'))->firstWhere('id', 'knowledge:media');
+
+        $this->assertSame('url:/knowledge?tab=media', $entry['action'] ?? null);
+        $this->assertSame('رسانه', $entry['title'] ?? null);
+        $this->assertContains('knowledge', $ids('کتابخانه'));
+
+        try {
+            config(['app.off' => ['knowledge:media']]);
+            $this->assertNotContains('knowledge:media', $ids('رسانه'));
+            $this->assertContains('knowledge', $ids('کتابخانه'));
+        } finally {
+            config(['app.off' => []]);
+        }
+    }
 }

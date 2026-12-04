@@ -26,12 +26,6 @@ class TasksPendingApproval implements MenuBadge
     {
         $user = auth()->user();
 
-        return $user !== null && Task::query()
-            ->where('status', 'done')
-            ->whereNull('approved_at')
-            ->whereHas('project', fn($q) => $q
-                ->where('owner_id', $user->id)
-                ->where('settings->requires_approval', true))
-            ->exists();
+        return $user !== null && Task::query()->pendingApprovalOf($user->id)->exists();
     }
 }

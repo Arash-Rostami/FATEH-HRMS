@@ -17,7 +17,7 @@ class DocumentForm extends Form
     public function rulesForStandardUpload(string $key): array
     {
         return [
-            "files.{$key}" => 'required|file|mimes:pdf,jpg,jpeg,png|max:' . config('file_upload_limits.document'),
+            "files.{$key}" => 'required|file|mimes:pdf,jpg,jpeg,png|max:' . config('uploads.document'),
         ];
     }
 
@@ -25,7 +25,7 @@ class DocumentForm extends Form
     {
         return [
             'customType' => 'required|string|max:100',
-            'customFile' => 'required|file|mimes:pdf,jpg,jpeg,png|max:' . config('file_upload_limits.document'),
+            'customFile' => 'required|file|mimes:pdf,jpg,jpeg,png|max:' . config('uploads.document'),
         ];
     }
 

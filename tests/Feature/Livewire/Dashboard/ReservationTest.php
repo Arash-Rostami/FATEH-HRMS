@@ -1075,6 +1075,13 @@ class ReservationTest extends TestCase
         $this->assertSame('warn', $presenter::quotaLevel(8, 10));
         $this->assertSame('full', $presenter::quotaLevel(10, 10));
 
+        $this->assertSame(100, $presenter::quotaPct(0, 0));
+        $this->assertSame(100, $presenter::quotaPct(15, 10));
+        $this->assertSame(33, $presenter::quotaPct(1, 3));
+        $this->assertSame('bg-[var(--md-sys-color-error)]', $presenter::quotaTone('full')['fill']);
+        $this->assertSame('text-[var(--tool-gold-color)]', $presenter::quotaTone('warn')['text']);
+        $this->assertSame('bg-[var(--md-sys-color-primary)]', $presenter::quotaTone('ok')['fill']);
+
         $this->travelTo(\Carbon\Carbon::create(2026, 10, 10, 12, 0, 0));
         $this->assertSame(13, $presenter::quotaReset(now())['days']);
         $this->assertNull($presenter::quotaReset(\Carbon\Carbon::create(2026, 12, 1)));
