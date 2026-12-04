@@ -29,7 +29,10 @@ return array_replace_recursive(require __DIR__ . '/_base.php', [
         'admin' => tenantAsset('persol', 'img', 'admin-background', 'build/assets/img/admin-background.jpg'),
     ],
 
-    'videos' => tenantVideos('persol'),
+    'videos' => [
+        'smart' => false,
+        'default' => tenantVideos('persol'),
+    ],
     'backdrop' => [
         'images' => tenantBackdrops('persol'),
         'mode' => 'time',
@@ -70,7 +73,6 @@ return array_replace_recursive(require __DIR__ . '/_base.php', [
     ],
 
     'modules' => [],
-
     'sibling' => tenantSiblings('persol', [
         ['name' => 'ai', 'title' => 'AI Assistant', 'url' => 'https://ai.bmsflow.org/', 'sso' => ['on' => true, 'receiver' => 'https://ai.bmsflow.org/sso/receive', 'aud' => 'ai']],
         ['name' => 'bms', 'title' => 'Export BMS', 'url' => 'https://export.bmsflow.org/', 'sso' => ['on' => true, 'receiver' => 'https://export.bmsflow.org/sso/receive', 'aud' => 'bms']],

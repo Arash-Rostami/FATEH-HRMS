@@ -395,7 +395,8 @@ class ViewServiceProviderTest extends TestCase
 
     public function test_auth_shell_composer_feeds_the_layout_videos_and_the_card_logos(): void
     {
-        $composer = new AuthShellComposer();
+        config(['app.auth_smart' => false]);
+        $composer = app(AuthShellComposer::class);
 
         $layout = view('layouts.auth');
         $composer->compose($layout);

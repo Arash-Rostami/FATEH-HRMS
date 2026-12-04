@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'daily_cap' => 5,
+    'daily_cap' => (require __DIR__ . '/../ai.php')['gateway']['daily_cap'],
     'cooldown' => 3,
     'timeout' => 45,
     'connect_timeout' => 10,

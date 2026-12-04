@@ -636,7 +636,7 @@ class Main extends Component
     #[Computed]
     public function quota(): array
     {
-        return ['used' => AiReport::quotaUsed((int) auth()->id()), 'cap' => AiReport::quotaCap()];
+        return ['used' => AiReport::quotaUsed((int) auth()->id()), 'cap' => max(0, AiReport::quotaCap())];
     }
 
     public function render(): View

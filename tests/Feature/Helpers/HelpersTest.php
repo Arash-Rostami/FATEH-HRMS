@@ -543,6 +543,24 @@ class HelpersTest extends TestCase
         $this->assertSame([], tenantVideos('does-not-exist'));
     }
 
+    public function test_tenant_smart_finds_a_built_scene_file_and_returns_null_when_missing(): void
+    {
+        $this->assertNull(tenantSmart('does-not-exist', 'video', 'rain'));
+
+        $dir = public_path('build/assets/video/zz-smart-tmp/smart');
+        mkdir($dir, 0777, true);
+        file_put_contents("{$dir}/rain.mp4", 'x');
+
+        try {
+            $this->assertSame('build/assets/video/zz-smart-tmp/smart/rain.mp4', tenantSmart('zz-smart-tmp', 'video', 'rain'));
+            $this->assertNull(tenantSmart('zz-smart-tmp', 'video', 'snow'));
+        } finally {
+            unlink("{$dir}/rain.mp4");
+            rmdir($dir);
+            rmdir(dirname($dir));
+        }
+    }
+
     public function test_tenant_backdrops_returns_alphabetically_sorted_paths(): void
     {
         foreach (['fateh', 'persol'] as $tenant) {

@@ -29,7 +29,10 @@ return array_replace_recursive(require __DIR__ . '/_base.php', [
         'admin' => tenantAsset('fateh', 'img', 'admin-background', 'build/assets/img/admin-background.jpg'),
     ],
 
-    'videos' => tenantVideos('fateh'),
+    'videos' => [
+        'smart' => false,
+        'default' => tenantVideos('fateh'),
+    ],
     'backdrop' => [
         'images' => tenantBackdrops('fateh'),
         'mode' => 'tabs',

@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Livewire\Auth\ForgotPassword;
 use App\Livewire\Auth\Login;
 use App\Livewire\Auth\Presentation\LoginCapabilitiesPresenter;
+use App\Livewire\Auth\Presentation\LoginSmartMediaPresenter;
 use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -107,6 +108,21 @@ class LoginTest extends TestCase
             ->assertSet('outcome', 'success');
 
         $this->assertStringContainsString('channels', json_encode($component->effects));
+    }
+
+    public function test_smart_media_picks_occasion_then_weather_then_season_and_is_off_by_default(): void
+    {
+        $this->assertSame(['nowruz', 'spring'], LoginSmartMediaPresenter::candidates('scene-nowruz', 1));
+        $this->assertSame(['xmas', 'autumn'], LoginSmartMediaPresenter::candidates('scene-christmas', 9));
+        $this->assertSame(['rain', 'winter'], LoginSmartMediaPresenter::candidates('scene-rain scene-thunderstorm', 10));
+        $this->assertSame(['rain', 'summer'], LoginSmartMediaPresenter::candidates('scene-drizzle', 4));
+        $this->assertSame(['snow', 'winter'], LoginSmartMediaPresenter::candidates('scene-snow', 12));
+        $this->assertSame(['summer'], LoginSmartMediaPresenter::candidates('scene-cloudy', 6));
+        $this->assertSame(['spring'], LoginSmartMediaPresenter::candidates('scene-yalda', 3));
+        $this->assertSame(['autumn'], LoginSmartMediaPresenter::candidates('', 7));
+
+        config(['app.auth_smart' => false]);
+        $this->assertSame([], app(LoginSmartMediaPresenter::class)->media());
     }
 
     public function test_the_capabilities_ticker_follows_the_tenancy_switches_and_hides_below_three_items(): void

@@ -29,7 +29,7 @@ trait HasDailyQuota
 
     public static function quotaMeter(int $userId): array
     {
-        $cap = static::quotaCap();
+        $cap = max(0, static::quotaCap());
         $used = min(static::quotaUsed($userId), $cap);
         $pct = min(100, max(0, (int) round($used * 100 / max(1, $cap))));
 

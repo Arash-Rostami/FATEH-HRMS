@@ -1,6 +1,7 @@
 <?php
 
 $tenant = (require __DIR__ . '/tenants.php')[env('APP_TENANT', 'fateh')] ?? [];
+$videos = $tenant['videos'] ?? [];
 $releases = require __DIR__ . '/releases.php';
 $latestVersion = end($releases)['version'] ?? 'β';
 
@@ -47,7 +48,8 @@ return [
     'favicon' => env('APP_FAVICON', $tenant['app']['favicon']),
     'background_image' => env('APP_BACKGROUND_IMAGE', $tenant['background']['user'] ),
     'admin_background_image' => $tenant['background']['admin'],
-    'videos' => $tenant['videos'] ?? [],
+    'videos' => array_is_list($videos) ? $videos : ($videos['default'] ?? []),
+    'auth_smart' => !array_is_list($videos) && (bool)($videos['smart'] ?? false),
     'backdrop' => $tenant['backdrop'] ?? [
         'images' => [], 'mode' => 'time', 'opacity' => 0.85,
         'blur' => 0, 'brightness' => 1, 'contrast' => 1, 'grayscale' => 0, 'width' => '100%',
