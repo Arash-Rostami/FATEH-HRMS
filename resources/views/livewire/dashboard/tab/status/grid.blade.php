@@ -33,15 +33,18 @@
                        transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]
                        {{ $p->cardClasses() }}">
 
-                @if($user->profile?->about_me)
+                @if($user->profile?->about_me || !tenantOff('status:appreciations'))
                     <button
+                        wire:key="status-card-profile-button"
                         type="button"
                         class="absolute top-2 start-2 w-6 h-6 rounded-lg
                                bg-[var(--md-sys-color-primary)] flex items-center justify-center
                                shadow-sm hover:scale-110 transition-transform z-20"
-                        title="درباره من"
+                        title="مشاهده پروفایل"
+                        aria-label="مشاهده پروفایل {{ $user->name }}"
                         wire:click="openAboutMe({{ $user->id }})"
-                        x-on:click.stop="$dispatch('open-about-me', {{ \Illuminate\Support\Js::from($aboutPayload) }})">
+                        data-profile="{{ json_encode($aboutPayload, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE) }}"
+                        x-on:click.stop="$dispatch('open-about-me', JSON.parse($el.dataset.profile))">
                         <span class="material-symbols-rounded text-white dark:text-[var(--md-sys-color-on-primary)] leading-none text-[12px]">auto_stories</span>
                     </button>
                 @endif
@@ -185,6 +188,14 @@
                                 </a>
                             @endif
                         </div>
+                    @endif
+
+                    @if(!tenantOff('status:appreciations') && (int) auth()->id() !== (int) $user->id)
+                        <x-ui.buttons.form wire:key="status-card-appreciation-button"
+                            wire:click="openAppreciation({{ $user->id }})" loading="openAppreciation({{ $user->id }})"
+                            variant="tonal" size="sm" icon="volunteer_activism" class="mt-1 w-full">
+                            ارسال قدردانی
+                        </x-ui.buttons.form>
                     @endif
 
                     @if($obscured)

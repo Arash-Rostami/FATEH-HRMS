@@ -128,12 +128,13 @@ class ProfilePresenter
             'details' => ['label' => 'اطلاعات تکمیلی', 'icon' => 'list_alt', 'sub' => 'سوابق کاری و اطلاعات تکمیلی', 'title' => 'اطلاعات تکمیلی پرسنلی', 'component' => 'dashboard.profile.details', 'key' => 'tab-details', 'lazy' => 'on-load'],
             'skills' => ['label' => 'استعدادها', 'icon' => 'military_tech', 'sub' => 'مهارت‌ها و تخصص‌ها', 'title' => 'استعدادها و مهارت‌ها', 'component' => 'dashboard.profile.skills', 'key' => 'tab-skills', 'lazy' => 'on-load', 'isNew' => $this->newBadgeVisible()],
             'about' => ['label' => 'درباره من', 'icon' => 'psychology', 'sub' => 'معرفی کوتاه و علایق', 'title' => 'درباره من', 'component' => 'dashboard.profile.about', 'key' => 'tab-about', 'lazy' => 'on-load'],
+            'appreciations' => ['label' => 'قدردانی‌ها', 'icon' => 'volunteer_activism', 'sub' => 'دریافت‌شده و ارسال‌شده', 'title' => 'قدردانی‌ها', 'component' => 'dashboard.profile.appreciations', 'key' => 'tab-appreciations', 'lazy' => false],
             'documents' => ['label' => 'مدارک و اسناد', 'icon' => 'cloud_upload', 'sub' => 'بارگذاری و پیگیری مدارک', 'title' => 'مدیریت مدارک و مستندات', 'component' => 'dashboard.profile.documents', 'key' => 'tab-docs', 'lazy' => 'on-load'],
             'credentials' => ['label' => 'دسترسی و امنیت', 'icon' => 'vpn_key', 'sub' => 'اطلاعات ورود، رمز عبور و کد امضا', 'title' => 'دسترسی‌ها و امنیت حساب', 'component' => 'dashboard.profile.credentials', 'key' => 'tab-creds', 'lazy' => 'on-load'],
             'tickets' => ['label' => 'پشتیبانی و تیکت‌ها', 'icon' => 'support_agent', 'sub' => 'پیگیری تیکت‌ها و بازخوردها', 'title' => 'پشتیبانی و تیکت‌های من', 'component' => 'dashboard.profile.tickets', 'key' => 'tab-tickets', 'lazy' => 'on-load'],
             'notifications' => ['label' => 'اعلان‌ها و یادآوری‌ها', 'icon' => 'notifications', 'sub' => 'پیگیری پیام‌ها و موعدها', 'title' => 'اعلان‌ها و یادآوری‌های من', 'component' => 'dashboard.profile.notifications', 'key' => 'tab-notifications', 'lazy' => 'on-load'],
             'onboarding' => ['label' => 'آنبوردینگ', 'icon' => 'apartment', 'sub' => 'آشنایی با شرکت', 'title' => 'آنبوردینگ (آشنایی با شرکت)', 'component' => 'dashboard.profile.onboarding', 'key' => 'tab-onboarding', 'lazy' => 'on-load'],
             'settings' => ['label' => 'تنظیمات', 'icon' => 'tune', 'sub' => 'تنظیمات شخصی و تمرکز', 'title' => 'تنظیمات', 'component' => 'dashboard.profile.settings', 'key' => 'tab-settings', 'lazy' => 'on-load'],
-        ], fn (string $tab) => !tenantOff($tab === 'tickets' ? 'ths' : $tab), ARRAY_FILTER_USE_KEY);
+        ], fn (string $tab) => !tenantOff(match ($tab) { 'tickets' => 'ths', 'appreciations' => 'status:appreciations', default => $tab }), ARRAY_FILTER_USE_KEY);
     }
 }

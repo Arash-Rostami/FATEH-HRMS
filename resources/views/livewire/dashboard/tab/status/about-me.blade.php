@@ -11,7 +11,8 @@
         <div class="absolute -top-40 -right-40 w-[28rem] h-[28rem] rounded-full bg-[var(--md-sys-color-primary)] opacity-[0.06] pointer-events-none z-0"></div>
 
         <div dir="rtl" class="flex flex-col flex-1 overflow-hidden relative z-10"
-             x-data="{ ready: false }"
+             x-data="{ ready: false, showAppreciations: false }"
+             x-on:open-about-me.window="showAppreciations = false"
              x-effect="if (show && !ready) { setTimeout(() => { if (show) ready = true }, 1000) } else if (!show) { ready = false }"
              x-show="ready">
 
@@ -39,7 +40,33 @@
                 </div>
             </div>
 
-            <div class="p-6 sm:p-8 overflow-y-auto custom-scrollbar flex-1">
+            @unless(tenantOff('status:appreciations'))
+                <div wire:key="status-profile-section-tabs" role="group" aria-label="بخش‌های پروفایل"
+                     class="flex shrink-0 gap-2 px-4 py-2 sm:px-6 border-b border-[var(--md-sys-color-outline-variant)]">
+                    <x-ui.buttons.form variant="ghost" x-on:click="showAppreciations = false"
+                        x-bind:aria-pressed="!showAppreciations"
+                        x-bind:class="!showAppreciations && '!bg-[var(--md-sys-color-secondary-container)] !text-[var(--md-sys-color-on-secondary-container)]'">
+                        درباره من
+                    </x-ui.buttons.form>
+                    <x-ui.buttons.form variant="ghost" x-on:click="showAppreciations = true"
+                        x-bind:aria-pressed="showAppreciations"
+                        x-bind:class="showAppreciations && '!bg-[var(--md-sys-color-secondary-container)] !text-[var(--md-sys-color-on-secondary-container)]'">
+                        قدردانی‌ها
+                    </x-ui.buttons.form>
+                </div>
+
+                <div wire:key="status-profile-appreciations" x-show="showAppreciations" x-cloak
+                     class="p-4 sm:p-6 overflow-y-auto custom-scrollbar flex-1 min-h-0">
+                    @if($this->aboutMeUser)
+                        <div wire:key="status-profile-appreciations-content">
+                            <livewire:dashboard.profile.appreciations :owner-id="$aboutMeUserId"
+                                :wire:key="'status-profile-appreciations-'.$aboutMeUserId" />
+                        </div>
+                    @endif
+                </div>
+            @endunless
+
+            <div x-show="!showAppreciations" class="p-6 sm:p-8 overflow-y-auto custom-scrollbar flex-1">
                 <div class="max-w-5xl mx-auto w-full space-y-8">
 
                     <div x-show="user?.department || user?.division || user?.section || (user?.favoriteColors && user.favoriteColors.length)"

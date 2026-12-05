@@ -87,5 +87,11 @@
 
     @include('livewire.dashboard.tab.status.about-me')
 
+    @unless(tenantOff('status:appreciations'))
+        <div wire:key="status-appreciation-composer" class="contents">
+            @include('livewire.dashboard.tab.status.appreciation-composer')
+        </div>
+    @endunless
+
     @include('livewire.dashboard.tab.status.sms-modal')
 </div>

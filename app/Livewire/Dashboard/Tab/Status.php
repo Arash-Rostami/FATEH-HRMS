@@ -9,6 +9,8 @@ use App\Livewire\Dashboard\Profile\Actions\EndorseSkillAction;
 use App\Livewire\Dashboard\Profile\Actions\RevokeEndorsementAction;
 use App\Livewire\Dashboard\Profile\Presentation\SkillPresenter;
 use App\Livewire\Dashboard\Profile\Presentation\SkillUserPresenter;
+use App\Livewire\Dashboard\Tab\Actions\SendAppreciationAction;
+use App\Livewire\Dashboard\Tab\Forms\AppreciationForm;
 use App\Livewire\Dashboard\Tab\Presentation\StatusPresenter;
 use App\Models\Profile;
 use App\Models\Skill;
@@ -43,11 +45,17 @@ class Status extends Component
     #[Locked]
     public string $view = 'grid';
     public $showAboutModal = false;
+    public bool $showAppreciationComposer = false;
+    public AppreciationForm $appreciationForm;
+
+    #[Locked]
+    public ?int $appreciationRecipientId = null;
 
     public ?int $skillId = null;
     public string $skillSearch = '';
     public bool $mentorOnly = false;
     public array $loggedSkillSearches = [];
+    #[Locked]
     public ?int $aboutMeUserId = null;
 
     private ?array $classifierGroupsRaw = null;
@@ -160,6 +168,40 @@ class Status extends Component
         $this->showAboutModal = true;
 
         unset($this->aboutMeSkills, $this->aboutMeDirectReports);
+    }
+
+    public function openAppreciation(int $recipientId): void
+    {
+        abort_if(tenantOff('status:appreciations') || (int) Auth::id() === $recipientId, 403);
+        abort_unless(User::query()->visibleOnBoard()->whereKey($recipientId)->exists(), 404);
+
+        $this->resetValidation();
+        $this->appreciationForm->reset();
+        $this->appreciationRecipientId = $recipientId;
+        $this->showAppreciationComposer = true;
+    }
+
+    public function sendAppreciation(SendAppreciationAction $action): void
+    {
+        abort_unless($this->showAppreciationComposer && $this->appreciationRecipientId !== null && Auth::check(), 403);
+
+        $action->execute(Auth::user(), $this->appreciationRecipientId, $this->appreciationForm);
+
+        $this->showAppreciationComposer = false;
+        $this->appreciationRecipientId = null;
+        $this->appreciationForm->reset();
+        $this->dispatch('appreciation-sent');
+        $this->dispatch('toast', message: 'قدردانی ثبت شد.', type: 'success');
+    }
+
+    #[Computed]
+    public function appreciationRecipient(): ?User
+    {
+        if (!$this->showAppreciationComposer || $this->appreciationRecipientId === null) {
+            return null;
+        }
+
+        return User::query()->visibleOnBoard()->find($this->appreciationRecipientId, ['id', 'name']);
     }
 
     public function endorse(int $skillUserId, EndorseSkillAction $action): void

@@ -107,7 +107,7 @@ return [
         'id' => 'status',
         'icon' => 'groups',
         'nav' => ['type' => 'tab', 'target' => 'status', 'title' => 'وضعیت همکاران', 'icon' => 'badge'],
-        'views' => ['grid', 'chart'],
+        'views' => ['grid', 'chart', 'appreciations'],
         'title' => 'وضعیت حضور',
         'nav_category' => 'منابع انسانی',
         'cms_hint' => 'کارکنان وضعیت حضورشان را در پنل کاربر انتخاب می‌کنند. اطلاعات تماس و سمت از پروفایل آن‌ها می‌آید.',
