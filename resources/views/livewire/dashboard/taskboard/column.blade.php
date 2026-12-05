@@ -106,7 +106,7 @@
                             'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]' => $showAllDone,
                             $presenter->columnButtonIcon() => !$showAllDone,
                         ])
-                        title="{{ ($showAllDone || $search !== '') ? 'نمایش ۴۵ روز اخیر' : 'نمایش تمام موارد قدیمی‌تر' }}"
+                        title="{{ ($showAllDone || $search !== '') ? 'نمایش ۴۵ روز اخیر' : 'نمایش همهٔ موارد قدیمی‌تر' }}"
                     >
                         <span class="material-symbols-rounded text-[16px]">{{ ($showAllDone || $search !== '') ? 'history_toggle_off' : 'history' }}</span>
                     </button>

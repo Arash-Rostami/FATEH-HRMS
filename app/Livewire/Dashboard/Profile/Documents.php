@@ -120,6 +120,7 @@ class Documents extends Component
 
         if ($type === 'custom') {
             $this->dispatch('close-modal', name: 'upload-custom-modal');
+            $this->dispatch('custom-upload-done');
             $this->dispatch('toast', message: 'مدرک سفارشی با موفقیت ثبت نهایی شد.', type: 'success');
         } else {
             $this->dispatch('toast', message: 'مدرک با موفقیت ثبت نهایی شد.', type: 'success');

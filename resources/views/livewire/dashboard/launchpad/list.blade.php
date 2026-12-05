@@ -88,7 +88,7 @@
                 @if($item->kind === 'link' && $row['block'] === null)
                     <x-ui.buttons.form wire:key="launchpad-open-link" variant="tonal" size="icon" icon="open_in_new" title="باز کردن برنامه" href="{{ route('launchpad.go', $row['id']) }}" target="_blank" rel="noopener"/>
                 @elseif($item->kind === 'link')
-                    <x-ui.buttons.form wire:key="launchpad-open-link-off" variant="tonal" size="icon" icon="open_in_new" title="برنامه در حال حاضر قابل باز شدن نیست" disabled/>
+                    <x-ui.buttons.form wire:key="launchpad-open-link-off" variant="tonal" size="icon" icon="open_in_new" title="برنامه فعلاً در دسترس نیست" disabled/>
                 @else
                     <x-ui.buttons.form wire:key="launchpad-open-static" variant="tonal" size="icon" icon="open_in_new" title="باز کردن برنامه" wire:click="open({{ $row['id'] }})" x-on:click="if (max) toggleMaximize()"/>
                 @endif

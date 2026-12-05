@@ -92,7 +92,7 @@ export default function menu(options = {}) {
     let filterSource = null, filterQuery = null, filterCache = null;
     let pagesFor = null, pagesCache = null;
     let hintsTabs = null, hintsQuery = null, hintsCache = NO_HINTS;
-    let mql = null, mediaListener = null, declutterListener = null;
+    let mql = null, mediaListener = null, declutterListener = null, declutterToggleListener = null;
 
     return {
         ...fancyboxMixin(),
@@ -519,6 +519,8 @@ export default function menu(options = {}) {
             this.declutter = !!this._loadState(DECLUTTER_KEY, false);
             declutterListener = (e) => { this.declutter = !!e?.detail?.on; };
             window.addEventListener('declutter', declutterListener);
+            declutterToggleListener = () => this.toggleDeclutter();
+            window.addEventListener('declutter-toggle', declutterToggleListener);
 
             if (window.ThemeManager?.getUserMode) {
                 this.isDark = window.ThemeManager.getUserMode() === 'dark';
@@ -550,6 +552,7 @@ export default function menu(options = {}) {
 
         destroy() {
             if (declutterListener) window.removeEventListener('declutter', declutterListener);
+            if (declutterToggleListener) window.removeEventListener('declutter-toggle', declutterToggleListener);
             if (mql && mediaListener) mql.removeEventListener('change', mediaListener);
         },
     };

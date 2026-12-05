@@ -351,7 +351,7 @@
 
     <button type="button" x-on:click="toggleHeaderDeclutter()" :aria-pressed="headerDeclutter"
             :aria-label="headerDeclutter ? 'نمایش نوار ابزار' : 'خلوت‌سازی سربرگ'"
-            :title="headerDeclutter ? 'نمایش نوار ابزار' : 'خلوت‌سازی سربرگ'"
+            :title="headerDeclutter ? 'نمایش نوار ابزار' : 'پنهان‌کردن نوار ابزار'"
             class="absolute top-2 md:-top-8 end-5 z-30 h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] transition-all duration-200 ease-out active:scale-95"
             :class="headerDeclutter ? 'flex' : 'hidden'">
         <span class="material-symbols-rounded text-base rotate-90">unfold_more</span>

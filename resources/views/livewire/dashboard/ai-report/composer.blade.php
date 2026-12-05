@@ -40,7 +40,7 @@
     <div class="flex items-center justify-between print:hidden">
         <span wire:key="ai-report-composer-title" class="text-xs font-bold text-[var(--md-sys-color-on-surface)]">{{ $refining ? 'اصلاح گزارش' : 'ساخت گزارش' }}</span>
         <button type="button" wire:key="ai-report-composer-toggle" @click="toggle()" :aria-expanded="open"
-                aria-label="باز و بسته کردن فرم درخواست" title="باز و بسته کردن فرم درخواست"
+                aria-label="باز و بسته کردن فرم درخواست" title="باز یا بسته‌کردن فرم درخواست"
                 class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors">
             <span class="material-symbols-rounded text-lg" x-text="open ? 'expand_less' : 'expand_more'">expand_more</span>
         </button>

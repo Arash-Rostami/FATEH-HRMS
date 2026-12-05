@@ -180,7 +180,7 @@
     @if($report !== null && $owner && $report->status !== AiReport::STATUS_GENERATING)
         <div wire:key="ai-report-delete-strip" class="flex flex-wrap items-center gap-2 print:hidden">
             <button type="button" wire:key="ai-report-active-toggle" wire:click="toggleActive" wire:loading.attr="disabled" wire:target="toggleActive"
-                    title="{{ $report->active ? 'گزارش از دسترس گیرندگان خارج می‌شود و ' . ($activeTab === 'compose' ? 'در فهرست کناری، زبانهٔ «غیرفعال» می‌ماند' : 'در زبانهٔ جدول زیر «غیرفعال‌ها» می‌ماند') : 'گزارش دوباره برای شما و گیرندگان در دسترس می‌شود' }}"
+                    title="{{ $report->active ? 'قطع دسترسی گیرندگان؛ انتقال به ' . ($activeTab === 'compose' ? '«غیرفعال» در فهرست کناری' : '«غیرفعال‌ها» در جدول') : 'بازگرداندن دسترسی شما و گیرندگان' }}"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] transition-colors">
                 <span class="material-symbols-rounded text-[14px]">{{ $report->active ? 'visibility_off' : 'visibility' }}</span>
                 {{ $report->active ? 'غیرفعال‌کردن گزارش' : 'فعال‌سازی دوباره' }}

@@ -85,7 +85,7 @@
                                                         <span class="material-symbols-rounded text-[16px]">check_circle</span>
                                                     </button>
                                                     <div x-data="{ open: false, top: 0, left: 0, toggle(e) { if (this.open) { this.open = false; return } const r = e.currentTarget.getBoundingClientRect(); this.top = r.bottom + 4; this.left = r.left; this.open = true } }" class="relative">
-                                                        <button @click="toggle($event)" title="خاموش‌کردن موقت اعلان (سررسید تغییر نمی‌کند)" class="{{ $iconBtn }} text-[var(--md-sys-color-secondary)] hover:bg-[var(--md-sys-color-secondary-container)]">
+                                                        <button @click="toggle($event)" title="تعویق اعلان، بدون تغییر سررسید" class="{{ $iconBtn }} text-[var(--md-sys-color-secondary)] hover:bg-[var(--md-sys-color-secondary-container)]">
                                                             <span class="material-symbols-rounded text-[16px]">snooze</span>
                                                         </button>
                                                         <template x-teleport="body">

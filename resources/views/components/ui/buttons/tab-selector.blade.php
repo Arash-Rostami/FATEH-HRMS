@@ -50,7 +50,7 @@
                 <span
                     wire:key="tab-{{ $tab['id'] }}"
                     data-tab-pill="{{ $tab['id'] }}"
-                    title="{{ $tab['disabledReason'] ?? 'این گزینه در حال حاضر توسط مدیریت غیرفعال شده است' }}"
+                    title="{{ $tab['disabledReason'] ?? 'غیرفعال‌شده توسط مدیریت' }}"
                     @if($hasA11y) role="tab" aria-selected="false" aria-disabled="true" tabindex="-1" @endif
                     class="{{ $buttonBaseClass }} opacity-40 grayscale-[35%] cursor-not-allowed"
                 >
@@ -106,7 +106,7 @@
                     @if($isActive) data-active @endif
                     @if($isDisabled)
                         disabled
-                        title="{{ $tab['disabledReason'] ?? 'این گزینه در حال حاضر توسط مدیریت غیرفعال شده است' }}"
+                        title="{{ $tab['disabledReason'] ?? 'غیرفعال‌شده توسط مدیریت' }}"
                     @elseif($fastSwitch)
                         wire:pointerdown="switchTab('{{ $tab['id'] }}')"
                         x-on:click="if ($event.detail === 0) $wire.switchTab('{{ $tab['id'] }}')"
@@ -184,7 +184,7 @@
                         </a>
                     @elseif($rowRoute)
                         <span x-show="hidden.includes('{{ $tab['id'] }}')"
-                              title="{{ $tab['disabledReason'] ?? 'این گزینه در حال حاضر توسط مدیریت غیرفعال شده است' }}"
+                              title="{{ $tab['disabledReason'] ?? 'غیرفعال‌شده توسط مدیریت' }}"
                               class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium opacity-40 grayscale-[35%] cursor-not-allowed">
                             <span class="material-symbols-rounded text-[16px]">{{ $tab['icon'] }}</span>
                             <span>{{ $tab['label'] }}</span>
@@ -194,13 +194,13 @@
                         <button type="button" x-show="hidden.includes('{{ $tab['id'] }}')"
                                 @if($rowDisabled)
                                     disabled
-                                    title="{{ $tab['disabledReason'] ?? 'این گزینه در حال حاضر توسط مدیریت غیرفعال شده است' }}"
+                                    title="{{ $tab['disabledReason'] ?? 'غیرفعال‌شده توسط مدیریت' }}"
                                 @elseif(isset($tab['alpine']))
                                     x-on:click="moreOpen = false; {{ $tab['alpine'] }}"
                                 @else
                                     x-on:click="moreOpen = false; $wire.switchTab('{{ $tab['id'] }}')"
                                 @endif
-                                @if(!empty($tab['description'])) title="{{ $tab['description'] }}" @endif
+                                @if(!$rowDisabled && !empty($tab['description'])) title="{{ $tab['description'] }}" @endif
                                 class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium {{ $rowDisabled ? 'opacity-40 grayscale-[35%] cursor-not-allowed hover:bg-transparent' : 'hover:bg-[var(--md-sys-color-surface-container-high)]/50' }}">
                             <span class="material-symbols-rounded text-[16px]">{{ $tab['icon'] }}</span>
                             <span>{{ $tab['label'] }}</span>

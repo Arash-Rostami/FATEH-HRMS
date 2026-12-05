@@ -253,6 +253,15 @@ describe('feedComposer — reply box and thread state', () => {
         expect(el.style.height).toBe('90px');
     });
 
+    test('growOn never locks a hidden textarea at 0px, so a reply box opened later keeps its height', () => {
+        const { c } = withDom();
+        const el = { style: { height: '0px' }, scrollHeight: 0 };
+
+        c.growOn('v', el);
+
+        expect(el.style.height).toBe('auto');
+    });
+
     test('sendReply ignores a second call while one is in flight and recovers from a thrown request', async () => {
         const { c } = withDom();
         c.$wire = { addComment: vi.fn(() => Promise.reject(new Error('x'))), get: vi.fn(() => null) };

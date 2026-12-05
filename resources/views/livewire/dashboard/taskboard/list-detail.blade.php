@@ -118,7 +118,7 @@
                             <span class="max-w-[160px] truncate" dir="auto">{{ $m['projectLabel'] }}</span>
                         </a>
                     @else
-                        <span wire:key="taskboard-list-detail-project-plain" class="{{ $c['cb'] }} {{ $c['tone']['neu'] }}" title="برچسب پروژه (بدون پروژهٔ متصل): {{ $m['projectLabel'] }}">
+                        <span wire:key="taskboard-list-detail-project-plain" class="{{ $c['cb'] }} {{ $c['tone']['neu'] }}" title="برچسب پروژه (بدون پیوند): {{ $m['projectLabel'] }}">
                             <span class="material-symbols-rounded text-[12px]">workspaces</span>
                             <span class="max-w-[160px] truncate" dir="auto">{{ $m['projectLabel'] }}</span>
                         </span>

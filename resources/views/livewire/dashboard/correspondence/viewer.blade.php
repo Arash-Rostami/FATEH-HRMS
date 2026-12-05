@@ -59,7 +59,7 @@
                     </div>
                 @endif
                 <div wire:key="correspondence-copy-link" class="contents">
-                    <x-ui.buttons.copy :text="$v['link']" message="نشانی نامه در سامانه رونوشت شد." title="کپی نشانی نامه در سامانه" aria-label="کپی نشانی نامه در سامانه"/>
+                    <x-ui.buttons.copy :text="$v['link']" message="نشانی نامه در سامانه رونوشت شد." title="کپی نشانی نامه" aria-label="کپی نشانی نامه در سامانه"/>
                 </div>
                 <x-ui.buttons.form type="button" variant="tonal" icon="reply" wire:click="reply({{ (int) $letter->id }})">پاسخ</x-ui.buttons.form>
                 <x-ui.buttons.form type="button" variant="tonal" icon="content_copy" loading="copyAsNew" wire:click="copyAsNew">رونوشت تازه</x-ui.buttons.form>

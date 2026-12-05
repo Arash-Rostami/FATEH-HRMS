@@ -49,7 +49,7 @@
                             x-on:click="$store.sound.toggleAll('channel')"
                             :aria-pressed="$store.sound.isAllMuted('channel')"
                             :aria-label="$store.sound.isAllMuted('channel') ? 'روشن کردن صدای همهٔ گروه‌ها' : 'بی‌صدا کردن همهٔ گروه‌ها'"
-                            :title="$store.sound.isAllMuted('channel') ? 'روشن کردن صدای همهٔ گروه‌ها' : 'بی‌صدا کردن همهٔ گروه‌ها'"
+                            :title="$store.sound.isAllMuted('channel') ? 'روشن‌کردن صدای همهٔ گروه‌ها' : 'بی‌صدا کردن همهٔ گروه‌ها'"
                             class="sb-fade w-6 h-6 rounded-lg flex items-center justify-center transition-all bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] active:scale-90"
                             :class="$store.sound.isAllMuted('channel') ? '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' : 'hover:brightness-95'">
                         <span class="material-symbols-rounded text-[14px]" x-text="$store.sound.isAllMuted('channel') ? 'volume_off' : 'volume_up'"></span>
@@ -59,7 +59,7 @@
                         x-on:click="$store.push.toggle('channel')"
                         :aria-pressed="$store.push.isEnabled('channel')"
                         :aria-label="$store.push.isEnabled('channel') ? 'غیرفعال کردن اعلان مرورگر' : 'فعال کردن اعلان مرورگر'"
-                        :title="$store.push.isEnabled('channel') ? 'غیرفعال کردن اعلان مرورگر' : 'فعال کردن اعلان مرورگر'"
+                        :title="$store.push.isEnabled('channel') ? 'خاموش‌کردن اعلان مرورگر' : 'روشن‌کردن اعلان مرورگر'"
                         class="sb-fade w-6 h-6 rounded-lg flex items-center justify-center transition-all bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] active:scale-90"
                         :class="$store.push.isEnabled('channel') ? '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' : 'hover:brightness-95'">
                     <span class="material-symbols-rounded text-[14px]" x-text="$store.push.isEnabled('channel') ? 'notifications_active' : 'notifications_off'"></span>

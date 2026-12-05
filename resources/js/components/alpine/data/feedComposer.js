@@ -9,7 +9,7 @@ const BOLD = '**';
 
 const grow = (el) => {
     el.style.height = 'auto';
-    el.style.height = el.scrollHeight + 'px';
+    if (el.scrollHeight) el.style.height = el.scrollHeight + 'px';
 };
 
 const commit = (ta, start, end) => {

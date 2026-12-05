@@ -20,6 +20,7 @@ export default (Alpine) => {
         ios: isIos(),
         windows: /Windows/.test(navigator.userAgent ?? ''),
         persisted: false,
+        shaky: false,
         badgeSupported: 'setAppBadge' in navigator,
 
         async install() {

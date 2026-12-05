@@ -3,13 +3,32 @@ import { currentCsrf, refreshCsrf } from './workspace.js'
 let booted = false
 let reloading419 = false
 
+const NETWORK_FAILURES = [408, 502, 503, 504]
+const FAST_MS = 5000
+const SLOW_MS = 15000
+
+function shaky(on) {
+    const app = window.Alpine?.store('app')
+    if (app && app.shaky !== on) app.shaky = on
+}
+
+window.addEventListener('offline', () => shaky(true))
+
 function register() {
     if (booted || !window.Livewire) return
     booted = true
 
-    window.Livewire.hook('request', ({ fail }) => {
+    window.Livewire.hook('request', ({ succeed, fail }) => {
         const sent = currentCsrf()
+        const started = performance.now()
+        const visible = !document.hidden
+        succeed(() => {
+            const took = performance.now() - started
+            if (took < FAST_MS) shaky(false)
+            else if (took >= SLOW_MS && visible && !document.hidden) shaky(true)
+        })
         fail(({ status, content, preventDefault }) => {
+            if (content === null || NETWORK_FAILURES.includes(status)) shaky(true)
             if (status === 419) {
                 preventDefault()
                 if (reloading419) return

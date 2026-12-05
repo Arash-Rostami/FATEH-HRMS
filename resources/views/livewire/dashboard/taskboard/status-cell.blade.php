@@ -24,7 +24,7 @@
         </span>
     @endif
     @if($m['isPendingApproval'])
-        <span wire:key="{{ $kp }}-pending-approval" class="{{ $c['cb'] }} {{ $c['tone']['sec'] }}" title="وظیفه انجام‌شده است و منتظر تأیید مدیر پروژه می‌ماند.{{ $m['lastTouchedBy'] ? ' ویرایش توسط ' . $m['lastTouchedBy']['user_name'] . ' · ' . $m['lastTouchedBy']['ago'] : '' }}">
+        <span wire:key="{{ $kp }}-pending-approval" class="{{ $c['cb'] }} {{ $c['tone']['sec'] }}" title="انجام‌شده؛ در انتظار تأیید مدیر پروژه{{ $m['lastTouchedBy'] ? ' · ویرایش: ' . $m['lastTouchedBy']['user_name'] . ' · ' . $m['lastTouchedBy']['ago'] : '' }}">
             <span class="material-symbols-rounded text-[12px]">verified_user</span>
             <span>منتظر تأیید</span>
         </span>

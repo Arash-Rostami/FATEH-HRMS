@@ -17,7 +17,7 @@
             </div>
             @if($this->cooldownDays !== null)
                 <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] text-xs font-bold"
-                     title="برای ثبت پرسشنامهٔ بعدی باید ۲۵ روز از ثبت قبلی بگذرد.">
+                     title="پرسشنامهٔ بعدی: ۲۵ روز پس از ثبت">
                     <span class="material-symbols-rounded text-[16px]">hourglass_bottom</span>
                     @if($this->cooldownDays === 0)
                         ثبت دورهٔ بعدی: امروز

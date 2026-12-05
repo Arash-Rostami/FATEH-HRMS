@@ -12,7 +12,7 @@
         @endforeach
     </div>
 
-    <label @if($columnHint) title="نام فیلد در پایگاه‌داده: {{ $columnHint }}" @endif
+    <label @if($columnHint) title="فیلد پایگاه داده: {{ $columnHint }}" @endif
            class="md3-label right-4 pointer-events-none">{{ $label }}</label>
 
     @error($name)

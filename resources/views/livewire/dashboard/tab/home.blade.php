@@ -1,13 +1,55 @@
 <div
-    class="w-full max-w-[88rem] mx-auto !pt-0 text-[var(--md-sys-color-on-surface)] transition-colors duration-300 antialiased selection:bg-[var(--md-sys-color-primary)] selection:text-[var(--md-sys-color-on-primary)]"
+    class="home-page flex flex-col w-full max-w-[88rem] mx-auto !pt-0 text-[var(--md-sys-color-on-surface)] transition-colors duration-300 antialiased selection:bg-[var(--md-sys-color-primary)] selection:text-[var(--md-sys-color-on-primary)]"
     dir="rtl"
     data-greeting="{{ shortGreeting(auth()->user()?->casual_name ?? '') }}"
     x-data="home($el.dataset.greeting)">
 
-    <x-ui.title icon="home" title="خانه"/>
+    <x-ui.title icon="home" title="خانه">
+        <x-slot name="actions">
+            <div class="relative" x-data="{ open: false, declutter: document.documentElement.classList.contains('declutter'), names: { deck: 'میز کار', shortcuts: 'دسترسی سریع', guide: 'بخش‌های سامانه', modules: 'ماژول‌های سیستم' } }"
+                 x-on:click.outside="open = false" x-on:keydown.escape.window="open = false"
+                 x-on:declutter.window="declutter = !!$event.detail?.on">
+                <x-ui.buttons.icon-toggle state="open" icon="tune" title="شخصی‌سازی صفحه" aria-label="شخصی‌سازی صفحه" class="!flex"/>
+                <div x-show="open" x-cloak x-transition.opacity
+                     class="absolute left-0 top-full mt-2 z-[60] w-64 p-1.5 rounded-xl bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/30 shadow-lg">
+                    <template x-for="(key, i) in $store.colVisibility.homeBlocks" x-bind:key="key">
+                        <div class="flex items-center gap-1 px-2 h-9 rounded-lg hover:bg-[var(--md-sys-color-surface-variant)]/40"
+                             x-bind:class="$store.colVisibility.isHidden(key, 'home') && 'opacity-50'">
+                            <span class="flex-1 min-w-0 truncate text-[12px] font-bold text-[var(--md-sys-color-on-surface)]" x-text="names[key]"></span>
+                            <button type="button" x-on:click="$store.colVisibility.moveHome(key, -1)" x-bind:disabled="i === 0" title="انتقال به بالا" aria-label="انتقال به بالا"
+                                    class="w-6 h-6 rounded-md flex items-center justify-center disabled:opacity-20 hover:bg-[var(--md-sys-color-surface-variant)]">
+                                <span class="material-symbols-rounded text-[16px]" aria-hidden="true">keyboard_arrow_up</span>
+                            </button>
+                            <button type="button" x-on:click="$store.colVisibility.moveHome(key, 1)" x-bind:disabled="i === $store.colVisibility.homeBlocks.length - 1" title="انتقال به پایین" aria-label="انتقال به پایین"
+                                    class="w-6 h-6 rounded-md flex items-center justify-center disabled:opacity-20 hover:bg-[var(--md-sys-color-surface-variant)]">
+                                <span class="material-symbols-rounded text-[16px]" aria-hidden="true">keyboard_arrow_down</span>
+                            </button>
+                            <button type="button" x-show="key !== 'deck'" x-on:click="$store.colVisibility.fade(() => $store.colVisibility.toggle(key, 'home'))"
+                                    x-bind:title="$store.colVisibility.isHidden(key, 'home') ? 'نمایش' : 'پنهان‌کردن'"
+                                    x-bind:aria-label="$store.colVisibility.isHidden(key, 'home') ? 'نمایش' : 'پنهان‌کردن'"
+                                    class="w-6 h-6 rounded-md flex items-center justify-center hover:bg-[var(--md-sys-color-surface-variant)]">
+                                <span class="material-symbols-rounded text-[16px]" aria-hidden="true" x-text="$store.colVisibility.isHidden(key, 'home') ? 'visibility_off' : 'visibility'"></span>
+                            </button>
+                            <span x-show="key === 'deck'" class="w-6 h-6" aria-hidden="true"></span>
+                        </div>
+                    </template>
+                    <button type="button" x-on:click="open = false; window.dispatchEvent(new CustomEvent('declutter-toggle'))"
+                            role="menuitemcheckbox" x-bind:aria-checked="declutter"
+                            class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium hover:bg-[var(--md-sys-color-surface-container-high)]/50">
+                        <span class="material-symbols-rounded text-[16px] leading-none rotate-90 text-[var(--md-sys-color-primary)]" aria-hidden="true" x-text="declutter ? 'unfold_more' : 'unfold_less'"></span>
+                        <span>خلوت‌کردن صفحه (سربرگ و نوار بالا)</span>
+                        <span class="ms-auto flex h-4 w-4 items-center justify-center rounded-sm bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]" x-show="declutter" x-cloak>
+                            <span class="material-symbols-rounded !text-[12px] leading-none font-fill">check</span>
+                        </span>
+                    </button>
+                    <x-ui.modals.menu-row icon="restart_alt" label="بازگشت به پیش‌فرض" click="$store.colVisibility.resetHome()"/>
+                </div>
+            </div>
+        </x-slot>
+    </x-ui.title>
 
     {{-- ═══════════════════════ HERO DECK (MULTI-PANE) ═══════════════════════ --}}
-    <div x-data="heroDeck()"
+    <div x-data="heroDeck()" data-col="deck"
          x-on:keydown.escape.window="onEscape($event)"
          :style="deckH ? 'height:' + deckH + 'px' : null"
          class="relative mb-8 min-h-min select-none-subtle">
@@ -113,7 +155,7 @@
                         @endunless
                     </div>
                 @else
-                    <div wire:key="home-team-pulse-quiet" title="در حال حاضر هیچ همکاری آنلاین نیست"
+                    <div wire:key="home-team-pulse-quiet" title="همکار آنلاین نیست"
                          class="shrink-0 inline-flex items-center gap-1.5 h-6 px-2.5 rounded-lg bg-[color-mix(in_srgb,var(--md-sys-color-on-primary-container)_10%,transparent)] ring-1 ring-[color-mix(in_srgb,var(--md-sys-color-on-primary-container)_18%,transparent)] text-[var(--md-sys-color-on-primary-container)]/80">
                         <span class="material-symbols-rounded text-[15px] leading-none">group_off</span>
                         <span class="text-[10px] font-bold whitespace-nowrap">هیچ همکاری آنلاین نیست</span>
@@ -468,7 +510,7 @@
 </div>
 
 {{-- ═══════════════════════ QUICK ACCESS (SMART LAUNCHPAD + TEAM PULSE) ═══════════════════════ --}}
-<div x-data="shortcut(@js($shortcuts))" x-cloak class="mb-8">
+<div x-data="shortcut(@js($shortcuts))" data-col="shortcuts" x-cloak class="mb-8">
     <div class="group relative rounded-2xl overflow-hidden ai-halo
                     bg-[var(--md-sys-color-surface)]
                     shadow-[0_2px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_8%,transparent)]
@@ -681,7 +723,7 @@
 </div>
 
 {{-- ═══════════════════════ INTERACTIVE ARCHITECTURAL BLUEPRINT (GUIDE) ═══════════════════════ --}}
-<div x-data="{ activeZone: 'all' }" class="mb-8">
+<div x-data="{ activeZone: 'all' }" data-col="guide" class="mb-8">
     <x-ui.title icon="architecture" title="بخش‌های سامانه و دسترسی‌ها">
         <x-slot name="actions">
             <div class="hidden sm:flex items-center gap-1 text-[10px] font-bold">
@@ -800,6 +842,7 @@
 </div>
 
 {{-- ═══════════════════════ MODULES MATRIX ═══════════════════════ --}}
+<div data-col="modules">
 <div class="flex items-center gap-3 mb-4">
     <div
         class="w-8 h-8 rounded-xl bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] flex items-center justify-center">
@@ -876,6 +919,7 @@
             </div>
         </div>
     @endforeach
+</div>
 </div>
 
 </div>

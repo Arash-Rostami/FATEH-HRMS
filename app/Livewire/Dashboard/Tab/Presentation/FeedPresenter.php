@@ -22,6 +22,13 @@ class FeedPresenter
         return (string) (($category?->value ?? $category) ?? '');
     }
 
+    public function editedPrefix(Feed $feed): string
+    {
+        return $feed->updated_at && $feed->created_at && $feed->updated_at->gt($feed->created_at->copy()->addMinute())
+            ? 'به‌روزرسانی: '
+            : '';
+    }
+
     public function categoryEmoji(Feed $feed): string
     {
         return match ($this->categoryValue($feed->category)) {
@@ -146,8 +153,8 @@ class FeedPresenter
 
         return [
             'monthKey'      => toJalali($feed->created_at, 'F Y'),
-            'dateLabel'     => toJalali($feed->created_at, 'j F Y'),
-            'relLabel'      => toJalaliRelative($feed->created_at),
+            'dateLabel'     => $this->editedPrefix($feed) . toJalali($feed->updated_at ?? $feed->created_at, 'j F Y'),
+            'relLabel'      => $this->editedPrefix($feed) . toJalaliRelative($feed->updated_at ?? $feed->created_at),
             'media'         => $media,
             'lead'          => $media[0] ?? null,
             'snippet'       => $this->contentHtml($feed),

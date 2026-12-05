@@ -249,7 +249,7 @@
 
         <button type="button" x-on:click="toggleHeaderDeclutter()" :aria-pressed="headerDeclutter"
                 :aria-label="headerDeclutter ? 'نمایش سربرگ' : 'خلوت‌سازی'"
-                :title="headerDeclutter ? 'نمایش سربرگ' : 'خلوت‌سازی'"
+                :title="headerDeclutter ? 'نمایش سربرگ' : 'پنهان‌کردن سربرگ'"
                 class="hidden md:flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] hover:text-[var(--md-sys-color-primary)] active:scale-95"
                 :class="{ 'mx-auto opacity-0': headerDeclutter }">
             <span class="material-symbols-rounded text-base rotate-90" x-text="headerDeclutter ? 'unfold_more' : 'unfold_less'"></span>

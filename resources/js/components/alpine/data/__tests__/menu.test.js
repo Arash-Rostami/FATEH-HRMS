@@ -951,4 +951,15 @@ describe('menu declutter event sync', () => {
         expect(m.declutter).toBe(false)
         vi.unstubAllGlobals()
     })
+
+    test('a declutter-toggle event from another page flips the state until destroyed', () => {
+        const m = booted()
+        m.toggleDeclutter = vi.fn()
+        window.dispatchEvent(new CustomEvent('declutter-toggle'))
+        expect(m.toggleDeclutter).toHaveBeenCalledTimes(1)
+        m.destroy()
+        window.dispatchEvent(new CustomEvent('declutter-toggle'))
+        expect(m.toggleDeclutter).toHaveBeenCalledTimes(1)
+        vi.unstubAllGlobals()
+    })
 })

@@ -95,14 +95,14 @@
                             </div>
 
                             <div class="relative z-10 flex flex-col items-start gap-1.5 pr-12">
-                                    <span title="{{ 'ایجاد شده در: ' . toJalali($doc->created_at, 'j F Y') . ' 📆 به‌روزرسانی شده در: ' . toJalali($doc->updated_at, 'j F Y') }}"
+                                    <span title="{{ 'ایجاد: ' . toJalali($doc->created_at, 'j F Y') . ' · به‌روزرسانی: ' . toJalali($doc->updated_at, 'j F Y') }}"
                                           class="block cursor-help text-base font-bold leading-relaxed text-[var(--md-sys-color-on-surface)] transition-colors hover:text-[var(--md-sys-color-primary)]">
                                         {{ $cleanTitle }}
                                     </span>
 
                                 <div class="flex flex-wrap gap-1.5">
                                     @if($cat)
-                                        <span title="مشاهده تمامی تگ های مشابه"
+                                        <span title="نمایش برچسب‌های مشابه"
                                               wire:click="$set('search', '{{ $cat }}')"
                                               class="inline-flex w-max cursor-pointer items-center gap-1 rounded-lg bg-[var(--md-sys-color-secondary-container)] px-2 py-1 text-[11px] font-medium text-[var(--md-sys-color-on-secondary-container)] transition-opacity hover:opacity-80">
                                                 <span class="material-symbols-rounded text-[12px]">sell</span>
@@ -113,7 +113,7 @@
                                     @if(is_array($doc->tags))
                                         @foreach($doc->tags as $key => $tagVal)
                                             @foreach((array) $tagVal as $tag)
-                                                <span title="مشاهده تمامی تگ های مشابه"
+                                                <span title="نمایش برچسب‌های مشابه"
                                                       wire:click="$set('activeFilter', '{{ strtolower($key) }}|{{ $tag }}')"
                                                       class="inline-flex w-max cursor-pointer items-center gap-1 rounded-lg border border-[var(--md-sys-color-outline-variant)]/50 bg-[var(--md-sys-color-surface-variant)] px-2 py-1 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] transition-opacity hover:opacity-80">
                                                         <span class="material-symbols-rounded !text-[12px]">tag</span>
@@ -182,7 +182,7 @@
                             @if($extraDetails->count() > 0)
                                 <div wire:key="dms-details-popover" x-data="{ open: false }" @click.away="open = false" class="relative flex flex-col items-start">
                                     <button type="button" @click="open = !open"
-                                            title="نمایش جزییات"
+                                            title="نمایش جزئیات"
                                             class="inline-flex w-max items-center gap-1.5 rounded-md border border-[var(--md-sys-color-outline-variant)]/30 bg-[var(--md-sys-color-surface-container)] px-2 py-1 text-[11px] font-semibold text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[var(--md-sys-color-surface-container-highest)]">
                                         <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-primary)]">list</span>
                                         <span>جزییات</span>

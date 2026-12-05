@@ -63,7 +63,7 @@
                         <span class="max-w-[120px] truncate" dir="auto">{{ $projectLabel }}</span>
                     </a>
                 @else
-                    <span wire:key="taskboard-card-project-plain" class="inline-flex items-center gap-0.5 min-w-0" title="برچسب پروژه (بدون پروژهٔ متصل): {{ $projectLabel }}">
+                    <span wire:key="taskboard-card-project-plain" class="inline-flex items-center gap-0.5 min-w-0" title="برچسب پروژه (بدون پیوند): {{ $projectLabel }}">
                         <span class="material-symbols-rounded text-[12px] shrink-0">workspaces</span>
                         <span class="max-w-[120px] truncate" dir="auto">{{ $projectLabel }}</span>
                     </span>

@@ -921,7 +921,10 @@ class ProfileTest extends TestCase
             ->set('form.customFile', $file)
             ->call('showCustomUploadConfirmation')
             ->call('confirmUpload')
-            ->assertHasNoErrors();
+            ->assertHasNoErrors()
+            ->assertDispatched('custom-upload-done')
+            ->assertSet('form.customFile', null)
+            ->assertSet('form.customType', '');
 
         $attachments = collect($profile->refresh()->attachments);
         $custom = $attachments->where('category', 'custom')->where('key', 'گواهی سلامت');

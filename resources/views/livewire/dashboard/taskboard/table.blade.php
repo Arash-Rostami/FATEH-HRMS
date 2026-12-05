@@ -24,7 +24,7 @@
                 @if($selectionMode)
                     <th wire:key="taskboard-table-select-th" scope="col" class="{{ $thClass }} w-10 first:rounded-tr-2xl">
                         <x-ui.forms.checkbox :checked="$v['allSelected']"
-                                             x-on:click.prevent.stop="$wire.toggleSelectAll()" title="انتخاب همهٔ ردیف‌های نمایش‌داده‌شده" aria-label="انتخاب همهٔ ردیف‌های نمایش‌داده‌شده"/>
+                                             x-on:click.prevent.stop="$wire.toggleSelectAll()" title="انتخاب همهٔ ردیف‌های نمایان" aria-label="انتخاب همهٔ ردیف‌های نمایش‌داده‌شده"/>
                     </th>
                 @endif
                 <th scope="col" class="{{ $thClass }} {{ $selectionMode ? '' : 'first:rounded-tr-2xl' }}"><x-ui.table.sort-label column="title" :sort="$sort" :sortDir="$sortDir">عنوان</x-ui.table.sort-label></th>
@@ -55,7 +55,7 @@
                                         'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]' => $showAllDone,
                                         $presenter->columnButtonIcon() => !$showAllDone,
                                     ])
-                                    title="{{ ($showAllDone || $search !== '') ? 'نمایش ۴۵ روز اخیر' : 'نمایش تمام موارد قدیمی‌تر' }}" aria-label="{{ ($showAllDone || $search !== '') ? 'نمایش ۴۵ روز اخیر' : 'نمایش تمام موارد قدیمی‌تر' }}">
+                                    title="{{ ($showAllDone || $search !== '') ? 'نمایش ۴۵ روز اخیر' : 'نمایش همهٔ موارد قدیمی‌تر' }}" aria-label="{{ ($showAllDone || $search !== '') ? 'نمایش ۴۵ روز اخیر' : 'نمایش تمام موارد قدیمی‌تر' }}">
                                 <span class="material-symbols-rounded text-[16px]">{{ ($showAllDone || $search !== '') ? 'history_toggle_off' : 'history' }}</span>
                             </button>
                         @endif
@@ -97,7 +97,7 @@
                         <span x-on:click.stop class="shrink-0">
                             <x-ui.forms.checkbox :checked="$isDone" :disabled="!$canEdit"
                                                  x-on:click.prevent.stop="$wire.updateTaskStatus({{ $taskId }}, '{{ $isDone ? 'todo' : 'done' }}', '{{ $task['version'] }}')"
-                                                 title="{{ $isDone ? 'بازگرداندن به «انجام‌نشده»' : 'علامت‌گذاری به‌عنوان انجام‌شده' }}" aria-label="{{ $isDone ? 'بازگرداندن به «انجام‌نشده»' : 'علامت‌گذاری به‌عنوان انجام‌شده' }}"/>
+                                                 title="{{ $isDone ? 'بازگشت به انجام‌نشده' : 'ثبت انجام وظیفه' }}" aria-label="{{ $isDone ? 'بازگرداندن به «انجام‌نشده»' : 'علامت‌گذاری به‌عنوان انجام‌شده' }}"/>
                         </span>
                         <div class="flex flex-col gap-0.5 min-w-0">
                             <div class="flex items-center gap-1.5 min-w-0">
@@ -114,7 +114,7 @@
                                             <span class="max-w-[120px] truncate" dir="auto">{{ $m['projectLabel'] }}</span>
                                         </a>
                                     @else
-                                        <span wire:key="taskboard-table-project-plain" class="inline-flex items-center gap-0.5 min-w-0" title="برچسب پروژه (بدون پروژهٔ متصل): {{ $m['projectLabel'] }}">
+                                        <span wire:key="taskboard-table-project-plain" class="inline-flex items-center gap-0.5 min-w-0" title="برچسب پروژه (بدون پیوند): {{ $m['projectLabel'] }}">
                                             <span class="material-symbols-rounded text-[12px] shrink-0">workspaces</span>
                                             <span class="max-w-[120px] truncate" dir="auto">{{ $m['projectLabel'] }}</span>
                                         </span>

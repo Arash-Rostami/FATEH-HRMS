@@ -76,7 +76,7 @@
                                 <input x-ref="searchInput"
                                        x-model="search"
                                        type="text"
-                                       title="جستجوی سریع ماژول‌ها و ابزارها... (کلید /)"
+                                       title="جست‌وجوی ماژول‌ها و ابزارها (/)"
                                        placeholder=" جستجو..."
                                        class="w-full h-8 pr-8 pl-7 rounded-lg bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_10%,transparent)] border border-[color-mix(in_srgb,var(--md-sys-color-on-primary)_20%,transparent)] text-[11px] text-[var(--md-sys-color-on-primary)] placeholder-[color-mix(in_srgb,var(--md-sys-color-on-primary)_60%,transparent)] outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--md-sys-color-on-primary)_55%,transparent)] focus:border-transparent focus:bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_16%,transparent)] transition-all duration-200">
                                 <button x-show="search"
@@ -169,7 +169,7 @@
                             <input x-ref="searchInputMobile"
                                    x-model="search"
                                    type="text"
-                                   title="جستجوی سریع ماژول‌ها و ابزارها... (کلید /)"
+                                   title="جست‌وجوی ماژول‌ها و ابزارها (/)"
                                    placeholder=" جستجوی ماژول‌ها و ابزارها..."
                                    class="w-full h-9 pr-9 pl-8 rounded-xl bg-[var(--md-sys-color-surface-variant)] border border-[var(--md-sys-color-outline-variant)]/50 text-xs text-[var(--md-sys-color-on-surface)] placeholder-[color-mix(in_srgb,var(--md-sys-color-on-surface-variant)_60%,transparent)] outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] focus:border-transparent transition-all duration-200">
                             <button x-show="search"
@@ -241,7 +241,7 @@
                                                            :target="item.disabled || item.href === '-' ? '_self' : '_blank'"
                                                            rel="noopener"
                                                            :aria-disabled="item.disabled ? 'true' : 'false'"
-                                                           :title="item.disabled ? 'این گزینه در حال حاضر توسط مدیریت غیرفعال شده است' : ''"
+                                                           :title="item.disabled ? 'غیرفعال‌شده توسط مدیریت' : ''"
                                                            @click="handleItemClick(item, $event)"
                                                            class="group relative flex flex-col items-center gap-2 p-3 rounded-2xl active:scale-[0.96] transition-all duration-200 justify-center focus-visible:outline-none min-h-0"
                                                            :class="[
@@ -262,7 +262,7 @@
                                                                         ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] shadow-sm'
                                                                         : 'bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-surface-container-high)]'"
                                                                     :aria-pressed="isPinned(item)"
-                                                                    :title="isPinned(item) ? 'برداشتن سنجاق از صفحه اول' : 'سنجاق در صفحه اول'"
+                                                                    :title="isPinned(item) ? 'برداشتن سنجاق از خانه' : 'سنجاق در خانه'"
                                                                     :aria-label="isPinned(item) ? 'برداشتن سنجاق از صفحه اول' : 'سنجاق در صفحه اول'">
                                                                 <span class="material-symbols-rounded text-[13px] inline-block transition-transform duration-200"
                                                                       :class="isPinned(item) ? 'font-fill rotate-45' : ''">push_pin</span>
@@ -372,10 +372,10 @@
                                 <div data-player-hide x-show="hasAiItems || hasAgentItems" x-cloak
                                      role="group" aria-label="راهنمای نشان‌ها"
                                      class="hidden flex-col justify-center gap-0.5 text-[10px] font-medium leading-none text-[var(--md-sys-color-on-surface-variant)] sm:flex">
-                                    <span x-show="hasAiItems" title="بخش‌هایی که از هوش مصنوعی کمک می‌گیرند" class="inline-flex items-center gap-1">
+                                    <span x-show="hasAiItems" title="بخش‌های مجهز به هوش مصنوعی" class="inline-flex items-center gap-1">
                                         <span aria-hidden="true" class="material-symbols-rounded !text-[12px] text-[var(--ai-color)]">auto_awesome</span>هوشمند (AI)
                                     </span>
-                                    <span x-show="hasAgentItems" title="بخش‌هایی که ایجنت شخصی شما می‌تواند به آن‌ها وصل شود" class="inline-flex items-center gap-1">
+                                    <span x-show="hasAgentItems" title="بخش‌های قابل اتصال به دستیار شخصی" class="inline-flex items-center gap-1">
                                         <span aria-hidden="true" class="material-symbols-rounded !text-[12px] text-[var(--ai-color)]">smart_toy</span>ایجنت (Agent)
                                     </span>
                                 </div>
@@ -406,7 +406,7 @@
                                 <button type="button"
                                         data-player-hide
                                         @click="toggleDeclutter()"
-                                        :title="declutter ? 'بازگردانی عناصر صفحه' : 'خلوت‌سازی عناصر صفحه'"
+                                        :title="declutter ? 'بازگردانی اجزای صفحه' : 'خلوت‌کردن صفحه'"
                                         :aria-pressed="declutter"
                                         class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-surface-variant)_40%,transparent)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-300 hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] active:scale-95"
                                         :class="declutter ? 'shadow-md' : ''"

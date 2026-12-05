@@ -79,7 +79,7 @@
                             <div class="flex items-center justify-between gap-2 text-[11px] text-[var(--md-sys-color-on-surface)]">
                                 <span class="truncate" x-text="name"></span>
                                 <button type="button" @click="$store.sound.toggleMute(id, 'channel')"
-                                        :aria-label="$store.sound.isAllMuted('channel') ? 'بی‌صدا کردن' : 'روشن کردن صدا'" :title="$store.sound.isAllMuted('channel') ? 'بی‌صدا کردن' : 'روشن کردن صدا'"
+                                        :aria-label="$store.sound.isAllMuted('channel') ? 'بی‌صدا کردن' : 'روشن کردن صدا'" :title="$store.sound.isAllMuted('channel') ? 'بی‌صداکردن' : 'روشن‌کردن صدا'"
                                         class="flex-shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-full text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors">
                                     <span class="material-symbols-rounded text-[14px]" x-text="$store.sound.isAllMuted('channel') ? 'volume_up' : 'volume_off'"></span>
                                 </button>
@@ -98,7 +98,7 @@
                             <div class="flex items-center justify-between gap-2 text-[11px] text-[var(--md-sys-color-on-surface)]">
                                 <span class="truncate" x-text="name"></span>
                                 <button type="button" @click="$store.sound.toggleMute(id, 'contact')"
-                                        :aria-label="$store.sound.isAllMuted('contact') ? 'بی‌صدا کردن' : 'روشن کردن صدا'" :title="$store.sound.isAllMuted('contact') ? 'بی‌صدا کردن' : 'روشن کردن صدا'"
+                                        :aria-label="$store.sound.isAllMuted('contact') ? 'بی‌صدا کردن' : 'روشن کردن صدا'" :title="$store.sound.isAllMuted('contact') ? 'بی‌صداکردن' : 'روشن‌کردن صدا'"
                                         class="flex-shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-full text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors">
                                     <span class="material-symbols-rounded text-[14px]" x-text="$store.sound.isAllMuted('contact') ? 'volume_up' : 'volume_off'"></span>
                                 </button>
@@ -117,7 +117,7 @@
                             <div class="flex items-center justify-between gap-2 text-[11px] text-[var(--md-sys-color-on-surface)]">
                                 <span class="truncate" x-text="name"></span>
                                 <button type="button" @click="$store.sound.toggleMute(id, 'project')"
-                                        :aria-label="$store.sound.isAllMuted('project') ? 'بی‌صدا کردن' : 'روشن کردن صدا'" :title="$store.sound.isAllMuted('project') ? 'بی‌صدا کردن' : 'روشن کردن صدا'"
+                                        :aria-label="$store.sound.isAllMuted('project') ? 'بی‌صدا کردن' : 'روشن کردن صدا'" :title="$store.sound.isAllMuted('project') ? 'بی‌صداکردن' : 'روشن‌کردن صدا'"
                                         class="flex-shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-full text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors">
                                     <span class="material-symbols-rounded text-[14px]" x-text="$store.sound.isAllMuted('project') ? 'volume_up' : 'volume_off'"></span>
                                 </button>

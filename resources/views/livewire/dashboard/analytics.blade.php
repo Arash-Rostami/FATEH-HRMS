@@ -59,7 +59,7 @@
                         </div>
                         <h2 class="text-sm font-semibold text-[var(--md-sys-color-on-surface)]">{{ $cat['label'] }}</h2>
                         <span class="text-[10.5px] font-medium text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-1 ms-auto opacity-80"
-                              title="تغییر اطلاعات کارکنان ممکن است تا ۵ دقیقه بعد در نمودار دیده شود.">
+                              title="تغییرات کارکنان تا ۵ دقیقه بعد در نمودار دیده می‌شود">
                             <span class="material-symbols-rounded text-[13px]" aria-hidden="true">update</span>
                             به‌روزرسانی: {{ $snapshotAge === 0 ? 'لحظاتی پیش' : convertToPersian((string) $snapshotAge).' دقیقه پیش' }}
                         </span>

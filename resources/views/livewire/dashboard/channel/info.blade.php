@@ -88,7 +88,7 @@
 
             @if($pendingInvitees)
                 <div wire:key="channel-info-pending" class="flex min-h-0 flex-1 flex-col rounded-xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] bg-[var(--md-sys-color-surface-container-low)] p-2.5 overflow-hidden">
-                    <div class="mb-2 flex flex-shrink-0 items-center justify-between gap-1" title="کاربرانی که دعوت شده‌اند اما هنوز یک‌بار وارد گروه نشده‌اند">
+                    <div class="mb-2 flex flex-shrink-0 items-center justify-between gap-1" title="دعوت‌شده‌های واردنشده">
                         <span class="flex items-center gap-1 text-[10px] font-bold text-[var(--md-sys-color-on-surface-variant)]">
                             <span class="material-symbols-rounded text-[13px] text-[var(--md-sys-color-primary)]" aria-hidden="true">hourglass_top</span>
                             <span>در انتظار ورود ({{ convertToPersian((string) count($pendingInvitees)) }})</span>
@@ -121,7 +121,7 @@
                                     </button>
                                 @else
                                     <span class="flex h-6 w-6 flex-shrink-0 cursor-not-allowed items-center justify-center rounded-full bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] opacity-60"
-                                          title="این فرد دعوت را دیده است. برای برداشتن دسترسی از «مدیریت اعضا» استفاده کنید.">
+                                          title="دعوت دیده شد؛ لغو دسترسی: مدیریت اعضا">
                                         <span class="material-symbols-rounded text-[14px]" aria-hidden="true">mark_email_read</span>
                                     </span>
                                 @endif

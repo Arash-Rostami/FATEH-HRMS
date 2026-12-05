@@ -80,7 +80,7 @@
                                 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-transparent' => $occ['ok'],
                                 'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)]/40 line-through opacity-60' => !$occ['ok'],
                             ])
-                            title="{{ $occ['ok'] ? 'از نظر تقویم مجاز است؛ ثبت قطعی پس از بررسی انجام می‌شود' : 'روز یا بازهٔ مجاز نیست؛ ثبت نمی‌شود' }}"
+                            title="{{ $occ['ok'] ? 'مجاز در تقویم؛ ثبت پس از بررسی' : 'بازهٔ غیرمجاز؛ ثبت نمی‌شود' }}"
                         >
                             @if(!$occ['ok'])
                                 <span wire:key="reservation-recur-blocked" class="material-symbols-rounded text-[12px]">block</span>

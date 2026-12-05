@@ -3,7 +3,7 @@
    :target="item.disabled || item.href === '-' ? '_self' : '_blank'"
    rel="noopener"
    :aria-disabled="item.disabled ? 'true' : 'false'"
-   :title="item.disabled ? 'این گزینه در حال حاضر توسط مدیریت غیرفعال شده است' : ''"
+   :title="item.disabled ? 'غیرفعال‌شده توسط مدیریت' : ''"
    @click="handleItemClick(item, $event)"
    class="group relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 focus-visible:outline-none"
    :class="[
@@ -45,7 +45,7 @@
                 ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
                 : 'text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-surface-container)]'"
             :aria-pressed="isPinned(item)"
-            :title="isPinned(item) ? 'برداشتن سنجاق از صفحه اول' : 'سنجاق در صفحه اول'"
+            :title="isPinned(item) ? 'برداشتن سنجاق از خانه' : 'سنجاق در خانه'"
             :aria-label="isPinned(item) ? 'برداشتن سنجاق از صفحه اول' : 'سنجاق در صفحه اول'">
         <span class="material-symbols-rounded text-[15px] inline-block transition-transform duration-200"
               :class="isPinned(item) ? 'font-fill rotate-45' : ''">push_pin</span>

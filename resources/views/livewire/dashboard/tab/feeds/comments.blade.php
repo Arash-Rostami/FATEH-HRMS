@@ -32,7 +32,7 @@
                         <x-ui.buttons.form wire:key="feed-ai-suggest" variant="ai" size="sm"
                                            class="ms-auto" loading="suggestReply({{ $feed?->id ?? 'null' }})"
                                            wire:click="suggestReply({{ $feed?->id ?? 'null' }})"
-                                           title="پیشنهاد هوشمند برای نظر. از این امکان برای مطالب محرمانه استفاده نکنید." aria-label="پیشنهاد هوشمند برای نظر">پیشنهاد</x-ui.buttons.form>
+                                           title="پیشنهاد نظر؛ متن محرمانه وارد نکنید" aria-label="پیشنهاد هوشمند برای نظر">پیشنهاد</x-ui.buttons.form>
                     @endif
                 </div>
 
@@ -232,7 +232,7 @@
                                                        loading="suggestReply({{ $feed?->id ?? 'null' }}, {{ $comment->id }})"
                                                        wire:click="suggestReply({{ $feed?->id ?? 'null' }}, {{ $comment->id }})"
                                                        x-on:click="openReply({{ $comment->id }})"
-                                                       title="پیشنهاد هوشمند برای پاسخ. از این امکان برای مطالب محرمانه استفاده نکنید." aria-label="پیشنهاد هوشمند برای پاسخ">پیشنهاد</x-ui.buttons.form>
+                                                       title="پیشنهاد پاسخ؛ متن محرمانه وارد نکنید" aria-label="پیشنهاد هوشمند برای پاسخ">پیشنهاد</x-ui.buttons.form>
                                 @endif
 
                                 @if($meta['isOwner'])

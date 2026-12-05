@@ -157,7 +157,7 @@
                             <span class="sc-k">داخلی</span>
                             <span class="sc-v sc-s" dir="ltr"><span class="sc-t">{{ $ext }}</span></span>
                             @if($extTel)
-                                <a href="tel:{{ $extTel }}" title="تماس با شماره دفتر و گرفتن داخلی" class="sc-a">
+                                <a href="tel:{{ $extTel }}" title="تماس با دفتر و شمارهٔ داخلی" class="sc-a">
                                     <span class="material-symbols-rounded">call</span>
                                 </a>
                             @endif

@@ -37,7 +37,7 @@
                                             'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]' => $showAllDone,
                                             $presenter->columnButtonIcon() => !$showAllDone,
                                         ])
-                                        title="{{ ($showAllDone || $search !== '') ? 'نمایش ۴۵ روز اخیر' : 'نمایش تمام موارد قدیمی‌تر' }}" aria-label="{{ ($showAllDone || $search !== '') ? 'نمایش ۴۵ روز اخیر' : 'نمایش تمام موارد قدیمی‌تر' }}">
+                                        title="{{ ($showAllDone || $search !== '') ? 'نمایش ۴۵ روز اخیر' : 'نمایش همهٔ موارد قدیمی‌تر' }}" aria-label="{{ ($showAllDone || $search !== '') ? 'نمایش ۴۵ روز اخیر' : 'نمایش تمام موارد قدیمی‌تر' }}">
                                     <span class="material-symbols-rounded text-[16px]">{{ ($showAllDone || $search !== '') ? 'history_toggle_off' : 'history' }}</span>
                                 </button>
                             @endif
@@ -80,7 +80,7 @@
                             <span class="shrink-0">
                                 <x-ui.forms.checkbox :checked="$isDone" :disabled="!$canEdit"
                                                      x-on:click.prevent="$wire.updateTaskStatus({{ $taskId }}, '{{ $isDone ? 'todo' : 'done' }}', '{{ $task['version'] }}')"
-                                                     title="{{ $isDone ? 'بازگرداندن به «انجام‌نشده»' : 'علامت‌گذاری به‌عنوان انجام‌شده' }}" aria-label="{{ $isDone ? 'بازگرداندن به «انجام‌نشده»' : 'علامت‌گذاری به‌عنوان انجام‌شده' }}"/>
+                                                     title="{{ $isDone ? 'بازگشت به انجام‌نشده' : 'ثبت انجام وظیفه' }}" aria-label="{{ $isDone ? 'بازگرداندن به «انجام‌نشده»' : 'علامت‌گذاری به‌عنوان انجام‌شده' }}"/>
                             </span>
                         </div>
 
@@ -99,7 +99,7 @@
                                         <span class="max-w-[120px] truncate" dir="auto">{{ $m['projectLabel'] }}</span>
                                     </a>
                                     @else
-                                    <span wire:key="taskboard-list-project-plain" class="inline-flex min-w-0 items-center gap-0.5" title="برچسب پروژه (بدون پروژهٔ متصل): {{ $m['projectLabel'] }}">
+                                    <span wire:key="taskboard-list-project-plain" class="inline-flex min-w-0 items-center gap-0.5" title="برچسب پروژه (بدون پیوند): {{ $m['projectLabel'] }}">
                                         <span class="material-symbols-rounded text-[12px] shrink-0">workspaces</span>
                                         <span class="max-w-[120px] truncate" dir="auto">{{ $m['projectLabel'] }}</span>
                                     </span>

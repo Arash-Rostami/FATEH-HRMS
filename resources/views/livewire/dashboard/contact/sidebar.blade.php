@@ -43,7 +43,7 @@
                             x-on:click="$store.sound.toggleAll('contact')"
                             :aria-pressed="$store.sound.isAllMuted('contact')"
                             :aria-label="$store.sound.isAllMuted('contact') ? 'روشن کردن صدای همهٔ گفت‌وگوها' : 'بی‌صدا کردن همهٔ گفت‌وگوها'"
-                            :title="$store.sound.isAllMuted('contact') ? 'روشن کردن صدای همهٔ گفت‌وگوها' : 'بی‌صدا کردن همهٔ گفت‌وگوها'"
+                            :title="$store.sound.isAllMuted('contact') ? 'روشن‌کردن صدای همهٔ گفت‌وگوها' : 'بی‌صدا کردن همهٔ گفت‌وگوها'"
                             class="sb-fade w-6 h-6 rounded-lg flex items-center justify-center transition-all bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] active:scale-90"
                             :class="$store.sound.isAllMuted('contact') ? '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' : 'hover:brightness-95'">
                         <span class="material-symbols-rounded text-[14px]"
@@ -54,7 +54,7 @@
                         x-on:click="$store.push.toggle('contact')"
                         :aria-pressed="$store.push.isEnabled('contact')"
                         :aria-label="$store.push.isEnabled('contact') ? 'غیرفعال کردن اعلان مرورگر' : 'فعال کردن اعلان مرورگر'"
-                        :title="$store.push.isEnabled('contact') ? 'غیرفعال کردن اعلان مرورگر' : 'فعال کردن اعلان مرورگر'"
+                        :title="$store.push.isEnabled('contact') ? 'خاموش‌کردن اعلان مرورگر' : 'روشن‌کردن اعلان مرورگر'"
                         class="sb-fade w-6 h-6 rounded-lg flex items-center justify-center transition-all bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] active:scale-90"
                         :class="$store.push.isEnabled('contact') ? '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' : 'hover:brightness-95'">
                     <span class="material-symbols-rounded text-[14px]"
@@ -190,7 +190,7 @@
                                 </x-ui.buttons.form>
                             @else
                                 <x-ui.badge variant="info" wire:key="contact-occasion-chip"
-                                    :title="$contact['has_cellphone'] ? 'امکان فرستادن پیامک تبریک نیست.' : 'این همکار شمارهٔ موبایل ثبت نکرده است.'"
+                                    :title="$contact['has_cellphone'] ? 'ارسال پیامک تبریک ممکن نیست' : 'شمارهٔ همراه ثبت نشده'"
                                     class="gap-1 !px-1.5 !py-0.5 !text-[10px] shrink-0 select-none cursor-default">
                                     <span>{{ $contact['occasion_tone']['label'] }}</span>
                                     <span class="material-symbols-rounded !text-[11px] shrink-0 !leading-none" aria-hidden="true">{{ $contact['occasion_tone']['icon'] }}</span>

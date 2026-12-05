@@ -36,7 +36,7 @@
             type="button"
             x-on:click.stop="toggleDept(@js($deptCode))"
             aria-label="نمایش/پنهان‌سازی اعضای دپارتمان"
-            title="نمایش/پنهان‌سازی اعضا"
+            title="نمایش یا پنهان‌کردن اعضا"
             class="absolute !-bottom-3.5 left-1/2 -translate-x-1/2 w-7 h-7 rounded-full bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-surface-container-highest)] border border-[var(--md-sys-color-outline-variant)] flex items-center justify-center text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-primary)] shadow-md transition-colors duration-150 z-20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]"
         >
             <span class="material-symbols-rounded text-[16px] transition-transform duration-200 ease-out" :class="collapsed[@js($deptCode)] ? '' : 'rotate-180'">keyboard_arrow_down</span>

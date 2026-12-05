@@ -46,7 +46,7 @@
                     @endif
 
                     @if($report !== null && $activeTab !== 'table' && $report->status === AiReport::STATUS_READY)
-                        <x-ui.buttons.form wire:key="ai-report-print-button" type="button" variant="tonal" size="icon" icon="print" title="چاپ یا ذخیره PDF: در پنجرهٔ چاپ، مقصد «ذخیره به‌صورت PDF» را انتخاب کنید"
+                        <x-ui.buttons.form wire:key="ai-report-print-button" type="button" variant="tonal" size="icon" icon="print" title="چاپ یا ذخیرهٔ PDF؛ در پنجرهٔ چاپ «ذخیره به‌صورت PDF» را بزنید"
                                             aria-label="چاپ یا ذخیره PDF: در پنجرهٔ چاپ، مقصد «ذخیره به‌صورت PDF» را انتخاب کنید" class="!h-8 !w-8 !p-0 !rounded-lg" x-on:click="window.print()"/>
                         <x-ui.buttons.form wire:key="ai-report-copy-button" type="button" variant="tonal" size="icon" icon="content_copy"
                                            title="رونوشت متن و ارقام" aria-label="رونوشت متن و ارقام" class="print:hidden !h-8 !w-8 !p-0 !rounded-lg"

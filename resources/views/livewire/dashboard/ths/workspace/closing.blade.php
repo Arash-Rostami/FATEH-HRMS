@@ -19,7 +19,7 @@
                     اثربخشی
                 </span>
                 @if($this->canSetEffectiveness)
-                    <div wire:key="ths-workspace-effect-form" class="min-w-0 flex items-center gap-1 overflow-x-auto scrollbar-hide" role="radiogroup" aria-label="اثربخشی؛ میزان مفید بودن نتیجهٔ رسیدگی" title="نتیجهٔ رسیدگی چقدر مفید بود؟ انتخاب اختیاری است و فوراً ثبت می‌شود.">
+                    <div wire:key="ths-workspace-effect-form" class="min-w-0 flex items-center gap-1 overflow-x-auto scrollbar-hide" role="radiogroup" aria-label="اثربخشی؛ میزان مفید بودن نتیجهٔ رسیدگی" title="نتیجهٔ رسیدگی چقدر مفید بود؟ اختیاری؛ فوراً ثبت می‌شود">
                         @foreach($effectLabels as $value => $label)
                             <x-ui.buttons.form type="button" wire:click="setEffectiveness('{{ $value }}')" loading="setEffectiveness('{{ $value }}')"
                                     role="radio" :aria-checked="$effectiveness === (string) $value ? 'true' : 'false'" :title="$label"
