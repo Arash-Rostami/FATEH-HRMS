@@ -1,13 +1,11 @@
-<x-ui.modals.base wire:model="showAppreciationComposer"
-    contentClass="!w-full sm:!max-w-lg !max-h-[85dvh] !rounded-t-2xl sm:!rounded-2xl !p-4 sm:!p-6 max-sm:!top-auto max-sm:!bottom-0 max-sm:!max-w-none max-sm:![transform:translateX(-50%)] !bg-[var(--md-sys-color-surface)] !text-[var(--md-sys-color-on-surface)] overflow-y-auto">
+<x-ui.modals.action wire:model="showAppreciationComposer"
+    :title="$this->appreciationRecipient ? 'قدردانی از '.$this->appreciationRecipient->name : 'قدردانی'"
+    action="sendAppreciation" confirm-text="ارسال قدردانی">
     @if($this->appreciationRecipient)
-        <form wire:key="status-appreciation-form" wire:submit="sendAppreciation" dir="rtl"
-              x-data class="space-y-4 text-start text-[var(--md-sys-color-on-surface)]">
-            <h2 class="text-lg font-bold">قدردانی از <bdi>{{ $this->appreciationRecipient->name }}</bdi></h2>
-
+        <div wire:key="status-appreciation-form" dir="rtl" class="modal-inner-card !w-full !max-w-none !p-5 md:!p-6 flex flex-col gap-4 text-start">
             <x-ui.forms.textarea label="دوست دارید بابت چه کاری از این همکار تشکر کنید؟"
                 name="appreciationForm.message" wire:model="appreciationForm.message" :rows="4"
-                :maxlength="\App\Livewire\Dashboard\Tab\Forms\AppreciationForm::MAX_MESSAGE_LENGTH" required />
+                :maxlength="\App\Livewire\Dashboard\Tab\Forms\AppreciationForm::MAX_MESSAGE_LENGTH" mark />
 
             <fieldset>
                 <legend class="mb-2 text-sm font-bold">یک استیکر انتخاب کنید</legend>
@@ -32,12 +30,6 @@
                 <span aria-hidden="true" class="material-symbols-rounded text-lg">groups</span>
                 این قدردانی برای همه همکاران قابل مشاهده است.
             </p>
-
-            <div class="flex flex-wrap justify-end gap-2">
-                <x-ui.buttons.form variant="ghost" x-on:click="show = false">انصراف</x-ui.buttons.form>
-                <x-ui.buttons.form type="submit" loading="sendAppreciation"
-                    x-bind:disabled="!$wire.appreciationForm.message.trim() || !$wire.appreciationForm.sticker">ارسال قدردانی</x-ui.buttons.form>
-            </div>
-        </form>
+        </div>
     @endif
-</x-ui.modals.base>
+</x-ui.modals.action>
