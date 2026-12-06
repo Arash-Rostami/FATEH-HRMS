@@ -5,12 +5,15 @@ namespace App\Livewire\Dashboard\AiReport\Presentation;
 use App\Models\AiReport;
 use App\Services\AiReport\BlockCatalog;
 use App\Support\AiReportAccessPolicy;
+use App\Traits\Livewire\FormatsMeters;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 
 final class AiReportPresenter
 {
+    use FormatsMeters;
+
     public function canSave(AiReport $r): bool
     {
         return AiReportAccessPolicy::canSave($r, auth()->user());
@@ -259,21 +262,10 @@ final class AiReportPresenter
         ];
     }
 
-    private function quotaTone(bool $exhausted, int $quotaPct): array
-    {
-        if ($exhausted) {
-            return ['text' => 'text-[var(--md-sys-color-error)]', 'fill' => 'bg-[var(--md-sys-color-error)]'];
-        }
-
-        return $quotaPct >= 80
-            ? ['text' => 'text-[var(--tool-gold-color)]', 'fill' => 'bg-[var(--tool-gold-color)]']
-            : ['text' => 'text-[var(--md-sys-color-on-surface-variant)]', 'fill' => 'bg-[var(--ai-color)]'];
-    }
-
     private function composerRules(array $quota, array $limits): array
     {
         return [
-            'سهمیه' => 'روزانه ' . convertToPersian((string) $quota['cap']) . ' نوبت برای ساخت، اصلاح یا تلاش دوباره دارید. ویرایش دستی، برگشت به نسخهٔ قبل، اشتراک‌گذاری و چاپ سهمیه مصرف نمی‌کنند. در خطاهای فنی، نوبت به سهمیهٔ روز درخواست برمی‌گردد؛ پاسخ بیش از حد بلند یا درخواست ردشده به دلیل محتوا، سهمیه را برنمی‌گرداند.',
+            'سهمیه' => 'روزانه ' . convertToPersian((string) $quota['cap']) . ' نوبت برای ساخت، اصلاح یا تلاش دوباره دارید. ویرایش دستی، برگشت به نسخهٔ قبل، اشتراک‌گذاری و چاپ سهمیه مصرف نمی‌کنند. اگر خطای فنی رخ دهد، یک نوبت به سهمیهٔ روز ثبت درخواست برمی‌گردد. اگر پاسخ بیش از حد بلند باشد یا سرویس به دلیل محتوا درخواست را رد کند، آن نوبت مصرف می‌شود.',
             'فایل‌ها' => 'حداکثر ' . convertToPersian((string) $limits['files']) . ' فایل؛ PDF و تصویر هرکدام تا ' . convertToPersian((string) $limits['inline_mb']) . ' و روی‌هم تا ' . convertToPersian((string) $limits['inline_total_mb']) . ' مگابایت. فایل‌ها پس از ساخت نگه داشته نمی‌شوند؛ برای اصلاح بعدی دوباره پیوست کنید.',
             'نوبت ساخت' => 'هر بار فقط یک درخواست شما اجرا می‌شود. صبر کنید ساخت یا اصلاح قبلی تمام شود، سپس درخواست تازه بدهید.',
             'اشتراک' => 'اصلاح گزارش دارای گیرنده با هوش مصنوعی، گزارشی تازه و خصوصی برای شما می‌سازد. برای تغییر عنوان، ویرایش دستی یا برگشت به نسخهٔ قبل در همان گزارش، باید دسترسی همهٔ گیرندگان را بردارید.',

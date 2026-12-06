@@ -11,9 +11,14 @@ class SaveEditAction
     {
         $form->validate();
 
+        return $this->edit($messageId, (int) auth()->id(), $form->editingBody, $editTimeLimit);
+    }
+
+    public function edit(int $messageId, int $userId, string $body, int $editTimeLimit): bool
+    {
         $message = Message::withoutTrashed()
             ->where('id', $messageId)
-            ->where('sender_id', auth()->id())
+            ->where('sender_id', $userId)
             ->toActivePeer()
             ->first();
 
@@ -21,7 +26,7 @@ class SaveEditAction
             return false;
         }
 
-        $message->update(['body' => trim($form->editingBody), 'is_edited' => true]);
+        $message->update(['body' => trim($body), 'is_edited' => true]);
 
         return true;
     }

@@ -123,7 +123,7 @@ class FilamentServiceProvider extends ServiceProvider
             $user = Auth::user();
 
             $theme = Js::from(config('app.theme_palette'));
-            $modeManager = asset('js/mode-manager.js');
+            $modeManager = versionedAsset('js/mode-manager.js');
             $dock = Js::from((bool) $user?->getPreference('nav_dock', false));
             $pinned = Js::from((bool) ($user?->getPreference('topbar_pinned', true) ?? true));
 

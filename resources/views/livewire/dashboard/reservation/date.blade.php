@@ -13,7 +13,7 @@
                 'text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)]/40 hover:bg-[var(--md-sys-color-surface-variant)]' => !$isToday,
                 'text-[var(--md-sys-color-on-surface-variant)] border-transparent opacity-40 cursor-not-allowed' => $isToday,
             ])
-            title="{{ $isToday ? 'هم‌اکنون روی تاریخ امروز هستید' : 'بازگشت به امروز' }}"
+            title="{{ $isToday ? 'همین امروز' : 'بازگشت به امروز' }}"
         >
             <span class="material-symbols-rounded text-[14px]">today</span>
             امروز

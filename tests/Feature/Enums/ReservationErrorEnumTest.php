@@ -90,34 +90,34 @@ class ReservationErrorEnumTest extends TestCase
     {
         $message = ReservationError::WindowExceeded->message(7);
 
-        $this->assertSame('[ERR-003] تاریخ انتخابی خارج از بازه مجاز (حداکثر 7 روز آینده) است.', $message);
+        $this->assertSame('[ERR-003] تاریخی را انتخاب کنید که حداکثر 7 روز با امروز فاصله داشته باشد.', $message);
     }
 
     public function test_message_early_booking_interpolates_first_arg_as_hour_threshold(): void
     {
         $message = ReservationError::EarlyBooking->message(2);
 
-        $this->assertSame('[ERR-004] رزرو باید حداقل 2 ساعت قبل از زمان شروع ثبت شود.', $message);
+        $this->assertSame('[ERR-004] زمان شروع باید دست‌کم 2 ساعت دیگر باشد. زمان دورتری انتخاب کنید.', $message);
     }
 
     public function test_message_day_not_allowed_interpolates_first_arg_as_day_label(): void
     {
         $message = ReservationError::DayNotAllowed->message('شنبه');
 
-        $this->assertSame('[ERR-005] رزرو در روز شنبه برای این نوع منبع مجاز نیست.', $message);
+        $this->assertSame('[ERR-005] این نوع منبع در روز شنبه قابل رزرو نیست. روز دیگری انتخاب کنید.', $message);
     }
 
     public function test_message_too_short_and_too_long_interpolate_first_arg_as_minutes(): void
     {
-        $this->assertSame('[ERR-007] حداقل مدت رزرو 30 دقیقه است.', ReservationError::TooShort->message(30));
-        $this->assertSame('[ERR-008] حداکثر مدت رزرو 120 دقیقه است.', ReservationError::TooLong->message(120));
+        $this->assertSame('[ERR-007] مدت رزرو را به 30 دقیقه یا بیشتر تغییر دهید.', ReservationError::TooShort->message(30));
+        $this->assertSame('[ERR-008] مدت رزرو را به 120 دقیقه یا کمتر تغییر دهید.', ReservationError::TooLong->message(120));
     }
 
     public function test_message_hour_not_allowed_interpolates_both_args_as_hour_bounds(): void
     {
         $message = ReservationError::HourNotAllowed->message('08:00', '18:00');
 
-        $this->assertSame('[ERR-009] رزرو فقط بین ساعت 08:00 تا 18:00 مجاز است.', $message);
+        $this->assertSame('[ERR-009] ساعت شروع و پایان را در بازهٔ 08:00 تا 18:00 انتخاب کنید.', $message);
     }
 
     public function test_message_prefix_uses_enum_value_for_every_case(): void
@@ -143,14 +143,14 @@ class ReservationErrorEnumTest extends TestCase
     {
         $message = ReservationError::ResourceDayNotAllowed->message('شنبه');
 
-        $this->assertSame('[ERR-023] این منبع در روز شنبه قابل رزرو نیست.', $message);
+        $this->assertSame('[ERR-023] این منبع در روز شنبه قابل رزرو نیست. روز یا منبع دیگری انتخاب کنید.', $message);
     }
 
     public function test_message_resource_hour_not_allowed_interpolates_both_args_as_hour_bounds(): void
     {
         $message = ReservationError::ResourceHourNotAllowed->message('08:00', '18:00');
 
-        $this->assertSame('[ERR-024] این منبع فقط بین ساعت 08:00 تا 18:00 قابل رزرو است.', $message);
+        $this->assertSame('[ERR-024] این منبع از ساعت 08:00 تا 18:00 قابل رزرو است. ساعت یا منبع دیگری انتخاب کنید.', $message);
     }
 
     public function test_legend_returns_entry_for_every_case_with_policy_and_hint_keys(): void

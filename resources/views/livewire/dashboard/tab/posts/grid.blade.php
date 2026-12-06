@@ -4,11 +4,17 @@
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-2 2xl:grid-cols-3 gap-4 md:gap-5">
         @if($this->posts->isNotEmpty())
             @foreach($this->posts as $post)
+                @php
+                    $isFresh = $post->isFresh();
+                    $isSeen = $this->seenIds->has($post->id);
+                    $isUnread = $this->unreadIds->has($post->id);
+                    $halo = $isUnread ? 'bg-[color-mix(in_srgb,var(--md-sys-color-primary)_9%,var(--md-sys-color-surface))]!' : '';
+                @endphp
                 <article wire:key="post-{{ $post->id }}" data-rf="posts-{{ $post->id }}"
                          x-show="!onlySaved || $store.pinned.isPinned({{ $post->id }}, 'post')"
-                         class="group relative flex flex-col bg-[var(--md-sys-color-surface)] rounded-2xl overflow-hidden shadow-sm border border-[var(--md-sys-color-outline-variant)]/20 transition-all duration-300 hover:shadow-[0_8px_24px_color-mix(in_srgb,var(--md-sys-color-primary)_12%,transparent)] hover:-translate-y-1 hover:border-[var(--md-sys-color-primary)]/30"
+                         class="{{ $halo }} group relative flex flex-col bg-[var(--md-sys-color-surface)] rounded-2xl overflow-hidden shadow-sm border border-[var(--md-sys-color-outline-variant)]/20 transition-all duration-300 hover:shadow-[0_8px_24px_color-mix(in_srgb,var(--md-sys-color-primary)_12%,transparent)] hover:-translate-y-1 hover:border-[var(--md-sys-color-primary)]/30"
                 >
-                    <div class="absolute top-0 left-0 right-0 h-[3px] bg-[var(--md-sys-color-primary)] z-20 scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-center shadow-[0_2px_8px_color-mix(in_srgb,var(--md-sys-color-primary)_60%,transparent)]"></div>
+                    <div class="absolute top-0 left-0 right-0 h-[3px] bg-[var(--md-sys-color-primary)] z-20 {{ $isUnread ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100' }} transition-transform duration-300 origin-center shadow-[0_2px_8px_color-mix(in_srgb,var(--md-sys-color-primary)_60%,transparent)]"></div>
 
                     <div class="relative h-52 overflow-hidden cursor-pointer bg-[var(--md-sys-color-surface-variant)]"
                          wire:click="selectPost({{ $post->id }})">
@@ -23,11 +29,6 @@
                     </div>
 
                     <div class="p-5 flex flex-col flex-grow">
-                        @php
-                            $isFresh = $post->isFresh();
-                            $isSeen = $this->seenIds->has($post->id);
-                        @endphp
-
                         <div class="flex items-center justify-between mb-4">
                             <div class="flex items-center gap-2">
                                 <div

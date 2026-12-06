@@ -10,6 +10,11 @@ class PolicySummaryPresenter
 {
     private const FULL_WEEK = 7;
     private const WARN_RATIO = 0.8;
+    private const QUOTA_TONES = [
+        'full' => ['text' => 'text-[var(--md-sys-color-error)]', 'fill' => 'bg-[var(--md-sys-color-error)]'],
+        'warn' => ['text' => 'text-[var(--tool-gold-color)]', 'fill' => 'bg-[var(--tool-gold-color)]'],
+        'ok' => ['text' => 'text-[var(--md-sys-color-on-surface-variant)]', 'fill' => 'bg-[var(--md-sys-color-primary)]'],
+    ];
     private const GROUPS = ['time' => 'زمان‌بندی', 'duration' => 'مدت', 'quota' => 'سهمیه', 'other' => 'سایر'];
     private const GROUP_BY_ICON = ['event_upcoming' => 'time', 'schedule' => 'time', 'date_range' => 'time', 'alarm' => 'time', 'timelapse' => 'duration', 'stacks' => 'quota', 'event_busy' => 'quota'];
 
@@ -65,7 +70,7 @@ class PolicySummaryPresenter
         $flags = [
             'allow_repeat' => ['repeat', 'رزرو تکراری', 'مجاز', 'مجاز نیست', true],
             'allow_full_day' => ['wb_sunny', 'رزرو تمام‌روز', 'مجاز', 'مجاز نیست', ! $isFullDay],
-            'allow_partial_cancel' => ['call_split', 'لغو یک رزرو از سری تکراری', 'فقط همان رزرو لغو می‌شود', 'کل سری لغو می‌شود', true],
+            'allow_partial_cancel' => ['call_split', 'لغو یک رزرو از سری تکراری', 'فقط همان رزرو لغو می‌شود', 'همهٔ نوبت‌های قابل لغو با هم لغو می‌شوند', true],
             'allow_overlap_release' => ['autorenew', 'رزرو آزادشده', 'منبع دوباره قابل رزرو می‌شود', 'منبع همچنان اشغال می‌ماند', true],
         ];
         foreach ($flags as $key => [$icon, $label, $yes, $no, $applies]) {
@@ -75,7 +80,7 @@ class PolicySummaryPresenter
         }
 
         if (! empty($policies['requires_approval'])) {
-            $chips[] = ['icon' => 'verified_user', 'text' => 'ثبت رزرو به معنی تأیید مدیر نیست', 'tone' => 'warning'];
+            $chips[] = ['icon' => 'verified_user', 'text' => 'تنظیم «تأیید مدیر» فعلاً در ثبت رزرو اعمال نمی‌شود', 'tone' => 'warning'];
         }
 
         $rangeDays = $policies['max_range_days'] ?? null;
@@ -108,6 +113,16 @@ class PolicySummaryPresenter
             $count >= $max * self::WARN_RATIO => 'warn',
             default => 'ok',
         };
+    }
+
+    public static function quotaTone(string $level): array
+    {
+        return self::QUOTA_TONES[$level];
+    }
+
+    public static function quotaPct(int $count, int $max): int
+    {
+        return $max > 0 ? min(100, (int) round($count * 100 / $max)) : 100;
     }
 
     public static function quotaReset(Carbon $selected): ?array

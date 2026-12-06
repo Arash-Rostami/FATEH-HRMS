@@ -1,7 +1,7 @@
-@props(['label' => null, 'maximize' => true])
+@props(['label' => null, 'maximize' => true, 'collapse' => true])
 
 <div {{ $attributes->merge(['class' => 'flex h-7 w-full items-center justify-end gap-0.5']) }}>
-    @if($label)
+    @if($label && $collapse)
         <span x-show="headerDeclutter" x-cloak class="me-auto">{{ $label }}</span>
     @endif
     <div x-show="!headerDeclutter || headerDeclutterExit" x-cloak
@@ -13,12 +13,14 @@
         @endif
     </div>
     {{ $extra ?? '' }}
+    @if($collapse)
     <button type="button" @click="toggleHeaderDeclutter()"
             :aria-pressed="headerDeclutter" :aria-expanded="!headerDeclutter"
             :aria-label="headerDeclutter ? 'نمایش ابزارها' : 'خلوت‌سازی ابزارها'"
-            :title="headerDeclutter ? 'نمایش ابزارها' : 'خلوت‌سازی ابزارها'"
+            :title="headerDeclutter ? 'نمایش ابزارها' : 'پنهان‌کردن ابزارها'"
             :class="headerDeclutter ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]' : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]'"
             class="inline-flex items-center justify-center p-1 rounded-lg transition-colors normal-case active:scale-95">
         <span class="material-symbols-rounded text-[18px] leading-none rotate-90" x-text="headerDeclutter ? 'unfold_more' : 'unfold_less'"></span>
     </button>
+    @endif
 </div>

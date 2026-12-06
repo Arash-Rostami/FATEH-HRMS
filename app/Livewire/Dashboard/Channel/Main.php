@@ -180,9 +180,15 @@ class Main extends Component
     }
 
     #[Computed]
+    public function unreadMark(): object
+    {
+        return ChannelMessage::unreadMarkFor((int) auth()->id());
+    }
+
+    #[Computed]
     public function totalUnread(): int
     {
-        return ChannelMessage::totalUnreadFor((int) auth()->id());
+        return (int) $this->unreadMark->total;
     }
 
     #[Computed]
@@ -583,6 +589,10 @@ class Main extends Component
             return;
         }
 
+        if ($this->open !== $channelId) {
+            $this->open = null;
+        }
+
         $now = now()->timestamp;
         if ($this->activeChannelId !== $channelId || $now - $this->anchorCapturedAt >= 3) {
             $this->anchorCapturedAt = $now;
@@ -808,12 +818,13 @@ class Main extends Component
             $this->dispatch('show-toast', message: collect($e->errors())->first()[0] ?? 'خطا در ایجاد گروه', type: 'error');
         } catch (\Exception $e) {
             report($e);
-            $this->dispatch('show-toast', message: 'خطای سیستمی رخ داده است', type: 'error');
+            $this->dispatch('show-toast', message: 'هنگام ساخت گروه مشکلی پیش آمد. پیش از تلاش دوباره، فهرست گروه‌ها را بررسی کنید.', type: 'error');
         }
     }
 
     public function backToList(): void
     {
+        $this->open = null;
         $this->mobileShowChat = false;
         $this->browseMode = false;
         $this->createMode = false;

@@ -21,7 +21,7 @@
             </div>
 
             <p class="mt-0.5 text-xs text-[var(--md-sys-color-on-surface-variant)]">
-                {{ $feed->created_at ? jdate($feed->created_at)->ago() : '' }}
+                {{ $presenter->editedPrefix($feed) }}{{ ($feed->updated_at ?? $feed->created_at) ? jdate($feed->updated_at ?? $feed->created_at)->ago() : '' }}
             </p>
         </div>
     </div>

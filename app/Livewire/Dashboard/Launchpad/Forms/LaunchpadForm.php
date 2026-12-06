@@ -99,7 +99,7 @@ class LaunchpadForm extends Form
             $rules['path'] = ['nullable', 'max:200', 'regex:' . self::PATH_PATTERN];
         } else {
             $rules['files'] = 'required|array|min:1|max:' . self::maxFiles();
-            $rules['files.*'] = 'file|max:' . (int) config('file_upload_limits.launchpad');
+            $rules['files.*'] = 'file|max:' . (int) config('uploads.launchpad');
             $call = $this->callFields();
             $rules['sourceMethod'] = ['required', Rule::in(array_keys(self::callMatrix()['method']['options']))];
             $rules['sourceAuth'] = ['required', Rule::in(array_keys(self::authChoices()))];
@@ -382,8 +382,8 @@ class LaunchpadForm extends Form
         $denied = (array) config('launchpad.denied');
         $entry = (string) config('launchpad.entry');
         $maxName = (int) config('launchpad.max_name_length');
-        $limit = (int) config('file_upload_limits.launchpad') * 1024;
-        $maxBytes = (int) config('file_upload_limits.launchpad_total') * 1024;
+        $limit = (int) config('uploads.launchpad') * 1024;
+        $maxBytes = (int) config('uploads.launchpad_total') * 1024;
         $maxCount = self::maxFiles();
         $files = array_values(array_filter(is_array($this->files) ? $this->files : [], fn ($file) => $file instanceof TemporaryUploadedFile));
         $rejected = [];

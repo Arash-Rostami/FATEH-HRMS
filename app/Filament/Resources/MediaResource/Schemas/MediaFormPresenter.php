@@ -215,7 +215,7 @@ class MediaFormPresenter extends ReportFormPresenter
     {
         $server = (int) (min(ini_parse_quantity((string) ini_get('upload_max_filesize')), ini_parse_quantity((string) ini_get('post_max_size'))) / 1024);
 
-        return $server > 0 ? min((int) config('file_upload_limits.video'), $server) : (int) config('file_upload_limits.video');
+        return $server > 0 ? min((int) config('uploads.video'), $server) : (int) config('uploads.video');
     }
 
     public static function probedDuration(?TemporaryUploadedFile $file): ?int
@@ -274,7 +274,7 @@ class MediaFormPresenter extends ReportFormPresenter
                 fn(TemporaryUploadedFile $file): string => FileNamer::stored('media', $file)
             )
             ->helperText(fn(): string => __('resources/media/strings.hints.cover_image') . ' ' . __('resources/media/strings.hints.max_size', [
-                'mb' => intdiv((int) config('file_upload_limits.image'), 1024),
+                'mb' => intdiv((int) config('uploads.image'), 1024),
             ]));
     }
 
@@ -303,7 +303,7 @@ class MediaFormPresenter extends ReportFormPresenter
     {
         return FileUpload::make($name)
             ->acceptedFileTypes(['text/vtt', 'text/plain', 'application/octet-stream'])
-            ->maxSize(config('file_upload_limits.document'))
+            ->maxSize(config('uploads.document'))
             ->disk('public')
             ->directory('media/files')
             ->getUploadedFileNameForStorageUsing(

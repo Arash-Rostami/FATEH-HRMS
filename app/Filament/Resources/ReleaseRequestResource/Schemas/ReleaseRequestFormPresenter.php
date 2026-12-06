@@ -30,7 +30,7 @@ class ReleaseRequestFormPresenter
                     ->label(__('resources/release_request/strings.fields.file'))
                     ->disk('public')
                     ->directory('release_request/attachments')
-                    ->maxSize(config('file_upload_limits.document'))
+                    ->maxSize(config('uploads.document'))
                     ->acceptedFileTypes(self::acceptedMimeTypes())
                     ->previewable()
                     ->imageEditor()

@@ -100,7 +100,7 @@ class CorrespondenceResource extends SearchResource
 
     protected function titleFor($row): string
     {
-        if ((int) $row->user_id !== $this->me() && $row->classification !== Correspondence::CLASSIFICATION_NORMAL) {
+        if (CorrespondenceAccessPolicy::hidesSubjectFrom($row, $this->me())) {
             return filled($row->number) ? (string) $row->number : __('resources/correspondence/strings.confidential_subject');
         }
 
@@ -109,7 +109,7 @@ class CorrespondenceResource extends SearchResource
 
     protected function subtitleFor($row): string
     {
-        if ((int) $row->user_id !== $this->me() && $row->classification !== Correspondence::CLASSIFICATION_NORMAL) {
+        if (CorrespondenceAccessPolicy::hidesSubjectFrom($row, $this->me())) {
             return __('resources/correspondence/strings.status.' . $row->status);
         }
 

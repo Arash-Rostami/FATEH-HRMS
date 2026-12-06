@@ -46,6 +46,7 @@
                         <x-ui.buttons.form wire:click="startWorkflow({{ $wf->id }})" size="icon" variant="tonal" icon="play_arrow" title="شروع چرخه" class="w-8 h-8 rounded-lg !p-0 !min-w-0" />
                     </div>
                 @endif
+                <x-ui.buttons.form wire:key="workflow-card-copy-{{ $wf->id }}" wire:click="runAgain({{ $wf->id }}, true)" size="icon" variant="ghost" icon="content_copy" loading="runAgain" title="تکثیر چرخه (پیش‌نویس تازه)" class="w-8 h-8 rounded-lg !p-0 !min-w-0" />
                 <button type="button" wire:click="saveAsTemplate({{ $wf->id }})" title="ذخیره به‌عنوان الگو" class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-surface)_8%,transparent)] hover:text-[var(--md-sys-color-primary)] active:scale-[0.95] transition-all duration-200">
                     <span class="material-symbols-rounded text-[18px]">bookmark_add</span>
                 </button>

@@ -433,14 +433,16 @@ class Workflow extends Component
         $this->dispatch('toast', message: 'یک پیش‌نویس از الگو ساخته شد. مراحل را بررسی کنید و سپس چرخه را شروع کنید.', type: 'success');
     }
 
-    public function runAgain(SaveAsTemplateAction $saveAsTemplate, ApplyTemplateAction $applyTemplate, int $workflowId): void
+    public function runAgain(SaveAsTemplateAction $saveAsTemplate, ApplyTemplateAction $applyTemplate, int $workflowId, bool $edit = false): void
     {
         $project = $this->project;
-        $source = WorkflowModel::forProject($this->activeProjectId)
-            ->whereIn('status', [WorkflowModel::STATUS_COMPLETED, WorkflowModel::STATUS_CANCELLED])
-            ->find($workflowId);
+        $source = $this->findWorkflow($workflowId);
 
         if (!$project || !$source) {
+            return;
+        }
+
+        if (!$edit && !in_array($source->status, [WorkflowModel::STATUS_COMPLETED, WorkflowModel::STATUS_CANCELLED], true)) {
             return;
         }
 
@@ -457,7 +459,12 @@ class Workflow extends Component
             $template->delete();
         }
 
-        $this->dispatch('toast', message: 'یک پیش‌نویس تازه از این چرخه ساخته شد؛ برای اجرا، آن را شروع کنید.', type: 'success');
+        $this->dispatch('toast', message: 'پیش‌نویس چرخه ساخته شد. برای اجرا، «شروع چرخه» را بزنید.', type: 'success');
+
+        if ($edit && $new) {
+            $new->update(['name' => mb_substr($source->name, 0, 244) . ' (کپی)']);
+            $this->openEditWorkflow($new->id);
+        }
     }
 
     public function openReassign(int $workflowId): void

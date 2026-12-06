@@ -73,7 +73,7 @@ class TaskFormPresenter
                     ->label(__('resources/task/strings.fields.file'))
                     ->disk('public')
                     ->directory('task/attachments')
-                    ->maxSize(config('file_upload_limits.document'))
+                    ->maxSize(config('uploads.document'))
                     ->acceptedFileTypes(self::acceptedMimeTypes())
                     ->previewable()
                     ->imageEditor()

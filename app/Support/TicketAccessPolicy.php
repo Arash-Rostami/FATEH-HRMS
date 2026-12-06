@@ -8,13 +8,13 @@ use App\Models\User;
 
 final class TicketAccessPolicy
 {
-    public static function canView(Ticket $ticket, ?User $user): bool
+    public static function canView(Ticket $ticket, ?User $user, bool $elevatedBypass = true): bool
     {
         if (!$user) {
             return false;
         }
 
-        if ($user->hasElevatedRole()) {
+        if ($elevatedBypass && $user->hasElevatedRole()) {
             return true;
         }
 

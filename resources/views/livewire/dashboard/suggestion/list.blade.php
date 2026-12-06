@@ -36,7 +36,7 @@
                 '!bg-[var(--md-sys-color-error-container)] !text-[var(--md-sys-color-on-error-container)] !border-[var(--md-sys-color-error)]/40 border' => $this->attentionOnly,
                 '' => ! $this->attentionOnly,
             ])
-            title="نمایش فقط پیشنهادهایی که پاسخ یا اقدام شما را می‌خواهند"
+            title="پیشنهادهای نیازمند اقدام شما"
         >
             فقط نیازمند اقدام من
         </x-ui.buttons.form>

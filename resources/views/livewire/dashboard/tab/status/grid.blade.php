@@ -13,6 +13,7 @@
                 $skillTier = $d['skillTier'];
                 $orgTitle = $d['orgTitle'];
                 $tenure = $d['tenure'];
+                $serviceBadges = $d['serviceBadges'];
                 $email = $d['email'];
                 $smsTel = $d['smsTel'];
                 $extTel = $d['extTel'];
@@ -48,6 +49,8 @@
                         <span class="material-symbols-rounded text-white dark:text-[var(--md-sys-color-on-primary)] leading-none text-[12px]">auto_stories</span>
                     </button>
                 @endif
+
+                @include('livewire.dashboard.tab.status.service-badges', ['badges' => $serviceBadges])
 
                 <div class="flex flex-col items-center w-full gap-1.5 z-10">
                     <div class="{{ $obscured ? 'grayscale-[50%]' : '' }} transition-all duration-300 group-hover:grayscale-0">
@@ -157,7 +160,7 @@
                             <span class="sc-k">داخلی</span>
                             <span class="sc-v sc-s" dir="ltr"><span class="sc-t">{{ $ext }}</span></span>
                             @if($extTel)
-                                <a href="tel:{{ $extTel }}" title="تماس با شماره دفتر و گرفتن داخلی" class="sc-a">
+                                <a href="tel:{{ $extTel }}" title="تماس با دفتر و شمارهٔ داخلی" class="sc-a">
                                     <span class="material-symbols-rounded">call</span>
                                 </a>
                             @endif

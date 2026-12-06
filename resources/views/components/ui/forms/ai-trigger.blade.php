@@ -1,7 +1,6 @@
 @props(['tip', 'need', 'long', 'short', 'limitSubject', 'limitDescription'])
 
 <button type="button"
-        title="{{ $tip }}"
         x-bind:title="$wire.ticket.requestArea === '' ? $el.dataset.aiNeed : (aiOverLimit($el) ? $el.dataset.aiShort : $el.dataset.aiTip)"
         aria-label="پیشنهاد هوشمند"
         data-ai-need="{{ $need }}"

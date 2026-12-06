@@ -26,6 +26,6 @@ class UnreadPosts implements MenuBadge
     {
         $user = auth()->user();
 
-        return $user !== null && Post::hasUnreadFor($user->id);
+        return $user !== null && Post::hasReachableUnreadFor($user->id);
     }
 }

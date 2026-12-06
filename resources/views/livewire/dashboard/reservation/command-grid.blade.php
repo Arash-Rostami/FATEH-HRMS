@@ -246,7 +246,7 @@
             @empty
                 <tr wire:key="reservation-history-empty">
                     <td colspan="4" class="py-8">
-                        <x-ui.empty icon="{{ $historyShowAll ? 'inbox' : match($activeHistoryTab) { 'upcoming' => 'event_available', 'previous' => 'history_toggle_off', 'cancelled' => 'block', 'released' => 'autorenew', default => 'done_all' } }}" title="رزروی برای نمایش نیست" description="موردی برای نمایش وجود ندارد." variant="list" />
+                        <x-ui.empty icon="{{ $historyShowAll ? 'inbox' : match($activeHistoryTab) { 'upcoming' => 'event_available', 'previous' => 'history_toggle_off', 'cancelled' => 'block', 'released' => 'autorenew', default => 'done_all' } }}" title="رزروی در این بخش نیست" variant="list" />
                     </td>
                 </tr>
             @endforelse

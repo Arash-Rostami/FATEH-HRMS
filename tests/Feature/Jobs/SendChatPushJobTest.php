@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Jobs;
 
+use App\Enums\PresenceStatus;
 use App\Jobs\SendChatPushJob;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
@@ -292,6 +293,105 @@ class SendChatPushJobTest extends TestCase
         $this->assertTrue(Cache::has('push-down:fcm.googleapis.com'));
         Queue::assertPushed(SendChatPushJob::class, fn (SendChatPushJob $job) => $job->round === 1 && count($job->only) === 2);
         Cache::forget('push-down:fcm.googleapis.com');
+    }
+
+    public function test_the_focus_summary_dispatches_nothing_without_vapid_config_and_one_job_with_it(): void
+    {
+        Queue::fake();
+
+        config(['services.webpush.private' => null]);
+        SendChatPushJob::fire('focus-summary', 2, 2);
+        Queue::assertNothingPushed();
+
+        config(['services.webpush.private' => 'test-key', 'services.webpush.public' => 'test-public', 'services.webpush.subject' => 'mailto:test@example.test']);
+        SendChatPushJob::fire('focus-summary', 2, 2);
+        Queue::assertPushed(SendChatPushJob::class, fn (SendChatPushJob $job) => $job->scope === 'focus-summary' && $job->subjectId === 2 && $job->senderId === 2);
+    }
+
+    public function test_a_focusing_recipient_gets_no_chat_push_and_a_free_one_does(): void
+    {
+        $sender = User::factory()->create(['status' => 'active']);
+        $focusing = User::factory()->create(['status' => 'active', 'presence' => PresenceStatus::Busy, 'focus_until' => now()->addHour()]);
+        $free = User::factory()->create(['status' => 'active']);
+        $channel = Channel::factory()->create(['owner_id' => $sender->id]);
+        $this->member($channel, $sender);
+        ChannelMessage::factory()->inChannel($channel)->fromUser($sender)->create();
+        $this->member($channel, $focusing);
+        $this->member($channel, $free);
+        $this->subscribe($focusing, 'channel');
+        $freeSub = $this->subscribe($free, 'channel');
+        $fake = $this->fakeSender();
+
+        (new SendChatPushJob('channel', $channel->id, $sender->id))->handle();
+
+        $this->assertSame([$freeSub->endpoint], array_column($fake->sent, 'endpoint'));
+    }
+
+    public function test_the_focus_summary_reports_the_unread_total_once_focus_has_ended(): void
+    {
+        $sender = User::factory()->create(['status' => 'active']);
+        $ended = User::factory()->create(['status' => 'active', 'presence' => PresenceStatus::Busy, 'focus_until' => now()->subMinute()]);
+        $again = User::factory()->create(['status' => 'active', 'presence' => PresenceStatus::Busy, 'focus_until' => now()->addHour()]);
+        foreach ([$ended, $again] as $user) {
+            $this->subscribe($user, 'contact');
+            Message::factory()->create(['sender_id' => $sender->id, 'recipient_id' => $user->id, 'read_at' => null]);
+        }
+        $fake = $this->fakeSender();
+
+        (new SendChatPushJob('focus-summary', $ended->id, $ended->id))->handle();
+        (new SendChatPushJob('focus-summary', $again->id, $again->id))->handle();
+
+        $this->assertCount(1, $fake->sent);
+        $payload = $fake->sent[0]['payload'];
+        $this->assertSame('alert', $payload['type']);
+        $this->assertSame('alert-focus-summary', $payload['tag']);
+        $this->assertSame('زمان تمرکز به پایان رسید', $payload['title']);
+        $this->assertSame('/', $payload['url']);
+        $this->assertStringContainsString('۱ پیام خوانده‌نشده', $payload['body']);
+    }
+
+    public function test_the_focus_summary_counts_only_the_scopes_the_subscription_has_on_and_skips_deactivated_users(): void
+    {
+        $sender = User::factory()->create(['status' => 'active']);
+        $user = User::factory()->create(['status' => 'active', 'presence' => PresenceStatus::Busy, 'focus_until' => now()->subMinute()]);
+        $gone = User::factory()->create(['status' => 'inactive', 'presence' => PresenceStatus::Busy, 'focus_until' => now()->subMinute()]);
+        $channel = Channel::factory()->create(['owner_id' => $sender->id]);
+        $this->member($channel, $sender);
+        ChannelMessage::factory()->inChannel($channel)->fromUser($sender)->create();
+        foreach ([$user, $gone] as $recipient) {
+            $this->member($channel, $recipient);
+            Message::factory()->create(['sender_id' => $sender->id, 'recipient_id' => $recipient->id, 'read_at' => null]);
+            $this->subscribe($recipient, 'contact');
+        }
+        $fake = $this->fakeSender();
+
+        (new SendChatPushJob('focus-summary', $user->id, $user->id))->handle();
+        (new SendChatPushJob('focus-summary', $gone->id, $gone->id))->handle();
+
+        $this->assertCount(1, $fake->sent);
+        $this->assertStringContainsString('۱ پیام خوانده‌نشده', $fake->sent[0]['payload']['body']);
+    }
+
+    public function test_the_focus_summary_command_selects_only_users_whose_focus_just_ended_with_push_enabled(): void
+    {
+        Queue::fake();
+        config(['services.webpush.private' => 'test-key', 'services.webpush.public' => 'test-public', 'services.webpush.subject' => 'mailto:test@example.test']);
+        $just = User::factory()->create(['status' => 'active', 'presence' => PresenceStatus::Busy, 'focus_until' => now()->subSeconds(30)]);
+        $noPush = User::factory()->create(['status' => 'active', 'presence' => PresenceStatus::Busy, 'focus_until' => now()->subSeconds(30)]);
+        $old = User::factory()->create(['status' => 'active', 'presence' => PresenceStatus::Busy, 'focus_until' => now()->subMinutes(10)]);
+        $running = User::factory()->create(['status' => 'active', 'presence' => PresenceStatus::Busy, 'focus_until' => now()->addMinutes(10)]);
+        $manual = User::factory()->create(['status' => 'active', 'focus_until' => null]);
+        foreach ([$just, $old, $running, $manual] as $user) {
+            $this->subscribe($user, 'channel');
+        }
+        $this->subscribe($noPush, 'none');
+
+        $this->artisan('focus:send-summary')->assertSuccessful();
+        $this->artisan('focus:send-summary')->assertSuccessful();
+
+        Queue::assertPushed(SendChatPushJob::class, fn (SendChatPushJob $job) => $job->scope === 'focus-summary' && $job->subjectId === $just->id && $job->senderId === $just->id);
+        $this->assertCount(1, Queue::pushed(SendChatPushJob::class, fn (SendChatPushJob $job) => $job->subjectId === $just->id));
+        Queue::assertNotPushed(SendChatPushJob::class, fn (SendChatPushJob $job) => in_array($job->subjectId, [$noPush->id, $old->id, $running->id, $manual->id], true));
     }
 
     public function test_channel_pushes_only_to_members_with_unread_and_never_to_the_sender(): void

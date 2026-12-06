@@ -9,6 +9,7 @@ use App\Traits\CleansAttachedFiles;
 use App\Traits\StoresAttachedFiles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class SendChannelMessageAction
 {
@@ -21,8 +22,11 @@ class SendChannelMessageAction
 
         $form->validate();
 
-        $senderId = auth()->id();
+        return $this->create((int) auth()->id(), $channelId, $form->body, $form->replyToId, $form->attachments);
+    }
 
+    public function create(int $senderId, int $channelId, string $body, ?int $replyToId, array $files = [], bool $strictReply = false): ChannelMessage
+    {
         $channel = Channel::withoutTrashed()
             ->whereKey($channelId)
             ->writableBy($senderId)
@@ -30,16 +34,22 @@ class SendChannelMessageAction
 
         $this->ensureMember($channel);
 
-        $message = DB::transaction(function () use ($form, $channel, $channelId, $senderId) {
+        $resolvedReplyId = $this->resolveReplyToId($replyToId, $channelId);
+
+        if ($strictReply && $replyToId !== null && $resolvedReplyId === null) {
+            throw ValidationException::withMessages(['reply_to_id' => 'The message to reply to is not available in this channel.']);
+        }
+
+        $message = DB::transaction(function () use ($body, $resolvedReplyId, $files, $channel, $channelId, $senderId) {
             $message = ChannelMessage::create([
                 'channel_id'  => $channelId,
                 'sender_id'   => $senderId,
-                'body'        => trim($form->body),
+                'body'        => trim($body),
                 'attachments' => null,
-                'reply_to_id' => $this->resolveReplyToId($form->replyToId, $channelId),
+                'reply_to_id' => $resolvedReplyId,
             ]);
 
-            $attachments = $this->storeAttachments($form->attachments, $channelId, $message->id);
+            $attachments = $this->storeAttachments($files, $channelId, $message->id);
 
             if ($attachments) {
                 $message->update(['attachments' => $attachments]);

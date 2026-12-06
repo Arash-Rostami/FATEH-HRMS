@@ -10,6 +10,7 @@ use Filament\Actions\Action;
 use Filament\Notifications\DatabaseNotification as FilamentDatabaseNotification;
 use Filament\Notifications\Notification;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Cache;
@@ -23,6 +24,15 @@ class NudgeService
     private static array $registered = [];
 
     private static array $wired = [];
+
+    private static function purge(Builder $query): void
+    {
+        $keys = $query->pluck('id');
+
+        if ($keys->isNotEmpty()) {
+            DatabaseNotification::whereKey($keys->all())->delete();
+        }
+    }
 
     public static function reconcile(string $ruleKey, string $subjectClass, int|string $subjectId): void
     {
@@ -45,7 +55,7 @@ class NudgeService
                 $subject = $subjectClass::find($subjectId);
 
                 if ($subject === null) {
-                    $query->delete();
+                    self::purge($query);
                     return;
                 }
 
@@ -57,13 +67,13 @@ class NudgeService
                 }
 
                 if (empty($ids)) {
-                    $query->delete();
+                    self::purge($query);
                     return;
                 }
 
                 $existingNotifications = (clone $query)->whereIn('notifiable_id', $ids)->get()->keyBy('notifiable_id');
 
-                $query->whereNotIn('notifiable_id', $ids)->delete();
+                self::purge($query->whereNotIn('notifiable_id', $ids));
 
                 $suppressedIds = [];
                 if ($rule['badge_suppress']) {

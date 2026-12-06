@@ -123,7 +123,7 @@
     <div class="flex items-start gap-4 rounded-2xl bg-[var(--md-sys-color-tertiary-container)] p-5">
         <span class="material-symbols-rounded text-[24px] text-[var(--md-sys-color-on-tertiary-container)] mt-0.5">tips_and_updates</span>
         <p class="text-[12px] leading-relaxed font-bold text-[var(--md-sys-color-on-tertiary-container)]">
-            برای انتشارِ فوری، فقط کافی است «وضعیت» را فعال بگذارید — گزارش بلافاصله در بخش «گزارش‌ها» در دانش سازمانی کاربر ظاهر می‌شود. برای بازنگریِ یک گزارشِ زنده، آن را غیرفعال کنید، ویرایش کنید، و دوباره فعال کنید.
+            برای انتشار، «وضعیت» را فعال کنید و تغییر را ذخیره کنید. گزارش در «کتابخانه (گزارشات)» برای مخاطبانش نمایش داده می‌شود. اگر می‌خواهید گزارش هنگام ویرایش از دسترس خارج شود، ابتدا آن را غیرفعال کنید و پس از ویرایش دوباره فعال کنید.
         </p>
     </div>
 </div>

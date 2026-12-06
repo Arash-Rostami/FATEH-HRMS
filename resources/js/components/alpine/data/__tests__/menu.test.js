@@ -114,7 +114,7 @@ describe('menu._filteredItems / allVisibleItems / activePages', () => {
         expect(m.allVisibleItems.map((i) => i.id)).toEqual(['alpha'])
     })
 
-    test('a home-tab query that the launcher does not list names the rail instead of a tile', () => {
+    test('a home-tab query also names the rail next to its own menu item', () => {
         const m = menu()
         m.$watch = vi.fn()
         m.initFancybox = vi.fn()
@@ -123,10 +123,9 @@ describe('menu._filteredItems / allVisibleItems / activePages', () => {
         m.$store = { pinned: withPins([]) }
 
         m.search = 'link'
-        expect(m.allVisibleItems.map((i) => i.id)).not.toContain('links')
+        expect(m.allVisibleItems.map((i) => i.id)).toContain('links-tab')
         expect(m.tabHints.map((t) => t.label)).toEqual(['لینک‌ها'])
         expect(m.tabHintText).toContain('نوار سمت راست')
-        expect(m.tabHintText).toContain('نوار پایین')
 
         m.search = 'لینکها'
         expect(m.tabHints.map((t) => t.id)).toEqual(['links'])
@@ -344,6 +343,52 @@ describe('menu AI assistant entry — tenancy gate, accent flag and click action
         })
     })
 
+    test('knowledge shows as a library entry and a media entry, grouped with dms and faq, each findable by either name', () => {
+        withBootedMenu({}, (m) => {
+            m.$store = { pinned: withPins([]) }
+            const byId = (id) => m.items.find((i) => i.id === id)
+            expect(byId('library-controller').title).toBe('کتابخانه (گزارشات)')
+            expect(byId('library-controller').href).toBe('/knowledge?tab=reports')
+            expect(byId('media-controller').href).toBe('/knowledge?tab=media')
+            expect(byId('faq-tab').href).toBe('/dashboard?tab=faqs')
+            const group = m.groupedItems.find((g) => g.label === 'دانش سازمانی')
+            expect(group.items.map((i) => i.id).sort()).toEqual(['dms-controller', 'faq-tab', 'library-controller', 'media-controller'])
+            m.search = 'کتابخانه'
+            expect(m.allVisibleItems.map((i) => i.id)).toContain('library-controller')
+            m.search = 'گزارشات'
+            expect(m.allVisibleItems.map((i) => i.id)).toContain('library-controller')
+        })
+    })
+
+    test('only the media entry disappears when knowledge:media is off; the whole module off hides library and media', () => {
+        withBootedMenu({ off: ['knowledge:media'] }, (m) => {
+            const ids = m.items.map((i) => i.id)
+            expect(ids).toContain('library-controller')
+            expect(ids).not.toContain('media-controller')
+        })
+        withBootedMenu({ off: ['knowledge'] }, (m) => {
+            const ids = m.items.map((i) => i.id)
+            expect(ids).not.toContain('library-controller')
+            expect(ids).not.toContain('media-controller')
+        })
+        withBootedMenu({ off: ['faq'] }, (m) => expect(m.items.map((i) => i.id)).not.toContain('faq-tab'))
+    })
+
+    test('every Home tab is a last-page menu item that hides with its own tenant key', () => {
+        const tabs = ['post-tab', 'feed-tab', 'calendar-tab', 'status-tab', 'gallery-tab', 'links-tab', 'faq-tab']
+        withBootedMenu({}, (m) => {
+            const ids = m.items.map((i) => i.id)
+            expect(ids.slice(-tabs.length)).toEqual(tabs)
+            expect(m.items.find((i) => i.id === 'post-tab').href).toBe('/dashboard?tab=post')
+        })
+        withBootedMenu({ off: ['announce', 'gallery'] }, (m) => {
+            const ids = m.items.map((i) => i.id)
+            expect(ids).not.toContain('post-tab')
+            expect(ids).not.toContain('gallery-tab')
+            expect(ids).toContain('feed-tab')
+        })
+    })
+
     test('the AI report entry follows its own tenant key', () => {
         withBootedMenu({ off: ['ai-report'] }, (m) => expect(m.items.map((i) => i.id)).not.toContain('ai-report-controller'))
     })
@@ -359,6 +404,53 @@ describe('menu AI assistant entry — tenancy gate, accent flag and click action
             expect(m.$dispatch).toHaveBeenCalledWith('ai-assistant')
             expect(m.closeMenu).toHaveBeenCalled()
         })
+    })
+})
+
+describe('menu agent marker — follows the agentModules option and never touches the AI state', () => {
+    const item = (m, id) => m.items.find((i) => i.id === id)
+
+    test('flags exactly the listed agent modules, including every item of a module that has several', () => {
+        withBootedMenu({ agentModules: ['ths', 'contact', 'reservation'] }, (m) => {
+            expect(item(m, 'ths-controller').agent).toBe(true)
+            expect(item(m, 'contacts-controller').agent).toBe(true)
+            expect(item(m, 'reservation-seat').agent).toBe(true)
+            expect(item(m, 'reservation-car').agent).toBe(true)
+            expect(item(m, 'dms-controller').agent).toBe(false)
+            expect(item(m, 'channels').agent).toBe(false)
+        })
+    })
+
+    test('no option, or an empty one, flags nothing', () => {
+        withBootedMenu({}, (m) => expect(m.items.some((i) => i.agent)).toBe(false))
+        withBootedMenu({ agentModules: [] }, (m) => expect(m.items.some((i) => i.agent)).toBe(false))
+    })
+
+    test('the footer legend getters follow the markers that are actually on the menu', () => {
+        withBootedMenu({}, (m) => {
+            expect(m.hasAiItems).toBe(true)
+            expect(m.hasAgentItems).toBe(false)
+        })
+        withBootedMenu({ agentModules: ['ths'] }, (m) => expect(m.hasAgentItems).toBe(true))
+        withBootedMenu({}, (m) => {
+            m.items = [{ ai: false, agent: false }]
+            expect(m.hasAiItems).toBe(false)
+            expect(m.hasAgentItems).toBe(false)
+            m.items = [{ ai: true, agent: false }, { ai: false, agent: true }]
+            expect(m.hasAiItems).toBe(true)
+            expect(m.hasAgentItems).toBe(true)
+        })
+    })
+
+    test('the agent marker is independent of the AI state: both, one or none', () => {
+        withBootedMenu({ aiViews: { ths: true }, agentModules: ['ths', 'channel'] }, (m) => {
+            expect(item(m, 'ths-controller')).toMatchObject({ ai: true, agent: true })
+            expect(!!item(m, 'channels').ai).toBe(false)
+            expect(item(m, 'channels').agent).toBe(true)
+            expect(!!item(m, 'dms-controller').ai).toBe(false)
+            expect(item(m, 'dms-controller').agent).toBe(false)
+        })
+        withBootedMenu({ aiViews: { ths: true } }, (m) => expect(item(m, 'ths-controller')).toMatchObject({ ai: true, agent: false }))
     })
 })
 
@@ -570,24 +662,73 @@ describe('menu.handleSwipe', () => {
         expect(m.prev).not.toHaveBeenCalled()
     })
 
-    test('a leftward swipe (end < start) advances to the next page', () => {
-        const m = menu()
-        m.next = vi.fn()
-        m.prev = vi.fn()
-        m.touchStartX = 200
-        m.touchEndX = 100
-        m.handleSwipe()
-        expect(m.next).toHaveBeenCalled()
-    })
-
-    test('a rightward swipe (end > start) goes to the previous page', () => {
+    test('a rightward swipe (end > start) pulls in the next page, which sits on the left (RTL)', () => {
         const m = menu()
         m.next = vi.fn()
         m.prev = vi.fn()
         m.touchStartX = 100
         m.touchEndX = 200
         m.handleSwipe()
+        expect(m.next).toHaveBeenCalled()
+    })
+
+    test('a mostly-vertical swipe, or one while searching or in list view, never flips a page', () => {
+        const m = menu()
+        m.next = vi.fn()
+        m.prev = vi.fn()
+        m.touchStartX = 100
+        m.touchEndX = 170
+        m.touchStartY = 0
+        m.touchEndY = 200
+        m.handleSwipe()
+        m.touchEndY = 0
+        m.search = 'abc'
+        m.handleSwipe()
+        m.search = ''
+        m.viewMode = 'list'
+        m.handleSwipe()
+        expect(m.next).not.toHaveBeenCalled()
+        expect(m.prev).not.toHaveBeenCalled()
+    })
+
+    test('a leftward swipe (end < start) goes back to the previous page', () => {
+        const m = menu()
+        m.next = vi.fn()
+        m.prev = vi.fn()
+        m.touchStartX = 200
+        m.touchEndX = 100
+        m.handleSwipe()
         expect(m.prev).toHaveBeenCalled()
+    })
+})
+
+describe('menu.handleWheel', () => {
+    const wheel = (deltaX, deltaY = 0) => ({ deltaX, deltaY, preventDefault: vi.fn() })
+
+    test('a horizontal gesture flips one page and a second one inside the cooldown is ignored', () => {
+        const m = menu()
+        m.next = vi.fn()
+        m.prev = vi.fn()
+        m.handleWheel(wheel(-60))
+        m.handleWheel(wheel(-60))
+        expect(m.next).toHaveBeenCalledTimes(1)
+        m.wheelAt = 0
+        m.handleWheel(wheel(60))
+        expect(m.prev).toHaveBeenCalledTimes(1)
+    })
+
+    test('vertical or tiny movement is left alone and never prevented', () => {
+        const m = menu()
+        m.next = vi.fn()
+        m.prev = vi.fn()
+        const vertical = wheel(30, 90)
+        const tiny = wheel(5)
+        m.handleWheel(vertical)
+        m.handleWheel(tiny)
+        expect(m.next).not.toHaveBeenCalled()
+        expect(m.prev).not.toHaveBeenCalled()
+        expect(vertical.preventDefault).not.toHaveBeenCalled()
+        expect(tiny.preventDefault).not.toHaveBeenCalled()
     })
 })
 
@@ -758,10 +899,10 @@ describe('menu.toggleDeclutter', () => {
         m._saveState = vi.fn()
         m.toggleDeclutter()
         expect(m.declutter).toBe(true)
-        expect(m._saveState).toHaveBeenCalledWith('menu_declutter', true)
+        expect(m._saveState).toHaveBeenCalledWith('menu-declutter', true)
         m.toggleDeclutter()
         expect(m.declutter).toBe(false)
-        expect(m._saveState).toHaveBeenCalledWith('menu_declutter', false)
+        expect(m._saveState).toHaveBeenCalledWith('menu-declutter', false)
     })
 
     test('toggles the declutter class on the document root', () => {
@@ -808,6 +949,17 @@ describe('menu declutter event sync', () => {
         m.destroy()
         window.dispatchEvent(new CustomEvent('declutter', { detail: { on: true } }))
         expect(m.declutter).toBe(false)
+        vi.unstubAllGlobals()
+    })
+
+    test('a declutter-toggle event from another page flips the state until destroyed', () => {
+        const m = booted()
+        m.toggleDeclutter = vi.fn()
+        window.dispatchEvent(new CustomEvent('declutter-toggle'))
+        expect(m.toggleDeclutter).toHaveBeenCalledTimes(1)
+        m.destroy()
+        window.dispatchEvent(new CustomEvent('declutter-toggle'))
+        expect(m.toggleDeclutter).toHaveBeenCalledTimes(1)
         vi.unstubAllGlobals()
     })
 })

@@ -184,6 +184,11 @@
     <x-ui.modals.dialog name="upload-custom-modal" title="افزودن مدرک سفارشی">
         <div x-data="{
             fileName: '', previewUrl: '', sizeError: false,
+            clear() {
+                if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+                this.fileName = ''; this.previewUrl = ''; this.sizeError = false;
+                document.getElementById('custom-file-upload').value = '';
+            },
             handleCustomFileSelect(e) {
                 if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
                 const f = e.target.files[0];
@@ -192,7 +197,7 @@
                 this.fileName = f.name;
                 this.previewUrl = ['image/jpeg','image/png','image/gif','image/webp','application/pdf'].includes(f.type) ? URL.createObjectURL(f) : '';
             }
-        }" class="space-y-5 bg-[var(--md-sys-color-primary-container)]">
+        }" @custom-upload-done.window="clear()" class="space-y-5 bg-[var(--md-sys-color-primary-container)]">
             <x-ui.forms.input label="عنوان مدرک" name="form.customType" wire:model="form.customType"
                               placeholder="برای نمونه، گواهی دورهٔ آموزشی" icon="label" mark/>
 
@@ -225,7 +230,7 @@
                                   dir="ltr"></span>
                         </div>
                         <button type="button"
-                                @click="fileName=''; previewUrl=''; document.getElementById('custom-file-upload').value=''"
+                                @click="clear(); $wire.set('form.customFile', null)"
                                 class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-error)] transition-colors">
                             <span class="material-symbols-rounded text-[16px]">close</span>
                         </button>

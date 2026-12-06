@@ -128,10 +128,7 @@ class Main extends Component
 
     private function jalaliMonthWindow(Jalalian $month): array
     {
-        return [
-            'start' => (new Jalalian($month->getYear(), $month->getMonth(), 1))->toCarbon()->startOfDay(),
-            'end' => (new Jalalian($month->getYear(), $month->getMonth(), $month->getMonthDays()))->toCarbon()->endOfDay(),
-        ];
+        return TasksheetService::monthWindow($month);
     }
 
     private function jalaliQuarterWindow(Jalalian $day): array
@@ -316,8 +313,8 @@ class Main extends Component
 
     private function capRange(Carbon $start, Carbon $end): Carbon
     {
-        return $start->copy()->startOfDay()->diffInDays($end->copy()->startOfDay()) + 1 > 365
-            ? $start->copy()->addDays(364)->endOfDay()
+        return $start->copy()->startOfDay()->diffInDays($end->copy()->startOfDay()) + 1 > TasksheetService::MAX_DAYS
+            ? $start->copy()->addDays(TasksheetService::MAX_DAYS - 1)->endOfDay()
             : $end;
     }
 

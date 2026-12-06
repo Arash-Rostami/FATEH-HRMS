@@ -96,3 +96,25 @@ describe('lastOpenMixin._persistLastOpen / _readLastOpenId', () => {
         expect(m._readLastOpenId()).toBeNull();
     });
 });
+
+describe('lastOpenMixin._noteRestore', () => {
+    test('stores one breadcrumb with the room, a per-document counter and a stack, and never throws', () => {
+        vi.restoreAllMocks();
+        delete window.__restoreInits;
+        localStorage.removeItem('chat:restore-trace');
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        withUid('42');
+        const m = lastOpenMixin('channel');
+
+        m._noteRestore(7);
+        m._noteRestore(7);
+
+        const crumb = JSON.parse(localStorage.getItem('chat:restore-trace'));
+        expect(crumb).toMatchObject({ scope: 'last:channel:42', id: 7, n: 2, frame: false });
+        expect(Array.isArray(crumb.stack)).toBe(true);
+
+        vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+        expect(() => m._noteRestore(7)).not.toThrow();
+        vi.restoreAllMocks();
+    });
+});

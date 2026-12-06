@@ -15,6 +15,8 @@ use App\Filament\Pages\UnlockModules;
 use App\Models\Channel;
 use App\Models\Lock;
 use App\Models\Permission;
+use App\Models\Profile;
+use App\Models\Project;
 use App\Models\User;
 use App\Services\Cache\ModelCacheVersion;
 use App\Support\LockPolicy;
@@ -195,12 +197,42 @@ class ChannelResourceTest extends TestCase
 
         $component = Livewire::actingAs($admin)->test(ChannelMembersRelationManager::class, $props);
         $component->assertTableActionHidden('toggleRole', $owner)->assertTableActionVisible('toggleRole', $member);
+        $component->assertTableActionHasLabel('toggleRole', 'تغییر نقش به مدیر', $member);
 
         $component->callTableAction('toggleRole', $member);
         $this->assertSame('admin', DB::table('channel_members')->where('channel_id', $channel->id)->where('user_id', $member->id)->value('role'));
 
         $component->callTableAction('toggleRole', $member);
         $this->assertSame('member', DB::table('channel_members')->where('channel_id', $channel->id)->where('user_id', $member->id)->value('role'));
+    }
+
+    public function test_members_relation_manager_never_offers_promotion_to_a_guest_a_terminated_member_or_on_a_project_linked_channel()
+    {
+        $owner = User::factory()->create(['status' => 'active']);
+        $channel = Channel::factory()->ownedBy($owner)->create(['name' => '0-test-rm-promote-guard']);
+        $guest = User::factory()->create(['status' => 'active', 'type' => 'guest']);
+        $terminated = User::factory()->create(['status' => 'active']);
+        Profile::factory()->create(['user_id' => $terminated->id, 'employment_status' => 'terminated']);
+        $regular = User::factory()->create(['status' => 'active']);
+
+        foreach ([$guest, $terminated, $regular] as $member) {
+            $channel->memberUsers()->attach($member->id, ['joined_at' => now(), 'entered_at' => now()]);
+        }
+
+        $staff = User::factory()->create(['status' => 'active', 'presence' => 'onsite', 'role' => 'admin']);
+        Permission::create(['user_id' => $staff->id, 'is_super_admin' => false, 'abilities' => [['module' => 'channel', 'actions' => ['view', 'update']]]]);
+        $props = ['ownerRecord' => $channel, 'pageClass' => EditChannel::class];
+
+        $component = Livewire::actingAs($staff)->test(ChannelMembersRelationManager::class, $props);
+        $component->assertTableActionHidden('toggleRole', $guest)->assertTableActionHidden('toggleRole', $terminated)->assertTableActionVisible('toggleRole', $regular);
+
+        $project = Project::factory()->create(['owner_id' => $owner->id, 'member_ids' => [], 'departments' => []]);
+        DB::table('projects')->where('id', $project->id)->update(['channel_id' => $channel->id]);
+
+        $linked = Livewire::actingAs($staff)->test(ChannelMembersRelationManager::class, $props);
+        $linked->assertTableActionHidden('toggleRole', $regular);
+
+        $this->assertSame('member', DB::table('channel_members')->where('channel_id', $channel->id)->where('user_id', $regular->id)->value('role'));
     }
 
     public function test_members_relation_manager_toggle_writing_flips_member_and_viewer_and_skips_the_owner_and_admin_rows()
@@ -217,6 +249,7 @@ class ChannelResourceTest extends TestCase
 
         $component = Livewire::actingAs($staff)->test(ChannelMembersRelationManager::class, $props);
         $component->assertTableActionHidden('toggleWriting', $owner)->assertTableActionHidden('toggleWriting', $admin)->assertTableActionVisible('toggleWriting', $member);
+        $component->assertTableActionHasLabel('toggleWriting', 'تغییر نقش به همراه', $member);
 
         $component->callTableAction('toggleWriting', $member);
         $this->assertSame('viewer', DB::table('channel_members')->where('channel_id', $channel->id)->where('user_id', $member->id)->value('role'));

@@ -133,7 +133,7 @@ class ProfileFormPresenter
                         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                     ])
                     ->directory('profiles/docs')
-                    ->maxSize(config('file_upload_limits.document'))
+                    ->maxSize(config('uploads.document'))
                     ->fetchFileInformation(false)
                     ->columnSpanFull(),
             ])
@@ -434,7 +434,7 @@ class ProfileFormPresenter
             ->imageResizeTargetHeight('512')
             ->imageResizeUpscale(false)
             ->imagePreviewHeight('120')
-            ->maxSize(config('file_upload_limits.image'))
+            ->maxSize(config('uploads.image'))
             ->columnSpanFull()
             ->helperText(__('resources/profile/strings.hints.image'));
     }

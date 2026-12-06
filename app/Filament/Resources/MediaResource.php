@@ -35,13 +35,20 @@ class MediaResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
-        return ReportResource::knowledgeEntry() === static::class;
+        return ! tenantOffName(static::getSlug()) && ! tenantOff('knowledge:media') && static::canViewAny();
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('resources/report/strings.nav_label');
+        return __('resources/media/strings.nav_label');
     }
+
+    public static function switchLabel(): string
+    {
+        return static::getNavigationLabel();
+    }
+
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $model = Media::class;
     protected static ?string $recordTitleAttribute = 'title';

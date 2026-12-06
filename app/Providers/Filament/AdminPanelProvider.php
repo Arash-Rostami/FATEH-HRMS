@@ -70,7 +70,7 @@ class AdminPanelProvider extends PanelProvider
                 ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
                 ->globalSearchDebounce('1000ms')
                 ->brandName(config('app.name'))
-                ->plugins([CountUpPlugin::make()])
+                ->plugins([CountUpPlugin::make()->autoAnimateStats(false)])
                 ->databaseTransactions()
                 ->darkMode(false)
                 ->navigationGroups([

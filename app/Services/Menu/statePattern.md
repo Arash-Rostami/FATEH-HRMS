@@ -35,7 +35,7 @@ App\Services\Menu\
 │   ├── ActiveAds.php               key=ads-controller        isActive = Ad::active()->exists()
 │   ├── PendingSuggestions.php      key=suggestion-controller isActive = Suggestion::attentionRequired()->exists()
 │   ├── SharedEvents.php            key=shared-events         isActive = !StateService::viewedToday('calendar') && (EventShare::hasImminentFor($u) || Event::hasImminentSharedFor($u))
-│   ├── UnreadPosts.php             key=posts-controller      isActive = Post::hasUnreadFor($u)
+│   ├── UnreadPosts.php             key=posts-controller      isActive = Post::hasReachableUnreadFor($u)
 │   ├── UnreadFeeds.php             key=feeds                 isActive = auth()->user() !== null && Feed::hasUnreadFor($user->id)   (per-user, via HasNudgeTracking)
 │   ├── UnseenAiReports.php         key=ai-report-controller  isActive = AiReport::unseenBy($u)->exists()   (saved + ready + active report shared with the user and not in `seen_by`; cleared by `markSeenBy` when a recipient opens it; `StateService::flush()` on open and on share/unshare; the paired per-report bell is `AiReportNudge`)
 │   ├── UnseenLaunchpads.php        key=launchpad-controller  isActive = Launchpad::unseenBy($u)->exists()   (live launchpad shared with the user, never the owner, not yet in `seen_by`; cleared by `markSeenBy` on open, unlit by deactivation/expiry/unshare/delete because `scopeUnseenBy` rides `scopeLive` + audience; flushed by `HasLaunchpadHooks` and after `markSeenBy`; badge-only, no nudge)
@@ -77,7 +77,7 @@ App\Services\Menu\
 │   └── ReminderDueTodayEdge.php    key=reminders-controller:due-today-edge  triggers=Reminder created/updated/deleted  subject=self  show=not completed, not future-snoozed, due_at->isToday() && due_at <= now, channelEnabled(..., 'edge'), and not hostTrashed() — strictly today, tighter than the nudge's due-or-overdue window  for=[owner]  icon=notifications  url=route('tasks'|'ths'|'projects'|'dms'|'reservation', ['open'=>id]) keyed on remindable_type (Task/Ticket/Project/DMS/Reservation), else null  also swept by `reminders:sweep-due`
 ├── StateService.php                cache + version + sync orchestration (badge side)
 ├── BadgeSyncService.php            one-row-per-indicator reconcile (badge side)
-├── NudgeService.php          registry + dumb engine (nudge side); register(MenuNudge) adapts a nudge into the rule array the engine consumes
+├── NudgeService.php          registry + dumb engine (nudge side); register(MenuNudge) adapts a nudge into the rule array the engine consumes. Stale-row removal goes through `purge()` (pluck ids, then delete by key) — never delete straight off the `data->menu_key` JSON filter: it scans/locks wide ranges and deadlocked concurrent hourly jobs in production (2026-12-03)
 └── EdgeService.php           registry + reconcile engine (edge side); register(MenuEdge) adapts a toast, reconcile() lock-diff upserts/prunes the edges table, forUser() reads it (payload carries localRoute), dismiss() snoozes by dismissRule(), keys() lists registered rule keys (used by edges:prune-stale)
 
 App\Jobs\ReconcileNudgeJob.php            queued unit of work for a per-record reconcile (nudge side)
@@ -112,7 +112,7 @@ all structurally identical (no per-user method, no sub-interface).
 
 | Indicator | `getKey()` | `isActive()` |
 |---|---|---|
-| `TasksPendingApproval` | `tasks-pending-approval` (bell-only — no `BadgeLegendCatalog` entry, deliberately: it is the project owner's lever, not ambient chrome) | `auth()->user() !== null` and the user owns a project with `settings->requires_approval` that has a done task with `approved_at IS NULL` (the `isPendingApproval()` shape, batched as one existence query — see `taskboardPattern.md` §19.2) |
+| `TasksPendingApproval` | `tasks-pending-approval` (bell-only — no `BadgeLegendCatalog` entry, deliberately: it is the project owner's lever, not ambient chrome) | `auth()->user() !== null` and the user owns a project with `settings->requires_approval` that has a done task with `approved_at IS NULL` (the `isPendingApproval()` shape, batched as one existence query through `Task::pendingApprovalOf($userId)`, the same scope the TaskBoard «امروز» popover lists from — see `taskboardPattern.md` §19.2) |
 | `ActiveAds` | `ads-controller` | `Ad::active()->exists()` |
 | `PendingSuggestions` | `suggestion-controller` | `Suggestion::attentionRequired()->exists()` |
 | `SharedEvents` | `shared-events` | `auth()->user() !== null && (EventShare::hasImminentFor($user) \|\| Event::hasImminentSharedFor($user))` |
@@ -124,6 +124,7 @@ all structurally identical (no per-user method, no sub-interface).
 | `SpecialDays` | `special-days` | `!StateService::viewedToday('calendar') && Profile::current() whereMonth/whereDay(birthdate\|start_date)=today` |
 | `TasksTodo` | `tasks-controller` | `auth()->user() !== null && Task::getTodoCount($user->id) > 0` |
 | `EnergyTestBadge` | `energy-controller` | `$user !== null && EnergyTest::canSubmit($user->id)` |
+| `AgentBadge` | `profile-controller` | `$user !== null && $user->expiringMcpTokenCount() > 0` (a live MCP token with 6 days or fewer left; see the per-indicator section) |
 | `ThsBadge` | `ths-controller` | `auth()->user() !== null && Ticket::hasUnclosedActionFor($user->id)` |
 | `DmsBadge` | `dms-controller` | `auth()->user() !== null && DMS::hasPendingFor($user->id)` |
 | `TasksImminent` | `tasks-deadline` | `auth()->user() !== null` and one of the user's non-done/pending tasks (`forUser`) has a deadline that is overdue or ≤3 days out (`Task::urgency_state['kind']` ∈ `{overdue, due}`) |
@@ -310,6 +311,11 @@ hit the DB and the rest are cache hits.
   verified 2026-08-13 — a prior revision of this doc incorrectly listed both as menu-invisible), so they
   render there. `shared-events`, `posts-controller`, `feeds`, `special-days` have **no** item id in
   `menu.js` → menu-invisible by design; their surface is the sidebar tab (or no surface).
+  Since 2026-12-03 every Home tab is also a LAST-page menu item (`post-tab`, `feed-tab`, `calendar-tab`, `status-tab`, `gallery-tab`, `links-tab`, `faq-tab` → `/dashboard?tab=…`, tenant key = the module id); knowledge is TWO menu entries in the «دانش سازمانی» group: `library-controller`
+  «کتابخانه (گزارشات)» (`/knowledge?tab=reports`) and `media-controller` «رسانه»
+  (`/knowledge?tab=media`, hidden alone by the `offKey: 'knowledge:media'` field) — so the
+  `UnseenMedia` dot now sits on «رسانه», not on a combined «دانش سازمانی» entry; `dms-controller`
+  moved into the same group and `faq-tab` (`/dashboard?tab=faqs`, module `faq`) is its Home-tab item.
 - **Sidebar tabs** — `Tabs::tabs()` entries may carry a `'badge' => '<indicator key>'` field (string
   **or** array of keys — see "Array `badge` slot" below). `navbars/right.blade.php` and
   `navbars/bottom.blade.php` render the ping dot when
@@ -629,7 +635,7 @@ form. Both write rows of the same `type`/`notifiable_type`; only the `menu_key` 
 
 ## Tenant `off` modules (2026-10-24)
 
-`StateService::get()` drops indicators and `NudgeService::register()` skips rules whose key's module slot is off (`tenantOffName(Str::before($key, ':'))`, a no-op when `app.off` is empty). Edges are filtered at READ time only: `EdgeService::forUser()` rejects rows whose `edge_key` module is off (`tenantOffName($e->edge_key)`), while registration is never skipped because `edges:prune-stale` deletes rows of unregistered rules and would purge data. Stored bell notifications follow the same read-time rule (`UnreadNotifications::getNotifications()` and `computeUnreadCount()` reject off `menu_key` rows; nothing is deleted). Menu state is cached for hours — bump `VERSION_KEY` on deploy. See `config/tenantPattern.md`.
+`StateService::get()` drops indicators and `NudgeService::register()` skips rules whose key's module slot is off (`tenantOffName(Str::before($key, ':'))`, a no-op when `app.off` is empty). Edges are filtered at READ time only: `EdgeService::forUser()` rejects rows whose `edge_key` module is off (`tenantOffName($e->edge_key)`), while registration is never skipped because `edges:prune-stale` deletes rows of unregistered rules and would purge data. Stored bell notifications follow the same read-time rule (`UnreadNotifications::getNotifications()` and `computeUnreadCount()` reject off `menu_key` rows; nothing is deleted). Menu state is cached for hours — bump `VERSION_KEY` on deploy. See `config/tenants/tenantPattern.md`.
 
 ## Keys & isolation
 
@@ -835,6 +841,17 @@ at midnight, identically for every user).
   The unread dot reads the nudge rows (`hasUnreadFor`), so items created hidden/out-of-audience never light it; deactivating the item (the `updated` trigger) reconciles with `show()=false` and deletes the already-delivered rows; re-activating inserts fresh unread rows. `FeedNudge::title()` falls back through `FeedCategory::tryFrom($subject->category)?->getLabel()`
   (Feed has no title column, unlike Post). These rows already existed before the `UnreadFeeds`
   upgrade — the badge simply started reading what the nudge layer was already writing.
+- **Fresh only (2026-11-30)** — `PostNudge::show`/`FeedNudge::show` also require `$subject->isFresh()`: `prune-stale`
+  deletes nudge rows (read ones too) after 30 days, so without it any later edit of an old post re-created unread
+  rows for the whole audience and relit the badge.
+- **Reachable-only badge + halo (2026-11-30)** — `Post::hasReachableUnreadFor` (trait `HasReachableUnread`, used by `UnreadPosts`; `HasNudgeTracking::hasUnreadFor` stays the raw count) counts an unread row only
+  if the post is active, in the viewer's audience, and either unpinned or THE pin shown in the pin card (`cachedPins`
+  takes 1): a post that was unpinned/hidden/deactivated/out-of-audience could otherwise hold the dot for 30 days
+  (production, post 1: 63 users). `Posts::mount()` sets `page = Post::unreadPageFor($user)` (pages needed to show the
+  oldest unread unpinned post, capped at 10 × 3) so an unread card is rarely below an unloaded "load more" (beyond 30 newer posts it still is — the cap is deliberate, the legend says so). Unread ids also require the POST itself to be within `FRESHNESS_DAYS` (same clock as the card's «جدید» tag), so rows re-created by the old code for a >30-day post light neither dot nor halo. Cards
+  (grid, list, pin card) whose id is in `Posts::unreadIds` (real unread nudge rows — NOT "fresh and not seen", which would
+  glow forever on a post with no row, e.g. a user who joined later) carry a primary-tinted background (`color-mix` 9% over surface, `!` needed to beat the card's own bg) that disappears once the post is opened: grid cards also keep their top accent bar visible, list rows get an inline-start accent border, the pin card a 14% tint overlay div. No shadow/glow (outer ones were clipped by the `overflow-hidden` aside and lost to `.shadow-sm`; the owner also rejected a solid ring). Freshness uses the same strict `>` as `isFresh()`. Posts keep
+  per-post mark-read (unlike Feeds).
 - **Mark-read on view** — `Posts::selectPost($id)` calls `MarkPostAsReadAction` (per-post, via
   `HasNudgeTracking::markReadFor($itemId, $userId)`). `Feeds::mount()` calls `MarkFeedsAsReadAction`
   (per-tab-open, via `HasNudgeTracking::markAllReadFor($userId)` — Feed has no per-item "select" like
@@ -887,6 +904,14 @@ reminds on every dashboard load, and a non-loading user sees neither. `EnergyTes
 `HasMenuState`; `booted()` also calls `Cache::forget` on the user-averages cache for `saved`/`deleted`.
 The 25-day window is rolling, so the badge re-lights exactly 25 days after the last submission —
 always in lockstep with the gate, no scheduled flush needed.
+
+### `AgentBadge` — MCP token expiry (badge-only, time-driven, 6-day window)
+
+Key `profile-controller` (the menu tile «پروفایل»; the engine's `tenantOffName` drops it with the profile module). `isActive()` = `$user->expiringMcpTokenCount() > 0`. The rule lives once on `User`: `MCP_EXPIRY_NOTICE_DAYS = 6` (also read by `AgentTokenPresenter` for the row `expiryNote`) and one indexed COUNT over `mcpTokens()` with `expires_at` bound in SQL (`> now()` and `<= now()+6 days`), returning 0 before any query when `tenantOff('mcp')` only (the agent tab is its own Profile tab since 2026-11-30, so the `settings` switch no longer matters; the dot follows the profile module through `tenantOffName` like the tab itself). Legacy non-expiring or wildcard tokens never count (`mcpTokens()`), nor do other users' tokens.
+
+Time granularity follows `EnergyTestBadge`: no scheduled flush and no polling; the dot appears when the 2-hour menu-state cache next rebuilds after a token enters the window, and goes dark the same way after it expires. Writes we control flush at once: `CreateAgentTokenAction`, `RevokeAgentTokenAction::execute()` and `::all()` call `DB::afterCommit(fn () => StateService::flush())`. `sanctum:prune-expired` needs no flush: it only deletes tokens already expired 24 hours earlier, which the rule excluded.
+
+The same standard red dot (`<x-ui.notification-badge />`, never a pill or a count: owner call 2026-11-29, the first «!» and count pills were removed) also marks the Profile «دستیار» tab (`profile/tabs.blade.php`, `Profile\Main` passes `expiringTokens`), read from `app(StateService::class)->get()['profile-controller']` with no extra query. Legend row `profile-controller` in `BadgeLegendCatalog` (`compliance`/`tracking`), hidden while `mcp` is off. Bump the version on a tenant switch deploy like every cached badge.
 
 ### `TasksTodo` + `TaskNudge` — per-user todo badge + assignee nudge
 

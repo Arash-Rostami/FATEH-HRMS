@@ -43,7 +43,7 @@
         [
             'icon' => 'visibility_off',
             'label' => 'گزارش مخفی',
-            'hint' => 'گزارش غیرفعال، منقضی یا خارج از واحد شما نه در فهرست، نه در جستجو و نه با لینک مستقیم دیده می‌شود؛ لینک مستقیم بدون خطا به فهرست عادی برمی‌گردد.',
+            'hint' => 'کاربر فقط گزارش‌های فعال و معتبرِ در دسترس خود را در فهرست و جست‌وجو می‌بیند. باز کردن پیوند مستقیم گزارشی خارج از دسترس، فهرست گزارش‌ها را نشان می‌دهد.',
         ],
     ];
 @endphp
@@ -52,10 +52,10 @@
 
     <div class="flex items-center gap-3 px-1">
         <span class="material-symbols-rounded text-[24px] text-[var(--md-sys-color-primary)]">visibility</span>
-        <p class="text-[14px] font-black text-[var(--md-sys-color-on-surface)]">کاربر در بخش «گزارش‌ها» در دانش سازمانی چه می‌بیند؟</p>
+        <p class="text-[14px] font-black text-[var(--md-sys-color-on-surface)]">کاربر در بخش «کتابخانه (گزارشات)» چه می‌بیند؟</p>
     </div>
     <p class="text-[12.5px] text-[var(--md-sys-color-on-surface-variant)] leading-7 font-medium px-1">
-        بخش «گزارش‌ها» در دانش سازمانی در داشبورد کاربر، فقط گزارش‌های «فعال» را نشان می‌دهد — هیچ‌گاه گزارش‌های غیرفعال یا حذف‌شده ظاهر نمی‌شوند. وقتی کاربری می‌گوید «گزارشی که می‌خواستم نیامد» یا «دانلود نمی‌شود»، این زبانه مرجعِ شما برای فهمیدنِ آنچه در صفحهٔ خودش می‌بیند است.
+        در «کتابخانه (گزارشات)»، هر کاربر گزارش‌های فعالِ در دسترس خودش را می‌بیند. اگر کاربر گزارشی را پیدا نمی‌کند، ابتدا وضعیت گزارش و مخاطبان آن را بررسی کنید. این زبانه نشان می‌دهد کاربران گزارش‌ها را در کدام نما می‌بینند و چطور فایل را دانلود می‌کنند.
     </p>
 
     <div class="flex flex-col rounded-2xl bg-[var(--md-sys-color-surface)] shadow-md shadow-[var(--md-sys-color-shadow)]/5 overflow-hidden animate-slide-up-fade">
@@ -89,7 +89,7 @@
     <div class="flex items-start gap-4 rounded-2xl bg-[var(--md-sys-color-tertiary-container)] p-5">
         <span class="material-symbols-rounded text-[24px] text-[var(--md-sys-color-on-tertiary-container)] mt-0.5">help</span>
         <p class="text-[12px] leading-relaxed font-bold text-[var(--md-sys-color-on-tertiary-container)]">
-            دکمهٔ «راهنمای گزارش‌ها» در سربرگ «دانش سازمانی» روش تغییر نما، فیلتر واحد، استفاده از نوار تاریخ و دانلود گزارش را توضیح می‌دهد.
+            دکمهٔ «راهنمای گزارش‌ها» در سربرگ «کتابخانه (گزارشات)» روش تغییر نما، فیلتر واحد، استفاده از نوار تاریخ و دانلود گزارش را توضیح می‌دهد.
         </p>
     </div>
 </div>

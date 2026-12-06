@@ -178,6 +178,26 @@ class ThsTest extends TestCase
             ->assertNotDispatched('form-invalid');
     }
 
+    public function test_submitting_the_same_subject_twice_within_ten_seconds_creates_one_ticket()
+    {
+        $requester = $this->deptUser('PS', 'expert');
+        Cache::forget('ths:submit:' . $requester->id . ':' . md5('Duplicate guard probe'));
+        $fill = fn ($component) => $component
+            ->set('ticket.requestType', 'support')
+            ->set('ticket.priority', 'low')
+            ->set('ticket.subject', 'Duplicate guard probe')
+            ->set('ticket.description', 'Submitting the same subject twice in a row.')
+            ->set('ticket.requestArea', 'vpn');
+
+        $component = Livewire::actingAs($requester)->test(Main::class);
+
+        $fill($component)->call('submitTicket')->assertHasNoErrors();
+        $fill($component)->call('submitTicket')->assertHasErrors(['ticket.subject']);
+
+        $this->assertSame(1, Ticket::where('requester_id', $requester->id)->where('request_subject', 'Duplicate guard probe')->count());
+        Cache::forget('ths:submit:' . $requester->id . ':' . md5('Duplicate guard probe'));
+    }
+
     public function test_submit_ticket_persists_attachment_when_file_added()
     {
         Storage::fake('public');
@@ -2436,6 +2456,8 @@ class ThsTest extends TestCase
         $headBall = $presenter->ballState($open, $head);
         $this->assertSame('مسئول رسیدگی را انتخاب کنید', $headBall['title']);
         $this->assertSame(['تعیین مسئول', 'response'], $headBall['cta']);
+        $headOwn = $this->ticketArray(['requester_id' => $head->id, 'target_department_code' => $code]);
+        $this->assertSame('مسئول رسیدگی را انتخاب کنید', $presenter->ballState($headOwn, $head)['title']);
 
         $progress = $this->ticketArray(['status' => 'in-progress', 'requester_id' => $requester->id, 'assigned_to' => $assignee->id, 'assignee' => ['name' => $assignee->name], 'target_department_code' => $code]);
         $this->assertSame('نوبت شماست — پاسخ دهید یا ببندید', $presenter->ballState($progress, $assignee)['title']);

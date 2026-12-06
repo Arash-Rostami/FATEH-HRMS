@@ -81,7 +81,23 @@
                         <span class="material-symbols-rounded text-[16px] opacity-70">schedule</span>
                         مدت همکاری:
                         {{ $memberSince ?? '—' }}
+                        @include('livewire.dashboard.tab.status.service-badges', ['badges' => $user?->profile?->serviceBadges(), 'variant' => 'inline'])
                     </span>
+                    @if($user?->isFocusing())
+                        <span wire:key="profile-header-focus" class="inline-flex items-center gap-1.5">
+                            <span class="px-2 py-0.5 rounded-md bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] text-[10px] font-bold tracking-wide">
+                                {{ $user->focusLabel() }}
+                            </span>
+                            <x-ui.buttons.form
+                                type="button"
+                                variant="ghost"
+                                icon="close"
+                                loading="deactivateFocusMode"
+                                class="!h-8 !px-2 text-[11px] font-bold"
+                                x-on:click="let snap = null; try { snap = JSON.parse(localStorage.getItem('focus-snapshot') || 'null') } catch (e) {} $wire.deactivateFocusMode(snap?.presence ?? null); $store.focus.active = false; $store.focus.clear(); if ($store.sound) $store.sound.globalHush = false; if (snap && $store.background) { if (snap.backgroundEnabled) $store.background.enabled = true; if (snap.patternEnabled) $store.background.patternEnabled = true } document.exitFullscreen?.(); try { localStorage.removeItem('focus-snapshot') } catch (e) {}"
+                            >پایان</x-ui.buttons.form>
+                        </span>
+                    @endif
                 </div>
 
                 @if(!empty($bioSnippet))
@@ -109,7 +125,16 @@
                                     <p class="font-bold mb-1.5">فیلدهای ناقص:</p>
                                     <ul class="space-y-1 list-disc pr-4">
                                         @foreach($missingFields as $field)
-                                            <li dir="auto">{{ $field }}</li>
+                                            <li wire:key="profile-missing-{{ $field['field'] ?? 'dept' }}" dir="auto">
+                                                @if($field['field'])
+                                                    <button type="button" class="text-right underline decoration-[var(--md-sys-color-primary)]/40 hover:decoration-[var(--md-sys-color-primary)]"
+                                                            wire:click="jumpToMissing({{ (int) $field['step'] }}, '{{ $field['field'] }}')">
+                                                        {{ $field['label'] }}
+                                                    </button>
+                                                @else
+                                                    {{ $field['label'] }}
+                                                @endif
+                                            </li>
                                         @endforeach
                                     </ul>
                                 </div>
@@ -122,12 +147,23 @@
                 </span>
             </div>
 
-            <div class="h-2 w-full rounded-full bg-[var(--md-sys-color-surface-variant)] overflow-hidden">
-                <div
-                    class="h-full rounded-full bg-gradient-to-l from-[var(--md-sys-color-primary)] to-[var(--md-sys-color-tertiary)] transition-all duration-1000 ease-out"
-                    style="width: {{ (int) ($completion ?? 0) }}%; box-shadow: 0 0 10px color-mix(in srgb, var(--md-sys-color-primary) 40%, transparent)">
+            @php($firstMissing = collect($missingFields ?? [])->first(fn ($row) => filled($row['field'] ?? null)))
+            @if($firstMissing)
+                <button type="button" wire:key="profile-completion-jump" data-jump="{{ $firstMissing['field'] }}"
+                        class="block w-full py-2 -my-2"
+                        aria-label="رفتن به {{ $firstMissing['label'] }}"
+                        wire:click="jumpToMissing({{ (int) $firstMissing['step'] }}, '{{ $firstMissing['field'] }}')">
+                    <span class="block h-2 w-full rounded-full bg-[var(--md-sys-color-surface-variant)] overflow-hidden">
+                        <span class="block h-full rounded-full bg-gradient-to-l from-[var(--md-sys-color-primary)] to-[var(--md-sys-color-tertiary)] transition-all duration-1000 ease-out"
+                              style="width: {{ (int) ($completion ?? 0) }}%"></span>
+                    </span>
+                </button>
+            @else
+                <div wire:key="profile-completion-static" class="h-2 w-full rounded-full bg-[var(--md-sys-color-surface-variant)] overflow-hidden">
+                    <div class="h-full rounded-full bg-gradient-to-l from-[var(--md-sys-color-primary)] to-[var(--md-sys-color-tertiary)] transition-all duration-1000 ease-out"
+                         style="width: {{ (int) ($completion ?? 0) }}%"></div>
                 </div>
-            </div>
+            @endif
 
             <p class="text-[11px] sm:text-xs text-[var(--md-sys-color-on-surface-variant)] mt-2.5 opacity-80 leading-relaxed">
                 لطفاً برای دسترسی کامل به امکانات سیستم،

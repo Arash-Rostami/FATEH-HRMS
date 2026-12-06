@@ -90,7 +90,7 @@ class TabsTest extends TestCase
 
         $this->assertStringContainsString("\$key === 'feed' && feedAiOn()", $rail);
         $this->assertStringContainsString('wire:key="feed-ai-rail-sparkle"', $rail);
-        $this->assertStringContainsString('!text-[10px] absolute top-1.5 right-2 text-[color-mix(in_srgb,var(--ai-color)_55%,white)]', $rail);
+        $this->assertStringContainsString('!text-[11px] absolute top-1 left-1 z-10 text-[var(--ai-color)]', $rail);
         $this->assertStringContainsString('bg-[var(--md-sys-color-primary)]', $rail);
         $this->assertStringNotContainsString('bg-[var(--ai-bg)]', $rail);
     }

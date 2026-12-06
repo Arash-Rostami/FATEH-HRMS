@@ -80,6 +80,8 @@ Filament cards are rounded heavily with custom Radiant Shadows (tinted with the 
 ### 4.2 Injecting Cinematic Motion
 Pre-defined animations attach to Filament's structural classes so data flows rather than snaps.
 
+**Static halves are NOT in the admin bundle (2026-12-01).** `filament.css` imports `theme.css` + `animation.css` only. `animation.css` is motion-only; the static half (position, shape, `content`, mask, gradient, z-index) of `ai-halo`, `reaction-burst`, `animate-logo-shine`, `animate-pulsate` and `header-scene` lives in `dashboard.css`, which the admin panel never loads. None of them has an admin consumer today. Before using any of these classes in a Filament view, copy its static block from the tail of `dashboard.css` into `filament.css` first, or the animation runs on an unstyled element (see `userStylesPattern.md` §5, "Motion-only doctrine").
+
 ```css
 .fi-ta-table {
     animation: slideUpFade 0.4s cubic-bezier(0.4, 0, 0.2, 1) both !important;

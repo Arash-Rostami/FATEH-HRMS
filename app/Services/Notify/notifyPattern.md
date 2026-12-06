@@ -59,7 +59,7 @@ Per-model hooks (all static/instance methods the model may override):
 Admin-facing placeholders are **Persian**: built-ins `{نام ماژول} {نوع تغییر} {شناسه} {انجام‌دهنده} {تاریخ و ساعت}`
 (`strings.builtin_labels`) plus each field's label from the model's resource strings (`fields` array,
 `NotifyRegistry::fieldLabels()`); the form hint lists only fields that have a label. `MessageBuilder` also still honours the
-English keys (`{model}`, `{event}`, `{id}`, `{actor}`, `{date}`, raw column names) so existing rules keep working.
+English keys (`{model}`, `{event}`, `{id}`, `{actor}`, `{date}`, raw column names) so existing rules keep working. **Placeholder values are plain text (2026-11-30):** `MessageBuilder::build()` passes every record value through `superClean()` (strip tags, decode entities, collapse whitespace) before substituting it, because both mail views print lines with `{{ }}` and several models store HTML in text columns (a Post title is `<p dir="rtl">…</p>`): without it the recipient read the literal `<p>…</p>` in the mail, the subject and the SMS. The admin's own subject/line text is not touched; pinned by `SendNotifyRuleJobTest::test_html_stored_in_a_record_field_reaches_the_subject_lines_and_mail_as_plain_text`.
 
 ## Hot path / cache contract
 
@@ -109,7 +109,7 @@ per heading/paragraph so each paragraph follows its own language. SMS text is no
 module the tenant cannot see; `samplePayload()` then refuses such a model. Because the result is cached, a change to a tenant's `modules`
 map needs `php artisan optimize:clear` (or `Cache::forget('notify:trackables')`) like any other cache of tenant state. Dependency policy:
 Notify is a **soft consumer** of other modules (it only reacts to their saves) and Reminder / Status are soft consumers of Notify, so no
-`with` entry is added anywhere; `with` is reserved for hard dependencies (see `config/tenantPattern.md`).
+`with` entry is added anywhere; `with` is reserved for hard dependencies (see `config/tenants/tenantPattern.md`).
 
 ## SMS providers (Adapter + Strategy)
 
@@ -279,7 +279,7 @@ meaningful, since placeholders and watch options derive from it.
   with `receptor`, `message`, optional `sender`; no SDK/package). Config `services.kavenegar.key|sender` from `KAVENEGAR_API_KEY` /
   `KAVENEGAR_SENDER`. `KavenegarProvider::isConfigured()` is `filled(key)`; with no key the registry falls back to `LogProvider` (dev can also choose
   `SMS_PROVIDER=log` on purpose), and every caller checks `isConfigured()` first so nothing reports a false success: `SendNotifyChunkJob` writes ONE `failed` row for the chunk with «سرویس پیامک پیکربندی نشده است.»,
-  Send-test shows «سرویس این کانال هنوز پیکربندی نشده است», the Status tab action answers «سرویس پیامک هنوز پیکربندی نشده است؛ با مدیر سیستم تماس بگیرید.»
+  Send-test shows «سرویس این کانال هنوز پیکربندی نشده است», the Status tab action answers «سرویس پیامک هنوز راه‌اندازی نشده است. با مدیر سامانه تماس بگیرید.»
   and `SendReminderSmsJob` does nothing. To swap the SMS provider for a client, add/choose a provider class (see "SMS providers") and set its `services.*` keys and `SMS_PROVIDER`. Success = JSON `return.status === 200`; any other status throws `RuntimeException("کاوه‌نگار {code}: {return.message}")`
   (the job logs it in `notify_logs.error`). The key is part of the URL, so **never log or surface the request URL/exception text**: every
   transport failure is rewrapped as a fixed Persian message. Direction marks (RLE/PDF…) are stripped from the SMS text. No retries

@@ -1,7 +1,7 @@
 import persistentStateMixin from "../mixins/persistentState.js";
 
 const shared = { audio: null, url: null, src: null, name: null, custom: false, ui: null, bound: false, resumeSeek: null };
-const STORAGE_KEY = 'audio_player_state';
+const STORAGE_KEY = 'audio-player-state';
 const PERSIST_EVERY = 5;
 const EVENT_PLAY_STATE = 'audio-play-state';
 const EVENT_PAUSE_REQ = 'audio-pause-request';

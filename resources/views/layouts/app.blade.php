@@ -13,8 +13,8 @@
       data-max-scope="{{ $maxScope }}">
 <head>
     <script>window.__defaultTheme = @json(config('app.theme_palette'));</script>
-    <script src="{{ asset('js/mode-manager.js') }}"></script>
-    <script src="{{ asset('js/prefs-manager.js') }}"></script>
+    <script src="{{ versionedAsset('js/mode-manager.js') }}"></script>
+    <script src="{{ versionedAsset('js/prefs-manager.js') }}"></script>
     <x-dashboard.meta-tags/>
     @if(config('services.webpush.public') && config('services.webpush.private') && config('services.webpush.subject'))<meta name="vapid-key" content="{{ config('services.webpush.public') }}">@endif
     <x-dashboard.module-chunks/>

@@ -210,6 +210,39 @@ describe('taskboard.init', () => {
         expect(c.swipeHintDismissed).toBe(true)
     })
 
+    test('seedCollapsed restores the four constant columns from storage without any DOM and keeps already-set flags', () => {
+        localStorage.setItem(COLLAPSED_PREFIX + 'todo', '1')
+        localStorage.setItem(COLLAPSED_PREFIX + 'pending', '1')
+        localStorage.setItem(COLLAPSED_PREFIX + 'done', '1')
+
+        const c = taskboard()
+        c.collapsed.done = false
+        c.seedCollapsed()
+
+        expect(c.collapsed).toEqual({ todo: true, 'in-progress': false, pending: true, done: false })
+    })
+
+    test('leaving card view clears the maximized column and spotlight, returning to card re-seeds collapsed flags', () => {
+        const c = taskboard()
+        c.$watch = vi.fn()
+        c.$nextTick = (fn) => fn()
+        c.init()
+        const onMode = c.$watch.mock.calls.find(call => call[0] === '$wire.viewMode')[1]
+
+        c.toggleMaximize('todo')
+        onMode('table')
+        expect(c.maximizedColumn).toBeNull()
+
+        c.toggleSpotlight('done')
+        onMode('list')
+        expect(c.spotlightColumn).toBeNull()
+
+        c.collapsed = {}
+        localStorage.setItem(COLLAPSED_PREFIX + 'todo', '1')
+        onMode('card')
+        expect(c.isCollapsed('todo')).toBe(true)
+    })
+
     test('registers the kanban-drag $watch on dragTask', () => {
         const c = taskboard()
         c.$watch = vi.fn()
@@ -286,12 +319,12 @@ describe('taskboard header declutter', () => {
         expect(c.headerDeclutter).toBe(false)
     })
 
-    test('on boot it syncs collapsed from the persisted menu_declutter pref', () => {
-        localStorage.setItem('menu_declutter', 'true')
+    test('on boot it syncs collapsed from the persisted menu-declutter pref', () => {
+        localStorage.setItem('menu-declutter', 'true')
         const c = instance()
         c.init()
         expect(c.headerDeclutter).toBe(true)
-        localStorage.removeItem('menu_declutter')
+        localStorage.removeItem('menu-declutter')
     })
 })
 

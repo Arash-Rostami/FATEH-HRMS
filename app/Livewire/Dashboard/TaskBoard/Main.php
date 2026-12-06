@@ -7,6 +7,9 @@ use App\Livewire\Dashboard\TaskBoard\Actions\AssignTaskAction;
 use App\Livewire\Dashboard\TaskBoard\Actions\BulkAssignTasksAction;
 use App\Livewire\Dashboard\TaskBoard\Actions\BulkDeleteTasksAction;
 use App\Livewire\Dashboard\TaskBoard\Actions\BulkMoveTasksAction;
+use App\Livewire\Dashboard\TaskBoard\Actions\BuildTaskGanttAction;
+use App\Livewire\Dashboard\TaskBoard\Actions\OrderTaskQueryAction;
+use App\Livewire\Dashboard\TaskBoard\Actions\ShapeTaskRowsAction;
 use App\Services\ProjectTask\CycleLinkResolver;
 use App\Services\ProjectTask\CyclePriorityAction;
 use App\Services\ProjectTask\LastTouchResolver;
@@ -19,6 +22,11 @@ use App\Services\ProjectTask\UpdateTaskStatusAction;
 use App\Enums\TaskStatus;
 use App\Livewire\Dashboard\Dms\Presentation\DmsPresenter;
 use App\Livewire\Dashboard\TaskBoard\Presentation\TaskBoardPresenter;
+use App\Livewire\Dashboard\TaskBoard\Presentation\TaskDetailPresenter;
+use App\Livewire\Dashboard\TaskBoard\Presentation\TaskListPresenter;
+use App\Livewire\Dashboard\TaskBoard\Presentation\TaskPresenter;
+use App\Livewire\Dashboard\TaskBoard\Presentation\TaskTablePresenter;
+use App\Livewire\Dashboard\TaskBoard\Presentation\TaskTimelinePresenter;
 use App\Models\Task;
 use App\Models\TaskDetail;
 use App\Models\User;
@@ -30,14 +38,17 @@ use App\Traits\Livewire\BulkSelectsPeople;
 use App\Traits\Livewire\FocusOnRecord;
 use App\Traits\Livewire\HasDateSpan;
 use App\Traits\Livewire\ManagesTaskModal;
+use App\Values\CalendarRange;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Lazy;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+use Morilog\Jalali\Jalalian;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 #[Lazy]
@@ -51,14 +62,6 @@ class Main extends Component
 
     private const DONE_WINDOW_DAYS = 45;
 
-    private const SORT_COLUMNS = [
-        'created' => 'created_at',
-        'updated' => 'updated_at',
-        'deadline' => 'deadline',
-        'priority' => 'priority',
-        'title' => 'title',
-    ];
-
     public string $sort = '';
     public string $sortDir = 'asc';
     public array $tasks = ['todo' => [], 'in-progress' => [], 'pending' => [], 'done' => []];
@@ -69,6 +72,28 @@ class Main extends Component
     #[Url(as: 'tab')]
     public string $activeTab = 'my-tasks';
     public int $perPage = 4;
+    #[Url(as: 'view', except: 'card')]
+    public string $viewMode = 'card';
+    #[Locked]
+    public array $listLimit = ['todo' => TaskPresenter::LIST_STEP, 'in-progress' => TaskPresenter::LIST_STEP, 'pending' => TaskPresenter::LIST_STEP, 'done' => TaskPresenter::LIST_STEP];
+    #[Locked]
+    public string $tableTab = '';
+    #[Locked]
+    public int $tableLimit = TaskPresenter::TABLE_STEP;
+    #[Locked]
+    public int $ganttLimit = TaskPresenter::GANTT_STEP;
+    #[Locked]
+    public array $tableTasks = [];
+    #[Locked]
+    public int $tableTotal = 0;
+    #[Locked]
+    public array $openDetails = [];
+    #[Locked]
+    public ?array $todayTasks = null;
+    #[Locked]
+    public array $approvalTasks = [];
+    #[Locked]
+    public string $ganttNav = '';
     public bool $showAllDone = false;
     public bool $showArchived = false;
     public int $archivedCount = 0;
@@ -220,7 +245,7 @@ class Main extends Component
 
     public function sortBy(string $column): void
     {
-        if (!array_key_exists($column, self::SORT_COLUMNS)) {
+        if (!array_key_exists($column, OrderTaskQueryAction::COLUMNS)) {
             return;
         }
 
@@ -231,7 +256,7 @@ class Main extends Component
             $this->sortDir = 'asc';
         }
 
-        $this->page = array_fill_keys($this->columns, 1);
+        $this->resetPaging();
         $this->loadTasks();
     }
 
@@ -239,32 +264,18 @@ class Main extends Component
     {
         $this->sort = '';
         $this->sortDir = 'asc';
-        $this->page = array_fill_keys($this->columns, 1);
+        $this->resetPaging();
         $this->loadTasks();
     }
 
     private function orderColumn(Builder $query, bool $isDone): void
     {
-        if (!array_key_exists($this->sort, self::SORT_COLUMNS)) {
-            $isDone
-                ? $query->orderBy($this->showArchived ? 'archived_at' : 'updated_at', 'desc')
-                : $query->orderByRaw('`rank` IS NULL, `rank`')->orderBy('created_at', 'desc');
-
-            return;
-        }
-
-        $expression = $this->sort === 'priority'
-            ? "FIELD(priority, 'low', 'medium', 'high', 'urgent')"
-            : self::SORT_COLUMNS[$this->sort];
-
-        $query->when($this->sort === 'deadline', fn($q) => $q->orderByRaw('`deadline` IS NULL'))
-            ->orderByRaw($expression . ($this->sortDir === 'desc' ? ' desc' : ' asc'))
-            ->orderByDesc('id');
+        app(OrderTaskQueryAction::class)->execute($query, $this->sort, $this->sortDir, $isDone, $this->showArchived);
     }
 
     protected function afterDateSpanChange(): void
     {
-        $this->page = array_fill_keys($this->columns, 1);
+        $this->resetPaging();
         $this->loadTasks();
     }
 
@@ -283,7 +294,7 @@ class Main extends Component
         $this->actionSourceDomainFilter = '';
         $this->actionSourceFilter = '';
 
-        $this->page = array_fill_keys($this->columns, 1);
+        $this->resetPaging();
         $this->loadTasks();
     }
 
@@ -413,6 +424,8 @@ class Main extends Component
         $counts = $counts->pluck('aggregate', 'status');
 
         $columnResults = [];
+        $boardMode = in_array($this->viewMode, ['card', 'list'], true);
+        $isList = $this->viewMode === 'list';
 
         foreach ($this->columns as $column) {
             $isDone = $column === TaskStatus::Done->value;
@@ -426,41 +439,205 @@ class Main extends Component
                 $this->page[$column] = $lastPage;
             }
 
+            if (!$boardMode) {
+                continue;
+            }
+
             $columnResults[$column] = (clone $baseQuery)
                 ->where('status', $column)
                 ->when($isDone, $archivedScope)
                 ->when($isDone && $doneWindow, $doneWindow)
                 ->tap(fn($q) => $this->orderColumn($q, $isDone))
-                ->skip(($this->page[$column] - 1) * $this->perPage)
-                ->take($this->perPage)
+                ->skip($isList ? 0 : ($this->page[$column] - 1) * $this->perPage)
+                ->take($isList ? $this->listLimit[$column] : $this->perPage)
                 ->withCount(['replies' => fn($q) => $q->whereIn('type', ['comment', 'attachment'])])
                 ->get($this->columnsToSelect);
         }
 
-        $allTasks = new EloquentCollection(array_merge(...array_values(array_map(fn($c) => $c->all(), $columnResults))));
+        $tableRows = $this->viewMode === 'table'
+            ? $this->tableRows($baseQuery, $archivedScope, $doneWindow)
+            : new EloquentCollection();
+
+        $this->tableTotal = $this->tableTab === '' ? array_sum($this->totalCount) : (int) ($this->totalCount[$this->tableTab] ?? 0);
+
+        $allTasks = new EloquentCollection(array_merge($tableRows->all(), ...array_values(array_map(fn($c) => $c->all(), $columnResults))));
         $allTasks->load($this->relationsToLoad);
 
         $collaboratorLookup = $this->collaboratorLookup($allTasks);
         $lastTouchLookup = app(LastTouchResolver::class)->resolve($allTasks->pluck('id')->all());
         $cycleLookup = app(CycleLinkResolver::class)->prime($allTasks);
 
+        $shape = app(ShapeTaskRowsAction::class);
+
         foreach ($this->columns as $column) {
-            $this->tasks[$column] = $columnResults[$column]->map(function (Task $task) use ($collaboratorLookup, $lastTouchLookup, $cycleLookup) {
-                $data = $task->toArray();
-
-                if ($data['detail'] !== null) {
-                    $data['detail']['collaborator_users'] = array_values(array_filter(array_map(
-                        static fn($id) => $collaboratorLookup[$id] ?? null,
-                        $task->detail->collaborators ?? []
-                    )));
-                }
-
-                $data['last_touched'] = $lastTouchLookup[$task->id] ?? null;
-                $data['cycle'] = $cycleLookup[$task->id] ?? null;
-
-                return $data;
-            })->all();
+            $this->tasks[$column] = $shape->execute($columnResults[$column] ?? new EloquentCollection(), $collaboratorLookup, $lastTouchLookup, $cycleLookup);
         }
+
+        $this->tableTasks = $shape->execute($tableRows, $collaboratorLookup, $lastTouchLookup, $cycleLookup);
+    }
+
+    private function tableRows(Builder $baseQuery, callable $archivedScope, ?callable $doneWindow): EloquentCollection
+    {
+        return (clone $baseQuery)
+            ->where(fn(Builder $q) => $q
+                ->where('status', '!=', TaskStatus::Done->value)
+                ->orWhere(fn(Builder $done) => $done->where('status', TaskStatus::Done->value)
+                    ->tap($archivedScope)
+                    ->when($doneWindow !== null, $doneWindow)))
+            ->when($this->tableTab !== '', fn(Builder $q) => $q->where('status', $this->tableTab))
+            ->tap(fn($q) => $this->orderColumn($q, $this->tableTab === TaskStatus::Done->value))
+            ->take($this->tableLimit)
+            ->withCount(['replies' => fn($q) => $q->whereIn('type', ['comment', 'attachment'])])
+            ->get($this->columnsToSelect);
+    }
+
+    private function resetPaging(): void
+    {
+        $this->page = array_fill_keys($this->columns, 1);
+        $this->listLimit = array_fill_keys($this->columns, TaskPresenter::LIST_STEP);
+        $this->tableLimit = TaskPresenter::TABLE_STEP;
+        $this->ganttLimit = TaskPresenter::GANTT_STEP;
+        $this->openDetails = [];
+    }
+
+    public function toggleDetail(int $taskId): void
+    {
+        if (isset($this->openDetails[$taskId])) {
+            unset($this->openDetails[$taskId]);
+
+            return;
+        }
+
+        $visible = array_column(array_merge($this->tableTasks, ...array_values($this->tasks)), 'id');
+
+        if (!in_array($taskId, $visible, true)) return;
+
+        $this->openDetails = array_slice($this->openDetails + [$taskId => true], -20, null, true);
+    }
+
+    private function resetDonePaging(): void
+    {
+        $this->page['done'] = 1;
+        $this->listLimit['done'] = TaskPresenter::LIST_STEP;
+        $this->tableLimit = TaskPresenter::TABLE_STEP;
+        $this->ganttLimit = TaskPresenter::GANTT_STEP;
+        $this->openDetails = [];
+    }
+
+    public function setViewMode(string $mode): void
+    {
+        if ($mode === $this->viewMode) return;
+
+        $this->viewMode = $mode;
+        $this->switchViewMode();
+    }
+
+    public function updatedViewMode(): void
+    {
+        $this->switchViewMode();
+    }
+
+    private function switchViewMode(): void
+    {
+        $this->viewMode = $this->clampViewMode($this->viewMode);
+
+        if ($this->viewMode === 'timeline') {
+            $this->selectionMode = false;
+        }
+
+        $this->selectedTasks = [];
+        $this->resetPaging();
+        $this->loadTasks();
+    }
+
+    private function clampViewMode(string $mode): string
+    {
+        $allowed = array_values(array_filter(array_column((new TaskBoardPresenter())->viewModes(), 'value'), fn(string $view) => !tenantOff('taskboard:' . $view)));
+
+        return in_array($mode, $allowed, true) ? $mode : ($allowed[0] ?? 'card');
+    }
+
+    public function loadMoreGroup(string $column): void
+    {
+        if (!in_array($column, $this->columns, true)) return;
+
+        $this->listLimit[$column] = min($this->listLimit[$column] + TaskPresenter::LIST_STEP, max(TaskPresenter::LIST_STEP, (int) $this->totalCount[$column]));
+        $this->loadTasks();
+    }
+
+    public function loadToday(): void
+    {
+        $presenter = new TaskBoardPresenter();
+        $userId = auth()->id();
+        $queue = fn(Builder $query) => $query->with($this->relationsToLoad)->get($this->columnsToSelect);
+
+        $this->todayTasks = $presenter->todayRows($queue(Task::query()->onTab($userId, 'my-tasks')->todayQueue()));
+        $this->approvalTasks = $presenter->todayRows($queue(Task::query()->pendingApprovalOf($userId)->oldest('updated_at')->limit(Task::TODAY_LIMIT)));
+    }
+
+    public function openTask(int $taskId): void
+    {
+        $task = Task::find($taskId);
+
+        if (!$task) return;
+
+        $task->can_change_status && !$task->is_frozen && !$task->is_archived ? $this->editTask($taskId) : $this->viewTask($taskId);
+    }
+
+    public function setTableTab(string $tab): void
+    {
+        if ($tab !== '' && !in_array($tab, $this->columns, true)) return;
+
+        $this->tableTab = $tab;
+        $this->tableLimit = TaskPresenter::TABLE_STEP;
+        $this->selectedTasks = [];
+        $this->openDetails = [];
+        $this->loadTasks();
+    }
+
+    public function loadMoreTable(): void
+    {
+        $this->tableLimit = min($this->tableLimit + TaskPresenter::TABLE_STEP, max(TaskPresenter::TABLE_STEP, $this->tableTotal));
+        $this->loadTasks();
+    }
+
+    public function loadMoreGantt(): void
+    {
+        $this->ganttLimit = min($this->ganttLimit + TaskPresenter::GANTT_STEP, TaskPresenter::GANTT_CAP);
+    }
+
+    public function ganttPrev(): void
+    {
+        $this->ganttNav = CalendarRange::advanceMonths($this->ganttNav, -1);
+        $this->ganttLimit = TaskPresenter::GANTT_STEP;
+    }
+
+    public function ganttNext(): void
+    {
+        $this->ganttNav = CalendarRange::advanceMonths($this->ganttNav, 1);
+        $this->ganttLimit = TaskPresenter::GANTT_STEP;
+    }
+
+    public function ganttToday(): void
+    {
+        $this->ganttNav = Jalalian::now()->format('Y-m-d');
+        $this->ganttLimit = TaskPresenter::GANTT_STEP;
+    }
+
+    #[Computed]
+    public function ganttLabel(): string
+    {
+        return CalendarRange::fromNavigation($this->ganttNav, 'month')->jalaliLabel();
+    }
+
+    #[Computed]
+    public function ganttRows(): array
+    {
+        if ($this->viewMode !== 'timeline') {
+            return ['rows' => [], 'daysCount' => 0, 'dayNumbers' => [], 'today' => '', 'todayIndex' => null, 'projectDeadline' => null, 'projectDeadlineIndex' => null, 'hasAnyTask' => false, 'truncated' => false];
+        }
+
+        return app(BuildTaskGanttAction::class)->execute($this->scopedQuery(), $this->ganttNav, $this->showArchived, $this->ganttLimit);
     }
 
     public function mount(): void
@@ -469,6 +646,9 @@ class Main extends Component
             $this->activeTab = 'my-tasks';
         }
 
+        $this->viewMode = $this->clampViewMode($this->viewMode);
+
+        $this->ganttNav = Jalalian::now()->format('Y-m-d');
         $this->loadTasks();
     }
 
@@ -491,15 +671,29 @@ class Main extends Component
     public function render()
     {
         $this->activeFilterCount = $this->computeActiveFilterCount();
+        $this->viewMode = $this->clampViewMode($this->viewMode);
 
-        return view('livewire.dashboard.taskboard', ['presenter' => new TaskBoardPresenter(), 'dmsPresenter' => new DmsPresenter()])
+        $presenter = new TaskBoardPresenter();
+        $listPresenter = $this->viewMode === 'list' ? new TaskListPresenter() : null;
+        $tablePresenter = $this->viewMode === 'table' ? new TaskTablePresenter($presenter) : null;
+        $detailPresenter = $listPresenter || $tablePresenter ? new TaskDetailPresenter($presenter) : null;
+
+        return view('livewire.dashboard.taskboard', [
+            'presenter' => $presenter,
+            'dmsPresenter' => new DmsPresenter(),
+            'config' => $presenter->columnConfig(),
+            'listPresenter' => $listPresenter,
+            'tablePresenter' => $tablePresenter,
+            'detailPresenter' => $detailPresenter,
+            'timelinePresenter' => $this->viewMode === 'timeline' ? new TaskTimelinePresenter() : null,
+        ])
             ->extends('layouts.app')
             ->section('content');
     }
 
     public function placeholder(): View
     {
-        return view('livewire.dashboard.taskboard.placeholder')
+        return view('livewire.dashboard.taskboard.placeholder', ['view' => request()->query('view', 'card')])
             ->extends('layouts.app')
             ->section('content');
     }
@@ -531,14 +725,14 @@ class Main extends Component
         }
 
         $this->deadlineFilter = $this->deadlineFilter === $filter ? '' : $filter;
-        $this->page = array_fill_keys($this->columns, 1);
+        $this->resetPaging();
         $this->loadTasks();
     }
 
     public function switchTab(string $tab): void
     {
         $this->activeTab = $tab === 'assigned-tasks' ? $tab : 'my-tasks';
-        $this->page = array_fill_keys($this->columns, 1);
+        $this->resetPaging();
         $this->showAllDone = false;
         $this->showArchived = false;
         $this->selectedTasks = [];
@@ -555,7 +749,7 @@ class Main extends Component
     {
         $this->showAllDone = !$this->showAllDone;
         $this->showArchived = false;
-        $this->page['done'] = 1;
+        $this->resetDonePaging();
         $this->loadTasks();
     }
 
@@ -563,8 +757,15 @@ class Main extends Component
     {
         $this->showArchived = !$this->showArchived;
         $this->showAllDone = false;
-        $this->page['done'] = 1;
+        $this->resetDonePaging();
         $this->loadTasks();
+    }
+
+    public function toggleSelectAll(): void
+    {
+        $visible = array_column($this->tableTasks, 'id');
+
+        $this->selectedTasks = $visible !== [] && array_diff($visible, $this->selectedTasks) === [] ? [] : $visible;
     }
 
     public function toggleTaskSelection(int $taskId): void
@@ -609,61 +810,61 @@ class Main extends Component
 
     public function updatedLabelFilter(): void
     {
-        $this->page = array_fill_keys($this->columns, 1);
+        $this->resetPaging();
         $this->loadTasks();
     }
 
     public function updatedDeadlineFilter(): void
     {
-        $this->page = array_fill_keys($this->columns, 1);
+        $this->resetPaging();
         $this->loadTasks();
     }
 
     public function updatedPriorityFilter(): void
     {
-        $this->page = array_fill_keys($this->columns, 1);
+        $this->resetPaging();
         $this->loadTasks();
     }
 
     public function updatedProjectFilter(): void
     {
-        $this->page = array_fill_keys($this->columns, 1);
+        $this->resetPaging();
         $this->loadTasks();
     }
 
     public function updatedResponsibleFilter(): void
     {
-        $this->page = array_fill_keys($this->columns, 1);
+        $this->resetPaging();
         $this->loadTasks();
     }
 
     public function updatedDepartmentFilter(): void
     {
-        $this->page = array_fill_keys($this->columns, 1);
+        $this->resetPaging();
         $this->loadTasks();
     }
 
     public function updatedSchemeFilter(): void
     {
-        $this->page = array_fill_keys($this->columns, 1);
+        $this->resetPaging();
         $this->loadTasks();
     }
 
     public function updatedUnitFilter(): void
     {
-        $this->page = array_fill_keys($this->columns, 1);
+        $this->resetPaging();
         $this->loadTasks();
     }
 
     public function updatedSectionFilter(): void
     {
-        $this->page = array_fill_keys($this->columns, 1);
+        $this->resetPaging();
         $this->loadTasks();
     }
 
     public function updatedAssigneeFilter(): void
     {
-        $this->page = array_fill_keys($this->columns, 1);
+        $this->resetPaging();
         $this->loadTasks();
     }
 
@@ -671,19 +872,19 @@ class Main extends Component
     {
         $this->actionSourceFilter = '';
         unset($this->actionSourceOptions);
-        $this->page = array_fill_keys($this->columns, 1);
+        $this->resetPaging();
         $this->loadTasks();
     }
 
     public function updatedActionSourceFilter(): void
     {
-        $this->page = array_fill_keys($this->columns, 1);
+        $this->resetPaging();
         $this->loadTasks();
     }
 
     public function updatedSearch(): void
     {
-        $this->page = array_fill_keys($this->columns, 1);
+        $this->resetPaging();
         $this->loadTasks();
     }
 
@@ -725,15 +926,7 @@ class Main extends Component
 
     private function tabQuery(): Builder
     {
-        $userId = auth()->id();
-
-        return Task::query()
-            ->when($this->activeTab !== 'assigned-tasks', fn($q) => $q->ownedBy($userId))
-            ->when($this->activeTab === 'assigned-tasks', fn($q) => $q
-                ->where('user_id', $userId)
-                ->whereNotNull('assigned_to')
-                ->where('assigned_to', '!=', $userId)
-            );
+        return Task::query()->onTab(auth()->id(), $this->activeTab);
     }
 
     private function scopedQuery(bool $withDeadlineFilter = true): Builder

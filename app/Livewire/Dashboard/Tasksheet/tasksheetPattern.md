@@ -251,6 +251,8 @@ strip inside `tasksheet/header.blade.php`, which now keeps only the date-range c
 two legends sit in `<x-ui.buttons.title-more guide="tasksheet">` (mobile ⋮ menu rows); the share popover
 stays visible beside the links because it holds a form.
 
+**MCP (2026-11-30):** the MCP tool `taskboard_read_tasksheet` calls the same `TasksheetService::report()` for the token owner only. `TasksheetService::monthWindow(Jalalian)` (the former body of `Main::jalaliMonthWindow`, which now delegates) and `TasksheetService::MAX_DAYS` (the 365-day cap used by `Main::capRange`) are shared with it; see `app/Services/Mcp/mcpPattern.md`.
+
 ## File map
 
 - `Main.php` — the component: mode flag, `#[Url]`-bound window/scope state, mutating methods, share/export triggers.

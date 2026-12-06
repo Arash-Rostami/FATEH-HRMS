@@ -30,7 +30,7 @@ class FAQResource extends Resource
 
     protected static ?string $model = FAQ::class;
     protected static string|null|BackedEnum $navigationIcon = 'heroicon-o-question-mark-circle';
-    protected static ?int $navigationSort = 9;
+    protected static ?int $navigationSort = 4;
 
     protected static array $guide = [
         ['label' => 'بررسی', 'icon' => 'menu_book', 'view' => 'filament.resources.faq.guide.overview'],

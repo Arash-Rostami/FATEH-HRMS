@@ -1,5 +1,5 @@
 const COOKIE_REGEX = /(^|;)\s*googtrans\s*=\s*([^;]+)/;
-const LS_KEY = 'google_translate_enabled';
+const LS_KEY = 'google-translate-enabled';
 const SCRIPT_URL = '//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
 const SCRIPT_ID = 'google-translate-script';
 const STYLE_ID = 'google-translate-hide-ui';
@@ -69,7 +69,7 @@ export default (initialState = false) => ({
             script.remove();
             this.enabled = false;
             this.persist(false);
-            this.$dispatch('toast', {message: 'ترجمه بدون اینترنت در دسترس نیست.', type: 'warning'});
+            this.$dispatch('toast', {message: 'برای ترجمه، به اینترنت وصل شوید.', type: 'warning'});
             window.dispatchEvent(new CustomEvent('internet-unreachable'));
         };
         document.body.appendChild(script);

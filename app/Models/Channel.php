@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
-use App\Enums\ChannelRole;
 use App\Enums\ChannelType;
 use App\Livewire\Dashboard\Channel\Actions\ForceDeleteChannelAction;
 use App\Models\Concerns\HasPrunableStatus;
+use App\Support\ChannelAccessPolicy;
 use App\Traits\CleansAttachedFiles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -103,7 +103,7 @@ class Channel extends Model
 
     public function scopeWritableBy(Builder $query, int $userId): Builder
     {
-        return $query->whereHas('memberUsers', fn ($q) => $q->where('users.id', $userId)->whereIn('channel_members.role', [ChannelRole::Member->value, ChannelRole::Admin->value]));
+        return $query->whereHas('memberUsers', fn ($q) => $q->where('users.id', $userId)->whereIn('channel_members.role', ChannelAccessPolicy::POST_ROLES));
     }
 
     public function scopeWithViewerRole(Builder $query, int $userId): Builder

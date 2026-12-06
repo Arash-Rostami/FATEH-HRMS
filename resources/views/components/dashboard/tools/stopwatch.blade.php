@@ -57,7 +57,7 @@
                     class="flex items-center justify-center rounded-xl animate-pulse transition-all duration-150 hover:-translate-y-px bg-[var(--md-sys-color-error)] active:scale-95 w-[52px] h-[52px] shadow-md">
                 <span class="material-symbols-rounded text-[32px] text-[var(--md-sys-color-on-primary)]">alarm_off</span>
             </button>
-            <button @click="snooze(5)" x-show="alarmInterval" title="زنگ دوباره پس از ۵ دقیقه"
+            <button @click="snooze(5)" x-show="alarmInterval" title="زنگ را ۵ دقیقه عقب بیندازید"
                     class="flex items-center justify-center rounded-xl transition-all duration-150 hover:-translate-y-px active:scale-95 bg-[var(--md-sys-color-secondary-container)] w-[52px] h-[52px]">
                 <span class="material-symbols-rounded text-[26px] text-[var(--md-sys-color-on-secondary-container)]">snooze</span>
             </button>

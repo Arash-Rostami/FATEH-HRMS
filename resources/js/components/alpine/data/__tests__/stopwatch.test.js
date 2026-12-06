@@ -1,7 +1,7 @@
 import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest'
 import stopwatch from '../stopwatch.js'
 
-const STORAGE_KEY = 'stopwatch_state'
+const STORAGE_KEY = 'stopwatch-state'
 const DISMISSED_KEY = 'stopwatch_dismissed_reminder_id'
 
 function fakeModal() {

@@ -3,9 +3,12 @@
 namespace App\Livewire\Dashboard\Project\Presentation;
 
 use App\Services\ProjectTask\TaskMetrics;
+use App\Traits\Livewire\FormatsMeters;
 
 class ProjectAnalyticsPresenter
 {
+    use FormatsMeters;
+
     private const CHART_TAB = [
         'throughput' => 'flow',
         'staleDistribution' => 'flow',
@@ -181,7 +184,7 @@ class ProjectAnalyticsPresenter
         return [
             'count' => $count,
             'isFire' => in_array($priorityValue . '|' . $statusValue, array_map(fn ($f) => $f[0] . '|' . $f[1], $matrix['fire'] ?? [])),
-            'intensity' => $matrix['max'] > 0 ? (int) round($count / $matrix['max'] * 100) : 0,
+            'intensity' => (int) self::percent($count, $matrix['max']),
         ];
     }
 

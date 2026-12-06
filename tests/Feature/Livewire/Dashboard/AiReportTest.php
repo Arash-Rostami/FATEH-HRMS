@@ -477,7 +477,7 @@ class AiReportTest extends TestCase
             app(GenerateReportAction::class)->execute($form, $owner);
             $this->fail('in-flight guard did not fire');
         } catch (ValidationException $e) {
-            $this->assertSame('یک گزارش شما در حال ساخت است. پس از پایان آن، درخواست تازه بدهید.', $e->errors()['form.prompt'][0]);
+            $this->assertSame('یکی از گزارش‌های شما در حال ساخت است. وقتی آماده شد یا ساخت آن پایان یافت، دوباره تلاش کنید.', $e->errors()['form.prompt'][0]);
         }
     }
 
@@ -635,7 +635,7 @@ class AiReportTest extends TestCase
             app(GenerateReportAction::class)->execute($form, $owner);
             $this->fail('the shared lock did not block');
         } catch (ValidationException $e) {
-            $this->assertSame('یک گزارش شما در حال ساخت است. پس از پایان آن، درخواست تازه بدهید.', $e->errors()['form.prompt'][0]);
+            $this->assertSame('یکی از گزارش‌های شما در حال ساخت است. وقتی آماده شد یا ساخت آن پایان یافت، دوباره تلاش کنید.', $e->errors()['form.prompt'][0]);
         } finally {
             $lock->release();
         }
@@ -681,7 +681,7 @@ class AiReportTest extends TestCase
             app(UpdateReportAction::class)->execute($renamed, $owner, ['title' => '   ']);
             $this->fail('an empty title was saved');
         } catch (ValidationException $e) {
-            $this->assertSame('عنوان نمی‌تواند خالی باشد.', $e->errors()['titleDraft'][0]);
+            $this->assertSame('عنوان گزارش را بنویسید.', $e->errors()['titleDraft'][0]);
         }
 
         try {
@@ -971,7 +971,7 @@ class AiReportTest extends TestCase
         $fresh->save();
 
         $component->call('saveBlock')
-            ->assertDispatched('toast', fn ($event, $params) => ($params['message'] ?? null) === 'گزارش در جای دیگری تغییر کرده؛ پنجره را ببندید و دوباره باز کنید.' && ($params['type'] ?? null) === 'warning')
+            ->assertDispatched('toast', fn ($event, $params) => ($params['message'] ?? null) === 'گزارش در جای دیگری تغییر کرده است. برای ویرایش آخرین نسخه، بخش موردنظر را دوباره باز کنید.' && ($params['type'] ?? null) === 'warning')
             ->assertSet('blockEditorOpen', false);
     }
 
@@ -5641,14 +5641,14 @@ JSON, true);
         $owner = $this->user();
         $presenter = new AiReportPresenter();
 
-        $this->assertStringContainsString('به سهمیهٔ روز درخواست برگشت', $presenter->failHint('timeout'));
+        $this->assertStringContainsString('به سهمیهٔ روز ثبت درخواست برگردانده شد', $presenter->failHint('timeout'));
         $this->assertStringContainsString('به سهمیه برنمی‌گردد', $presenter->failHint('too_large'));
-        $this->assertStringContainsString('به سهمیهٔ روز درخواست برگشت', $presenter->failHint('bogus'));
+        $this->assertStringContainsString('به سهمیهٔ روز ثبت درخواست برگردانده شد', $presenter->failHint('bogus'));
 
         $report = $this->blockRefineReport($owner);
         $report->update(['status' => AiReport::STATUS_FAILED, 'fail_reason' => 'invalid_spec']);
         $html = Livewire::actingAs($owner)->test(Main::class, ['report' => $report->fresh()])->html();
-        $this->assertStringContainsString('نوبت مصرف‌شده برای این درخواست به سهمیهٔ همان روز برگشت', $html);
+        $this->assertStringContainsString('یک نوبت به سهمیهٔ روز ثبت درخواست برگشت', $html);
     }
 
     public function test_a_recipient_sees_the_read_only_banner_naming_the_sender(): void
@@ -6013,7 +6013,7 @@ JSON, true);
         $this->assertStringContainsString('$wire.switchTab(&#039;report&#039;)', $html);
         $this->assertStringContainsString('ابزارهای بیشتر', $html);
         $this->assertSame(1, substr_count($html, 'href="' . route('knowledge') . '"'));
-        $this->assertStringContainsString('max-sm:hidden">گزارش‌های سازمانی', $html);
-        $this->assertStringContainsString('sm:hidden">گزارش‌ها<', $html);
+        $this->assertStringContainsString('max-sm:hidden">کتابخانه (گزارشات)', $html);
+        $this->assertStringContainsString('sm:hidden">کتابخانه<', $html);
     }
 }

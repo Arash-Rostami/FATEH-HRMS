@@ -11,6 +11,7 @@ use App\Livewire\Dashboard\Ths\Presentation\TicketPresenter;
 use App\Models\Department;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Ai\AiClient;
 use App\Services\Ticket\TicketInsightsService;
 use App\Support\TicketAccessPolicy;
 use App\Traits\Livewire\AnnouncesInvalidForm;
@@ -281,7 +282,7 @@ class Main extends Component
                 'blocked' => 'متن شما توسط سرویس هوش مصنوعی پذیرفته نشد؛ یک الگوی آماده درج شد و این بار از سهمیه کسر شد.',
                 'too_large' => 'پاسخ هوش مصنوعی کامل نشد؛ یک الگوی آماده درج شد.',
                 'long' => 'برای دریافت پیشنهاد، متن را کوتاه‌تر کنید.',
-                'quota' => 'سهمیهٔ امروز تمام شد؛ یک الگوی آماده درج شد.',
+                'quota' => AiClient::disabled('ticket') ? AiClient::DEMO_OFF . ' یک الگوی آماده درج شد.' : 'سهمیهٔ امروز تمام شد؛ یک الگوی آماده درج شد.',
                 default => 'دستیار هوشمند در دسترس نیست؛ یک الگوی آماده درج شد.',
             }, type: in_array($result['error'], ['busy', 'quota', 'long'], true) ? 'warning' : 'error');
         }

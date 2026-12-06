@@ -4,6 +4,7 @@ namespace App\Services\ProjectTask;
 
 use App\Enums\TaskPriority;
 use App\Models\Task;
+use App\Support\TaskAccessPolicy;
 use Illuminate\Support\Facades\DB;
 
 class CyclePriorityAction
@@ -14,7 +15,7 @@ class CyclePriorityAction
     {
         $task = Task::find($taskId);
 
-        if (!$task || !$task->can_change_status || $task->ticket_id || $task->is_archived || $task->isFrozenFor(auth()->user())) {
+        if (!$task || !TaskAccessPolicy::canMove($task, auth()->user()) || $task->is_archived) {
             return null;
         }
 

@@ -40,7 +40,7 @@
     <div class="flex items-center justify-between print:hidden">
         <span wire:key="ai-report-composer-title" class="text-xs font-bold text-[var(--md-sys-color-on-surface)]">{{ $refining ? 'اصلاح گزارش' : 'ساخت گزارش' }}</span>
         <button type="button" wire:key="ai-report-composer-toggle" @click="toggle()" :aria-expanded="open"
-                aria-label="باز و بسته کردن فرم درخواست" title="باز و بسته کردن فرم درخواست"
+                aria-label="باز و بسته کردن فرم درخواست" title="باز یا بسته‌کردن فرم درخواست"
                 class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors">
             <span class="material-symbols-rounded text-lg" x-text="open ? 'expand_less' : 'expand_more'">expand_more</span>
         </button>
@@ -72,7 +72,7 @@
             @endforeach
         </x-ui.forms.select>
     </div>
-    <p class="text-[10.5px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">نوع گزارش، قالب پیشنهادی آن را تعیین می‌کند. میزان توضیحات، کوتاه یا مفصل بودن متن را مشخص می‌کند؛ تعداد صفحهٔ چاپی ممکن است فرق کند. انتخاب گروه مخاطب فقط شیوهٔ نوشتن را تغییر می‌دهد و به کسی دسترسی نمی‌دهد؛ اشتراک‌گذاری جداگانه انجام می‌شود.</p>
+    <p class="text-[10.5px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">نوع گزارش، قالب آن را مشخص می‌کند. برای متن کوتاه‌تر یا مفصل‌تر، «میزان توضیحات» را تغییر دهید. گروه مخاطب، شیوهٔ نوشتن را مشخص می‌کند. برای دادن دسترسی به همکاران، از «اشتراک‌گذاری با همکاران» استفاده کنید.</p>
     @if($sectionRefine)
         <p wire:key="ai-report-section-refine-hint" class="text-[10.5px] text-[var(--md-sys-color-on-surface-variant)]">در اصلاح یک بخش، نوع و میزان توضیحات گزارش تغییر نمی‌کند؛ فقط گروه مخاطب و درخواست شما برای همان بخش در نظر گرفته می‌شود.</p>
     @endif
@@ -85,10 +85,10 @@
                          x-on:input="count($event)"
                          x-on:keydown.ctrl.enter.prevent="submit()"
                          x-on:keydown.meta.enter.prevent="submit()"/>
-    <p wire:key="ai-report-prompt-hint" class="text-[10.5px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">موضوع، بازهٔ زمانی و نتیجه‌ای را که می‌خواهید بنویسید؛ مثلاً «فروش مهر را از فایل پیوست خلاصه کن و با شهریور مقایسه کن». اطلاعات لازم را در متن یا فایل بدهید. درخواست باید {{ $limits['prompt_min'] }} تا {{ $limits['prompt_max'] }} حرف داشته باشد.</p>
-    <p wire:key="ai-report-prompt-count" class="text-[10.5px] text-[var(--md-sys-color-on-surface-variant)]"><span class="tabular-nums" x-text="faCount()">{{ convertToPersian(mb_strlen((string) ($this->form->prompt ?? ''))) }}</span> / {{ $limits['prompt_max'] }} حرف</p>
+    <p wire:key="ai-report-prompt-hint" class="text-[10.5px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">موضوع، بازهٔ زمانی و نتیجهٔ موردنظر را بنویسید. مثلاً «فروش مهر را از فایل پیوست خلاصه کن و با شهریور مقایسه کن». اطلاعات لازم را در متن یا پیوست بیاورید. طول درخواست باید {{ $limits['prompt_min'] }} تا {{ $limits['prompt_max'] }} نویسه باشد.</p>
+    <p wire:key="ai-report-prompt-count" class="text-[10.5px] text-[var(--md-sys-color-on-surface-variant)]"><span class="tabular-nums" x-text="faCount()">{{ convertToPersian(mb_strlen((string) ($this->form->prompt ?? ''))) }}</span> / {{ $limits['prompt_max'] }} نویسه</p>
     @if($refining)
-        <p wire:key="ai-report-refine-hint" class="text-[10.5px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">فقط بگویید چه چیزی عوض شود؛ مثلاً «جمع‌بندی را کوتاه‌تر کن». لازم نیست درخواست قبلی را دوباره بنویسید. فایل‌های قبلی نگه داشته نمی‌شوند؛ اگر اصلاح به آن‌ها نیاز دارد، دوباره پیوست کنید. هر اصلاح با هوش مصنوعی، حتی اصلاح یک بخش، یک نوبت از سهمیهٔ امروز مصرف می‌کند.</p>
+        <p wire:key="ai-report-refine-hint" class="text-[10.5px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">فقط تغییر دلخواه را بنویسید. مثلاً «جمع‌بندی را کوتاه‌تر کن». اگر اصلاح به فایل قبلی نیاز دارد، آن را دوباره پیوست کنید. هر اصلاح با هوش مصنوعی یک نوبت از سهمیهٔ امروز مصرف می‌کند.</p>
     @endif
     @if($blockLabel !== null)
         <div wire:key="ai-report-block-chip" class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">
@@ -113,9 +113,9 @@
                    x-on:keydown.enter.prevent="$el.control?.click()" x-on:keydown.space.prevent="$el.control?.click()"
                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] text-[11.5px] font-bold hover:bg-[var(--md-sys-color-surface-container-highest)] transition-colors cursor-pointer">
                 <span class="material-symbols-rounded text-[16px]">attach_file</span>
-                افزودن فایل (PDF، تصویر، Word، Excel، CSV، متن)
+                افزودن فایل (PDF، تصویر، Word، Excel، CSV، متن و Markdown)
             </label>
-            <span class="text-[10.5px] text-[var(--md-sys-color-on-surface-variant)]">حداکثر {{ $limits['files'] }} فایل (PDF و تصویر هرکدام تا {{ $limits['inline_mb'] }} و روی‌هم تا {{ $limits['inline_total_mb'] }} مگابایت، سایر انواع تا {{ $limits['per_file_mb'] }} مگابایت، مجموع تا {{ $limits['total_mb'] }} مگابایت)</span>
+            <span class="text-[10.5px] text-[var(--md-sys-color-on-surface-variant)]">تا {{ $limits['files'] }} فایل با حجم کل {{ $limits['total_mb'] }} مگابایت. هر PDF یا تصویر تا {{ $limits['inline_mb'] }} مگابایت و مجموع آن‌ها تا {{ $limits['inline_total_mb'] }} مگابایت. هر فایل دیگر تا {{ $limits['per_file_mb'] }} مگابایت.</span>
         </div>
         <input type="file" id="ai-report-files" wire:model="form.files" multiple class="hidden"
                accept="{{ $accept }}"/>

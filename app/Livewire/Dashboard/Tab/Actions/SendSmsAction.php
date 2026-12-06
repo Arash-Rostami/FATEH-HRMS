@@ -50,7 +50,7 @@ class SendSmsAction
 
         if (!$sms->isConfigured()) {
             return [
-                'message' => 'سرویس پیامک هنوز پیکربندی نشده است؛ با مدیر سیستم تماس بگیرید.',
+                'message' => 'سرویس پیامک هنوز راه‌اندازی نشده است. با مدیر سامانه تماس بگیرید.',
                 'type' => 'error',
             ];
         }
@@ -80,7 +80,7 @@ class SendSmsAction
 
             if (!$delivered) {
                 return [
-                    'message' => 'ارسال پیامک ناموفق بود؛ کمی بعد دوباره تلاش کنید.',
+                    'message' => 'پیامک ارسال نشد. کمی بعد دوباره تلاش کنید.',
                     'type' => 'error',
                 ];
             }
@@ -92,7 +92,7 @@ class SendSmsAction
         }
 
         return [
-            'message' => 'شماره تلفن همراه یافت نشد',
+            'message' => 'این همکار شمارهٔ موبایل ثبت نکرده است.',
             'type' => 'error',
         ];
     }

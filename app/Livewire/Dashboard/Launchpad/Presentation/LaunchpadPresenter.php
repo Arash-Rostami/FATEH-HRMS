@@ -6,9 +6,12 @@ use App\Models\Department;
 use App\Models\Launchpad;
 use App\Models\User;
 use App\Support\LaunchpadAccessPolicy;
+use App\Traits\Livewire\FormatsMeters;
 
 class LaunchpadPresenter
 {
+    use FormatsMeters;
+
     private ?array $departments = null;
 
     public function listRow(Launchpad $row, User $user, array $sites = []): array
@@ -83,7 +86,7 @@ class LaunchpadPresenter
     {
         $used = Launchpad::query()->where('department_id', $dept)->count();
         $cap = (int) config('launchpad.max_per_department');
-        return ['used' => $used, 'cap' => $cap, 'pct' => $cap > 0 ? min(100, (int) round($used * 100 / $cap)) : 0, 'tone' => $this->tone($cap > 0 && $used >= $cap)];
+        return ['used' => $used, 'cap' => $cap, 'pct' => $cap > 0 ? min(100, (int) round($used * 100 / $cap)) : 0, 'tone' => $this->meterTone($cap > 0 && $used >= $cap)];
     }
 
     public function capRules(): array
@@ -104,7 +107,7 @@ class LaunchpadPresenter
         $messages = ['empty' => 'فایلی انتخاب نشده است.', 'too_many' => 'تعداد فایل‌ها بیش از حد مجاز است.', 'too_big' => 'حجم همهٔ فایل‌ها با هم بیش از حد مجاز است؛ حجم فایل‌ها را کم کنید.', 'no_entry' => 'فایل اصلی index.html پیدا نشد؛ آن را همراه بقیهٔ فایل‌ها انتخاب کنید. نام فایل باید دقیقاً index.html باشد.'];
         $report['messages'] = array_values(array_map(fn ($key) => $messages[$key] ?? 'فایل‌ها آمادهٔ ذخیره نیستند؛ پیام‌های بررسی فایل را بخوانید.', $report['errors']));
         $report['pct'] =$report['max_bytes'] > 0 ? min(100, (int) round($report['bytes'] * 100 / $report['max_bytes'])) : 0;
-        $report['tone'] = $this->tone(!$report['ok']);
+        $report['tone'] = $this->meterTone(!$report['ok']);
         return $report;
     }
 
@@ -159,7 +162,7 @@ class LaunchpadPresenter
         return [
             'ok' => $ok,
             'variant' => config("launchpad.refresh.statuses.{$refresh['status']}.variant", 'warning'),
-            'text' => $ok ? 'آخرین به‌روزرسانی: ' . $this->date($refresh['at'] ?? null) : 'آخرین دریافت اطلاعات ناموفق بود؛ اطلاعات ممکن است قدیمی باشد',
+            'text' => $ok ? 'آخرین به‌روزرسانی: ' . $this->date($refresh['at'] ?? null) : 'اطلاعات تازه دریافت نشد. داده‌های فعلی ممکن است قدیمی باشند.',
             'reason' => $manager && !$ok ? $this->reasonText($refresh) : null,
             'manage' => $manager,
         ];
@@ -183,12 +186,5 @@ class LaunchpadPresenter
         $reason = $refresh['reason'] ?? null;
 
         return is_string($reason) ? config("launchpad.refresh.reasons.{$reason}") : null;
-    }
-
-    private function tone(bool $warning): array
-    {
-        return $warning
-            ? ['text' => 'text-[var(--md-sys-color-error)]', 'fill' => 'bg-[var(--md-sys-color-error)]']
-            : ['text' => 'text-[var(--md-sys-color-primary)]', 'fill' => 'bg-[var(--md-sys-color-primary)]'];
     }
 }

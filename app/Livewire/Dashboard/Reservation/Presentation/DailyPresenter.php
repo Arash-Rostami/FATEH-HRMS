@@ -3,7 +3,6 @@
 namespace App\Livewire\Dashboard\Reservation\Presentation;
 
 use App\Enums\ResourceType;
-use App\Enums\UserType;
 use App\Models\Reservation;
 use App\Models\Resource;
 use App\Models\User;
@@ -119,18 +118,18 @@ class DailyPresenter
             }
 
             if (! CalendarUtils::checkDate((int) $state["{$side}Year"], (int) $state["{$side}Month"], (int) $state["{$side}Day"], true)) {
-                return ["daily.{$side}Day", "تاریخ {$sideLabel} معتبر نیست (برای مثال روز ۳۱ در ماه‌های ۳۰ روزه)."];
+                return ["daily.{$side}Day", "تاریخ {$sideLabel} را بررسی کنید. روز انتخابی باید در همان ماه وجود داشته باشد."];
             }
         }
 
         $span = jalaliSpanFromParts($state['fromYear'], $state['fromMonth'], $state['fromDay'], $state['toYear'], $state['toMonth'], $state['toDay']);
 
         if ($span === null) {
-            return ['daily.toDay', 'تاریخ پایان باید بعد از تاریخ شروع (یا برابر آن) باشد.'];
+            return ['daily.toDay', 'تاریخ پایان باید همان تاریخ شروع یا بعد از آن باشد.'];
         }
 
         return $span[0]->diffInDays($span[1]) > self::MAX_CUSTOM_DAYS
-            ? ['daily.toDay', 'حداکثر بازه ' . convertToPersian((string) self::MAX_CUSTOM_DAYS) . ' روز است؛ تاریخ پایان را نزدیک‌تر کنید.']
+            ? ['daily.toDay', 'بازهٔ جست‌وجو حداکثر ' . convertToPersian((string) self::MAX_CUSTOM_DAYS) . ' روز است. تاریخ پایان را نزدیک‌تر انتخاب کنید.']
             : null;
     }
 
@@ -219,7 +218,7 @@ class DailyPresenter
             'image' => $reservation->resource?->display_image_url,
             'mine' => $reservation->user_id === $viewerId,
             'person' => $visible ? $user : null,
-            'anonymous' => $user && $user->type !== UserType::Guest->value ? 'کاربر غیرفعال' : 'کاربر مهمان',
+            'anonymous' => $user && !$user->isGuest() ? 'کاربر غیرفعال' : 'کاربر مهمان',
             'dept' => $visible ? $user->profile?->department?->displayLabel() : null,
             'time' => static::time($reservation),
             'contact' => $visible && $reservation->user_id !== $viewerId ? static::contact($user, $reservation->resource) : null,

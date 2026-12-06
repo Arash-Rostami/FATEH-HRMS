@@ -1,7 +1,7 @@
-const LS_BACKGROUND_ENABLED = 'backgroundEnabled';
-const LS_PATTERN_ENABLED = 'patternEnabled';
-const LS_ACTIVE_PATTERN = 'activePattern';
-const LS_TONE = 'bgTone';
+const LS_BACKGROUND_ENABLED = 'background-enabled';
+const LS_PATTERN_ENABLED = 'pattern-enabled';
+const LS_ACTIVE_PATTERN = 'active-pattern';
+const LS_TONE = 'bg-tone';
 const DEFAULT_PATTERN = 'shapes';
 
 const TONES = [

@@ -15,7 +15,7 @@ const SCROLL_STORAGE_KEY = 'calendar-scroll-memory';
 const LOCKED_MSG = 'این رویداد از طریق سیستم رزرو مدیریت می‌شود؛ برای تغییر آن به تب رزرو مراجعه کنید.';
 const MOVED_MSG = 'رویداد جابجا شد.';
 const MOVE_FAILED_MSG = 'جابجایی ناموفق بود.';
-const RESIZE_FAILED_MSG = 'تغییر مدت ناموفق بود.';
+const RESIZE_FAILED_MSG = 'تغییر مدت رویداد تأیید نشد.';
 
 const PAD_2 = Array.from({length: 100}, (_, i) => String(i).padStart(2, '0'));
 const pad = (n) => PAD_2[n] ?? String(n).padStart(2, '0');
@@ -152,7 +152,7 @@ const dragMove = (e) => {
 const unlistenDrag = () => {
     window.removeEventListener('pointermove', dragMove);
     window.removeEventListener('pointerup', dragUp);
-    window.removeEventListener('pointercancel', dragUp);
+    window.removeEventListener('pointercancel', dragCancel);
 };
 
 const dragUp = (e) => {
@@ -189,7 +189,13 @@ const dragDown = (e) => {
 
     window.addEventListener('pointermove', dragMove, {passive: false});
     window.addEventListener('pointerup', dragUp, {passive: true});
-    window.addEventListener('pointercancel', dragUp, {passive: true});
+    window.addEventListener('pointercancel', dragCancel, {passive: true});
+};
+
+const dragCancel = () => {
+    if (!drag.active || drag.rec.destroyed) return;
+    if (drag.started) drag.rec.root.style.opacity = '';
+    abortDrag();
 };
 
 const abortDrag = () => {

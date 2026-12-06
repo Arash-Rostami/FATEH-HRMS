@@ -110,6 +110,51 @@ describe('project() last-open-project persistence + maximize sequencing (added 2
         c.destroy()
     })
 
+    test('leadership follows visibility: a hidden tab lets go of the project lock and a visible one asks for it again', async () => {
+        const released = []
+        const locks = { request: vi.fn((name, cb) => cb().then(() => released.push(name))) }
+        let hidden = false
+        const visibility = vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden)
+        const OriginalChannel = globalThis.BroadcastChannel
+        globalThis.BroadcastChannel = class { postMessage() {} close() {} }
+        Object.defineProperty(navigator, 'locks', { value: locks, configurable: true })
+        const c = project()
+        c.$el = document.createElement('div')
+        c.$watch = vi.fn()
+        c.$wire = createWireMock({ activeProjectId: 3, __instance: { id: 'x' } })
+        c.initMaximize = vi.fn()
+        c._tick = vi.fn().mockResolvedValue(undefined)
+        try {
+            c.init()
+            expect(locks.request).toHaveBeenCalledWith('project-pulse-leader-3', expect.any(Function))
+            expect(c._isLeader).toBe(true)
+
+            hidden = true
+            document.dispatchEvent(new Event('visibilitychange'))
+            await Promise.resolve()
+            await Promise.resolve()
+            expect(c._isLeader).toBe(false)
+            expect(released).toEqual(['project-pulse-leader-3'])
+
+            hidden = false
+            document.dispatchEvent(new Event('visibilitychange'))
+            expect(locks.request).toHaveBeenCalledTimes(2)
+            expect(c._isLeader).toBe(true)
+
+            c._tickBusy = true
+            c._timer = null
+            c._tick.mockClear()
+            document.dispatchEvent(new Event('visibilitychange'))
+            expect(c._tick).not.toHaveBeenCalled()
+            expect(c._timer).toBe(true)
+        } finally {
+            c.destroy()
+            visibility.mockRestore()
+            globalThis.BroadcastChannel = OriginalChannel
+            delete navigator.locks
+        }
+    })
+
     test('when both a stored maximize key and a stored last-project id exist, the project restore resolves before initMaximize runs — avoids hiding chrome around an empty pane', async () => {
         localStorage.setItem(MAX_KEY, '1')
         localStorage.setItem(KEY, '5')
@@ -249,6 +294,56 @@ describe('project pulse project-id guard (added 2026-11-02)', () => {
         await c._syncVersionSilently()
 
         expect(fetchMock).not.toHaveBeenCalled()
+    })
+})
+
+describe('project push wake-up (added 2026-11-30)', () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    test('a burst of pushes becomes one delayed tick, a busy tick queues one follow-up and a destroyed or hidden tab never ticks', async () => {
+        const random = vi.spyOn(Math, 'random').mockReturnValue(0.5)
+        const c = project()
+        c.$wire = createWireMock()
+        c._tick = vi.fn().mockResolvedValue(undefined)
+        c._intervalMs = 60000
+
+        c._wakeOnPush()
+        c._wakeOnPush()
+        expect(c._intervalMs).toBe(10000)
+        expect(c._tick).not.toHaveBeenCalled()
+        await vi.advanceTimersByTimeAsync(401)
+        expect(c._tick).toHaveBeenCalledTimes(1)
+        expect(c._pushTimer).toBeNull()
+
+        c._tickBusy = true
+        c._pushTick()
+        c._pushTick()
+        expect(c._tick).toHaveBeenCalledTimes(1)
+        expect(c._tickQueued).toBe(true)
+
+        c._isDestroyed = true
+        c._tickBusy = false
+        c._pushTick()
+        expect(c._tick).toHaveBeenCalledTimes(1)
+        random.mockRestore()
+    })
+
+    test('a push makes a follower tab fetch for itself, while an ordinary tick of a follower still waits for the leader', async () => {
+        const c = project()
+        c.$wire = createWireMock({ activeProjectId: 3, activeTab: 'teamChat' })
+        c._electLeaderFor = vi.fn()
+        c._isLeader = false
+        c._fetchPulse = vi.fn().mockResolvedValue({ stamp: 1 })
+        c._applyPulse = vi.fn().mockResolvedValue(undefined)
+
+        await c._tick()
+        expect(c._fetchPulse).not.toHaveBeenCalled()
+
+        await c._tick(true)
+        expect(c._fetchPulse).toHaveBeenCalledTimes(1)
+        expect(c._applyPulse).toHaveBeenCalledTimes(1)
+        expect(c._tickBusy).toBe(false)
     })
 })
 

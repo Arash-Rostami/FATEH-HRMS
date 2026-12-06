@@ -2039,7 +2039,7 @@ class ReservationValidatorsTest extends TestCase
             $thrown = $e;
         }
         $this->assertNotNull($thrown, 'Expected ReservationError TypeInactive to be thrown.');
-        $this->assertSame('[ERR-022] این نوع منبع در حال حاضر توسط مدیریت غیرفعال شده است.', $thrown->getMessage());
+        $this->assertSame('[ERR-022] رزرو برای این نوع منبع فعلاً غیرفعال است. در صورت نیاز با مدیر سامانه تماس بگیرید.', $thrown->getMessage());
     }
 
     public function test_type_active_validate_ignores_unrelated_keys_for_active_decision(): void

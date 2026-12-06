@@ -24,6 +24,8 @@ const RETURN_RING_GRACE_MS = 8000;
 const POLL_JITTER = 0.2;
 const POLL_JITTER_HIDDEN = 0.5;
 const SAFETY_POLL_MS = 5 * 60 * 1000;
+const PUSH_REPOLL_JITTER_MS = 800;
+const SHARED_DIGEST_FACTOR = 1.5;
 const TYPING_PING_MS = 3000;
 
 const EVENT_TOAST = 'toast';
@@ -35,6 +37,8 @@ const DAYS_CLIENT_TTL_MS = 300000;
 const LEAVE_DRAFT_MS = 4000;
 const DRAFT_PREFIX = 'chat-draft:';
 const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
+const UNREAD_MARK_PREFIX = 'chat-unread:';
+const NEWEST_UNREAD_SEL = '[data-newest-unread]';
 const SEND_WATCHDOG_MS = 30000;
 const ROW_WAIT_MS = 15000;
 const ROW_REFRESHES = 3;
@@ -93,6 +97,7 @@ export default function chatBase(scope) {
     let sends = 0;
     const draftKey = (room) => `${DRAFT_PREFIX}${document.documentElement.dataset.uid ?? ''}:${scope}:${room}`;
     const rowSel = (id) => `[data-rf="${BOOKMARKS}-${id}"]`;
+    const heardKey = () => `${UNREAD_MARK_PREFIX}${document.documentElement.dataset.uid ?? ''}:${scope}`;
 
     return {
         ...persistentStateMixin(),
@@ -155,26 +160,51 @@ export default function chatBase(scope) {
             const sender = row.dataset.notifySender?.trim();
             return [row.dataset.notifyName, sender ? `${sender}: ${body}` : body];
         },
-        _playRing(id) {
+        _newestOf(id, marker) {
+            const raw = marker ? idOf(marker) || undefined : document.querySelector(NEWEST_UNREAD_SEL)?.dataset.newestUnread;
+            if (raw === undefined || (id !== null && this.$store.sound?.isMuted(id, scope))) return undefined;
+            return Number(raw) || 0;
+        },
+        _heard(id, marker) {
+            const newest = this._newestOf(id, marker);
+            if (newest === undefined) return false;
+
+            try {
+                return newest <= (Number(localStorage.getItem(heardKey())) || 0);
+            } catch (e) {
+                return false;
+            }
+        },
+        _markHeard(id, marker) {
+            const newest = this._newestOf(id, marker);
+            if (newest === undefined) return;
+
+            try {
+                if (newest > (Number(localStorage.getItem(heardKey())) || 0)) localStorage.setItem(heardKey(), newest);
+            } catch (e) {}
+        },
+        _playRing(id, marker) {
+            if (this._destroyed || this._heard(id, marker)) return false;
             const now = Date.now();
-            if (now - this._lastIncomingAt < INCOMING_DEDUPE_MS) return;
+            if (now - this._lastIncomingAt < INCOMING_DEDUPE_MS) return true;
             this._lastIncomingAt = now;
             this.$store.sound?.playIncoming(id, scope);
+            if (!this.$store.sound?.globalHush) this._markHeard(id, marker);
+            return true;
         },
-        _ringIncoming(id) {
+        _ringIncoming(id, marker) {
             if (id === null && this._riseOnlyMuted()) return;
             if (document.hidden) {
-                this._ringPending = { id };
+                this._ringPending = { id, marker };
                 return;
             }
-            this._playRing(id);
+            this._playRing(id, marker);
         },
         _flushPendingRing() {
             const pending = this._ringPending;
             if (!pending || document.hidden) return;
             this._ringPending = null;
-            this._playRing(pending.id);
-            this._lastIncomingAt = Date.now() + RETURN_RING_GRACE_MS - INCOMING_DEDUPE_MS;
+            if (this._playRing(pending.id, pending.marker)) this._lastIncomingAt = Date.now() + RETURN_RING_GRACE_MS - INCOMING_DEDUPE_MS;
         },
         showScrollFab: false,
         newBelow: 0,
@@ -221,6 +251,13 @@ export default function chatBase(scope) {
         _markerAdvanced: (after, before) => idOf(after) > idOf(before),
         chars: (text) => Array.from(text || '').length,
         _pollIntervalMs: POLL_BASE_MS,
+        _pushRepollTimer: null,
+        _pollBc: null,
+        _pollLeader: false,
+        _pollRequesting: false,
+        _pollRelease: null,
+        _sharedDigest: null,
+        _sharedAt: 0,
         _lastTypingPing: 0,
         _pollInFlight: false,
         _repollQueued: false,
@@ -428,7 +465,69 @@ export default function chatBase(scope) {
             this._sendTypingPing().catch(() => {});
         },
 
-        startPolling() {
+        _joinPollGroup(signal) {
+            if (this._pollBc || typeof BroadcastChannel === 'undefined' || !('locks' in navigator)) return;
+            this._pollBc = new BroadcastChannel(`chat-poll-${scope}`);
+            this._pollBc.onmessage = ({ data }) => {
+                if (data.key !== this._pollKey()) return;
+                this._sharedDigest = data.digest;
+                this._sharedAt = Date.now();
+            };
+            const follow = () => (document.hidden ? this._standDownPoll() : this._standUpPoll());
+            document.addEventListener('visibilitychange', follow, { signal });
+            signal.addEventListener('abort', () => this._leavePollGroup(), { once: true });
+            follow();
+        },
+
+        _standUpPoll() {
+            if (this._destroyed || this._pollLeader || this._pollRequesting) return;
+            this._pollRequesting = true;
+            navigator.locks.request(`chat-poll-${scope}`, () => new Promise((resolve) => {
+                this._pollRequesting = false;
+                if (this._destroyed || document.hidden) {
+                    resolve();
+                    return;
+                }
+                this._pollLeader = true;
+                this._pollRelease = resolve;
+            })).catch(() => {
+                this._pollRequesting = false;
+            });
+        },
+
+        _standDownPoll() {
+            this._pollLeader = false;
+            this._pollRelease?.();
+            this._pollRelease = null;
+        },
+
+        _leavePollGroup() {
+            this._standDownPoll();
+            this._pollBc?.close();
+            this._pollBc = null;
+        },
+
+        _pollKey() {
+            let hash = 5381;
+            for (const char of document.querySelector('meta[name="csrf-token"]')?.content ?? '') hash = ((hash << 5) + hash + char.charCodeAt(0)) | 0;
+            return String(hash);
+        },
+
+        async _pollDigest(force = false) {
+            const shared = !force && this._pollBc && !this._pollLeader && Date.now() - this._sharedAt < this._pollIntervalMs * SHARED_DIGEST_FACTOR;
+            if (shared) return this._sharedDigest;
+            const digest = await this.$wire.pollDigest();
+            this._pollBc?.postMessage({ digest, key: this._pollKey() });
+            return digest;
+        },
+
+        startPolling(signal) {
+            if (signal) {
+                navigator.serviceWorker?.addEventListener('message', ({ data }) => {
+                    if (data?.type === 'chat-push' && data.scope === scope && !document.hidden && !this._navigating) this._wakeOnPush();
+                }, { signal });
+                this._joinPollGroup(signal);
+            }
             if (this._destroyed || this._navigating || this._timer !== null) return;
             if (!this._navWatch) {
                 this._navWatch = true;
@@ -479,6 +578,16 @@ export default function chatBase(scope) {
                     if (!this._destroyed && !document.hidden) this._repollNow();
                 }
             }
+        },
+
+        _wakeOnPush() {
+            const wait = scope === 'contact' ? 0 : Math.random() * PUSH_REPOLL_JITTER_MS;
+            if (!wait) return this._repollNow();
+            if (this._pushRepollTimer) return;
+            this._pushRepollTimer = setTimeout(() => {
+                this._pushRepollTimer = null;
+                this._repollNow();
+            }, wait);
         },
 
         _repollNow(tick = true) {
@@ -537,6 +646,13 @@ export default function chatBase(scope) {
             });
         },
 
+        refitComposer() {
+            const el = byId(ID_TA);
+            if (!el) return;
+            if (el.value === '') this.resetAutoResize(el);
+            this.autoGrow(el, 160);
+        },
+
         fitEdit(el, top = false) {
             if (!el) return;
             const vp = byId(ID_VIEWPORT);
@@ -571,7 +687,8 @@ export default function chatBase(scope) {
             if (!el) return;
 
             el.removeAttribute(ATTR_MANUAL_RESIZE);
-            el.style.height = '';
+            if (el._setAutoHeight) el._setAutoHeight('');
+            else el.style.height = '';
 
             if (el._agRaf) {
                 cancelAnimationFrame(el._agRaf);

@@ -122,10 +122,20 @@ class TenantsConfigTest extends TestCase
         }
     }
 
+    public function test_nested_videos_group_resolves_to_the_flat_app_videos_list_and_the_smart_flag(): void
+    {
+        $this->assertSame('persol', config('app.tenant'));
+        $this->assertSame(config('tenants.persol.videos.default'), config('app.videos'));
+        $this->assertSame((bool) config('tenants.persol.videos.smart'), config('app.auth_smart'));
+        $this->assertFalse(config('tenants.fateh.videos.smart'));
+        $this->assertNotEmpty(config('tenants.fateh.videos.default'));
+    }
+
     public function test_videos_resolves_to_a_non_empty_array_of_paths(): void
     {
         foreach (['fateh', 'persol'] as $tenant) {
             $videos = config("tenants.{$tenant}.videos");
+            $videos = array_is_list($videos) ? $videos : $videos['default'];
 
             $this->assertIsArray($videos);
             $this->assertNotEmpty($videos);
@@ -187,7 +197,7 @@ class TenantsConfigTest extends TestCase
             foreach (array_keys($tenant['modules'] ?? []) as $key) {
                 [$id, $view] = array_pad(explode(':', $key, 2), 2, null);
 
-                $unregistered = in_array($key, ['calculator', 'radio', 'stopwatch', 'password-reset', 'auth:sibling', 'launchpad:sso'], true);
+                $unregistered = in_array($key, ['calculator', 'radio', 'stopwatch', 'password-reset', 'service-badges', 'auth:sibling', 'launchpad:sso', 'header-scene'], true);
 
                 $this->assertTrue($modules->has($id) || $unregistered, "tenant '{$slug}' key '{$key}' is not a module id");
 

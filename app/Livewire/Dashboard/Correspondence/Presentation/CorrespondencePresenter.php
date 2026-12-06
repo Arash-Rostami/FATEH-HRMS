@@ -9,6 +9,7 @@ use App\Models\Letterhead;
 use App\Models\User;
 use App\Support\CorrespondenceAccessPolicy;
 use App\Services\Correspondence\CorrespondenceFonts;
+use App\Traits\Livewire\FormatsMeters;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -18,6 +19,8 @@ use Throwable;
 
 final class CorrespondencePresenter
 {
+    use FormatsMeters;
+
     public const REGISTRY_STATUSES = [
         Correspondence::STATUS_SHARED,
         Correspondence::STATUS_APPROVED,
@@ -720,10 +723,10 @@ final class CorrespondencePresenter
         return match ($code) {
             'quota' => __('resources/correspondence/strings.errors.quota'),
             'too_large' => __('resources/correspondence/strings.errors.body_too_large'),
-            'blocked' => 'درخواست مسدود شد.',
-            'stale' => 'تولید نامه ناتمام ماند.',
+            'blocked' => 'سرویس هوش مصنوعی درخواست را نپذیرفت. متن درخواست را بررسی کنید.',
+            'stale' => 'آماده‌سازی نامه کامل نشد. دوباره تلاش کنید.',
             'timeout' => 'پاسخ هوش مصنوعی دیر رسید. دوباره تلاش کنید.',
-            'empty', 'invalid_json', 'invalid_output' => 'خروجی هوش مصنوعی قابل‌استفاده نبود. دوباره تلاش کنید.',
+            'empty', 'invalid_json', 'invalid_output' => 'پیش‌نویس آماده نشد. هدف نامه را روشن‌تر بنویسید و دوباره تلاش کنید.',
             'disabled' => 'نوشتن هوشمند در حال حاضر غیرفعال است.',
             default => 'ذخیره ناموفق بود. دوباره تلاش کنید.',
         };
@@ -841,7 +844,7 @@ final class CorrespondencePresenter
         if ($parent === null || !CorrespondenceAccessPolicy::canView($user, $parent)) {
             return null;
         }
-        $hidden = $parent->classification !== Correspondence::CLASSIFICATION_NORMAL && !CorrespondenceAccessPolicy::isAuthor($user, $parent);
+        $hidden = CorrespondenceAccessPolicy::hidesSubjectFrom($parent, (int) $user->id);
 
         return [
             'label' => $hidden ? $this->confidentialLabel() : ($parent->subject ?: 'بدون موضوع'),
@@ -1284,21 +1287,10 @@ final class CorrespondencePresenter
 
         return [
             'سهمیه' => 'روزانه ' . convertToPersian((string) $quota['cap']) . ' بار می‌توانید نامهٔ هوشمند بسازید. ذخیرهٔ دستی و امضا سهمیه مصرف نمی‌کنند.',
-            'فایل‌ها' => 'حداکثر ' . convertToPersian((string) $limits['files']) . ' پیوست، هرکدام تا ' . convertToPersian((int) ($limits['per_file_kb'] / 1024)) . ' مگابایت.',
-            'محرمانه' => 'برای نامهٔ محرمانه حالت هوشمند در دسترس نیست.',
+            'فایل‌ها' => 'هر نامه تا ' . convertToPersian($limits['files']) . ' پیوست دارد. هر پیوست تازه تا ' . convertToPersian($limits['per_file_kb'] / 1024) . ' مگابایت و همهٔ پیوست‌های تازه با هم تا ' . convertToPersian($limits['total_kb'] / 1024) . ' مگابایت. حجم تصویر داخل متن تا ' . convertToPersian($limits['image_kb']) . ' کیلوبایت است.',
+            'محرمانه' => __('resources/correspondence/strings.errors.confidential_smart'),
             'الگو' => 'جاهای خالی ' . implode(' و ', LetterForm::MERGE_TOKENS) . '، مثل «[…]»، تا پر شدن مانع ارسال و تأیید می‌شوند.',
         ];
-    }
-
-    private function quotaTone(bool $exhausted, int $quotaPct): array
-    {
-        if ($exhausted) {
-            return ['text' => 'text-[var(--md-sys-color-error)]', 'fill' => 'bg-[var(--md-sys-color-error)]'];
-        }
-
-        return $quotaPct >= 80
-            ? ['text' => 'text-[var(--tool-gold-color)]', 'fill' => 'bg-[var(--tool-gold-color)]']
-            : ['text' => 'text-[var(--md-sys-color-on-surface-variant)]', 'fill' => 'bg-[var(--ai-color)]'];
     }
 
     private const DOTS = [

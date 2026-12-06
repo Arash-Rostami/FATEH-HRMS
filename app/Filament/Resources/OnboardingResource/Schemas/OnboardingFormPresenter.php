@@ -89,7 +89,7 @@ class OnboardingFormPresenter
                     ])
                     ->columnSpanFull()
                     ->helperText(__('resources/onboarding/strings.hints.guides_file'))
-                    ->maxSize(config('file_upload_limits.document'))
+                    ->maxSize(config('uploads.document'))
                     ->getUploadedFileNameForStorageUsing(
                         fn(TemporaryUploadedFile $file): string => FileNamer::stored('onboarding', $file)
                     ),
@@ -173,7 +173,7 @@ class OnboardingFormPresenter
                     ->directory('onboarding/video')
                     ->acceptedFileTypes(['video/*'])
                     ->helperText(__('resources/onboarding/strings.hints.videos_file'))
-                    ->maxSize(config('file_upload_limits.video'))
+                    ->maxSize(config('uploads.video'))
                     ->getUploadedFileNameForStorageUsing(
                         fn(TemporaryUploadedFile $file): string => FileNamer::stored('onboarding', $file)
                     ),
@@ -187,7 +187,7 @@ class OnboardingFormPresenter
                     ->previewable()
                     ->imageEditor()
                     ->acceptedFileTypes(['image/*'])
-                    ->maxSize(config('file_upload_limits.image'))
+                    ->maxSize(config('uploads.image'))
                     ->image()
                     ->imagePreviewHeight('60')
                     ->getUploadedFileNameForStorageUsing(

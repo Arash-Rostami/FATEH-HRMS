@@ -48,7 +48,7 @@
             <div class="flex items-start gap-4 p-5">
                 <span class="material-symbols-rounded text-[22px] text-[var(--md-sys-color-error)] mt-0.5">block</span>
                 <p class="flex-1 text-[12.5px] leading-relaxed font-semibold text-[var(--md-sys-color-on-surface-variant)]">
-                    «بازه مجاز پیش‌رزرو» و «حداقل زمان قبل از رزرو» را روی صفر بگذارید و ذخیره کنید. زبانهٔ این نوع منبع در پنل کاربر قفل می‌شود و ثبت رزرو برای مدیر سامانه هم بسته می‌شود.
+                    «بازه مجاز پیش‌رزرو» و «حداقل زمان قبل از رزرو» را روی صفر بگذارید و ذخیره کنید. کاربر و مدیر سامانه دیگر نمی‌توانند رزرو تازه‌ای از این نوع ثبت کنند.
                 </p>
             </div>
             <div class="flex items-start gap-4 p-5">
@@ -93,7 +93,7 @@
     <div class="flex items-start gap-4 rounded-2xl bg-[var(--md-sys-color-tertiary-container)] p-5">
         <span class="material-symbols-rounded text-[24px] text-[var(--md-sys-color-on-tertiary-container)] mt-0.5">tips_and_updates</span>
         <p class="text-[12px] leading-relaxed font-bold text-[var(--md-sys-color-on-tertiary-container)]">
-            نکته: اگر «بازهٔ مجاز پیش‌رزرو» خالی بماند، سیستم آن را ۱ فرض می‌کند (نه ۰). پس برای خاموش کردن یک نوع باید هر دو فیلد را با عدد ۰ پر کنید؛ خالی گذاشتن آن را خاموش نمی‌کند.
+            برای غیرفعال‌کردن یک نوع رزرو، هر دو کادر را با عدد ۰ پر کنید. اگر «بازهٔ مجاز پیش‌رزرو» را خالی بگذارید، سامانه مقدار ۱ را در نظر می‌گیرد.
         </p>
     </div>
 </div>

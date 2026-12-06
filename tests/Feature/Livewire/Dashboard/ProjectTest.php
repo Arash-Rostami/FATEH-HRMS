@@ -596,6 +596,22 @@ class ProjectTest extends TestCase
         $this->assertSame($colors->count(), $colors->unique()->count());
     }
 
+    public function test_project_presenter_report_row_detail_picks_label_tones_through_the_shared_meter_trait(): void
+    {
+        $presenter = new ProjectPresenter();
+        $tones = ['amethyst', 'sapphire', 'sage', 'gold'];
+
+        $detail = $presenter->reportRowDetail(['labels' => ['فوری', 'Bug']]);
+
+        $this->assertSame(
+            [['label' => 'فوری', 'tone' => $tones[crc32('فوری') % 4]], ['label' => 'Bug', 'tone' => $tones[crc32('Bug') % 4]]],
+            $detail['labels'],
+        );
+        $this->assertSame([], $presenter->reportRowDetail([])['labels']);
+        $this->assertTrue($presenter->isImage('image/png'));
+        $this->assertFalse($presenter->isImage(null));
+    }
+
     public function test_project_presenter_lifecycle_event_data_formats_start_and_status_change_lines(): void
     {
         $presenter = new ProjectPresenter();
@@ -5335,6 +5351,125 @@ class ProjectTest extends TestCase
         $this->assertNotNull($newCycle);
         $this->assertSame($source->id, $newCycle->template_id);
         $this->assertSame($countBefore, Workflow::templates()->count(), 'the scratch template must not linger as a reusable template');
+    }
+
+    public function test_copy_cycle_from_an_active_cycle_creates_a_named_draft_and_opens_the_editor(): void
+    {
+        [$owner, $project] = $this->ownerWithProject();
+        $assignee = User::factory()->create(['status' => 'active']);
+        $project->update(['member_ids' => [$assignee->id]]);
+        $source = Workflow::factory()->active()->create(['owner_id' => $owner->id, 'project_id' => $project->id, 'name' => 'چرخه فعال', 'steps' => [
+            $this->workflowStep(['assignee_user_ids' => [$assignee->id], 'task_id' => 999, 'activated_at' => '2026-01-01 10:00:00']),
+        ]]);
+        $before = $source->fresh()->getAttributes();
+
+        $component = Livewire::actingAs($owner)->test(WorkflowTab::class, ['activeProjectId' => $project->id])
+            ->call('runAgain', $source->id, true);
+
+        $copy = Workflow::forProject($project->id)->where('id', '!=', $source->id)->first();
+        $this->assertNotNull($copy);
+        $this->assertSame('چرخه فعال (کپی)', $copy->name);
+        $this->assertSame($source->id, $copy->template_id);
+        $this->assertTrue($copy->isDraft());
+        $this->assertNull($copy->steps[0]['task_id'] ?? null);
+        $this->assertNull($copy->steps[0]['activated_at'] ?? null);
+        $this->assertNull($copy->step_log);
+        $this->assertNull($copy->current_step);
+        $this->assertNull($copy->started_at);
+        $this->assertSame($before, $source->fresh()->getAttributes());
+        $component->assertSet('editingWorkflowId', $copy->id);
+    }
+
+    public function test_run_again_without_edit_still_refuses_an_active_cycle(): void
+    {
+        [$owner, $project] = $this->ownerWithProject();
+        $assignee = User::factory()->create(['status' => 'active']);
+        $project->update(['member_ids' => [$assignee->id]]);
+        $source = Workflow::factory()->active()->create(['owner_id' => $owner->id, 'project_id' => $project->id, 'steps' => [$this->workflowStep(['assignee_user_ids' => [$assignee->id]])]]);
+
+        Livewire::actingAs($owner)->test(WorkflowTab::class, ['activeProjectId' => $project->id])
+            ->call('runAgain', $source->id);
+
+        $this->assertSame(1, Workflow::forProject($project->id)->count());
+    }
+
+    public function test_copy_cycle_is_forbidden_for_a_non_owner_member(): void
+    {
+        $member = User::factory()->create(['status' => 'active', 'role' => 'user']);
+        [$owner, $project] = $this->ownerWithProject([$member->id]);
+        $source = Workflow::factory()->active()->create(['owner_id' => $owner->id, 'project_id' => $project->id, 'steps' => [$this->workflowStep(['assignee_user_ids' => [$member->id]])]]);
+        $countBefore = Workflow::count();
+
+        Livewire::actingAs($member)->test(WorkflowTab::class, ['activeProjectId' => $project->id])
+            ->call('runAgain', $source->id, true)
+            ->assertForbidden();
+
+        $this->assertSame($countBefore, Workflow::count());
+    }
+
+    public function test_open_create_like_prefills_the_create_form_without_the_deadline(): void
+    {
+        $owner = User::factory()->create(['status' => 'active']);
+        $active = User::factory()->create(['status' => 'active']);
+        $inactive = User::factory()->create(['status' => 'inactive']);
+        Department::create(['code' => 'ENG', 'name' => 'Engineering', 'description' => '']);
+        $project = Project::factory()->create([
+            'owner_id' => $owner->id,
+            'name' => 'پروژه مبدا',
+            'member_ids' => [$owner->id, $active->id, $inactive->id],
+            'departments' => ['ENG', 'GHOST'],
+            'settings' => ['requires_approval' => true, 'sla' => 48, 'deadline' => '2027-03-21'],
+        ]);
+
+        $component = Livewire::actingAs($owner)->test(Main::class)
+            ->call('selectProject', $project->id)
+            ->call('openCreateLike');
+
+        $form = $component->instance()->projectForm;
+        $this->assertSame('پروژه مبدا (کپی)', $form->name);
+        $this->assertSame([$active->id], array_map('intval', $form->memberIds));
+        $this->assertSame(['ENG'], $form->departments);
+        $this->assertTrue($form->requiresApproval);
+        $this->assertSame(48, $form->slaHours);
+        $this->assertSame('', $form->deadlineYear);
+        $this->assertSame('', $form->deadlineMonth);
+        $this->assertSame('', $form->deadlineDay);
+        $component->assertSet('isEditing', false)->assertSet('isFormOpen', true);
+    }
+
+    public function test_open_create_like_is_a_no_op_for_a_non_owner_member(): void
+    {
+        $member = User::factory()->create(['status' => 'active', 'role' => 'user']);
+        [$owner, $project] = $this->ownerWithProject([$member->id]);
+
+        $component = Livewire::actingAs($member)->test(Main::class)
+            ->call('selectProject', $project->id)
+            ->call('openCreateLike');
+
+        $component->assertSet('isFormOpen', false);
+        $this->assertSame('', $component->instance()->projectForm->name);
+    }
+
+    public function test_create_project_after_open_create_like_makes_a_new_project_and_leaves_the_source_untouched(): void
+    {
+        $owner = User::factory()->create(['status' => 'active']);
+        $project = Project::factory()->create(['owner_id' => $owner->id, 'name' => 'پروژه مبدا', 'member_ids' => [], 'departments' => []]);
+        $before = $project->fresh()->only(['name', 'owner_id', 'member_ids', 'departments', 'settings']);
+        $countBefore = Project::count();
+
+        Livewire::actingAs($owner)->test(Main::class)
+            ->call('selectProject', $project->id)
+            ->call('openCreateLike')
+            ->call('createProject')
+            ->assertHasNoErrors();
+
+        $this->assertSame($countBefore + 1, Project::count());
+        $copy = Project::where('id', '!=', $project->id)->where('name', 'پروژه مبدا (کپی)')->first();
+        $this->assertNotNull($copy);
+        $this->assertSame($owner->id, $copy->owner_id);
+        $this->assertSame(0, Task::where('project_id', $copy->id)->count());
+        $this->assertSame(0, Workflow::forProject($copy->id)->count());
+        $this->assertSame($before, $project->fresh()->only(['name', 'owner_id', 'member_ids', 'departments', 'settings']));
     }
 
     public function test_starting_a_workflow_creates_the_populated_steps_task_with_the_exact_mapped_fields(): void

@@ -40,7 +40,7 @@ class ReportFormPresenter
             ->disk('public')
             ->directory('reports/covers')
             ->imageEditor()
-            ->maxSize(config('file_upload_limits.image'))
+            ->maxSize(config('uploads.image'))
             ->getUploadedFileNameForStorageUsing(
                 fn(TemporaryUploadedFile $file): string => FileNamer::stored('report', $file)
             )
@@ -160,7 +160,7 @@ class ReportFormPresenter
                 'application/vnd.ms-powerpoint',
                 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
             ])
-            ->maxSize(config('file_upload_limits.document'))
+            ->maxSize(config('uploads.document'))
             ->getUploadedFileNameForStorageUsing(
                 fn(TemporaryUploadedFile $file): string => FileNamer::stored('report', $file)
             )

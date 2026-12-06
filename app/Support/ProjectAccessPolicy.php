@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Project;
 use App\Models\User;
+use App\Models\Workflow;
 use Filament\Facades\Filament;
 
 final class ProjectAccessPolicy
@@ -20,6 +21,16 @@ final class ProjectAccessPolicy
 
     public static function canManageAudience(Project $project, ?User $user): bool
     {
-        return $user !== null && ($project->owner_id === $user->id || Filament::getCurrentPanel()?->getId() === 'admin');
+        return $user !== null && ($project->owner_id === $user->id || self::inAdminPanel());
+    }
+
+    public static function canUseTemplate(Workflow $template, ?User $user): bool
+    {
+        return $user !== null && ($template->owner_id === $user->id || self::inAdminPanel());
+    }
+
+    private static function inAdminPanel(): bool
+    {
+        return Filament::getCurrentPanel()?->getId() === 'admin';
     }
 }

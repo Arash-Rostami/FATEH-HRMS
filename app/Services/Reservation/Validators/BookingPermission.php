@@ -10,13 +10,13 @@ class BookingPermission implements BookingRule
 {
     public function validate(BookingContext $context): void
     {
-        $permissions = $context->user->booking;
-
-        $hasAllAccess = ($permissions['all'] ?? null) === true;
-        $hasTypeAccess = ($permissions[$context->resource->type] ?? null) === true;
-
-        if (!$hasAllAccess && !$hasTypeAccess) {
+        if (!static::allows($context->user->booking, $context->resource->type)) {
             ReservationError::NoPermission->throw();
         }
+    }
+
+    public static function allows(?array $permissions, string $type): bool
+    {
+        return ($permissions['all'] ?? null) === true || ($permissions[$type] ?? null) === true;
     }
 }

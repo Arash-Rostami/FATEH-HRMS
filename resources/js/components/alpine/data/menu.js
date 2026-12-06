@@ -15,9 +15,10 @@ const BASE_ITEMS = [
     {id: 'ai-report-controller', href: '/ai-report', icon: 'article', title: 'گزارش ساز هوشمند', sub: 'تولید گزارش با هوش مصنوعی', module: 'ai-report', group: 'فضای کاری', ai: true},
     {id: 'ai-assistant', href: '-', icon: 'auto_awesome', title: 'دستیار هوش مصنوعی', sub: 'گفتگو با هوش مصنوعی', module: 'ai-assistant', action: 'ai-assistant', group: 'فضای کاری', ai: true, requires: 'aiAssistant'},
     {id: 'correspondence-controller', href: '/correspondence', icon: 'mail', title: 'مکاتبات', sub: 'نامه‌های اداری', module: 'correspondence', group: 'خدمات', aiView: 'correspondence:ai'},
-    {id: 'dms-controller', href: '/dms', icon: 'folder_open', title: 'مدیریت اسناد', sub: 'سرویس', module: 'dms', group: 'خدمات'},
+    {id: 'dms-controller', href: '/dms', icon: 'folder_open', title: 'مدیریت اسناد', sub: 'سرویس', module: 'dms', group: 'دانش سازمانی'},
     {id: 'launchpad-controller', href: '/launchpad', icon: 'rocket_launch', title: 'پیشخوان برنامه‌ها', sub: 'برنامه‌های تعاملی', module: 'launchpad', group: 'خدمات', ai: true},
-    {id: 'media-controller', href: '/knowledge', icon: 'video_library', title: 'دانش سازمانی', sub: 'گزارش‌ها و رسانه', module: 'knowledge', group: 'سازمان'},
+    {id: 'library-controller', href: '/knowledge?tab=reports', icon: 'menu_book', title: 'کتابخانه (گزارشات)', sub: 'گزارش‌های رسمی واحدها', module: 'knowledge', group: 'دانش سازمانی'},
+    {id: 'media-controller', href: '/knowledge?tab=media', icon: 'video_library', title: 'رسانه', sub: 'صوت و ویدیوی آموزشی', module: 'knowledge', offKey: 'knowledge:media', group: 'دانش سازمانی'},
     {id: 'ths-controller', href: '/ths', icon: 'support_agent', title: 'تیکتینگ', sub: 'ثبت و پیگیری', module: 'ths', group: 'خدمات', aiView: 'ths:ai'},
     {id: 'suggestion-controller', href: '/suggestion', icon: 'lightbulb', title: 'پیشنهادات', sub: 'کانون نقاط نظر سازمانی', group: 'سازمان'},
     {id: 'reservation-seat', href: '/reservation?tab=seat', icon: 'chair_alt', title: 'رزرو میز', sub: 'جایگاه اداری', resourceType: 'seat', module: 'reservation', group: 'رزرواسیون'},
@@ -35,6 +36,13 @@ const BASE_ITEMS = [
     {id: 'documents-controller', href: '/profile?tab=documents', icon: 'folder_open', title: 'مدارک و اسناد', sub: 'آپلود و دانلود', module: 'profile', group: 'پروفایل'},
     {id: 'credentials-controller', href: '/profile?tab=credentials', icon: 'verified_user', title: 'دسترس', sub: 'مجوزها و رمزها', module: 'profile', group: 'پروفایل'},
     {id: 'analytics-controller', href: '/analytics', icon: 'analytics', title: 'تحلیل‌های سازمانی', sub: 'آمار منابع انسانی', module: 'analytics', group: 'سازمان'},
+    {id: 'post-tab', href: '/dashboard?tab=post', icon: 'announcement', title: 'اعلانات', sub: 'اطلاعیه‌های سازمان', module: 'announce', group: 'ارتباطات'},
+    {id: 'feed-tab', href: '/dashboard?tab=feed', icon: 'newspaper', title: 'اخبار', sub: 'خبرهای سازمان', module: 'feed', group: 'ارتباطات'},
+    {id: 'calendar-tab', href: '/dashboard?tab=calendar', icon: 'calendar_month', title: 'تقویم', sub: 'رویدادها و مناسبت‌ها', module: 'calendar', group: 'فضای کاری'},
+    {id: 'status-tab', href: '/dashboard?tab=status', icon: 'badge', title: 'وضعیت همکاران', sub: 'حضور و وضعیت تیم', module: 'status', group: 'سازمان'},
+    {id: 'gallery-tab', href: '/dashboard?tab=gallery', icon: 'photo_library', title: 'گالری', sub: 'عکس‌ها و آلبوم‌ها', module: 'gallery', group: 'سازمان'},
+    {id: 'links-tab', href: '/dashboard?tab=links', icon: 'link', title: 'لینک‌ها', sub: 'پیوندهای کاربردی', module: 'links', group: 'ابزارها'},
+    {id: 'faq-tab', href: '/dashboard?tab=faqs', icon: 'quiz', title: 'پرسش‌های متداول', sub: 'پاسخ پرسش‌های رایج', module: 'faq', offKey: 'faqs', group: 'دانش سازمانی'},
 ].map(withSearchKey);
 
 const FOLD_MAP = {'ي': 'ی', 'ك': 'ک', '\u200c': ''};
@@ -58,14 +66,16 @@ const HOME_TABS = [
 
 const tabIsOff = (tab, off) => (tab.off || [tab.id]).some((key) => off.has(key));
 
-const RECENT_KEY = 'menu_recent_items';
+const RECENT_KEY = 'menu-recent-items';
 const RECENT_MAX = 8;
-const LAST_ITEM_KEY = 'menu_last_item_id';
-const VIEW_MODE_KEY = 'menu_view_mode';
-const SORT_ALPHA_KEY = 'menu_sort_alpha';
-const DECLUTTER_KEY = 'menu_declutter';
+const LAST_ITEM_KEY = 'menu-last-item-id';
+const VIEW_MODE_KEY = 'menu-view-mode';
+const SORT_ALPHA_KEY = 'menu-sort-alpha';
+const DECLUTTER_KEY = 'menu-declutter';
 const MQ_LARGE = '(min-width: 640px)';
 const SWIPE_THRESHOLD = 50;
+const WHEEL_THRESHOLD = 20;
+const WHEEL_COOLDOWN = 200;
 const VIEW_MODES = new Set(['grid', 'list', 'grouped']);
 const COLLATOR = new Intl.Collator('fa');
 const byTitle = (a, b) => COLLATOR.compare(a.title, b.title);
@@ -82,7 +92,7 @@ export default function menu(options = {}) {
     let filterSource = null, filterQuery = null, filterCache = null;
     let pagesFor = null, pagesCache = null;
     let hintsTabs = null, hintsQuery = null, hintsCache = NO_HINTS;
-    let mql = null, mediaListener = null, declutterListener = null;
+    let mql = null, mediaListener = null, declutterListener = null, declutterToggleListener = null;
 
     return {
         ...fancyboxMixin(),
@@ -104,8 +114,19 @@ export default function menu(options = {}) {
         isDark: false,
         touchStartX: 0,
         touchEndX: 0,
+        touchStartY: 0,
+        touchEndY: 0,
+        wheelAt: 0,
 
         _pinsVersion: 0,
+
+        get hasAiItems() {
+            return this.items.some((item) => item.ai);
+        },
+
+        get hasAgentItems() {
+            return this.items.some((item) => item.agent);
+        },
 
         get sortedItems() {
             const pins = this.$store.pinned.sets.menu;
@@ -366,10 +387,26 @@ export default function menu(options = {}) {
             if (item) this.handleItemClick(item, SYNTHETIC_EVENT);
         },
 
+        handleWheel(e) {
+            if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < WHEEL_THRESHOLD) return;
+            e.preventDefault();
+            if (!this.canPage()) return;
+            const now = Date.now();
+            const idle = now - this.wheelAt >= WHEEL_COOLDOWN;
+            this.wheelAt = now;
+            if (!idle) return;
+            if (e.deltaX < 0) this.next();
+            else this.prev();
+        },
+
+        canPage() {
+            return this.viewMode === 'grid' && this.search.trim() === '' && !this.showRecentOnly;
+        },
+
         handleSwipe() {
             const d = this.touchEndX - this.touchStartX;
-            if (Math.abs(d) < SWIPE_THRESHOLD) return;
-            if (d < 0) this.next();
+            if (Math.abs(d) < SWIPE_THRESHOLD || Math.abs(d) < Math.abs(this.touchEndY - this.touchStartY) || !this.canPage()) return;
+            if (d > 0) this.next();
             else this.prev();
         },
 
@@ -451,13 +488,14 @@ export default function menu(options = {}) {
 
             const items = [];
             for (const base of BASE_ITEMS) {
-                if ((!base.adminOnly || canAdmin) && !off.has(base.module) && !off.has(base.id.split('-')[0]) && (!base.requires || options[base.requires] === true) && !(base.resourceType && disabledTypes.has(base.resourceType))) {
+                if ((!base.adminOnly || canAdmin) && !off.has(base.module) && !off.has(base.id.split('-')[0]) && (!base.requires || options[base.requires] === true) && !(base.resourceType && disabledTypes.has(base.resourceType)) && !(base.offKey && off.has(base.offKey))) {
                     const {id} = base;
                     const ai = base.aiView ? !!(options.aiViews && options.aiViews[base.aiView.split(':')[0]]) && !off.has(base.aiView) : base.ai;
                     const item = Object.freeze({
                         ...base,
                         ai,
                         aiIcon: ai === true,
+                        agent: (options.agentModules || []).includes(base.module),
                         get hasNotification() {
                             return globalThis.Alpine?.store('menuBadges')?.on(id, menuState[id]) ?? !!menuState[id];
                         },
@@ -481,6 +519,8 @@ export default function menu(options = {}) {
             this.declutter = !!this._loadState(DECLUTTER_KEY, false);
             declutterListener = (e) => { this.declutter = !!e?.detail?.on; };
             window.addEventListener('declutter', declutterListener);
+            declutterToggleListener = () => this.toggleDeclutter();
+            window.addEventListener('declutter-toggle', declutterToggleListener);
 
             if (window.ThemeManager?.getUserMode) {
                 this.isDark = window.ThemeManager.getUserMode() === 'dark';
@@ -512,6 +552,7 @@ export default function menu(options = {}) {
 
         destroy() {
             if (declutterListener) window.removeEventListener('declutter', declutterListener);
+            if (declutterToggleListener) window.removeEventListener('declutter-toggle', declutterToggleListener);
             if (mql && mediaListener) mql.removeEventListener('change', mediaListener);
         },
     };

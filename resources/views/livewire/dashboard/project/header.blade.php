@@ -224,6 +224,15 @@
                     class="hidden md:flex items-center justify-center h-8 w-8 rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-all duration-200 ease-out active:scale-95">
                 <span class="material-symbols-rounded text-base">edit</span>
             </button>
+            <button type="button"
+                    wire:key="project-header-clone"
+                    x-on:click="$wire.openCreateLike()"
+                    title="تکثیر پروژه"
+                    aria-label="تکثیر پروژه"
+                    :class="headerBtnClass(false)"
+                    class="hidden md:flex items-center justify-center h-8 w-8 rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-all duration-200 ease-out active:scale-95">
+                <span class="material-symbols-rounded text-base">content_copy</span>
+            </button>
         @endif
 
         <x-ui.modals.maximize-button alpine-class="max ? 'flex' : 'hidden md:flex'"/>
@@ -240,7 +249,7 @@
 
         <button type="button" x-on:click="toggleHeaderDeclutter()" :aria-pressed="headerDeclutter"
                 :aria-label="headerDeclutter ? 'نمایش سربرگ' : 'خلوت‌سازی'"
-                :title="headerDeclutter ? 'نمایش سربرگ' : 'خلوت‌سازی'"
+                :title="headerDeclutter ? 'نمایش سربرگ' : 'پنهان‌کردن سربرگ'"
                 class="hidden md:flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] hover:text-[var(--md-sys-color-primary)] active:scale-95"
                 :class="{ 'mx-auto opacity-0': headerDeclutter }">
             <span class="material-symbols-rounded text-base rotate-90" x-text="headerDeclutter ? 'unfold_more' : 'unfold_less'"></span>
@@ -292,6 +301,13 @@
                                 class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium hover:bg-[var(--md-sys-color-surface-container-high)]/50">
                             <span class="material-symbols-rounded text-[16px]">edit</span>
                             <span>ویرایش پروژه</span>
+                        </button>
+                        <button type="button"
+                                wire:key="project-kebab-clone"
+                                x-on:click="open = false; $wire.openCreateLike()"
+                                class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium hover:bg-[var(--md-sys-color-surface-container-high)]/50">
+                            <span class="material-symbols-rounded text-[16px]">content_copy</span>
+                            <span>تکثیر پروژه</span>
                         </button>
                     @endif
                     <button type="button"

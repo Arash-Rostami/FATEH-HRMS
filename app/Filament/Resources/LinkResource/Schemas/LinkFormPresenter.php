@@ -55,7 +55,7 @@ class LinkFormPresenter
             ->openable()
             ->previewable()
             ->imageEditor()
-            ->maxSize(config('file_upload_limits.icon'))
+            ->maxSize(config('uploads.icon'))
             ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'])
             ->getUploadedFileNameForStorageUsing(
                 fn (TemporaryUploadedFile $file): string => FileNamer::stored('link', $file)
@@ -105,7 +105,7 @@ class LinkFormPresenter
             ->disk('public')
             ->directory('link/image')
             ->imageEditor()
-            ->maxSize(config('file_upload_limits.image'))
+            ->maxSize(config('uploads.image'))
             ->downloadable()
             ->openable()
             ->previewable()

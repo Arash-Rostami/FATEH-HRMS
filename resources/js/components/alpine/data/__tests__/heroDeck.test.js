@@ -1,7 +1,7 @@
 import { describe, expect, test, vi, beforeEach } from 'vitest'
 import heroDeck, { launchpadPage, matchesQuery, splitMatches } from '../heroDeck.js'
 
-const STORAGE_KEY = 'hero_gadgets'
+const STORAGE_KEY = 'hero-gadgets'
 
 const rows = [
     { g: 'module', s: '/a', f: 'تقویم' },

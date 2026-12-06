@@ -44,6 +44,11 @@
                       class="material-symbols-rounded !text-[11px] absolute top-1 left-1 z-10 text-[var(--ai-color)] group-hover:text-[var(--md-sys-color-surface)] transition-colors duration-300 pointer-events-none">auto_awesome</span>
             @endif
 
+            @if(in_array($tab['agent'] ?? null, $agentModules, true))
+                <span wire:key="{{ $key }}-rail-agent" aria-hidden="true"
+                      class="agent-glyph material-symbols-rounded {{ $key === 'feed' && feedAiOn() ? 'agent-glyph-ai group-hover:text-[var(--md-sys-color-surface)] transition-colors duration-300' : '' }}">smart_toy</span>
+            @endif
+
             @if(isset($tab['badge']) && collect((array) $tab['badge'])->contains(fn($k) => $menuState[$k] ?? false))
                 <span class="absolute -top-1 -right-1 flex h-3.5 w-3.5">
                     <span

@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Channel;
+use App\Models\ChannelMessage;
 use App\Models\Message;
 use App\Models\PushSubscription;
 use App\Models\User;
@@ -11,6 +12,7 @@ use App\Services\Menu\Notifications\ContactNudge;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Bus\Dispatchable;
 use DateTimeInterface;
 use Illuminate\Queue\InteractsWithQueue;
@@ -23,6 +25,16 @@ use Throwable;
 class SendChatPushJob implements ShouldQueue, ShouldBeUniqueUntilProcessing
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    public const SCOPE_FOCUS = 'focus-summary';
+
+    private const MAX_ROUNDS = 5;
+
+    private const RETRY_DELAY = 65;
+
+    private const FOCUS_TAG = 'alert-focus-summary';
+
+    private const USER_COLUMNS = ['users.id', 'users.name', 'users.presence', 'users.focus_until'];
 
     public int $maxExceptions = 1;
 
@@ -42,13 +54,13 @@ class SendChatPushJob implements ShouldQueue, ShouldBeUniqueUntilProcessing
 
     public static function fire(string $scope, int $subjectId, int $senderId): void
     {
-        if (blank(config('services.webpush.private')) || blank(config('services.webpush.public')) || blank(config('services.webpush.subject'))) {
+        if (! self::configured()) {
             return;
         }
 
         DB::afterCommit(function () use ($scope, $subjectId, $senderId) {
             try {
-                dispatch(new static($scope, $subjectId, $senderId));
+                static::dispatch($scope, $subjectId, $senderId);
             } catch (Throwable $e) {
                 report($e);
             }
@@ -76,13 +88,55 @@ class SendChatPushJob implements ShouldQueue, ShouldBeUniqueUntilProcessing
             'confirm' => $this->confirm(),
             'contact' => $this->contact(),
             'channel' => $this->channel(),
+            self::SCOPE_FOCUS => $this->alert(),
             default => null,
         };
     }
 
+    public static function configured(): bool
+    {
+        return filled(config('services.webpush.private'))
+            && filled(config('services.webpush.public'))
+            && filled(config('services.webpush.subject'));
+    }
+
+    private function alert(): void
+    {
+        $user = User::visibleOnBoard()->find($this->subjectId, self::USER_COLUMNS);
+
+        if (! $user || $user->isFocusing()) {
+            return;
+        }
+
+        $contact = tenantOff('contact') ? 0 : Message::totalUnreadFor($user->id);
+        $channel = tenantOff('channel') ? 0 : ChannelMessage::totalUnreadFor($user->id);
+
+        $unread = fn (PushSubscription $subscription): int => ($subscription->contact ? $contact : 0)
+            + ($subscription->channel ? $channel : 0);
+
+        $subscriptions = $this->restricted(PushSubscription::query()
+            ->where('user_id', $user->id)
+            ->where(fn ($query) => $query->where('contact', true)->orWhere('channel', true)))
+            ->get()
+            ->filter(fn (PushSubscription $subscription) => $unread($subscription) > 0);
+
+        if ($subscriptions->isEmpty()) {
+            return;
+        }
+
+        $this->continueWith(PushSubscription::send($subscriptions, fn (PushSubscription $subscription) => [
+            'type' => 'alert',
+            'title' => 'زمان تمرکز به پایان رسید',
+            'body' => $this->unreadBody($unread($subscription)),
+            'url' => '/',
+            'tag' => self::FOCUS_TAG,
+            'endpoint' => $subscription->endpoint,
+        ], self::FOCUS_TAG));
+    }
+
     private function confirm(): void
     {
-        $subscriptions = PushSubscription::query()->whereKey($this->subjectId)->get();
+        $subscriptions = PushSubscription::whereKey($this->subjectId)->get();
 
         if ($subscriptions->isEmpty()) {
             return;
@@ -100,7 +154,9 @@ class SendChatPushJob implements ShouldQueue, ShouldBeUniqueUntilProcessing
 
     private function contact(): void
     {
-        if (tenantOff('contact') || !$sender = User::visibleOnBoard()->find($this->senderId)) {
+        $sender = tenantOff('contact') ? null : User::visibleOnBoard()->find($this->senderId);
+
+        if (! $sender) {
             return;
         }
 
@@ -113,11 +169,15 @@ class SendChatPushJob implements ShouldQueue, ShouldBeUniqueUntilProcessing
 
     private function channel(): void
     {
-        if (tenantOff('channel') || !$channel = Channel::find($this->subjectId)) {
+        $channel = tenantOff('channel') ? null : Channel::find($this->subjectId);
+
+        if (! $channel) {
             return;
         }
 
-        $this->deliver(Arr::except(Channel::unreadCountsFor($this->subjectId), $this->senderId), new ChannelNudge, $channel);
+        $counts = Arr::except(Channel::unreadCountsFor($this->subjectId), $this->senderId);
+
+        $this->deliver($counts, new ChannelNudge, $channel);
     }
 
     private function deliver(array $counts, ContactNudge|ChannelNudge $nudge, User|Channel $subject): void
@@ -126,34 +186,53 @@ class SendChatPushJob implements ShouldQueue, ShouldBeUniqueUntilProcessing
             return;
         }
 
-        $users = User::visibleOnBoard()->whereIn('users.id', array_keys($counts))->get(['users.id', 'users.name'])->keyBy('id');
+        $users = User::visibleOnBoard()
+            ->whereIn('users.id', array_keys($counts))
+            ->get(self::USER_COLUMNS)
+            ->keyBy('id')
+            ->reject(fn (User $user) => $user->isFocusing());
 
-        $subscriptions = PushSubscription::query()
+        $subscriptions = $this->restricted(PushSubscription::query()
             ->whereIn('user_id', $users->keys())
-            ->where($this->scope, true)
-            ->when($this->only !== [], fn ($query) => $query->whereKey($this->only))
+            ->where($this->scope, true))
             ->get();
 
         if ($subscriptions->isEmpty()) {
             return;
         }
 
-        $tag = $this->scope . '-' . ($this->scope === 'contact' ? $this->senderId : $this->subjectId);
+        $tag = $this->scope.'-'.($this->scope === 'contact' ? $this->senderId : $this->subjectId);
         $url = $nudge->url($subject);
 
-        $skipped = PushSubscription::send($subscriptions, fn (PushSubscription $subscription) => [
+        $this->continueWith(PushSubscription::send($subscriptions, fn (PushSubscription $subscription) => [
             'type' => 'chat',
             'title' => $nudge->title($subject, $users[$subscription->user_id]),
-            'body' => convertToPersian($counts[$subscription->user_id]) . ' پیام خوانده‌نشده',
+            'body' => $this->unreadBody($counts[$subscription->user_id]),
             'url' => $url,
             'tag' => $tag,
             'scope' => $this->scope,
             'badge' => (int) $counts[$subscription->user_id],
             'endpoint' => $subscription->endpoint,
-        ], $tag);
+        ], $tag));
+    }
 
-        if ($skipped !== [] && $this->round < 5) {
-            dispatch(new static($this->scope, $this->subjectId, $this->senderId, $skipped, $this->round + 1))->delay(65);
+    private function continueWith(array $skipped): void
+    {
+        if ($skipped === [] || $this->round >= self::MAX_ROUNDS) {
+            return;
         }
+
+        static::dispatch($this->scope, $this->subjectId, $this->senderId, $skipped, $this->round + 1)
+            ->delay(self::RETRY_DELAY);
+    }
+
+    private function restricted(Builder $query): Builder
+    {
+        return $query->when($this->only, fn (Builder $query, array $only) => $query->whereKey($only));
+    }
+
+    private function unreadBody(int $count): string
+    {
+        return convertToPersian($count).' پیام خوانده‌نشده';
     }
 }

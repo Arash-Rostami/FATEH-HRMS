@@ -19,7 +19,7 @@ class MessageComposerForm extends Form
     {
         return [
             'attachments' => 'nullable|array|max:5',
-            'attachments.*' => 'file|max:' . config('file_upload_limits.document') . '|mimes:jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,zip,rar,mp4,webm,mov',
+            'attachments.*' => 'file|max:' . config('uploads.document') . '|mimes:jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,zip,rar,mp4,webm,mov',
         ];
     }
 
@@ -32,7 +32,7 @@ class MessageComposerForm extends Form
             'attachments.*.file' => 'این فایل باز نشد. دوباره آن را انتخاب کنید.',
             'attachments.*.max' => 'حجم هر فایل باید حداکثر ۱۰ مگابایت باشد. فایل کوچک‌تری انتخاب کنید.',
             'attachments.*.mimes' => 'این نوع فایل پذیرفته نمی‌شود. تصویر، ویدئو، PDF، Word، Excel، ZIP یا RAR انتخاب کنید.',
-            'replyToId.exists' => 'پیامی که به آن پاسخ می‌دهید دیگر در دسترس نیست. پاسخ را ببندید و دوباره تلاش کنید.',
+            'replyToId.exists' => 'پیام اصلی در دسترس نیست. کادر پاسخ را ببندید و متن را به‌صورت پیام تازه بفرستید.',
         ];
     }
 }

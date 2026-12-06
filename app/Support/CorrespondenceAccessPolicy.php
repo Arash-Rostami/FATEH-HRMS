@@ -69,6 +69,11 @@ final class CorrespondenceAccessPolicy
             && (self::partyOf($letter, $user)['role'] ?? null) === LetterForm::ROLE_APPROVER;
     }
 
+    public static function hidesSubjectFrom(Correspondence $letter, int $viewerId): bool
+    {
+        return $letter->classification !== Correspondence::CLASSIFICATION_NORMAL && (int) $letter->user_id !== $viewerId;
+    }
+
     public static function canRegistry(?User $user, Correspondence $letter): bool
     {
         return self::live($user, $letter)

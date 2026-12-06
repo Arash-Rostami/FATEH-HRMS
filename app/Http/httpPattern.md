@@ -30,7 +30,7 @@ Per-module view gate on user-panel routes (`bootstrap/app.php` alias): guests �
 
 ## 5. `EnsureTenantModuleOn` — alias `tenant.on:{key}` (2026-11-02)
 
-Per-company switch gate: `abort_if(tenantOff($key), 404)`, so a route can be turned off per tenant in `config/tenants.php` `modules` without an `if` in the routes file. First user: `Route::middleware(['guest', 'tenant.on:password-reset'])` around the forgot/reset pages (Fateh off, Persol on; full list of what the switch touches in `config/tenantPattern.md`). The key is read at request time, so it works with a cached route table. Test: `tests/Feature/Http/HttpRoutesTest.php`.
+Per-company switch gate: `abort_if(tenantOff($key), 404)`, so a route can be turned off per tenant in `config/tenants.php` `modules` without an `if` in the routes file. First user: `Route::middleware(['guest', 'tenant.on:password-reset'])` around the forgot/reset pages (Fateh off, Persol on; full list of what the switch touches in `config/tenants/tenantPattern.md`). The key is read at request time, so it works with a cached route table. Test: `tests/Feature/Http/HttpRoutesTest.php`.
 
 ## 6. `SecureLetterLink` — alias `letter.link`, the public letter-link stack (2026-11-09)
 
@@ -57,7 +57,7 @@ Where things sit today (as far as the code shows): DMS = 2; Launchpad = 2 (path-
 
 ## 8. `LaunchpadGoController` SSO handoff page (2026-11-19)
 
-`GET /launchpad/{launchpad}/go` answers an SSO sibling with a standalone page (`livewire.dashboard.launchpad.go`) that carries the signed assertion in a hidden form field, so the response is locked down: `Cache-Control: no-store`, `Referrer-Policy: strict-origin` (not `no-referrer`, which would send `Origin: null` to the receiver), `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; form-action {receiver origin}; base-uri 'none'; frame-ancestors 'self'` (no scripts at all; `<meta http-equiv="refresh" content="50">` re-mints it while the page waits). The route stays in the auth group with `throttle:30,1`; every failed check is the same empty 404. The page is framed only by Fateh itself (the pinned pane); the sibling must allow Fateh as a frame ancestor on ITS pages. Fateh sends no global `X-Frame-Options` from app code; confirm the server config does not either. Details: `launchpadPattern.md` §7.
+`GET /launchpad/{launchpad}/go` answers an SSO sibling with a standalone page (`livewire.dashboard.launchpad.go`) that carries the signed assertion in a hidden form field, so the response is locked down: `Cache-Control: no-store`, `Referrer-Policy: strict-origin` (not `no-referrer`, which would send `Origin: null` to the receiver), `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; form-action {receiver origin}; base-uri 'none'; frame-ancestors 'self'` (no scripts at all; `<meta http-equiv="refresh" content="50">` re-mints it while the page waits). The route stays in the auth group with `throttle:30,1`; every failed check is the same empty 404; a user without a verified email gets the notice page instead of an assertion, decided by `User::hasTrustedEmail()` (the same fact agent keys use, 2026-11-30). The page is framed only by Fateh itself (the pinned pane); the sibling must allow Fateh as a frame ancestor on ITS pages. Fateh sends no global `X-Frame-Options` from app code; confirm the server config does not either. Details: `launchpadPattern.md` §7.
 
 ## 9. Media progress and notes (2026-11-21)
 
@@ -70,3 +70,7 @@ Where things sit today (as far as the code shows): DMS = 2; Launchpad = 2 (path-
 ## 11. Public `/offline` page (2026-11-23)
 
 `GET /offline` (route `offline`, view `errors/offline.blade.php`) is the page the service worker serves when a navigation fails for lack of network. It sits OUTSIDE the session stack on purpose, with the same `withoutMiddleware` list as the launchpad-file route (cookies, `StartSession`, `ShareErrorsFromSession`, CSRF, `UpdateLastSeen`), answers `Cache-Control: public, max-age=3600` and needs no login, so a cached copy is identical for everyone. The view uses inline CSS and system colours only (no `@vite`, no JS, no hashed asset) because the app's tokens and bundles are not available offline. See `resources/js/scriptPattern.md` §4.1.
+
+## 12. `/mcp` route and the Sanctum token path (2026-11-29)
+
+`POST /mcp` (`routes/ai.php`, `Mcp::web`) adds a fourth auth path beside the session logins and the SSO handoff: a Sanctum personal access token (`auth:sanctum`), not a session. It carries `tenant.on:mcp` (unlisted = on, §5) and `throttle:30,1,mcp`: the `mcp` prefix is its own limiter bucket, keyed per authenticated user. The inactive-user seals of §2 do not cover tokens, so `AgentTool::allowed()` re-checks `isActive()` per call. Abilities, expiry, write throttle and audit: `app/Services/Mcp/mcpPattern.md`.

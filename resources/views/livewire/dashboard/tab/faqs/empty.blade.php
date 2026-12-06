@@ -1,1 +1,1 @@
-<x-ui.empty icon="help" title="هیچ سوالی یافت نشد" description="لطفا عبارت دیگری را جستجو کنید" variant="search" />
+<x-ui.empty icon="help" title="پرسشی پیدا نشد" description="عبارت دیگری را جست‌وجو کنید." variant="search" />

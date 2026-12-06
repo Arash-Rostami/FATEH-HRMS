@@ -12,7 +12,7 @@
     'bg-[var(--md-sys-color-surface)]',
     'border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]'
 ]) x-bind:class="{ 'hidden': $wire.mobileShowChat, 'flex': !$wire.mobileShowChat, 'animate-slide-from-left': !$wire.mobileShowChat && window.innerWidth < 768, 'sb-collapsed': sbCollapsed, 'animate-sidebar-slide': sbSlide }"
-   aria-label="لیست مکالمات" data-total-unread="{{ $totalUnread }}">
+   aria-label="فهرست گفت‌وگوها" data-total-unread="{{ $totalUnread }}" data-newest-unread="{{ (int) $this->unreadMark->newest }}">
 
     {{-- Header --}}
     <div class="flex-shrink-0 px-4 pt-4 pb-3">
@@ -42,8 +42,8 @@
                     <button type="button"
                             x-on:click="$store.sound.toggleAll('contact')"
                             :aria-pressed="$store.sound.isAllMuted('contact')"
-                            :aria-label="$store.sound.isAllMuted('contact') ? 'باصدا کردن همه مخاطبین' : 'بی‌صدا کردن همه مخاطبین'"
-                            :title="$store.sound.isAllMuted('contact') ? 'باصدا کردن همه مخاطبین' : 'بی‌صدا کردن همه مخاطبین'"
+                            :aria-label="$store.sound.isAllMuted('contact') ? 'روشن کردن صدای همهٔ گفت‌وگوها' : 'بی‌صدا کردن همهٔ گفت‌وگوها'"
+                            :title="$store.sound.isAllMuted('contact') ? 'روشن‌کردن صدای همهٔ گفت‌وگوها' : 'بی‌صدا کردن همهٔ گفت‌وگوها'"
                             class="sb-fade w-6 h-6 rounded-lg flex items-center justify-center transition-all bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] active:scale-90"
                             :class="$store.sound.isAllMuted('contact') ? '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' : 'hover:brightness-95'">
                         <span class="material-symbols-rounded text-[14px]"
@@ -54,7 +54,7 @@
                         x-on:click="$store.push.toggle('contact')"
                         :aria-pressed="$store.push.isEnabled('contact')"
                         :aria-label="$store.push.isEnabled('contact') ? 'غیرفعال کردن اعلان مرورگر' : 'فعال کردن اعلان مرورگر'"
-                        :title="$store.push.isEnabled('contact') ? 'غیرفعال کردن اعلان مرورگر' : 'فعال کردن اعلان مرورگر'"
+                        :title="$store.push.isEnabled('contact') ? 'خاموش‌کردن اعلان مرورگر' : 'روشن‌کردن اعلان مرورگر'"
                         class="sb-fade w-6 h-6 rounded-lg flex items-center justify-center transition-all bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] active:scale-90"
                         :class="$store.push.isEnabled('contact') ? '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' : 'hover:brightness-95'">
                     <span class="material-symbols-rounded text-[14px]"
@@ -190,7 +190,7 @@
                                 </x-ui.buttons.form>
                             @else
                                 <x-ui.badge variant="info" wire:key="contact-occasion-chip"
-                                    :title="$contact['has_cellphone'] ? 'امکان فرستادن پیامک تبریک نیست.' : 'این همکار شمارهٔ موبایل ثبت نکرده است.'"
+                                    :title="$contact['has_cellphone'] ? 'ارسال پیامک تبریک ممکن نیست' : 'شمارهٔ همراه ثبت نشده'"
                                     class="gap-1 !px-1.5 !py-0.5 !text-[10px] shrink-0 select-none cursor-default">
                                     <span>{{ $contact['occasion_tone']['label'] }}</span>
                                     <span class="material-symbols-rounded !text-[11px] shrink-0 !leading-none" aria-hidden="true">{{ $contact['occasion_tone']['icon'] }}</span>

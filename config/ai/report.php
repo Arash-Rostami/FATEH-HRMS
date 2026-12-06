@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'daily_cap' => 5,
+    'daily_cap' => (require __DIR__ . '/../ai.php')['gateway']['daily_cap'],
     'cooldown' => 3,
     'timeout' => 45,
     'connect_timeout' => 10,
@@ -13,7 +13,7 @@ return [
     'max_recipients' => 20,
     'list_max' => 200,
     'no_refund' => ['too_large', 'blocked'],
-    'poll_seconds' => 4,
+    'poll_seconds' => 5,
     'slow_seconds' => 90,
     'eta_seconds' => [15, 30],
 

@@ -30,7 +30,9 @@ export default (Alpine) => {
                 navigator.serviceWorker.addEventListener('message', async (e) => {
                     const { type, endpoint, scope } = e.data ?? {};
 
-                    if (type === 'push-confirmed') {
+                    if (type === 'where') {
+                        e.ports?.[0]?.postMessage(e.data.seen && document.hidden ? '' : location.pathname);
+                    } else if (type === 'push-confirmed') {
                         await this._confirmLive(endpoint);
                     } else if (type === 'chat-push') {
                         (scope ? [scope] : ['contact', 'channel']).forEach((s) => {

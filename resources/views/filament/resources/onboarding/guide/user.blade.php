@@ -18,7 +18,7 @@
         [
             'icon' => 'campaign',
             'label' => 'اطلاعات تکمیلی: استاندارد در برابر سفارشی',
-            'hint' => 'بخش‌های آماده (مثل parking یا wifi) با قاب یکدست و آیکون نمایش داده می‌شوند. بخش‌های سفارشی با قاب نقطه‌چین و برچسب «سفارشی» نمایش داده می‌شوند — تا کاربر بفهمد این آیتمِ اختصاصیِ سازمان شماست.',
+            'hint' => 'بخش‌های آماده، مثل پارکینگ و وای‌فای، با نماد مربوط به خود نمایش داده می‌شوند. بخش‌هایی که سازمان اضافه می‌کند با قاب نقطه‌چین و برچسب «سفارشی» مشخص‌اند.',
         ],
     ];
 
@@ -67,7 +67,7 @@
     <div class="flex flex-col rounded-2xl bg-[var(--md-sys-color-surface)] shadow-md shadow-[var(--md-sys-color-shadow)]/5 overflow-hidden animate-slide-up-fade">
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-tertiary-container)] flex items-center gap-2">
             <span class="material-symbols-rounded text-[20px] text-[var(--md-sys-color-on-tertiary-container)]">priority</span>
-            <p class="text-[13px] font-black text-[var(--md-sys-color-on-tertiary-container)]">رفتارِ اولویت از نگاه کاربر</p>
+            <p class="text-[13px] font-black text-[var(--md-sys-color-on-tertiary-container)]">کاربر کدام نسخه را می‌بیند؟</p>
         </div>
         <div class="divide-y divide-[var(--md-sys-color-outline-variant)]">
             @foreach($priority as $r)

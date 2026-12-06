@@ -1,4 +1,7 @@
-@php ($gantt = $this->ganttRows)
+@php ($gantt = $gantt ?? $this->ganttRows)
+@php ($rowPresenter = $ganttPresenter ?? $presenter)
+@php ($rowClick = $rowClick ?? "Livewire.dispatch('project-open-task', { taskId: :id })")
+@php ($rowRf = $rowRf ?? null)
 @php ($days = (int) $gantt['daysCount'])
 @php ($cellPct = $days > 0 ? round(100 / $days, 4) : 0)
 
@@ -11,8 +14,14 @@
     @if ($days === 0 || empty($gantt['rows']))
         <div wire:key="project-gantt-empty" class="py-10">
             <x-ui.empty icon="{{ $gantt['hasAnyTask'] ? 'event_busy' : 'inbox' }}"
-                        title="{{ $gantt['hasAnyTask'] ? 'وظیفه‌ای در بازهٔ این ماه دیده نمی‌شود' : 'هنوز وظیفه‌ای ثبت نشده است' }}"
-                        variant="list"/>
+                        title="{{ $gantt['hasAnyTask'] ? 'وظیفه‌ای برای این ماه پیدا نشد' : ($ganttEmptyTitle ?? 'هنوز وظیفه‌ای ثبت نشده است') }}"
+                        variant="list">
+                @isset($ganttEmptyAction)
+                    <x-slot:slot>
+                        @include('livewire.dashboard.taskboard.empty-action', ['action' => $ganttEmptyAction, 'kp' => 'taskboard-timeline'])
+                    </x-slot:slot>
+                @endisset
+            </x-ui.empty>
         </div>
     @else
         <div wire:key="project-gantt-chart" class="overflow-x-auto overflow-y-auto overscroll-contain custom-scrollbar max-h-[32rem]">
@@ -36,6 +45,10 @@
                     <div class="pointer-events-none absolute inset-0 z-0 flex items-stretch">
                         <div class="w-40 md:w-56 shrink-0"></div>
                         <div class="relative flex-1">
+                            @foreach ($gantt['fridayIndexes'] ?? [] as $friday)
+                                <div wire:key="project-gantt-friday-{{ $friday }}" class="absolute inset-y-0 bg-[var(--md-sys-color-surface-variant)]/40"
+                                     style="inset-inline-start: {{ round($friday * $cellPct, 4) }}%; width: {{ $cellPct }}%"></div>
+                            @endforeach
                             @if ($gantt['todayIndex'] !== null)
                                 <div wire:key="project-gantt-today" class="absolute inset-y-0 border-s-2 border-dashed border-[var(--md-sys-color-primary)]/40"
                                      style="inset-inline-start: {{ round((($gantt['todayIndex'] + 0.5) / $days) * 100, 2) }}%"></div>
@@ -48,11 +61,12 @@
                     </div>
 
                     @foreach ($gantt['rows'] as $row)
-                        @php ($d = $presenter->ganttRowData($row))
+                        @php ($d = $rowPresenter->ganttRowData($row))
                         @php ($degenerate = $row['widthPct'] <= $cellPct + 0.01)
                         <div class="relative flex items-stretch border-b border-[var(--md-sys-color-outline-variant)]/10 last:border-b-0 hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_3%,transparent)] transition-colors cursor-pointer group"
                              wire:key="gantt-row-{{ $row['task_id'] }}"
-                             x-on:click="Livewire.dispatch('project-open-task', { taskId: {{ $row['task_id'] }} })">
+                             @if($rowRf) data-rf="{{ $rowRf }}{{ $row['task_id'] }}" role="button" tabindex="0" aria-label="{{ $d['titleAttr'] }}" x-on:keydown.enter.self.prevent="$el.click()" @endif
+                             x-on:click="{!! str_replace(':id', (int) $row['task_id'], $rowClick) !!}">
 
                             <div class="sticky start-0 z-20 w-40 md:w-56 shrink-0 bg-[var(--md-sys-color-surface)] px-4 py-2.5 flex items-center gap-2 min-w-0">
                                 <span class="text-[9px] md:text-[10px] font-bold text-[var(--md-sys-color-on-surface-variant)] shrink-0" dir="ltr">#{{ convertToPersian($row['task_id']) }}</span>

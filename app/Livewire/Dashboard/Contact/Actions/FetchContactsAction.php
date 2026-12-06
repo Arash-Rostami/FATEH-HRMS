@@ -52,7 +52,7 @@ class FetchContactsAction
                 ->where(fn($q) => $q->whereNull('employment_status')->orWhere('employment_status', '!=', 'terminated'))
                 ->where(fn($q) => $q
                     ->whereRaw("DATE_FORMAT(birthdate, '%m-%d') = ?", [$today])
-                    ->orWhereRaw("DATE_FORMAT(start_date, '%m-%d') = ?", [$today])
+                    ->orWhere(fn($q) => $q->whereRaw("DATE_FORMAT(start_date, '%m-%d') = ?", [$today])->where('start_date', '<', today()))
                 )
             ])
             ->orderByDesc('has_occasion_today')

@@ -22,8 +22,8 @@ const STATUS_CLASSES = {
     'در حال اتصال به ایستگاه…':  'bg-blue-100 text-blue-800',
     'متوقف':            'bg-gray-100 text-gray-800',
     'آماده':            'bg-gray-100 text-gray-800',
-    'پخش ناموفق':              'bg-red-100 text-red-800',
-    'پخش در دسترس نیست':           'bg-red-100 text-red-800',
+    'پخش انجام نشد':              'bg-red-100 text-red-800',
+    'هیچ ایستگاهی آمادهٔ پخش نیست':           'bg-red-100 text-red-800',
 };
 
 const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
@@ -206,7 +206,7 @@ export default function radio(id) {
                 }
                 this.status = 'آماده';
             } else {
-                this.status = 'پخش در دسترس نیست';
+                this.status = 'هیچ ایستگاهی آمادهٔ پخش نیست';
                 this.updateDisplay();
             }
 
@@ -223,7 +223,7 @@ export default function radio(id) {
             const onPlay = () => { this.playing = true; this.status = 'در حال پخش'; this._autoSkipAttempts = 0; this.updateDisplay(); if (this.currentStationUrl) this.saveState(); };
             const onStop = () => { this.playing = false; this.status = 'متوقف';           this.updateDisplay(); if (this.currentStationUrl) this.saveState(); };
             const onBuffer = () => {                      this.status = 'در حال آماده‌سازی پخش…'; this.updateDisplay(); };
-            const onError = () => { this.playing = false; this.status = 'پخش ناموفق'; this.updateDisplay(); if (this.currentStationUrl) this.saveState(); if (this._playIntent) this.autoSkipOnFailure(); };
+            const onError = () => { this.playing = false; this.status = 'پخش انجام نشد'; this.updateDisplay(); if (this.currentStationUrl) this.saveState(); if (this._playIntent) this.autoSkipOnFailure(); };
 
             this.audio.addEventListener('playing', onPlay);
             this.audio.addEventListener('pause', onStop);
@@ -255,7 +255,7 @@ export default function radio(id) {
             this._autoSkipAttempts++;
             if (this._autoSkipAttempts > this.stations.length) {
                 this._autoSkipAttempts = 0;
-                this.status = 'پخش در دسترس نیست';
+                this.status = 'هیچ ایستگاهی آمادهٔ پخش نیست';
                 this.updateDisplay();
                 return;
             }
@@ -271,7 +271,7 @@ export default function radio(id) {
             this.audio.play().catch((e) => {
                 if (e?.name === 'AbortError') return;
                 this.playing = false;
-                this.status = 'پخش ناموفق';
+                this.status = 'پخش انجام نشد';
                 this.updateDisplay();
             });
         },
@@ -299,7 +299,7 @@ export default function radio(id) {
                 this._playIntent = true;
                 this.audio.play().catch((e) => {
                     if (e?.name === 'AbortError') return;
-                    this.status = 'پخش ناموفق';
+                    this.status = 'پخش انجام نشد';
                     this.playing = false;
                     this.updateDisplay();
                 });
@@ -332,7 +332,7 @@ export default function radio(id) {
             this._playIntent = true;
             this.audio.play().catch((e) => {
                 if (e?.name === 'AbortError') return;
-                this.status = 'پخش ناموفق';
+                this.status = 'پخش انجام نشد';
                 this.playing = false;
                 this.updateDisplay();
             });

@@ -21,6 +21,10 @@ use App\Services\ProjectTask\UpdateTaskStatusAction;
 use App\Livewire\Dashboard\TaskBoard\Actions\ExportTasksAction;
 use App\Livewire\Dashboard\TaskBoard\Main;
 use App\Livewire\Dashboard\TaskBoard\Presentation\TaskBoardPresenter;
+use App\Livewire\Dashboard\TaskBoard\Presentation\TaskDetailPresenter;
+use App\Livewire\Dashboard\TaskBoard\Presentation\TaskListPresenter;
+use App\Livewire\Dashboard\TaskBoard\Presentation\TaskTablePresenter;
+use App\Livewire\Dashboard\TaskBoard\Presentation\TaskTimelinePresenter;
 use App\Models\Department;
 use App\Models\Profile;
 use App\Models\Project;
@@ -39,6 +43,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Url;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
+use Morilog\Jalali\Jalalian;
 use OpenSpout\Reader\XLSX\Reader;
 use ReflectionMethod;
 use Tests\TestCase;
@@ -1425,6 +1430,24 @@ class TaskBoardTest extends TestCase
         $this->assertSame('12:00:00', $task->deadline->format('H:i:s'));
     }
 
+    public function test_create_task_rejects_a_past_deadline_with_the_deadline_past_message_and_stores_nothing()
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $past = \Morilog\Jalali\Jalalian::fromCarbon(now()->subDays(3));
+
+        Livewire::actingAs($user)
+            ->test(Main::class)
+            ->set('form.newTitle', 'Past deadline probe')
+            ->set('form.deadlineYear', (string) $past->getYear())
+            ->set('form.deadlineMonth', (string) $past->getMonth())
+            ->set('form.deadlineDay', (string) $past->getDay())
+            ->call('createTask')
+            ->assertHasErrors(['form.deadline'])
+            ->assertSee(__('resources/task/strings.validation.deadline_past'));
+
+        $this->assertSame(0, Task::where('title', 'Past deadline probe')->count());
+    }
+
     public function test_update_task_stores_deadline_at_noon()
     {
         $user = User::factory()->create(['status' => 'active']);
@@ -2563,6 +2586,28 @@ class TaskBoardTest extends TestCase
         $this->assertFalse($empty['isImage']);
     }
 
+    public function test_task_presenters_share_the_meter_trait_helpers(): void
+    {
+        $presenter = new TaskBoardPresenter();
+        $tones = ['amethyst', 'sapphire', 'sage', 'gold'];
+
+        $this->assertSame(0, $presenter->percent(3, 0));
+        $this->assertSame(33.0, $presenter->percent(1, 3));
+        $this->assertSame(100.0, TaskListPresenter::percent(5, 5));
+        $this->assertTrue($presenter->isImage('image/svg+xml'));
+        $this->assertFalse($presenter->isImage('IMAGE/PNG'));
+        $this->assertFalse($presenter->isImage(null));
+        $this->assertSame($tones[crc32('فوری') % 4], $presenter->labelTone('فوری'));
+
+        $labels = new ReflectionMethod(TaskDetailPresenter::class, 'labels');
+        $rows = $labels->invoke(new TaskDetailPresenter($presenter), ['labels' => ['فوری', 'Bug']]);
+
+        $this->assertSame(crc32('فوری'), $rows[0]['hash']);
+        $this->assertSame($presenter->labelTone('فوری'), $rows[0]['tone']);
+        $this->assertSame($presenter->labelTone('Bug'), $rows[1]['tone']);
+        $this->assertSame('فوری', $rows[0]['text']);
+    }
+
     public function test_deadline_filter_options_bundles_labels_with_counts(): void
     {
         $presenter = new TaskBoardPresenter();
@@ -2687,7 +2732,7 @@ class TaskBoardTest extends TestCase
             'id' => 1, 'status' => 'todo', 'deadline' => '2020-01-01 00:00:00', 'deadline_formatted' => '1398/10/11',
             'urgency_state' => ['score' => 1.0, 'kind' => 'overdue', 'label' => 'هرز'], 'detail' => [],
         ], true, []);
-        $this->assertStringContainsString('این وظیفه از مهلت گذشته است', $overdue['deadlineTitle']);
+        $this->assertStringContainsString('مهلت این وظیفه گذشته است', $overdue['deadlineTitle']);
         $this->assertStringNotContainsString('هرز', $overdue['deadlineTitle']);
 
         $waiting = $presenter->cardMeta([
@@ -2866,6 +2911,49 @@ class TaskBoardTest extends TestCase
 
         $component->assertDispatched('toast');
         $this->assertSame('todo', $task->fresh()->status);
+    }
+
+    public function test_today_queue_ranks_overdue_first_and_skips_done_and_pending(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $soon = Task::factory()->ownedBy($user)->withStatus('todo')->create(['deadline' => now()->addDay(), 'title' => 'soon']);
+        $late = Task::factory()->ownedBy($user)->withStatus('in-progress')->create(['deadline' => now()->subDays(2), 'title' => 'late']);
+        $undated = Task::factory()->ownedBy($user)->withStatus('todo')->create(['deadline' => null, 'title' => 'undated']);
+        Task::factory()->ownedBy($user)->withStatus('done')->create(['deadline' => now()->subDays(5)]);
+        Task::factory()->ownedBy($user)->withStatus('pending')->create(['deadline' => now()->subDays(5)]);
+
+        $component = Livewire::actingAs($user)->test(Main::class);
+        $this->assertNull($component->get('todayTasks'));
+
+        $rows = $component->call('loadToday')->get('todayTasks');
+
+        $this->assertSame([$late->id, $soon->id, $undated->id], array_column($rows, 'id'));
+        $this->assertSame(convertToPersian('2 روز تأخیر'), $rows[0]['why']);
+    }
+
+    public function test_today_tasks_is_locked_and_skips_suspended_tasks(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $suspended = Task::factory()->ownedBy($user)->withStatus('todo')->create(['deadline' => now()->subDay()]);
+        TaskDetail::factory()->create(['task_id' => $suspended->id, 'state' => TaskState::Suspension->value]);
+
+        $component = Livewire::actingAs($user)->test(Main::class)->call('loadToday');
+        $this->assertSame([], $component->get('todayTasks'));
+
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+        $component->set('todayTasks', []);
+    }
+
+    public function test_today_popover_lists_done_tasks_awaiting_only_the_project_owners_approval(): void
+    {
+        $owner = User::factory()->create(['status' => 'active']);
+        $member = User::factory()->create(['status' => 'active']);
+        $project = Project::factory()->create(['owner_id' => $owner->id, 'member_ids' => [$member->id], 'departments' => [], 'settings' => ['requires_approval' => true]]);
+        $waiting = Task::factory()->forProject($project)->ownedBy($member)->withStatus('done')->create(['approved_at' => null]);
+        Task::factory()->forProject($project)->ownedBy($member)->withStatus('done')->create(['approved_at' => now()]);
+
+        $this->assertSame([$waiting->id], array_column(Livewire::actingAs($owner)->test(Main::class)->call('loadToday')->get('approvalTasks'), 'id'));
+        $this->assertSame([], Livewire::actingAs($member)->test(Main::class)->call('loadToday')->get('approvalTasks'));
     }
 
     public function test_bulk_move_to_done_skips_tasks_without_state(): void
@@ -3975,5 +4063,438 @@ class TaskBoardTest extends TestCase
         $ids = collect($component->get('tasks'))->flatten(1)->pluck('id')->all();
         $this->assertContains($mine->id, $ids);
         $this->assertNotContains($theirs->id, $ids);
+    }
+
+    public function test_view_mode_defaults_to_card_and_normalises_unknown_values(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+
+        Livewire::actingAs($user)->test(Main::class)->assertSet('viewMode', 'card');
+
+        foreach (['list', 'table', 'timeline'] as $mode) {
+            Livewire::withQueryParams(['view' => $mode]);
+            Livewire::actingAs($user)->test(Main::class)->assertSet('viewMode', $mode);
+        }
+
+        Livewire::withoutLazyLoading();
+        Livewire::withQueryParams(['view' => 'bogus']);
+        Livewire::actingAs($user)->test(Main::class)->assertSet('viewMode', 'card');
+
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs($user)->test(Main::class)
+            ->call('setViewMode', 'table')->assertSet('viewMode', 'table')
+            ->call('setViewMode', 'bogus')->assertSet('viewMode', 'card')
+            ->call('setViewMode', 'list')->set('viewMode', 'bogus')->assertSet('viewMode', 'card');
+    }
+
+    public function test_presenter_view_modes_lists_exactly_the_four_owner_titles(): void
+    {
+        $modes = (new TaskBoardPresenter())->viewModes();
+
+        $this->assertSame(['card', 'list', 'table', 'timeline'], array_column($modes, 'value'));
+        $this->assertSame(['کارتی (Kanban)', 'فهرستی (Asana)', 'جدولی (GitHub)', 'زمانی (Gantt)'], array_map(fn (string $title): string => str_replace(["\u{2066}", "\u{2067}", "\u{2069}"], '', $title), array_column($modes, 'title')));
+        $this->assertSame("\u{2067}کارتی \u{2066}(Kanban)\u{2069}\u{2069}", $modes[0]['title']);
+    }
+
+    public function test_card_mode_leaves_the_table_result_empty_and_keeps_the_column_shape(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        Task::factory()->ownedBy($user)->withStatus('todo')->create();
+
+        $component = Livewire::actingAs($user)->test(Main::class)->assertSet('tableTasks', []);
+
+        $this->assertCount(1, $component->get('tasks.todo'));
+        $this->assertSame(['todo', 'in-progress', 'pending', 'done'], array_keys($component->get('tasks')));
+    }
+
+    public function test_list_mode_load_more_group_never_grows_beyond_the_total_or_for_an_invalid_column(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        Task::factory()->ownedBy($user)->withStatus('todo')->count(12)->create();
+
+        $component = Livewire::actingAs($user)->test(Main::class)->call('setViewMode', 'list');
+
+        $this->assertCount(10, $component->get('tasks.todo'));
+        $component->assertSet('listLimit.todo', 10)->assertSet('tableTasks', []);
+
+        $component->call('loadMoreGroup', 'todo')->assertSet('listLimit.todo', 12);
+        $this->assertCount(12, $component->get('tasks.todo'));
+
+        $component->call('loadMoreGroup', 'todo')->assertSet('listLimit.todo', 12);
+        $component->call('loadMoreGroup', 'done')->assertSet('listLimit.done', 10);
+        $component->call('loadMoreGroup', 'bogus')->assertSet('listLimit', ['todo' => 12, 'in-progress' => 10, 'pending' => 10, 'done' => 10]);
+    }
+
+    public function test_table_mode_scope_matches_the_board_counts_across_done_window_and_archive_toggles(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $open = Task::factory()->ownedBy($user)->withStatus('todo')->count(3)->create()
+            ->merge(Task::factory()->ownedBy($user)->withStatus('in-progress')->count(2)->create());
+        $recent = Task::factory()->ownedBy($user)->withStatus('done')->updatedAt('-5 days')->create();
+        $old = Task::factory()->ownedBy($user)->withStatus('done')->updatedAt('-60 days')->create();
+        $archived = Task::factory()->ownedBy($user)->withStatus('done')->updatedAt('-5 days')->archived()->create();
+
+        $ids = fn($component) => collect($component->get('tableTasks'))->pluck('id')->all();
+        $component = Livewire::actingAs($user)->test(Main::class)->call('setViewMode', 'table');
+
+        $this->assertEqualsCanonicalizing($open->pluck('id')->push($recent->id)->all(), $ids($component));
+        $component->assertSet('tableTotal', 6);
+
+        $component->call('toggleShowAllDone');
+        $this->assertEqualsCanonicalizing($open->pluck('id')->push($recent->id, $old->id)->all(), $ids($component));
+        $component->assertSet('tableTotal', 7);
+
+        $component->call('toggleShowArchived');
+        $this->assertEqualsCanonicalizing($open->pluck('id')->push($archived->id)->all(), $ids($component));
+        $component->assertSet('tableTotal', 6);
+    }
+
+    public function test_table_tab_filters_by_status_and_ignores_an_unknown_tab(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        Task::factory()->ownedBy($user)->withStatus('todo')->count(3)->create();
+        Task::factory()->ownedBy($user)->withStatus('in-progress')->count(2)->create();
+
+        $component = Livewire::actingAs($user)->test(Main::class)->call('setViewMode', 'table')
+            ->call('setTableTab', 'in-progress')
+            ->assertSet('tableTab', 'in-progress')
+            ->assertSet('tableTotal', 2);
+
+        $this->assertSame(['in-progress', 'in-progress'], array_column($component->get('tableTasks'), 'status'));
+
+        $component->call('setTableTab', 'bogus')->assertSet('tableTab', 'in-progress');
+        $component->call('setTableTab', '')->assertSet('tableTotal', 5);
+        $this->assertCount(5, $component->get('tableTasks'));
+    }
+
+    public function test_table_limit_caps_the_rows_grows_by_load_more_and_resets_on_every_query_change(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        Task::factory()->ownedBy($user)->withStatus('todo')->count(20)->create();
+
+        $component = Livewire::actingAs($user)->test(Main::class)->call('setViewMode', 'table')
+            ->assertSet('tableLimit', 15)
+            ->assertSet('tableTotal', 20);
+        $this->assertCount(15, $component->get('tableTasks'));
+
+        $component->call('loadMoreTable')->assertSet('tableLimit', 20);
+        $this->assertCount(20, $component->get('tableTasks'));
+        $component->call('loadMoreTable')->assertSet('tableLimit', 20);
+
+        $component->call('sortBy', 'title')->assertSet('tableLimit', 15);
+
+        $component->call('loadMoreTable')->assertSet('tableLimit', 20);
+        $component->set('priorityFilter', 'urgent')->assertSet('tableLimit', 15);
+        $component->set('priorityFilter', '')->call('loadMoreTable')->assertSet('tableLimit', 20);
+        $component->call('setTableTab', 'todo')->assertSet('tableLimit', 15);
+
+        $component->call('loadMoreTable')->assertSet('tableLimit', 20);
+        $component->set('search', 'zzz-no-such-title')->assertSet('tableLimit', 15)->assertSet('tableTasks', []);
+    }
+
+    public function test_show_all_done_and_show_archived_carry_across_view_switches(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+
+        $component = Livewire::actingAs($user)->test(Main::class)->call('toggleShowAllDone');
+
+        foreach (['table', 'timeline', 'list', 'card'] as $mode) {
+            $component->call('setViewMode', $mode)->assertSet('showAllDone', true)->assertSet('showArchived', false);
+        }
+
+        $component->call('toggleShowArchived');
+
+        foreach (['list', 'table', 'card'] as $mode) {
+            $component->call('setViewMode', $mode)->assertSet('showArchived', true)->assertSet('showAllDone', false);
+        }
+    }
+
+    public function test_gantt_rows_return_the_empty_shape_outside_timeline_mode(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        Task::factory()->ownedBy($user)->withStatus('todo')->create();
+
+        $gantt = Livewire::actingAs($user)->test(Main::class)->call('setViewMode', 'table')->instance()->ganttRows;
+
+        $this->assertSame([], $gantt['rows']);
+        $this->assertFalse($gantt['truncated']);
+        $this->assertFalse($gantt['hasAnyTask']);
+    }
+
+    public function test_gantt_row_carries_the_keys_the_project_gantt_partial_needs(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $span = Task::factory()->ownedBy($user)->withStatus('in-progress')->create([
+            'created_at' => now()->subDays(2),
+            'deadline' => now()->addDays(3),
+        ]);
+
+        $gantt = Livewire::actingAs($user)->test(Main::class)->call('setViewMode', 'timeline')->instance()->ganttRows;
+        $row = collect($gantt['rows'])->firstWhere('task_id', $span->id);
+
+        $this->assertFalse($gantt['truncated']);
+        $this->assertTrue($gantt['hasAnyTask']);
+        $this->assertNotNull($row);
+        $this->assertEqualsCanonicalizing(
+            ['task_id', 'title', 'status', 'startPct', 'widthPct', 'progressPct', 'slipCount', 'slipFrom', 'isDone', 'hasDeadline', 'leftClipped', 'rightClipped', 'tailStartPct', 'tailWidthPct'],
+            array_keys($row)
+        );
+        $this->assertTrue($row['hasDeadline']);
+    }
+
+    public function test_gantt_includes_an_open_pending_task_without_a_deadline(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $pending = Task::factory()->ownedBy($user)->withStatus('pending')->create(['deadline' => null]);
+
+        $gantt = Livewire::actingAs($user)->test(Main::class)->call('setViewMode', 'timeline')->instance()->ganttRows;
+        $row = collect($gantt['rows'])->firstWhere('task_id', $pending->id);
+
+        $this->assertNotNull($row);
+        $this->assertFalse($row['hasDeadline']);
+        $this->assertNull($row['tailStartPct']);
+    }
+
+    public function test_gantt_rows_are_truncated_at_the_limit_when_more_tasks_exist(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        Task::factory()->ownedBy($user)->withStatus('todo')->count(41)->create(['deadline' => null]);
+
+        $gantt = Livewire::actingAs($user)->test(Main::class)->call('setViewMode', 'timeline')->instance()->ganttRows;
+
+        $this->assertTrue($gantt['truncated']);
+        $this->assertCount(40, $gantt['rows']);
+    }
+
+    public function test_gantt_navigation_moves_by_a_jalali_month_and_today_returns_to_the_current_month(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $component = Livewire::actingAs($user)->test(Main::class)->call('setViewMode', 'timeline');
+        $start = Jalalian::fromFormat('Y-m-d', $component->get('ganttNav'));
+
+        $component->call('ganttNext');
+        $next = Jalalian::fromFormat('Y-m-d', $component->get('ganttNav'));
+        $this->assertSame($start->getMonth() % 12 + 1, $next->getMonth());
+        $this->assertSame($start->getMonth() === 12 ? $start->getYear() + 1 : $start->getYear(), $next->getYear());
+
+        $component->call('ganttPrev');
+        $this->assertSame($start->getMonth(), Jalalian::fromFormat('Y-m-d', $component->get('ganttNav'))->getMonth());
+
+        $component->call('ganttPrev');
+        $prev = Jalalian::fromFormat('Y-m-d', $component->get('ganttNav'));
+        $this->assertSame($start->getMonth() === 1 ? 12 : $start->getMonth() - 1, $prev->getMonth());
+
+        $component->call('ganttToday')->assertSet('ganttNav', Jalalian::now()->format('Y-m-d'));
+    }
+
+    public function test_open_task_opens_the_edit_modal_for_an_editable_task(): void
+    {
+        $creator = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $own = Task::factory()->ownedBy($creator)->withStatus('todo')->create();
+
+        Livewire::actingAs($creator)->test(Main::class)
+            ->call('openTask', $own->id)
+            ->assertSet('editingTaskId', $own->id)
+            ->assertSet('isEditMode', true)
+            ->assertSet('isReadOnly', false);
+    }
+
+    public function test_open_task_opens_the_read_only_view_for_a_non_editable_task(): void
+    {
+        $creator = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $assignee = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $delegated = Task::factory()->create(['user_id' => $creator->id, 'assigned_to' => $assignee->id, 'status' => 'todo']);
+
+        Livewire::actingAs($creator)->test(Main::class)
+            ->call('openTask', $delegated->id)
+            ->assertSet('editingTaskId', $delegated->id)
+            ->assertSet('isEditMode', false)
+            ->assertSet('isReadOnly', true);
+    }
+
+    public function test_each_view_mode_renders_its_own_root_and_none_of_the_others(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        Task::factory()->ownedBy($user)->withStatus('todo')->create();
+        $modes = ['card', 'list', 'table', 'timeline'];
+
+        $component = Livewire::actingAs($user)->test(Main::class);
+
+        foreach ($modes as $mode) {
+            $component->call('setViewMode', $mode)->assertSeeHtml('wire:key="taskboard-view-' . $mode . '"');
+
+            foreach (array_diff($modes, [$mode]) as $other) {
+                $component->assertDontSeeHtml('wire:key="taskboard-view-' . $other . '"');
+            }
+        }
+    }
+
+    public function test_detail_panel_renders_only_for_opened_rows_and_its_description_is_rtl(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $opened = Task::factory()->ownedBy($user)->withStatus('todo')->create(['description' => 'ZQDESCMARK']);
+        $closed = Task::factory()->ownedBy($user)->withStatus('todo')->create(['description' => 'ZQCLOSEDMARK']);
+
+        Livewire::actingAs($user)->test(Main::class)->call('setViewMode', 'list')
+            ->assertDontSeeHtml('id="taskboard-list-panel-' . $opened->id . '"')
+            ->assertDontSee('ZQDESCMARK')
+            ->call('toggleDetail', $opened->id)
+            ->assertSeeHtml('id="taskboard-list-panel-' . $opened->id . '"')
+            ->assertSeeHtml('dir="rtl">ZQDESCMARK')
+            ->assertDontSeeHtml('id="taskboard-list-panel-' . $closed->id . '"')
+            ->assertDontSee('ZQCLOSEDMARK');
+
+        Livewire::actingAs($user)->test(Main::class)->call('setViewMode', 'table')
+            ->assertDontSeeHtml('wire:key="taskboard-table-detail-' . $opened->id . '"')
+            ->call('toggleDetail', $opened->id)
+            ->assertSeeHtml('wire:key="taskboard-table-detail-' . $opened->id . '"')
+            ->assertSeeHtml('dir="rtl">ZQDESCMARK')
+            ->assertDontSeeHtml('wire:key="taskboard-table-detail-' . $closed->id . '"')
+            ->assertDontSee('ZQCLOSEDMARK');
+    }
+
+    public function test_palette_button_shows_on_open_rows_in_list_and_table_but_not_on_archived_ones(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        Task::factory()->ownedBy($user)->withStatus('todo')->create();
+
+        foreach (['list', 'table'] as $mode) {
+            Livewire::actingAs($user)->test(Main::class)->call('setViewMode', $mode)
+                ->assertSeeHtml('wire:key="taskboard-' . $mode . '-tag-palette"');
+        }
+
+        $user = User::factory()->create(['status' => 'active']);
+        Task::factory()->ownedBy($user)->withStatus('done')->archived()->create();
+
+        foreach (['list', 'table'] as $mode) {
+            Livewire::actingAs($user)->test(Main::class)->call('setViewMode', $mode)->call('toggleShowArchived')
+                ->assertDontSeeHtml('wire:key="taskboard-' . $mode . '-tag-palette"');
+        }
+    }
+
+    public function test_list_presenter_groups_report_the_meter_and_has_more_for_a_column_over_its_limit(): void
+    {
+        $groups = (new TaskListPresenter())->groups(
+            ['todo', 'done'],
+            ['todo' => [['id' => 1], ['id' => 2]], 'done' => []],
+            ['todo' => 6, 'done' => 2],
+        );
+
+        $this->assertSame(['todo', 'done'], array_keys($groups));
+        $this->assertEquals([2, 6, true, 8, 75], [$groups['todo']['shown'], $groups['todo']['used'], $groups['todo']['hasMore'], $groups['todo']['meterTotal'], $groups['todo']['pct']]);
+        $this->assertEquals([0, 2, true, 25], [$groups['done']['shown'], $groups['done']['used'], $groups['done']['hasMore'], $groups['done']['pct']]);
+
+        $flat = (new TaskListPresenter())->groups(['todo'], ['todo' => [['id' => 1]]], ['todo' => 1]);
+        $this->assertFalse($flat['todo']['hasMore']);
+    }
+
+    public function test_table_presenter_view_builds_tabs_select_all_state_and_empty_flags(): void
+    {
+        $presenter = new TaskTablePresenter(new TaskBoardPresenter());
+        $columns = ['todo', 'in-progress', 'pending', 'done'];
+        $rows = [['id' => 1], ['id' => 2]];
+
+        $v = $presenter->view($columns, ['todo' => 3, 'done' => 1], '', $rows, true, [1, 2], false, false, '', ['done' => 4]);
+
+        $this->assertSame(['all', ...$columns], array_column($v['tabs'], 'id'));
+        $this->assertSame([4, 3, 0, 0, 1], array_column($v['tabs'], 'countExpr'));
+        $this->assertTrue($v['allSelected']);
+        $this->assertEquals([4, 1, 25], [$v['meterTotal'], $v['meterUsed'], $v['meterPct']]);
+        $this->assertSame(['windowActive' => false, 'olderExist' => false, 'archiveEmpty' => false], $v['empty']);
+
+        $this->assertFalse($presenter->view($columns, ['todo' => 3], 'todo', $rows, true, [1], false, false, '', [])['allSelected']);
+        $this->assertFalse($presenter->view($columns, ['todo' => 3], 'todo', $rows, false, [1, 2], false, false, '', [])['allSelected']);
+        $this->assertFalse($presenter->view($columns, [], '', [], true, [], false, false, '', [])['allSelected']);
+
+        $empty = $presenter->view($columns, ['done' => 1], '', [], false, [], false, false, '', ['done' => 4])['empty'];
+        $this->assertTrue($empty['windowActive']);
+        $this->assertTrue($empty['olderExist']);
+    }
+
+    public function test_detail_presenter_row_derives_edge_micro_and_stale(): void
+    {
+        $presenter = new TaskDetailPresenter(new TaskBoardPresenter());
+        $base = [
+            'id' => 1, 'title' => 'x', 'status' => 'todo', 'deadline' => null, 'priority' => null, 'labels' => [],
+            'assignee_name' => 'دیگری', 'user_id' => 900001, 'assigned_to' => 900002, 'ticket_id' => null,
+            'can_delete' => false, 'is_delegator' => false, 'can_change_status' => true,
+            'detail' => [], 'updated_at' => now()->subDays(13)->toDateTimeString(),
+        ];
+        $row = fn (array $over = []) => $presenter->row($over + $base, false, [], [], null);
+        $overdue = ['urgency_state' => ['score' => 1.0, 'kind' => 'overdue', 'label' => 'x']];
+        $due = ['urgency_state' => ['score' => 0.5, 'kind' => 'due', 'label' => 'x']];
+
+        $this->assertStringContainsString('error', $row($overdue)['edge']);
+        $this->assertStringContainsString('warning', $row($due)['edge']);
+        $this->assertSame('', $row($overdue + ['status' => 'done'])['edge']);
+        $this->assertSame('', $row($overdue + ['is_archived' => true])['edge']);
+
+        $this->assertNull($row()['micro']);
+        $micro = $row(['detail' => ['checklist' => [['done' => true], ['done' => false], ['done' => false], ['done' => true]]]])['micro'];
+        $this->assertSame(convertToPersian(2).'/'.convertToPersian(4), $micro['count']);
+        $this->assertEquals(50, $micro['pct']);
+
+        $this->assertNull($row()['stale']);
+        $this->assertSame(convertToPersian(14).' روز بدون تغییر', $row(['updated_at' => now()->subDays(14)->toDateTimeString()])['stale']);
+        $this->assertNull($row(['updated_at' => now()->subDays(30)->toDateTimeString(), 'status' => 'done'])['stale']);
+    }
+
+    public function test_board_presenter_empty_action_picks_the_chip_by_priority(): void
+    {
+        $presenter = new TaskBoardPresenter();
+
+        $this->assertSame('رفتن به امروز', $presenter->emptyAction(true, 'todo', true)['label']);
+        $this->assertSame('پاک‌کردن فیلترها', $presenter->emptyAction(true, 'todo')['label']);
+        $this->assertSame('نمایش همهٔ وضعیت‌ها', $presenter->emptyAction(false, 'todo')['label']);
+        $this->assertNull($presenter->emptyAction(false));
+    }
+
+    public function test_gantt_rows_expose_the_friday_columns_of_the_month(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        Task::factory()->ownedBy($user)->withStatus('todo')->create();
+
+        $component = Livewire::actingAs($user)->test(Main::class)->call('setViewMode', 'timeline');
+        $gantt = $component->instance()->ganttRows;
+        $first = Jalalian::fromFormat('Y-m-d', $component->get('ganttNav'))->getFirstDayOfMonth()->toCarbon()->startOfDay();
+        $expected = [];
+
+        for ($i = 0; $i < $gantt['daysCount']; $i++) {
+            if ($first->copy()->addDays($i)->dayOfWeek === 5) {
+                $expected[] = $i;
+            }
+        }
+
+        $this->assertNotEmpty($expected);
+        $this->assertSame($expected, array_values($gantt['fridayIndexes']));
+    }
+
+    public function test_timeline_presenter_view_flags_truncation_and_drops_load_more_at_the_cap(): void
+    {
+        $presenter = new TaskTimelinePresenter();
+        $gantt = ['truncated' => true, 'rows' => [1, 2, 3]];
+
+        $this->assertSame(['truncated' => true, 'shown' => 3, 'canLoadMore' => true, 'note' => ''], $presenter->view($gantt, 160));
+
+        $capped = $presenter->view($gantt, 200);
+        $this->assertFalse($capped['canLoadMore']);
+        $this->assertNotSame('', $capped['note']);
+        $this->assertFalse($presenter->view(['truncated' => false, 'rows' => []], 40)['truncated']);
+    }
+
+    public function test_placeholder_renders_the_view_shaped_skeleton_and_falls_back_to_card(): void
+    {
+        $markers = ['list' => 'w-56 ms-auto', 'table' => 'w-24 h-9', 'timeline' => 'w-40 h-8', 'card' => 'min-w-[280px]'];
+
+        foreach (['list', 'table', 'timeline', 'card', 'bogus'] as $view) {
+            $html = view('livewire.dashboard.taskboard.placeholder', ['view' => $view])->render();
+            $shape = isset($markers[$view]) ? $view : 'card';
+
+            $this->assertStringContainsString($markers[$shape], $html);
+
+            foreach (array_diff_key($markers, [$shape => true]) as $other) {
+                $this->assertStringNotContainsString($other, $html);
+            }
+        }
     }
 }

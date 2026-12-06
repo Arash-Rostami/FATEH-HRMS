@@ -279,6 +279,27 @@ class ViewServiceProviderTest extends TestCase
         }
     }
 
+    public function test_ai_assistant_composer_lists_the_agent_modules_and_empties_when_the_tenant_switches_mcp_off(): void
+    {
+        $view = view('components.dashboard.navbars.top');
+        (new AiAssistantComposer())->compose($view);
+        $modules = $view->getData()['agentModules'];
+
+        $this->assertContains('contact', $modules);
+        $this->assertContains('ths', $modules);
+
+        config(['app.off' => ['mcp']]);
+        $off = view('components.dashboard.navbars.top');
+        (new AiAssistantComposer())->compose($off);
+        $this->assertSame([], $off->getData()['agentModules']);
+
+        config(['app.off' => ['ths:mcp']]);
+        $partial = view('components.dashboard.navbars.top');
+        (new AiAssistantComposer())->compose($partial);
+        $this->assertNotContains('ths', $partial->getData()['agentModules']);
+        $this->assertContains('contact', $partial->getData()['agentModules']);
+    }
+
     public function test_admin_actions_start_composer_supplies_path_resource_map_and_create_groups(): void
     {
         $composer = new AdminActionsStartComposer();
@@ -374,7 +395,8 @@ class ViewServiceProviderTest extends TestCase
 
     public function test_auth_shell_composer_feeds_the_layout_videos_and_the_card_logos(): void
     {
-        $composer = new AuthShellComposer();
+        config(['app.auth_smart' => false]);
+        $composer = app(AuthShellComposer::class);
 
         $layout = view('layouts.auth');
         $composer->compose($layout);

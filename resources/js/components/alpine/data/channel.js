@@ -96,7 +96,7 @@ export default function channel() {
             unreadObs = new MutationObserver(() => this.syncPushNotify());
             unreadObs.observe(document.body, { subtree: true, attributes: true, attributeFilter: [TOTAL_UNREAD_ATTR] });
 
-            this.startPolling();
+            this.startPolling(signal);
 
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) {
@@ -159,9 +159,14 @@ export default function channel() {
                 this._clearEdit();
             });
 
+            this.$watch('$wire.activeChannelId', (id) => this._persistLastOpen(id));
+
+            this._persistLastOpen(this.$wire.activeChannelId);
             const lastId = this.$wire.activeChannelId ? null : this._readLastOpenId();
-            if (lastId) this.selectChannel(lastId).finally(() => this.initMaximize());
-            else this.initMaximize();
+            if (lastId) {
+                this._noteRestore(lastId);
+                this.selectChannel(lastId).finally(() => this.initMaximize());
+            } else this.initMaximize();
         },
 
         destroy() {
@@ -308,7 +313,7 @@ export default function channel() {
             let unreadRose = false;
 
             try {
-                const d = await this.$wire.pollDigest();
+                const d = await this._pollDigest(force);
                 if (fullSidebar || d !== digest) {
                     this._riseOnlyMuted();
                     const unreadBefore = this._readUnread();
@@ -335,7 +340,7 @@ export default function channel() {
                         else this.newBelow += this._rowsNewerThan(lastBefore);
                     }
                     if (incoming && nearBottom && !document.hidden && this.$wire.focusAnchorId == null) this.$wire.markRead(this.$wire.activeChannelId);
-                    if (incoming) this._ringIncoming(this.$wire.activeChannelId);
+                    if (incoming) this._ringIncoming(this.$wire.activeChannelId, lastAfter);
                     else if (unreadRose && !threadChanged) this._ringIncoming(null);
                     changed ||= lastAfter !== lastBefore || this._readTypingMarker() !== typingBefore;
                 }
@@ -838,9 +843,12 @@ export default function channel() {
                 ? this._ghostShow(body)
                 : null;
             try {
-                if (await this._deliver(body) === null) return;
+                if (await this._deliver(body) === null) {
+                    this.$nextTick(() => this.refitComposer());
+                    return;
+                }
                 this._syncSidebarAfterOwnAction(wire);
-                this.$nextTick(() => { this.scrollToBottom(true); ta()?.focus(); this.autoGrow(ta(), 160); this.autoDirection(ta()); });
+                this.$nextTick(() => { this.scrollToBottom(true); ta()?.focus(); this.refitComposer(); this.autoDirection(ta()); });
             } catch {
                 this.toast('هنگام پردازش پیام مشکلی پیش آمد. پیش از ارسال دوباره، اتصال اینترنت را بررسی کنید.', 'error');
             } finally {

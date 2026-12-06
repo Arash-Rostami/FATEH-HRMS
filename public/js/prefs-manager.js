@@ -1,56 +1,64 @@
 (() => {
+    const TONES = ['snow', 'pearl', 'mist', 'ash'];
+
+    const COLUMN_TABLES = {
+        'dms-col-hidden': '.dms-doc-table',
+        'ths-col-hidden': '.ths-ticket-table',
+        'reservation-col-hidden': '.reservation-command-table',
+        'taskboard-col-hidden': '.taskboard-card',
+        'taskboard-table-col-hidden': '.taskboard-table',
+        'taskboard-list-col-hidden': '.taskboard-list',
+        'ai-report-col-hidden': '.ai-report-table',
+        'correspondence-col-hidden': '.correspondence-table',
+        'launchpad-col-hidden': '.launchpad-table',
+        'media-col-hidden': '.media-episode-table',
+    };
+
     try {
-        const ls = localStorage;
-        document.documentElement.classList.toggle('app-density-compact', ls.getItem('app-density') === 'compact');
+        const root = document.documentElement;
+        const get = (key) => localStorage.getItem(key);
 
-        const tone = ls.getItem('bgTone');
-        const hueMatch = /^hue:(\d{1,3})$/.exec(tone || '');
-        if (['snow', 'pearl', 'mist', 'ash'].includes(tone)) {
-            document.documentElement.dataset.bgTone = tone;
-        } else if (hueMatch && Number(hueMatch[1]) <= 359) {
-            document.documentElement.dataset.bgTone = 'hue';
-            document.documentElement.style.setProperty('--tone-h', hueMatch[1]);
+        root.classList.toggle('app-density-compact', get('app-density') === 'compact');
+
+        const tone = get('bg-tone');
+        const hue = /^hue:(\d{1,3})$/.exec(tone ?? '')?.[1];
+
+        if (TONES.includes(tone)) {
+            root.dataset.bgTone = tone;
+        } else if (hue !== undefined && Number(hue) <= 359) {
+            root.dataset.bgTone = 'hue';
+            root.style.setProperty('--tone-h', hue);
         }
 
-        const applyDeclutter = () => document.documentElement.classList.toggle('declutter', ls.getItem('menu_declutter') === 'true');
-        applyDeclutter();
-        document.addEventListener('livewire:navigated', applyDeclutter);
+        const sync = () => {
+            root.classList.toggle('declutter', get('menu-declutter') === 'true');
+            root.classList.toggle('scene-off', get('header-scene') === 'false');
+        };
 
-        const maxScope = document.documentElement.dataset.maxScope;
-        const uid = document.documentElement.dataset.uid;
+        sync();
+        document.addEventListener('livewire:navigated', sync);
+
+        const { maxScope, uid } = root.dataset;
+
         if (maxScope && uid && window.self === window.top) {
-            document.documentElement.classList.toggle('max-restore', ls.getItem(`max:${maxScope}:${uid}`) !== null);
+            root.classList.toggle('max-restore', get(`max:${maxScope}:${uid}`) !== null);
         }
 
-        const keys = ['dms-col-hidden', 'ths-col-hidden', 'reservation-col-hidden', 'taskboard-col-hidden', 'ai-report-col-hidden', 'correspondence-col-hidden', 'launchpad-col-hidden', 'media-col-hidden'];
-        const tables = ['.dms-doc-table', '.ths-ticket-table', '.reservation-command-table', '.taskboard-card', '.ai-report-table', '.correspondence-table', '.launchpad-table', '.media-episode-table'];
-        let css = '';
+        const css = Object.entries(COLUMN_TABLES).flatMap(([key, table]) => {
+            try {
+                const hidden = JSON.parse(get(key));
 
-        for (let i = 0; i < keys.length; i++) {
-            const val = ls.getItem(keys[i]);
-
-            if (val !== null && val.length > 2) {
-                try {
-                    const hidden = JSON.parse(val);
-
-                    if (Array.isArray(hidden)) {
-                        const len = hidden.length;
-
-                        if (len > 0) {
-                            const prefix = tables[i] + ' [data-col="';
-                            for (let j = 0; j < len; j++) {
-                                const col = hidden[j];
-                                if (typeof col === 'string') {
-                                    css += prefix + col + '"]{display:none!important}';
-                                }
-                            }
-                        }
-                    }
-                } catch {}
+                return Array.isArray(hidden)
+                    ? hidden
+                        .filter((col) => typeof col === 'string')
+                        .map((col) => `${table} [data-col="${col}"]{display:none!important}`)
+                    : [];
+            } catch {
+                return [];
             }
-        }
+        }).join('');
 
-        if (css !== '') {
+        if (css) {
             const style = document.createElement('style');
             style.id = 'dms-col-visibility-style';
             style.textContent = css;

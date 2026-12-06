@@ -31,6 +31,11 @@ class ReportResource extends Resource
 {
     use FilamentAdminGuide, FilamentActions, FilamentFilters, FilamentVisibility, AuthorizesByPermission, FilamentResourceSwitch;
 
+    public static function switchLabel(): string
+    {
+        return static::getNavigationLabel();
+    }
+
     protected static function switchGroup(): array
     {
         return array_values(array_filter(
@@ -55,7 +60,7 @@ class ReportResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
-        return static::knowledgeEntry() === static::class;
+        return ! tenantOffName(static::getSlug()) && static::canViewAny();
     }
 
     public static function getNavigationLabel(): string
@@ -66,7 +71,7 @@ class ReportResource extends Resource
     protected static ?string $model = Report::class;
     protected static ?string $recordTitleAttribute = 'title';
     protected static string|null|\BackedEnum $navigationIcon = 'heroicon-o-presentation-chart-line';
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 1;
 
     protected static array $guide = [
         ['label' => 'بررسی', 'icon' => 'description', 'view' => 'filament.resources.report.guide.overview'],

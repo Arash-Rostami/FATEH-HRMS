@@ -63,7 +63,7 @@
                         <span class="max-w-[120px] truncate" dir="auto">{{ $projectLabel }}</span>
                     </a>
                 @else
-                    <span wire:key="taskboard-card-project-plain" class="inline-flex items-center gap-0.5 min-w-0" title="برچسب پروژه (بدون پروژهٔ متصل): {{ $projectLabel }}">
+                    <span wire:key="taskboard-card-project-plain" class="inline-flex items-center gap-0.5 min-w-0" title="برچسب پروژه (بدون پیوند): {{ $projectLabel }}">
                         <span class="material-symbols-rounded text-[12px] shrink-0">workspaces</span>
                         <span class="max-w-[120px] truncate" dir="auto">{{ $projectLabel }}</span>
                     </span>
@@ -90,7 +90,7 @@
                                 @php
                                     $path = $attachment['path'] ?? '';
                                     $name = $attachment['name'] ?? basename($path);
-                                    $isImage = str_starts_with($attachment['mime'] ?? '', 'image/');
+                                    $isImage = $presenter->isImage($attachment['mime'] ?? null);
                                     $fileIcon = $dmsPresenter->extensionIcon(pathinfo($path, PATHINFO_EXTENSION));
                                 @endphp
                                 <a wire:key="taskboard-attachment-{{ $isImage ? 'image' : 'file' }}-{{ crc32($path) }}" href="{{ $url($path) }}"
@@ -239,7 +239,7 @@
                 @endif
 
                 @foreach(($task['labels'] ?? []) as $label)
-                    @php $t = ['amethyst', 'sapphire', 'sage', 'gold'][crc32($label) % 4]; @endphp
+                    @php $t = $presenter->labelTone($label); @endphp
                     <button wire:key="taskboard-card-label-{{ crc32($label) }}" data-col="labels" type="button" title="{{ $label }}"
                             wire:click="{{ $labelFilterMethod }}({{ \Illuminate\Support\Js::from($label) }})"
                             class="{{ $cb }} {{ $bd }} hover:brightness-110 active:scale-95 transition"

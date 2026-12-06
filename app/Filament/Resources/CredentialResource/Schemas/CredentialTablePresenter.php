@@ -54,7 +54,7 @@ class CredentialTablePresenter
     public static function id(): TextColumn
     {
         return TextColumn::make('id')
-            ->label('ID')
+            ->label(__('resources/credential/strings.export.id'))
             ->sortable()
             ->toggleable(isToggledHiddenByDefault: true);
     }

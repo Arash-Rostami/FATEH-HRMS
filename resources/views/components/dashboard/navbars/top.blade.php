@@ -5,7 +5,7 @@
 
 @php($navbarIsHome = request()->routeIs('dashboard') && request('tab', 'home') === 'home')
 
-<div x-data='menu({ canAdmin: @json(canAdmin()), disabledReservationTypes: @json(disabledReservationTypes()), menuState: @json($menuState), aiAssistant: @json(aiAssistantOn()), aiViews: @json($aiViews)@if(config('app.off')), off: @json(tenantOffKeys())@endif })'
+<div x-data='menu({ canAdmin: @json(canAdmin()), disabledReservationTypes: @json(disabledReservationTypes()), menuState: @json($menuState), aiAssistant: @json(aiAssistantOn()), aiViews: @json($aiViews), agentModules: @json($agentModules)@if(config('app.off')), off: @json(tenantOffKeys())@endif })'
      id="navbar"
      @resize.window="updatePerPage"
      :class="isVisible ? 'translate-y-0' : '-translate-y-[60px] lg:-translate-y-[80px]'"
@@ -18,6 +18,11 @@
 
         {{-- Menu Modal --}}
         <x-dashboard.modal.menu/>
+
+        @inject('headerScene', \App\Livewire\Dashboard\Navbar\Presentation\HeaderScenePresenter::class)
+        @if ($headerScene->name() !== '')
+            <x-dashboard.navbars.top.scene :scene="$headerScene->name()"/>
+        @endif
 
         <div class="flex items-center gap-2 lg:gap-3">
             <x-dashboard.navbars.top.hamburger />

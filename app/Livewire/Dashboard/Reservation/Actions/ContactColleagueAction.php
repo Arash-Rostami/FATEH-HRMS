@@ -42,7 +42,7 @@ class ContactColleagueAction
         $this->assertSenderActive($sender);
 
         if (! isset(self::PRESETS[$preset])) {
-            throw new Exception('پیام انتخاب‌شده معتبر نیست.');
+            throw new Exception('یکی از پیام‌های آماده را دوباره انتخاب کنید.');
         }
 
         $recipient = $this->recipientFor($reservation, $sender);
@@ -73,18 +73,18 @@ class ContactColleagueAction
     private function assertSenderActive(User $sender): void
     {
         if (! $sender->isActive()) {
-            throw new Exception('حساب شما فعال نیست.');
+            throw new Exception('حساب شما غیرفعال است. برای پیگیری با مدیر سامانه تماس بگیرید.');
         }
     }
 
     private function recipientFor(Reservation $reservation, User $sender): User
     {
         if ($reservation->user_id === $sender->id) {
-            throw new Exception('این رزرو خودِ شماست.');
+            throw new Exception('ارسال درخواست فقط برای رزرو همکاران ممکن است.');
         }
 
         if (! in_array($reservation->status, [ReservationStatus::Active->value, ReservationStatus::Released->value], true)) {
-            throw new Exception('این رزرو دیگر فعال نیست.');
+            throw new Exception('این رزرو دیگر برای هماهنگی در دسترس نیست. فهرست رزروهای همکاران را بررسی کنید.');
         }
 
         return User::visibleOnBoard()->findOrFail($reservation->user_id);
@@ -93,22 +93,22 @@ class ContactColleagueAction
     private function assertSmsReachable(User $recipient, SmsChannel $sms, User $sender): void
     {
         if (tenantOff('notify:sms') || ! $sms->isConfigured()) {
-            throw new Exception('سرویس پیامک در دسترس نیست.');
+            throw new Exception('سرویس پیامک در دسترس نیست. می‌توانید پیام را از طریق پیام‌رسان بفرستید.');
         }
 
         if (presence($recipient->presence)->isObscured() || blank($recipient->sms_number)) {
-            throw new Exception('این همکار پیامک دریافت نمی‌کند.');
+            throw new Exception('ارسال پیامک به این همکار ممکن نیست. می‌توانید از پیام‌رسان استفاده کنید.');
         }
 
         if (! RateLimiter::attempt("sms-to:{$recipient->id}:{$sender->id}", 3, fn() => true, 3600)) {
-            throw new Exception('به این همکار اخیراً چند پیامک فرستاده شده است؛ بعداً دوباره تلاش کنید.');
+            throw new Exception('به حد مجاز ارسال پیامک برای این همکار رسیده‌اید. بعداً دوباره تلاش کنید یا از پیام‌رسان استفاده کنید.');
         }
     }
 
     private function throttle(User $sender): void
     {
         if (! RateLimiter::attempt("reservation-contact:{$sender->id}", 5, fn() => true, 60)) {
-            throw new Exception('تعداد پیام‌های شما زیاد است؛ کمی بعد دوباره تلاش کنید.');
+            throw new Exception('به حد مجاز ارسال درخواست هماهنگی رسیده‌اید. کمی بعد دوباره تلاش کنید.');
         }
     }
 }

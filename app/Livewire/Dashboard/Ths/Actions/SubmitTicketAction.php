@@ -4,6 +4,7 @@ namespace App\Livewire\Dashboard\Ths\Actions;
 
 use App\Livewire\Dashboard\Ths\Forms\TicketForm;
 use App\Models\Ticket;
+use App\Models\User;
 use App\Support\FileNamer;
 use App\Traits\CleansAttachedFiles;
 use App\Traits\StoresAttachedFiles;
@@ -23,24 +24,29 @@ class SubmitTicketAction
 
         $form->files = array_values($form->files);
 
-        $key = 'ths:submit:' . auth()->id() . ':' . md5($form->subject);
+        $this->create(auth()->user(), $form->requestType, $form->requestArea, $form->priority, $form->subject, $form->description, $form->targetDepartment, $form->files);
+    }
+
+    public function create(User $user, string $requestType, string $requestArea, string $priority, string $subject, string $description, ?string $targetDepartment, array $files = []): Ticket
+    {
+        $key = 'ths:submit:' . $user->id . ':' . md5($subject);
 
         if (!Cache::add($key, 1, 10)) {
             throw ValidationException::withMessages(['ticket.subject' => 'درخواستی با همین موضوع چند لحظه پیش ثبت شد.']);
         }
 
         try {
-            Ticket::create([
-                'request_type' => $form->requestType,
-                'request_area' => $form->requestArea,
-                'priority' => $form->priority,
-                'request_subject' => $form->subject,
-                'description' => $form->description,
-                'requester_files' => $this->storeFiles($form->files) ?: null,
-                'requester_id' => auth()->id(),
+            return Ticket::create([
+                'request_type' => $requestType,
+                'request_area' => $requestArea,
+                'priority' => $priority,
+                'request_subject' => $subject,
+                'description' => $description,
+                'requester_files' => $this->storeFiles($files) ?: null,
+                'requester_id' => $user->id,
                 'extra' => [
-                    'department' => auth()->user()->profile?->department_id ?? 'N/A',
-                    'target_department' => empty($form->targetDepartment) || $form->targetDepartment === 'N/A' ? null : $form->targetDepartment
+                    'department' => $user->profile?->department_id ?? 'N/A',
+                    'target_department' => empty($targetDepartment) || $targetDepartment === 'N/A' ? null : $targetDepartment
                 ]
             ]);
         } catch (Throwable $e) {

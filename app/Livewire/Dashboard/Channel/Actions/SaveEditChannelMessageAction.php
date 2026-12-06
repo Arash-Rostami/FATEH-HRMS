@@ -13,17 +13,22 @@ class SaveEditChannelMessageAction
     {
         $form->validate();
 
+        return $this->edit($messageId, (int) auth()->id(), $form->editingBody);
+    }
+
+    public function edit(int $messageId, int $userId, string $body, int $editTimeLimit = self::EDIT_TIME_LIMIT): bool
+    {
         $message = ChannelMessage::withoutTrashed()
             ->where('id', $messageId)
-            ->where('sender_id', auth()->id())
-            ->writableBy((int) auth()->id())
+            ->where('sender_id', $userId)
+            ->writableBy($userId)
             ->first();
 
-        if (!$message || $message->created_at->diffInSeconds(now()) > self::EDIT_TIME_LIMIT) {
+        if (!$message || $message->created_at->diffInSeconds(now()) > $editTimeLimit) {
             return false;
         }
 
-        $message->update(['body' => trim($form->editingBody), 'is_edited' => true]);
+        $message->update(['body' => trim($body), 'is_edited' => true]);
 
         return true;
     }

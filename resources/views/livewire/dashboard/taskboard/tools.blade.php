@@ -4,26 +4,41 @@
         <div class="flex w-full flex-col">
             <div class="flex w-full items-center justify-end px-3 py-2 lg:px-4">
                     <x-ui.table.tools :maximize="false" class="!w-auto">
-                        <x-ui.table.density-toggle/>
+                        @if($viewMode === 'card')
+                            <div wire:key="taskboard-tools-card" class="contents">
+                                <x-ui.table.density-toggle/>
 
-                        <x-ui.table.sort-popover :options="['created' => 'تاریخ ایجاد', 'updated' => 'آخرین به‌روزرسانی', 'deadline' => 'مهلت', 'priority' => 'اولویت', 'title' => 'عنوان']"
-                                                 :sort="$sort" :sortDir="$sortDir" :isDefault="$sort === ''"/>
+                                <x-ui.table.sort-popover :options="['created' => 'تاریخ ایجاد', 'updated' => 'آخرین به‌روزرسانی', 'deadline' => 'مهلت', 'priority' => 'اولویت', 'title' => 'عنوان']"
+                                                         :sort="$sort" :sortDir="$sortDir" :isDefault="$sort === ''"/>
 
-                        <x-ui.table.col-toggle :scope="'taskboard'" icon="dashboard_customize" title="نمایش و مخفی کردن بخش‌های کارت" heading="بخش‌های کارت" :columns="$presenter->cardFieldOptions()"/>
+                                <x-ui.table.col-toggle :scope="'taskboard'" icon="dashboard_customize" title="نمایش و مخفی کردن بخش‌های کارت" heading="بخش‌های کارت" :columns="$presenter->cardFieldOptions()"/>
+                            </div>
+                        @elseif($viewMode === 'list')
+                            <div wire:key="taskboard-tools-list" class="contents">
+                                <x-ui.table.density-toggle/>
+
+                                <x-ui.table.sort-popover :options="['created' => 'تاریخ ایجاد', 'updated' => 'آخرین به‌روزرسانی', 'deadline' => 'مهلت', 'priority' => 'اولویت', 'title' => 'عنوان']"
+                                                         :sort="$sort" :sortDir="$sortDir" :isDefault="$sort === ''"/>
+
+                                <x-ui.table.col-toggle scope="taskboard-list" :columns="['status' => 'وضعیت', 'priority' => 'اولویت', 'deadline' => 'مهلت', 'checklist' => 'چک‌لیست', 'people' => 'افراد']"/>
+                            </div>
+                        @endif
 
                         <x-ui.forms.date-span-popover :active="$this->dateSpanActive()" :currentBasis="$dateBasis"/>
 
                         <span aria-hidden="true" class="mx-1 h-4 w-px shrink-0 bg-[var(--md-sys-color-outline-variant)]/40 max-sm:hidden"></span>
 
-                        <button type="button"
-                                wire:click="toggleSelectionMode"
-                                title="انتخاب گروهی" aria-label="انتخاب گروهی" aria-pressed="{{ $selectionMode ? 'true' : 'false' }}"
-                                class="inline-flex items-center justify-center gap-0.5 p-1 rounded-lg transition-colors normal-case {{ $selectionMode ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]' : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]' }}">
-                            <span class="material-symbols-rounded text-[18px] leading-none">{{ $selectionMode ? 'close' : 'checklist' }}</span>
-                            @if($selectionMode)
-                                <span wire:key="taskboard-selection-count" class="text-[10px] font-bold leading-none">{{ convertToPersian(count($selectedTasks ?? [])) }}</span>
-                            @endif
-                        </button>
+                        @if($viewMode !== 'timeline')
+                            <button type="button" wire:key="taskboard-tools-selection"
+                                    wire:click="toggleSelectionMode"
+                                    title="انتخاب گروهی" aria-label="انتخاب گروهی" aria-pressed="{{ $selectionMode ? 'true' : 'false' }}"
+                                    class="inline-flex items-center justify-center gap-0.5 p-1 rounded-lg transition-colors normal-case {{ $selectionMode ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]' : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]' }}">
+                                <span class="material-symbols-rounded text-[18px] leading-none">{{ $selectionMode ? 'close' : 'checklist' }}</span>
+                                @if($selectionMode)
+                                    <span wire:key="taskboard-selection-count" class="text-[10px] font-bold leading-none">{{ convertToPersian(count($selectedTasks ?? [])) }}</span>
+                                @endif
+                            </button>
+                        @endif
 
                         <button type="button"
                                 wire:click="exportTasks" wire:loading.attr="disabled" wire:target="exportTasks"
@@ -42,14 +57,18 @@
                             <span class="material-symbols-rounded text-[18px] leading-none">{{ $this->isMyTasks ? 'person' : 'assignment_ind' }}</span>
                         </button>
 
-                        <button type="button"
-                                @click="toggleFavoritesOnly()" :aria-pressed="showFavoritesOnly"
-                                :title="showFavoritesOnly ? 'نمایش همهٔ وظایف' : 'نمایش فقط سنجاق‌شده‌ها'"
-                                :aria-label="showFavoritesOnly ? 'نمایش همهٔ وظایف' : 'نمایش فقط سنجاق‌شده‌ها'"
-                                :class="showFavoritesOnly ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]' : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]'"
-                                class="inline-flex items-center justify-center p-1 rounded-lg transition-colors normal-case">
-                            <span class="material-symbols-rounded text-[18px] leading-none" :class="{ 'font-fill': showFavoritesOnly }">push_pin</span>
-                        </button>
+                        @include('livewire.dashboard.taskboard.today')
+
+                        @if(in_array($viewMode, ['card', 'list', 'table'], true))
+                            <button type="button" wire:key="taskboard-tools-pin"
+                                    @click="toggleFavoritesOnly()" :aria-pressed="showFavoritesOnly"
+                                    :title="showFavoritesOnly ? 'نمایش همهٔ وظایف' : 'فقط وظایف سنجاق‌شده'"
+                                    :aria-label="showFavoritesOnly ? 'نمایش همهٔ وظایف' : 'فقط وظایف سنجاق‌شده'"
+                                    :class="showFavoritesOnly ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]' : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]'"
+                                    class="inline-flex items-center justify-center p-1 rounded-lg transition-colors normal-case">
+                                <span class="material-symbols-rounded text-[18px] leading-none" :class="{ 'font-fill': showFavoritesOnly }">push_pin</span>
+                            </button>
+                        @endif
                     </x-ui.table.tools>
             </div>
 
@@ -332,14 +351,14 @@
 
     <button type="button" x-on:click="toggleHeaderDeclutter()" :aria-pressed="headerDeclutter"
             :aria-label="headerDeclutter ? 'نمایش نوار ابزار' : 'خلوت‌سازی سربرگ'"
-            :title="headerDeclutter ? 'نمایش نوار ابزار' : 'خلوت‌سازی سربرگ'"
+            :title="headerDeclutter ? 'نمایش نوار ابزار' : 'پنهان‌کردن نوار ابزار'"
             class="absolute top-2 md:-top-8 end-5 z-30 h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] transition-all duration-200 ease-out active:scale-95"
             :class="headerDeclutter ? 'flex' : 'hidden'">
         <span class="material-symbols-rounded text-base rotate-90">unfold_more</span>
     </button>
 
     <div
-        x-show="!swipeHintDismissed"
+        x-show="!swipeHintDismissed && $wire.viewMode === 'card'"
         x-cloak
         @click="dismissSwipeHint()"
         role="button"

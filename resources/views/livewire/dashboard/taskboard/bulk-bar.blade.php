@@ -2,7 +2,7 @@
     $columnConfig = $presenter->columnConfig();
 @endphp
 
-<div x-show="$wire.selectionMode && $wire.selectedTasks.length > 0"
+<div x-show="$wire.selectionMode && $wire.viewMode !== 'timeline' && $wire.selectedTasks.length > 0"
      x-transition:enter="transition ease-out duration-200"
      x-transition:enter-start="opacity-0 translate-y-4"
      x-transition:enter-end="opacity-100 translate-y-0"
@@ -11,7 +11,7 @@
      dir="rtl">
 
     <x-ui.badge variant="info">
-        {{ count($selectedTasks) }} مورد انتخاب شده
+        {{ convertToPersian(count($selectedTasks)) }} وظیفه انتخاب شده است
     </x-ui.badge>
 
     <div x-data="{ open: false }" class="relative">

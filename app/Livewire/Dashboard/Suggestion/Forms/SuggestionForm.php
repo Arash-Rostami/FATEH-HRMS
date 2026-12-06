@@ -42,7 +42,7 @@ class SuggestionForm extends Form
     protected function rules(): array
     {
         return [
-            'attachment' => 'nullable|file|mimes:pdf,png,jpg,jpeg,webp|max:' . config('file_upload_limits.document'),
+            'attachment' => 'nullable|file|mimes:pdf,png,jpg,jpeg,webp|max:' . config('uploads.document'),
             'feedbackTeam' => ['in:,agree,neutral,disagree'],
             'feedback.*' => ['in:agree,neutral,disagree'],
             'descriptionDepts.*' => ['nullable', 'string'],
@@ -89,7 +89,7 @@ class SuggestionForm extends Form
             'priority.in' => 'اولویت انتخابی معتبر نیست.',
             'attachment.file' => 'فایل انتخاب شده معتبر نیست.',
             'attachment.mimes' => 'فقط PDF یا تصویر PNG، JPG، JPEG و WEBP انتخاب کنید.',
-            'attachment.max' => 'حجم فایل باید حداکثر ' . convertToPersian((string) (config('file_upload_limits.document') / 1024)) . ' مگابایت باشد.',
+            'attachment.max' => 'حجم فایل باید حداکثر ' . convertToPersian((string) (config('uploads.document') / 1024)) . ' مگابایت باشد.',
             'feedbackTeam.in' => 'نظر واحد خود را از گزینه‌های فرم انتخاب کنید.',
             'feedback.*.in' => 'نظر هر واحد را از گزینه‌های فرم انتخاب کنید.',
         ];

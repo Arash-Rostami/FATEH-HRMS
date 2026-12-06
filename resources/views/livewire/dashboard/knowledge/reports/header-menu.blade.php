@@ -24,23 +24,6 @@
             </button>
         </div>
 
-        @unless(tenantOff('ai-report'))
-            <div class="flex items-center" x-data="{ navigating: false }">
-                <a href="{{ route('ai-report') }}" wire:navigate
-                   x-on:click="navigating = true; setTimeout(() => navigating = false, 6000)"
-                   class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--md-sys-color-on-surface)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors duration-200">
-                    <span class="material-symbols-rounded text-[16px]">article</span>
-                    <span>گزارش ساز هوشمند</span>
-                </a>
-                <div x-show="navigating" x-cloak x-transition.opacity.duration.200ms
-                     x-on:livewire:navigate-failed.window="navigating = false"
-                     x-on:livewire:navigate-aborted.window="navigating = false"
-                     class="fixed inset-0 z-[9999] flex items-center justify-center bg-[color-mix(in_srgb,var(--md-sys-color-primary)_60%,transparent)] backdrop-blur-sm">
-                    <x-ui.loaders.spin-badge text="در حال باز کردن صفحه…"/>
-                </div>
-            </div>
-        @endunless
-
         <button type="button" x-on:click="$dispatch('close-title-more'); $dispatch('open-modal', { name: 'reports-badge-legend' })"
                 class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--md-sys-color-on-surface)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors duration-200">
             <span class="material-symbols-rounded text-[16px]">notifications</span>

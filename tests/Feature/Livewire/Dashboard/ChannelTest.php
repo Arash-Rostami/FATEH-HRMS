@@ -36,6 +36,7 @@ use App\Services\ProjectTask\ChannelProvisioner;
 use Illuminate\Http\Testing\File;
 use Illuminate\Http\UploadedFile;
 use App\Livewire\Dashboard\Channel\Main;
+use App\Enums\ChannelRole;
 use App\Models\Channel;
 use App\Models\ChannelMember;
 use App\Models\ChannelMessage;
@@ -261,6 +262,45 @@ class ChannelTest extends TestCase
         }
         DB::purge('mysql');
         config(['database.default' => 'mysql']);
+    }
+
+    public function test_selecting_the_linked_channel_again_keeps_the_open_link()
+    {
+        $owner = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+
+        $component = Livewire::actingAs($owner)
+            ->test(Main::class)
+            ->set('create.name', 'OpenKeep')
+            ->set('create.type', 'open')
+            ->call('createChannel');
+
+        $channel = Channel::where('name', 'OpenKeep')->firstOrFail();
+
+        $component->set('open', $channel->id)
+            ->call('selectChannel', $channel->id)
+            ->assertSet('open', $channel->id);
+    }
+
+    public function test_selecting_another_channel_or_going_back_clears_a_stale_open_link()
+    {
+        $owner = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+
+        $component = Livewire::actingAs($owner)
+            ->test(Main::class)
+            ->set('create.name', 'OpenStale')
+            ->set('create.type', 'open')
+            ->call('createChannel');
+
+        $stale = Channel::where('name', 'OpenStale')->firstOrFail();
+
+        $component->set('open', $stale->id)
+            ->set('create.name', 'OpenNext')
+            ->set('create.type', 'open')
+            ->call('createChannel')
+            ->assertSet('open', null)
+            ->set('open', $stale->id)
+            ->call('backToList')
+            ->assertSet('open', null);
     }
 
     public function test_channel_crud_lifecycle()
@@ -3483,6 +3523,26 @@ class ChannelTest extends TestCase
         $this->assertFalse(app(LeaveChannelAction::class)->execute($channel->id, $owner->id));
         $this->assertTrue(app(LeaveChannelAction::class)->execute($channel->id, $admin->id));
         $this->assertSame([$owner->id], $this->memberIds($channel));
+    }
+
+    public function test_can_post_and_the_writable_by_scope_agree_for_every_role_and_share_one_role_list(): void
+    {
+        [$owner, $admin, $member, $viewer, $odd] = $this->activeUsers(5);
+        $channel = $this->channelWithMembers($owner, [$admin, $member, $viewer, $odd]);
+        $this->promote($channel, $admin);
+        DB::table('channel_members')->where('channel_id', $channel->id)->where('user_id', $viewer->id)->update(['role' => ChannelRole::Viewer->value]);
+        DB::table('channel_members')->where('channel_id', $channel->id)->where('user_id', $odd->id)->update(['role' => 'bogus']);
+
+        $this->assertSame([ChannelRole::Member->value, ChannelRole::Admin->value], ChannelAccessPolicy::POST_ROLES);
+
+        foreach ([[$owner, true], [$admin, true], [$member, true], [$viewer, false], [$odd, false]] as [$user, $expected]) {
+            $fresh = Channel::findOrFail($channel->id);
+
+            $this->assertSame($expected, ChannelAccessPolicy::canPost($fresh, $user));
+            $this->assertSame($expected, Channel::query()->writableBy($user->id)->whereKey($channel->id)->exists());
+        }
+
+        $this->assertFalse(ChannelAccessPolicy::canPost($channel, $this->activeUsers(1)[0]));
     }
 
     public function test_the_policy_returns_the_viewer_abilities_per_role_and_the_header_only_needs_can_leave(): void

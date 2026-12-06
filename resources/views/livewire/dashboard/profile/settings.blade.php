@@ -79,7 +79,7 @@
                             <div class="flex items-center justify-between gap-2 text-[11px] text-[var(--md-sys-color-on-surface)]">
                                 <span class="truncate" x-text="name"></span>
                                 <button type="button" @click="$store.sound.toggleMute(id, 'channel')"
-                                        :aria-label="$store.sound.isAllMuted('channel') ? 'بی‌صدا کردن' : 'روشن کردن صدا'" :title="$store.sound.isAllMuted('channel') ? 'بی‌صدا کردن' : 'روشن کردن صدا'"
+                                        :aria-label="$store.sound.isAllMuted('channel') ? 'بی‌صدا کردن' : 'روشن کردن صدا'" :title="$store.sound.isAllMuted('channel') ? 'بی‌صداکردن' : 'روشن‌کردن صدا'"
                                         class="flex-shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-full text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors">
                                     <span class="material-symbols-rounded text-[14px]" x-text="$store.sound.isAllMuted('channel') ? 'volume_up' : 'volume_off'"></span>
                                 </button>
@@ -98,7 +98,7 @@
                             <div class="flex items-center justify-between gap-2 text-[11px] text-[var(--md-sys-color-on-surface)]">
                                 <span class="truncate" x-text="name"></span>
                                 <button type="button" @click="$store.sound.toggleMute(id, 'contact')"
-                                        :aria-label="$store.sound.isAllMuted('contact') ? 'بی‌صدا کردن' : 'روشن کردن صدا'" :title="$store.sound.isAllMuted('contact') ? 'بی‌صدا کردن' : 'روشن کردن صدا'"
+                                        :aria-label="$store.sound.isAllMuted('contact') ? 'بی‌صدا کردن' : 'روشن کردن صدا'" :title="$store.sound.isAllMuted('contact') ? 'بی‌صداکردن' : 'روشن‌کردن صدا'"
                                         class="flex-shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-full text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors">
                                     <span class="material-symbols-rounded text-[14px]" x-text="$store.sound.isAllMuted('contact') ? 'volume_up' : 'volume_off'"></span>
                                 </button>
@@ -117,7 +117,7 @@
                             <div class="flex items-center justify-between gap-2 text-[11px] text-[var(--md-sys-color-on-surface)]">
                                 <span class="truncate" x-text="name"></span>
                                 <button type="button" @click="$store.sound.toggleMute(id, 'project')"
-                                        :aria-label="$store.sound.isAllMuted('project') ? 'بی‌صدا کردن' : 'روشن کردن صدا'" :title="$store.sound.isAllMuted('project') ? 'بی‌صدا کردن' : 'روشن کردن صدا'"
+                                        :aria-label="$store.sound.isAllMuted('project') ? 'بی‌صدا کردن' : 'روشن کردن صدا'" :title="$store.sound.isAllMuted('project') ? 'بی‌صداکردن' : 'روشن‌کردن صدا'"
                                         class="flex-shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-full text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors">
                                     <span class="material-symbols-rounded text-[14px]" x-text="$store.sound.isAllMuted('project') ? 'volume_up' : 'volume_off'"></span>
                                 </button>
@@ -165,8 +165,8 @@
                         <p class="text-xs font-bold text-[var(--md-sys-color-on-surface)]" x-text="mod.label"></p>
                         <div class="flex flex-wrap gap-1.5 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
                             <span x-show="mod.cols" class="px-2 py-0.5 rounded-full bg-[var(--md-sys-color-surface-variant)]/60"><span x-text="(tableState.modules[mod.id]?.hiddenCols ?? 0) + ' ' + (mod.colsLabel ?? 'ستون') + ' مخفی'"></span></span>
-                            <span class="px-2 py-0.5 rounded-full bg-[var(--md-sys-color-surface-variant)]/60" x-text="'نوار ابزار: ' + (tableState.modules[mod.id]?.toolbarCollapsed ? 'جمع‌شده' : 'باز')"></span>
-                            <span class="px-2 py-0.5 rounded-full bg-[var(--md-sys-color-surface-variant)]/60" x-text="'تمام‌صفحه: ' + (tableState.modules[mod.id]?.maximized ? 'روشن' : 'خاموش')"></span>
+                            <span x-show="mod.flags !== false" class="px-2 py-0.5 rounded-full bg-[var(--md-sys-color-surface-variant)]/60" x-text="'نوار ابزار: ' + (tableState.modules[mod.id]?.toolbarCollapsed ? 'جمع‌شده' : 'باز')"></span>
+                            <span x-show="mod.flags !== false" class="px-2 py-0.5 rounded-full bg-[var(--md-sys-color-surface-variant)]/60" x-text="'تمام‌صفحه: ' + (tableState.modules[mod.id]?.maximized ? 'روشن' : 'خاموش')"></span>
                         </div>
                     </div>
                     <button type="button" @click="resetTableModule(mod.id)"
@@ -211,6 +211,7 @@
 
         <div class="p-4 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container)]/40 space-y-3">
             <p class="text-xs font-bold text-[var(--md-sys-color-on-surface-variant)]">حالت تمرکز <span class="opacity-60">(قابل مشاهده برای همکاران)</span></p>
+            <p class="text-[11px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">در حالت تمرکز، اعلان مرورگر برای پیام‌ها موقتاً متوقف می‌شود. اگر اعلان پیام‌ها را روشن کرده باشید، پس از پایان زمان تمرکز ممکن است تعداد پیام‌های خوانده‌نشده را در یک اعلان ببینید.</p>
 
             <div x-show="!$store.focus.active" class="space-y-3">
                 <div class="flex flex-wrap gap-2">

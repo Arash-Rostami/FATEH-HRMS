@@ -68,6 +68,7 @@ class TabPresenter
                 ->online()
                 ->whereNotIn('presence', PresenceStatus::unreachableValues())
                 ->with(['profile', 'profile.details' => fn($q) => $q->where('key', 'display_name')])
+                ->withExists(['liveMcpTokens as has_agent' => fn($q) => $q->where('last_used_at', '>', now()->subMinutes(15))])
                 ->get()
                 ->sortBy(fn(User $u) => $u->rank())
                 ->values(),

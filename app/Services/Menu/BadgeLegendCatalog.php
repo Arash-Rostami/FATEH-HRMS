@@ -2,6 +2,8 @@
 
 namespace App\Services\Menu;
 
+use App\Models\User;
+
 class BadgeLegendCatalog
 {
     public static function groups(): array
@@ -39,6 +41,7 @@ class BadgeLegendCatalog
                 'ai-report' => ['label' => 'گزارش ساز هوشمند', 'icon' => 'article'],
                 'correspondence' => ['label' => 'مکاتبات', 'icon' => 'mail'],
                 'launchpad' => ['label' => 'پیشخوان برنامه‌ها', 'icon' => 'rocket_launch'],
+                'agent' => ['label' => 'اتصال دستیار', 'icon' => 'smart_toy'],
             ],
             'tasks' => [
                 'list' => ['label' => 'فهرست', 'icon' => 'checklist'],
@@ -300,13 +303,20 @@ class BadgeLegendCatalog
                 'clears' => 'با باز کردن برنامه خاموش می‌شود. اگر چند برنامهٔ بازنشده دارید، باید همهٔ آن‌ها را باز کنید تا نقطه خاموش شود. با حذف یا غیرفعال شدن برنامه، پایان مهلت دسترسی یا برداشتن دسترسی شما نیز نشانگر آن برنامه پاک می‌شود.',
                 'surface' => 'نقطهٔ کنار گزینهٔ «پیشخوان برنامه‌ها» در منوی اصلی.',
             ],
+            'profile-controller' => [
+                'group' => 'compliance', 'subgroup' => 'agent', 'tone' => 'gold', 'icon' => 'smart_toy',
+                'label' => 'اعتبار کلید دسترسی رو به پایان است',
+                'lights' => 'وقتی تا پایان اعتبار دست‌کم یک کلید دسترسی ' . convertToPersian(User::MCP_EXPIRY_NOTICE_DAYS) . ' روز یا کمتر مانده باشد.',
+                'clears' => 'وقتی اعتبار همهٔ کلیدهای دارای هشدار تمام شود یا آن‌ها را لغو کنید. برای ادامهٔ اتصال، کلید تازه را پیش از لغو کلید قبلی در برنامهٔ دستیار وارد کنید.',
+                'surface' => 'نقطهٔ قرمز کنار «پروفایل» و «دستیار» دیده می‌شود. برای دیدن اینکه کدام کلید به پایان اعتبار نزدیک است، فهرست کلیدهای دسترسی را باز کنید.',
+            ],
             'media-controller' => [
                 'group' => 'content', 'subgroup' => 'library', 'tone' => 'gold', 'icon' => 'video_library',
                 'label' => 'رسانه‌های پخش‌نشده',
                 'lights' => 'رسانه‌ای در ۳۰ روز اخیر منتشر شده که هنوز آن را پخش نکرده‌اید. این نقطه برای رسانه‌ای که خودتان منتشر کرده‌اید یا برای جلسهٔ تازهٔ یک سری قدیمی روشن نمی‌شود.',
                 'clears' => 'از هر رسانهٔ تازه یک جلسه پخش کنید. وقتی مورد تازه‌ای باقی نماند، نقطه خاموش می‌شود. رسانه پس از ۳۰ روز یا با پایان دسترسی از شمار موارد تازه خارج می‌شود.',
-                'surface' => 'نقطهٔ کنار «دانش سازمانی» در منوی اصلی. موارد تازه در زبانهٔ «رسانه» نشان «جدید» دارند.',
+                'surface' => 'نقطهٔ کنار «رسانه» در منوی اصلی (گروه «دانش سازمانی»). موارد تازه در زبانهٔ «رسانه» نشان «جدید» دارند.',
             ],
-        ], fn (string $key) => !tenantOffName($key) && !($key === 'media-controller' && tenantOff('knowledge:media')), ARRAY_FILTER_USE_KEY);
+        ], fn (string $key) => !tenantOffName($key) && !($key === 'media-controller' && tenantOff('knowledge:media')) && !($key === 'profile-controller' && tenantOff('mcp')), ARRAY_FILTER_USE_KEY);
     }
 }

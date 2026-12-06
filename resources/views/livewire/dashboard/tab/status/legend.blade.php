@@ -3,7 +3,7 @@
     $tierTexts = [
         \App\Enums\SkillTier::Endorsed->value => 'حداقل ' . \App\Models\SkillUser::ENDORSEMENT_SATURATION_CAP . ' همکار این مهارت را در این فرد تأیید کرده‌اند.',
         \App\Enums\SkillTier::Active->value => 'این همکار اخیراً (در بازهٔ زمانی فعال) از این مهارت استفاده کرده است.',
-        \App\Enums\SkillTier::Unused->value => 'مهارت ثبت شده است، اما هنوز به سطح تأییدشده نرسیده و استفادهٔ اخیر برای آن ثبت نشده است.',
+        \App\Enums\SkillTier::Unused->value => 'برای این مهارت هنوز تأیید کافی ثبت نشده است. سابقه‌ای از استفادهٔ اخیر آن هم ثبت نشده است.',
     ];
 
     $tabs = [
@@ -104,6 +104,18 @@
             </div>
         </div>
 
+        @unless(tenantOff('service-badges'))
+            <div wire:key="status-legend-service" class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--tool-gold-bg)] text-[var(--tool-gold-text)]">
+                    <span class="material-symbols-rounded text-[16px]">sunny</span>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[12px] font-bold text-[var(--md-sys-color-on-surface)] mb-0.5">نشان‌های سابقهٔ همکاری</p>
+                    <p class="text-[12px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">پس از یک سال کامل همکاری، نشان سابقه کنار کارت همکار دیده می‌شود. هر ستاره یک سال، هر ماه پنج سال و هر خورشید ده سال را نشان می‌دهد. برای دیدن زمان باقی‌مانده تا نشان بعدی، «درباره من» را باز کنید.</p>
+                </div>
+            </div>
+        @endunless
+
         <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary)]/10 text-[var(--md-sys-color-primary)]">
                 <span class="material-symbols-rounded text-[16px]">domain</span>
@@ -202,7 +214,7 @@
             </div>
             <div class="min-w-0">
                 <p class="text-[12px] font-bold text-[var(--md-sys-color-on-surface)] mb-0.5">سرپرست دپارتمان (بالفعل)</p>
-                <p class="text-[12px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">سرپرست هر دپارتمان از روی پایگاه دادهٔ «مدیر» تعیین نمی‌شود؛ بلکه بالاترین رتبهٔ فعالِ حاضر در همان دپارتمان به‌طور خودکار به‌عنوان سرپرست در نظر گرفته می‌شود. بنابراین اگر مدیر اصلی غایب یا غیرفعال باشد، ارشد بعدی به‌جای او نشان داده می‌شود.</p>
+                <p class="text-[12px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">سامانه در نمودار، ارشدترین عضوِ نمایش‌داده‌شدهٔ هر دپارتمان را در جایگاه سرپرست نشان می‌دهد. اگر آن فرد در فهرست فعلی نباشد، نفر بعدی بر اساس رتبه در همان جایگاه دیده می‌شود.</p>
             </div>
         </div>
         </div>

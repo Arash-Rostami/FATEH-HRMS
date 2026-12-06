@@ -55,7 +55,7 @@ class DmsFormPresenter
             ->downloadable()
             ->previewable()
             ->imageEditor()
-            ->maxSize(config('file_upload_limits.document'))
+            ->maxSize(config('uploads.document'))
             ->getUploadedFileNameForStorageUsing(
                 fn(TemporaryUploadedFile $file): string => self::forgeFileName($file)
             )
@@ -75,7 +75,7 @@ class DmsFormPresenter
             ->downloadable()
             ->previewable()
             ->imageEditor()
-            ->maxSize(config('file_upload_limits.document'))
+            ->maxSize(config('uploads.document'))
             ->acceptedFileTypes([
                 'application/pdf',
                 'application/msword',

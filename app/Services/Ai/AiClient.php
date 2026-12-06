@@ -12,7 +12,14 @@ use RuntimeException;
 
 class AiClient
 {
+    public const DEMO_OFF = 'این قابلیت در نسخهٔ نمایشی غیرفعال است.';
+
     private int $tokens = 0;
+
+    public static function disabled(string $feature): bool
+    {
+        return (int) self::setting($feature, 'daily_cap') < 0;
+    }
 
     public static function isConfigured(): bool
     {
@@ -28,6 +35,14 @@ class AiClient
     {
         $this->tokens = 0;
         $settings ??= $feature;
+
+        if (self::disabled($settings)) {
+            throw new DomainException('disabled');
+        }
+
+        if ((int) self::setting($settings, 'daily_cap') === 0) {
+            throw new DomainException('quota');
+        }
 
         try {
             $response = Http::withHeaders([

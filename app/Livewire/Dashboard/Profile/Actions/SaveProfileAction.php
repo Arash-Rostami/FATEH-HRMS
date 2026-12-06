@@ -6,7 +6,9 @@ use App\Livewire\Dashboard\Profile\Forms\ProfileForm;
 use App\Models\Profile;
 use App\Traits\CleansAttachedFiles;
 use App\Traits\StoresAttachedFiles;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Morilog\Jalali\Jalalian;
 
 class SaveProfileAction
@@ -44,6 +46,21 @@ class SaveProfileAction
 
         try {
             $profile->save();
+        } catch (UniqueConstraintViolationException $e) {
+            if ($imagePath) {
+                static::deleteStoredFiles($imagePath);
+            }
+
+            $user->unsetRelation('profile');
+
+            $field = collect(['id_card_number', 'id_booklet_number'])
+                ->first(fn (string $column) => str_contains($e->getMessage(), "profiles_{$column}_unique"));
+
+            if ($field === null) {
+                throw $e;
+            }
+
+            throw ValidationException::withMessages(["form.{$field}" => __("resources/profile/strings.validation.{$field}.unique")]);
         } catch (\Throwable $e) {
             if ($imagePath) {
                 static::deleteStoredFiles($imagePath);

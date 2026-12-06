@@ -17,7 +17,7 @@
                 <x-ui.buttons.module-links :active="$activeTab" :tabs="[
                     ['id' => 'report', 'icon' => 'edit_note', 'label' => 'گزارش و فرم', 'condition' => $activeTab !== 'compose', 'click' => '$wire.switchTab(\'report\')'],
                     ['id' => 'table', 'icon' => 'table_rows', 'label' => 'جدول گزارش‌ها', 'condition' => $activeTab !== 'compose', 'click' => '$wire.switchTab(\'table\')'],
-                    ['id' => 'knowledge', 'icon' => 'show_chart', 'label' => 'گزارش‌های سازمانی', 'short' => 'گزارش‌ها', 'condition' => !tenantOff('knowledge'), 'route' => route('knowledge')],
+                    ['id' => 'knowledge', 'icon' => 'menu_book', 'label' => 'کتابخانه (گزارشات)', 'short' => 'کتابخانه', 'condition' => !tenantOff('knowledge'), 'route' => route('knowledge')],
                 ]"/>
                 <x-ui.buttons.title-more guide="ai-report">
                 <x-slot:actions>
@@ -46,7 +46,7 @@
                     @endif
 
                     @if($report !== null && $activeTab !== 'table' && $report->status === AiReport::STATUS_READY)
-                        <x-ui.buttons.form wire:key="ai-report-print-button" type="button" variant="tonal" size="icon" icon="print" title="چاپ یا ذخیره PDF: در پنجرهٔ چاپ، مقصد «ذخیره به‌صورت PDF» را انتخاب کنید"
+                        <x-ui.buttons.form wire:key="ai-report-print-button" type="button" variant="tonal" size="icon" icon="print" title="چاپ یا ذخیرهٔ PDF؛ در پنجرهٔ چاپ «ذخیره به‌صورت PDF» را بزنید"
                                             aria-label="چاپ یا ذخیره PDF: در پنجرهٔ چاپ، مقصد «ذخیره به‌صورت PDF» را انتخاب کنید" class="!h-8 !w-8 !p-0 !rounded-lg" x-on:click="window.print()"/>
                         <x-ui.buttons.form wire:key="ai-report-copy-button" type="button" variant="tonal" size="icon" icon="content_copy"
                                            title="رونوشت متن و ارقام" aria-label="رونوشت متن و ارقام" class="print:hidden !h-8 !w-8 !p-0 !rounded-lg"
@@ -115,8 +115,8 @@
                                 <x-dashboard.member-picker model="shareRecipients" :candidates="$this->recipientCandidates" mode="multi" bulk :dept-options="$this->deptOptions"/>
                             </div>
                         @endif
-                        <p class="text-[10.5px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">تا {{ $limits['recipients'] }} همکار را انتخاب کنید و «ارسال» را بزنید. این انتخاب‌ها دسترسی همکاران را تعیین می‌کنند؛ برداشتن تیک و زدن «ارسال»، دسترسی اشتراکی فرد را قطع می‌کند. با برداشتن همهٔ تیک‌ها، اشتراک پایان می‌یابد. مالک و مدیران بر اساس دسترسی مدیریتی همچنان امکان مشاهده دارند. اشتراک‌گذاری، گزارش را هم ذخیره می‌کند.</p>
-                        <p class="text-[10.5px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">تا وقتی گزارش گیرنده دارد، عنوان، ویرایش دستی و بازگشت به نسخهٔ قبل قفل‌اند. اصلاح با هوش مصنوعی، گزارشی تازه و خصوصی برای شما می‌سازد و گزارش همکاران را تغییر نمی‌دهد.</p>
+                        <p class="text-[10.5px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">تا {{ $limits['recipients'] }} همکار را انتخاب کنید و «ارسال» را بزنید. این کار گزارش را هم ذخیره می‌کند. برای برداشتن دسترسی یک همکار، تیک کنار نام او را بردارید و دوباره «ارسال» را بزنید. برای پایان اشتراک، همهٔ تیک‌ها را بردارید و «ارسال» را بزنید. دسترسی مالک و مدیران دارای مجوز برقرار می‌ماند.</p>
+                        <p class="text-[10.5px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">برای تغییر عنوان، ویرایش دستی یا بازگشت به نسخهٔ قبل، ابتدا دسترسی گیرندگان را بردارید. اصلاح با هوش مصنوعی یک گزارش تازه و خصوصی برای شما می‌سازد.</p>
                         <x-ui.buttons.form loading="share" wire:click="share">ارسال</x-ui.buttons.form>
                     </div>
                 </x-ui.modals.dialog>

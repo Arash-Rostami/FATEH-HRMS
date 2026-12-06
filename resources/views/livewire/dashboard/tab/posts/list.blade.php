@@ -6,10 +6,11 @@
             @php
                 $isFresh = $pin->isFresh();
                 $isSeen = $this->seenIds->has($pin->id);
+                $halo = $this->unreadIds->has($pin->id) ? 'bg-[color-mix(in_srgb,var(--md-sys-color-primary)_9%,var(--md-sys-color-surface))]! border-s-4! border-s-[color:var(--md-sys-color-primary)]!' : '';
             @endphp
             <article wire:key="post-list-pin-{{ $pin->id }}" data-rf="posts-{{ $pin->id }}"
                 @click="$dispatch('select-post', { id: {{ $pin->id }} })"
-                class="flex items-center gap-4 p-3 bg-[var(--md-sys-color-surface-container-low)] hover:bg-[var(--md-sys-color-surface-container)] rounded-xl transition-all duration-300 border border-[var(--md-sys-color-secondary)]/30 hover:border-[var(--md-sys-color-primary)]/30 group cursor-pointer shadow-sm hover:shadow-md">
+                class="{{ $halo }} flex items-center gap-4 p-3 bg-[var(--md-sys-color-surface-container-low)] hover:bg-[var(--md-sys-color-surface-container)] rounded-xl transition-all duration-300 border border-[var(--md-sys-color-secondary)]/30 hover:border-[var(--md-sys-color-primary)]/30 group cursor-pointer shadow-sm hover:shadow-md">
                 <div class="shrink-0 w-16 h-16 rounded-lg overflow-hidden bg-[var(--md-sys-color-surface-variant)] relative">
                     <img src="{{ $pin->image_url }}" alt="{{ superClean($pin->title, 200) }}" loading="lazy" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
                     <span class="absolute top-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[var(--md-sys-color-secondary)] text-[var(--md-sys-color-on-secondary)] text-[9px] font-bold">
@@ -39,11 +40,12 @@
                 @php
                     $isFresh = $post->isFresh();
                     $isSeen = $this->seenIds->has($post->id);
+                    $halo = $this->unreadIds->has($post->id) ? 'bg-[color-mix(in_srgb,var(--md-sys-color-primary)_9%,var(--md-sys-color-surface))]! border-s-4! border-s-[color:var(--md-sys-color-primary)]!' : '';
                 @endphp
                 <article wire:key="post-list-{{ $post->id }}" data-rf="posts-{{ $post->id }}"
                     x-show="!onlySaved || $store.pinned.isPinned({{ $post->id }}, 'post')"
                     @click="$dispatch('select-post', { id: {{ $post->id }} })"
-                    class="flex items-center gap-4 p-3 bg-[var(--md-sys-color-surface-container-low)] hover:bg-[var(--md-sys-color-surface-container)] rounded-xl transition-all duration-300 border border-[var(--md-sys-color-outline-variant)]/20 hover:border-[var(--md-sys-color-primary)]/30 group cursor-pointer shadow-sm hover:shadow-md">
+                    class="{{ $halo }} flex items-center gap-4 p-3 bg-[var(--md-sys-color-surface-container-low)] hover:bg-[var(--md-sys-color-surface-container)] rounded-xl transition-all duration-300 border border-[var(--md-sys-color-outline-variant)]/20 hover:border-[var(--md-sys-color-primary)]/30 group cursor-pointer shadow-sm hover:shadow-md">
                     <div class="shrink-0 w-16 h-16 rounded-lg overflow-hidden bg-[var(--md-sys-color-surface-variant)]">
                         <img src="{{ $post->image_url }}" alt="{{ superClean($post->title, 200) }}" loading="lazy" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
                     </div>

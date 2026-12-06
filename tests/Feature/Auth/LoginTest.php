@@ -4,6 +4,8 @@ namespace Tests\Feature\Auth;
 
 use App\Livewire\Auth\ForgotPassword;
 use App\Livewire\Auth\Login;
+use App\Livewire\Auth\Presentation\LoginCapabilitiesPresenter;
+use App\Livewire\Auth\Presentation\LoginSmartMediaPresenter;
 use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -106,6 +108,98 @@ class LoginTest extends TestCase
             ->assertSet('outcome', 'success');
 
         $this->assertStringContainsString('channels', json_encode($component->effects));
+    }
+
+    public function test_smart_media_picks_occasion_then_weather_then_season_and_is_off_by_default(): void
+    {
+        $this->assertSame(['nowruz', 'spring'], LoginSmartMediaPresenter::candidates('scene-nowruz', 1));
+        $this->assertSame(['xmas', 'autumn'], LoginSmartMediaPresenter::candidates('scene-christmas', 9));
+        $this->assertSame(['rain', 'winter'], LoginSmartMediaPresenter::candidates('scene-rain scene-thunderstorm', 10));
+        $this->assertSame(['rain', 'summer'], LoginSmartMediaPresenter::candidates('scene-drizzle', 4));
+        $this->assertSame(['snow', 'winter'], LoginSmartMediaPresenter::candidates('scene-snow', 12));
+        $this->assertSame(['summer'], LoginSmartMediaPresenter::candidates('scene-cloudy', 6));
+        $this->assertSame(['spring'], LoginSmartMediaPresenter::candidates('scene-yalda', 3));
+        $this->assertSame(['autumn'], LoginSmartMediaPresenter::candidates('', 7));
+
+        config(['app.auth_smart' => false]);
+        $this->assertSame([], app(LoginSmartMediaPresenter::class)->media());
+    }
+
+    public function test_the_capabilities_ticker_follows_the_tenancy_switches_and_hides_below_three_items(): void
+    {
+        config(['app.off' => [], 'app.ai_assistant_access' => true, 'services.ai_assistant.url' => 'https://ai.example.test', 'app.ai_document_access' => true]);
+        config(['ai.gateway.key' => 'key', 'ai.gateway.url' => 'https://ai.example.test']);
+        $labels = fn (): array => array_column((new LoginCapabilitiesPresenter())->items(), 'label');
+
+        $this->assertContains('قابلیت‌های هوشمند', $labels());
+        config(['ai.gateway.key' => null]);
+        $this->assertNotContains('قابلیت‌های هوشمند', $labels());
+        config(['ai.gateway.key' => 'key']);
+
+        $this->assertContains('AI', $labels());
+        $this->assertContains('خوانش هوشمند اسناد', $labels());
+        $this->assertContains('Multi-Tenancy', $labels());
+        $this->assertContains('CMS', $labels());
+        $this->assertContains('ماژول‌های کاملاً رسپانسیو', $labels());
+
+        $ticker = (new LoginCapabilitiesPresenter())->ticker();
+        $this->assertSame(array_reverse((new LoginCapabilitiesPresenter())->items()), $ticker['items']);
+        $this->assertSame((int) ceil(12 / count($ticker['items'])), $ticker['repeat']);
+
+        config(['locks.disabled' => false]);
+        $this->assertContains('قفل چندلایه ماژول', $labels());
+        config(['locks.disabled' => true]);
+        $this->assertNotContains('قفل چندلایه ماژول', $labels());
+        config(['locks.disabled' => false]);
+
+        $tints = array_column((new LoginCapabilitiesPresenter())->items(), 'ai');
+        $this->assertCount(4, array_filter($tints));
+        foreach ($tints as $i => $isAi) {
+            $this->assertFalse($isAi && ($tints[$i + 1] ?? false), 'two AI items sit side by side');
+        }
+
+        config(['app.ai_assistant_access' => false, 'app.ai_document_access' => false]);
+        $this->assertNotContains('AI', $labels());
+        $this->assertNotContains('خوانش هوشمند اسناد', $labels());
+        config(['app.ai_assistant_access' => 'lock']);
+        $this->assertNotContains('AI', $labels());
+        config(['app.ai_assistant_access' => true, 'app.ai_document_access' => true]);
+        $this->assertContains('قابل اتصال به ایجنت شخصی', $labels());
+        $this->assertContains('API اتصال خودکار', $labels());
+
+        $noPush = ['public' => null, 'private' => null, 'subject' => null];
+        $push = ['public' => 'a', 'private' => 'b', 'subject' => 'mailto:x@example.com'];
+
+        config(['services.webpush' => $noPush]);
+        $this->assertContains('اعلانات چندکاناله هوشمند', $labels());
+
+        config(['app.off' => ['notify:mail', 'notify:sms']]);
+        $this->assertNotContains('اعلانات چندکاناله هوشمند', $labels());
+
+        config(['services.webpush' => $push]);
+        $this->assertContains('اعلانات چندکاناله هوشمند', $labels());
+
+        config(['app.off' => ['notify:mail', 'notify:sms', 'channel', 'contact']]);
+        $this->assertNotContains('اعلانات چندکاناله هوشمند', $labels());
+
+        config(['app.off' => []]);
+        $this->assertContains('استقرار اپ درون برنامه ای', $labels());
+        $this->assertContains('API اتصال خودکار', $labels());
+
+        $this->assertContains('خوانش هوشمند اسناد', $labels());
+
+        config(['services.webpush' => $noPush, 'app.off' => ['ai-assistant', 'mcp', 'launchpad', 'notify']]);
+        $this->assertNotContains('اعلانات چندکاناله هوشمند', $labels());
+        $this->assertNotContains('AI', $labels());
+        $this->assertNotContains('قابل اتصال به ایجنت شخصی', $labels());
+        $this->assertNotContains('استقرار اپ درون برنامه ای', $labels());
+        $this->assertNotContains('API اتصال خودکار', $labels());
+        $this->assertNotContains('SSO', $labels());
+
+        $this->blade('<x-auth.capabilities/>')
+            ->assertSee('title="قابل شخصی‌سازی کامل"', false)
+            ->assertSee('aria-label="قابل شخصی‌سازی کامل"', false)
+            ->assertDontSee('title="قابل اتصال به ایجنت شخصی"', false);
     }
 
     public function test_failed_login_flags_the_button_as_failed(): void

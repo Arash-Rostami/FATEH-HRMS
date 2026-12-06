@@ -128,6 +128,7 @@ html.theme-switching *::after {
         --tool-gold-bg: #f7e1c6;
         --tool-gold-text: #3d260c;
         --tool-gold-color: #8a5a23;
+        --tool-sun-color: #C98F00;
 
         --presence-onsite: #00A44A;
         --presence-remote: #002060;
@@ -205,6 +206,7 @@ html.theme-switching *::after {
         --tool-gold-bg: #4d3211;
         --tool-gold-text: #f7e1c6;
         --tool-gold-color: #d1a673;
+        --tool-sun-color: #FFC83D;
 
         --md-sys-color-scrim: #000000;
         --md-sys-color-shadow: #000000;

@@ -49,7 +49,7 @@
                             </span>
                         @else
                             <button wire:key="tasksheet-tile-chip-btn" type="button" wire:click="toggleBaselineWindow"
-                                    title="{{ $this->viewingBaseline ? 'بازگشت به بازهٔ انتخاب‌شده' : 'دیدن گزارش بازهٔ قبلی با همین تعداد روز' }}"
+                                    title="{{ $this->viewingBaseline ? 'بازگشت به بازهٔ انتخاب‌شده' : 'گزارش بازهٔ قبلی با مدت یکسان' }}"
                                     class="inline-flex items-center gap-0.5 text-[10px] font-bold rounded-md px-1 -mx-1 transition-colors hover:bg-[var(--md-sys-color-surface-container-highest)] cursor-pointer {{ $chipClasses }}">
                                 <span class="material-symbols-rounded text-[12px]">{{ $tile['chip']['icon'] }}</span>
                                 {{ $tile['chip']['text'] }}

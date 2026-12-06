@@ -93,7 +93,7 @@ trait HasUserHooks
             && $user->getOriginal('status') === 'active'
             && $user->getOriginal('type') !== UserType::Guest->value;
 
-        $leaving = $wasVisible && ($user->status !== 'active' || $user->type === UserType::Guest->value);
+        $leaving = $wasVisible && ($user->status !== 'active' || $user->isGuest());
 
         if ($leaving && Channel::query()
                 ->where('owner_id', $user->getKey())
@@ -140,7 +140,7 @@ trait HasUserHooks
 
         $leavingBoard = !$user->wasRecentlyCreated && $user->wasChanged(['status', 'type'])
             && $user->getOriginal('status') === 'active'
-            && ($user->status !== 'active' || $user->type === UserType::Guest->value);
+            && ($user->status !== 'active' || $user->isGuest());
 
         if ($leavingBoard) {
             $user->cancelFutureReservations();

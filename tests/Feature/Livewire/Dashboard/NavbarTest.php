@@ -3,15 +3,20 @@
 namespace Tests\Feature\Livewire\Dashboard;
 
 use App\Enums\PresenceStatus;
+use App\Livewire\Dashboard\Navbar\Actions\FetchHolidayAction;
 use App\Livewire\Dashboard\Navbar\Actions\FetchWeatherAction;
 use App\Livewire\Dashboard\Navbar\CommandPalette;
+use App\Livewire\Dashboard\Navbar\Presentation\HeaderScenePresenter;
 use App\Livewire\Dashboard\Navbar\QuickSettings;
 use App\Livewire\Dashboard\Navbar\StatusSwitcher;
 use App\Livewire\Dashboard\Navbar\Weather;
+use App\Livewire\Dashboard\Tabs;
 use App\Models\Onboarding;
 use App\Models\Profile;
 use App\Models\Ticket;
 use App\Models\User;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -88,6 +93,144 @@ class NavbarTest extends TestCase
         Livewire::actingAs($user)
             ->test(Weather::class)
             ->assertHasNoErrors();
+    }
+
+    public function test_weather_widget_maps_conditions_to_header_scene_classes(): void
+    {
+        $weather = new Weather();
+        $available = ['temperature' => 21, 'description' => ''];
+
+        $this->assertSame('scene-rain', $weather->scene(['weather' => 'Rain'] + $available));
+        $this->assertSame('scene-drizzle', $weather->scene(['weather' => 'Drizzle'] + $available));
+        $this->assertSame('scene-rain scene-thunderstorm', $weather->scene(['weather' => 'Thunderstorm'] + $available));
+        $this->assertSame('scene-snow', $weather->scene(['weather' => 'Snow'] + $available));
+        $this->assertSame('scene-cloudy', $weather->scene(['weather' => 'Clouds'] + $available));
+        $this->assertSame('scene-cloudy', $weather->scene(['weather' => 'Mist'] + $available));
+        $this->assertSame('', $weather->scene(['weather' => 'Clear'] + $available));
+        $this->assertSame('', $weather->scene(['weather' => 'Squall'] + $available));
+        $this->assertSame('', $weather->scene(['weather' => 'Rain', 'temperature' => 'N/A', 'description' => '']));
+        $this->assertSame('', $weather->scene([]));
+    }
+
+    public function test_header_scene_class_comes_from_the_cached_weather_and_never_fetches(): void
+    {
+        config(['services.openweather.keys' => '', 'services.openweather.city' => 'Tehran']);
+        Carbon::setTestNow(Carbon::create(2026, 12, 1, 12));
+        Cache::forget('header-scene.occasion');
+
+        Cache::forget('weather.tehran');
+        $this->assertSame('', $this->headerScene());
+
+        Cache::put('weather.tehran', ['weather' => 'Clouds', 'temperature' => 21, 'description' => ''], 600);
+        $this->assertSame('scene-cloudy', $this->headerScene());
+
+        $this->view('livewire.dashboard.navbar.top.weather', ['weatherData' => ['weather' => 'Clouds', 'temperature' => 21, 'description' => '']])
+            ->assertDontSee('header-scene', false);
+
+        Cache::forget('header-scene.occasion');
+        Carbon::setTestNow();
+    }
+
+    public function test_header_scene_switched_off_for_the_tenant_renders_nothing_and_hides_the_user_toggle(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 12, 21, 12));
+        Cache::forget('header-scene.occasion');
+        Cache::put('weather.tehran', ['weather' => 'Snow', 'temperature' => 1, 'description' => ''], 600);
+        config(['app.off' => ['header-scene']]);
+
+        app()->forgetScopedInstances();
+        $presenter = app(HeaderScenePresenter::class);
+
+        $this->assertSame('', $presenter->name());
+        $this->assertFalse($presenter->enabled());
+        $this->assertFalse($presenter->occasionActive());
+
+        Cache::forget('header-scene.occasion');
+        Carbon::setTestNow();
+
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $html = $this->actingAs($user)->get(route('dashboard'))->getContent();
+
+        $this->assertSame(0, preg_match('/class="header-scene /', $html), 'a tenant that switched the scene off must render no layer');
+        $this->assertStringNotContainsString('scene-hides-brand', $html);
+        $this->assertStringNotContainsString('toggleScene()', $html);
+    }
+
+    public function test_right_rail_marks_the_agent_enabled_home_tabs_and_follows_the_tenant_switch(): void
+    {
+        Livewire::withoutLazyLoading();
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+
+        $html = Livewire::actingAs($user)->test(Tabs::class)->html();
+
+        foreach (['post', 'calendar', 'faqs'] as $tab) {
+            $this->assertStringContainsString("wire:key=\"{$tab}-rail-agent\"", $html, "the {$tab} tab is backed by an agent module");
+        }
+        $this->assertStringNotContainsString('wire:key="feed-rail-agent"', $html);
+        $this->assertStringNotContainsString('wire:key="home-rail-agent"', $html);
+
+        config(['app.off' => ['mcp']]);
+        $off = Livewire::actingAs($user)->test(Tabs::class)->html();
+        $this->assertStringNotContainsString('rail-agent', $off, 'a tenant that switched mcp off must show no agent marker');
+
+        config(['app.off' => ['faq:mcp']]);
+        $partial = Livewire::actingAs($user)->test(Tabs::class)->html();
+        $this->assertStringContainsString('wire:key="post-rail-agent"', $partial);
+        $this->assertStringNotContainsString('wire:key="faqs-rail-agent"', $partial);
+    }
+
+    public function test_header_scene_presenter_keeps_the_garland_slot_order_the_css_depends_on(): void
+    {
+        $presenter = app(HeaderScenePresenter::class);
+
+        $this->assertSame(
+            ['scene-light', 'scene-light', 'scene-bell', 'scene-light', 'scene-stocking', 'scene-light', 'scene-bell', 'scene-light', 'scene-stocking', 'scene-light', 'scene-bell', 'scene-light'],
+            array_column($presenter->slots(), 'class'),
+        );
+        $this->assertCount(12, $presenter->particles());
+        $this->assertSame(['scene-teddy', 'scene-bunny', 'scene-snowman', 'scene-umbrella', 'scene-cloudbank'], array_keys($presenter->figures()));
+        $this->assertStringStartsWith('M 0 20 Q 50 55 100 20', $presenter->garland());
+    }
+
+    public function test_header_scene_markup_keeps_the_child_order_the_css_depends_on(): void
+    {
+        $html = Blade::render('<x-dashboard.navbars.top.scene scene="scene-rain"/>');
+
+        preg_match_all('/<(?:span|img|svg)\b[^>]*class="([^"]+)"/', $html, $matches);
+        $classes = array_map(fn (string $class) => explode(' ', $class)[0], $matches[1]);
+        $classes = array_values(array_filter($classes, fn (string $class) => $class !== 'absolute'));
+
+        $expected = array_merge(
+            array_fill(0, 12, 'scene-raindrop'),
+            array_fill(0, 16, 'scene-snowflake'),
+            ['scene-cloud', 'scene-cloud', 'scene-lightning', 'scene-garland'],
+            array_column(app(HeaderScenePresenter::class)->slots(), 'class'),
+            ['scene-glow', 'scene-fruit', 'scene-fruit', 'scene-tree'],
+            array_fill(0, 12, 'scene-particle'),
+            ['scene-sun', 'scene-grass', 'scene-flowers', 'scene-teddy', 'scene-bunny', 'scene-snowman', 'scene-umbrella', 'scene-cloudbank'],
+        );
+
+        $this->assertSame($expected, $classes);
+        $this->assertStringContainsString('header-scene scene-rain', $html);
+    }
+
+    public function test_header_scene_hides_in_every_off_state_through_one_css_rule(): void
+    {
+        $css = file_get_contents(resource_path('css/core/dashboard.css'));
+
+        $this->assertMatchesRegularExpression(
+            '/html\.scene-off \.header-scene,\s*html\.declutter \.header-scene,\s*\.focus-dim \.header-scene\s*\{\s*display:\s*none;\s*\}/',
+            $css,
+            'the user switch, declutter mode and focus mode must all hide the scene',
+        );
+        $this->assertStringContainsString(":class=\"\$store.focus.active ? 'focus-dim' : ''\"", file_get_contents(resource_path('views/components/dashboard/navbars/top.blade.php')), 'the navbar must keep wearing focus-dim, which the rule relies on');
+    }
+
+    private function headerScene(): string
+    {
+        app()->forgetScopedInstances();
+
+        return app(HeaderScenePresenter::class)->name();
     }
 
     public function test_command_palette_renders()
@@ -428,6 +571,60 @@ class NavbarTest extends TestCase
         $this->assertSame(['weather' => '', 'temperature' => 'N/A', 'description' => ''], $payload);
     }
 
+    public function test_header_scene_occasion_maps_jalali_windows_to_scene_classes(): void
+    {
+        Cache::forget('header-scene.occasion');
+        Carbon::setTestNow(Carbon::create(2026, 12, 21, 12));
+        $this->assertSame('scene-yalda', app(FetchHolidayAction::class)->execute());
+
+        Cache::forget('header-scene.occasion');
+        Carbon::setTestNow(Carbon::create(2026, 12, 22, 12));
+        $this->assertSame('', app(FetchHolidayAction::class)->execute(), '1 Dey is no longer Yalda');
+
+        Cache::forget('header-scene.occasion');
+        Carbon::setTestNow(Carbon::create(2026, 12, 25, 12));
+        $this->assertSame('scene-christmas', app(FetchHolidayAction::class)->execute());
+
+        Cache::forget('header-scene.occasion');
+        Carbon::setTestNow(Carbon::create(2026, 12, 16, 12));
+        $this->assertSame('', app(FetchHolidayAction::class)->execute(), '25 Azar is not Yalda');
+
+        Cache::forget('header-scene.occasion');
+        Carbon::setTestNow(Carbon::create(2026, 12, 15, 12));
+        $this->assertSame('', app(FetchHolidayAction::class)->execute());
+        $this->assertSame('', app(FetchHolidayAction::class)->execute(), 'within the same day the cached decision is returned as-is');
+
+        Carbon::setTestNow(Carbon::create(2026, 12, 21, 12));
+        $this->assertSame('scene-yalda', app(FetchHolidayAction::class)->execute(), 'the end-of-day TTL must invalidate a stale cached empty value once the window opens');
+
+        foreach ([
+            [2026, 3, 15, ''], [2026, 3, 16, 'scene-nowruz'], [2026, 3, 21, 'scene-nowruz'], [2026, 3, 24, 'scene-nowruz'], [2026, 3, 25, ''],
+            [2026, 2, 14, 'scene-valentine'],
+            [2026, 4, 3, ''], [2026, 4, 4, 'scene-easter'], [2026, 4, 5, 'scene-easter'], [2026, 4, 6, ''],
+        ] as [$year, $month, $day, $expected]) {
+            Cache::forget('header-scene.occasion');
+            Carbon::setTestNow(Carbon::create($year, $month, $day, 12));
+            $this->assertSame($expected, app(FetchHolidayAction::class)->execute(), "{$year}-{$month}-{$day}");
+        }
+
+        Cache::forget('header-scene.occasion');
+        Carbon::setTestNow();
+    }
+
+    public function test_header_scene_occasion_replaces_the_weather_scene(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Cache::put('header-scene.occasion', 'scene-yalda', now()->endOfDay());
+        Cache::put('weather.tehran', ['weather' => 'Clouds', 'temperature' => 21, 'description' => ''], 600);
+
+        $html = $this->actingAs($user)->get(route('dashboard'))->getContent();
+
+        $this->assertStringContainsString('header-scene scene-yalda', $html);
+        $this->assertStringNotContainsString('scene-cloudy', $html, 'an active occasion must switch the weather animation off');
+
+        Cache::forget('header-scene.occasion');
+    }
+
     public function test_fetch_weather_action_returns_cached_payload_without_invoking_network()
     {
         config(['services.openweather.keys' => '', 'services.openweather.city' => 'Tehran']);
@@ -486,6 +683,67 @@ class NavbarTest extends TestCase
         }
     }
 
+    public function test_fetch_weather_action_tries_open_meteo_first_and_falls_back_to_open_weather(): void
+    {
+        $meteo = ['weather' => 'Clouds', 'temperature' => 7, 'description' => ''];
+        $fallback = ['weather' => 'Rain', 'temperature' => 9, 'description' => ''];
+
+        $action = new class($meteo, $fallback) extends FetchWeatherAction {
+            public array $calls = [];
+
+            public function __construct(public ?array $meteo, private array $fallback)
+            {
+            }
+
+            protected function fetchOpenMeteo(): ?array
+            {
+                $this->calls[] = 'meteo';
+
+                return $this->meteo;
+            }
+
+            protected function fetchOpenWeather(string $city): array
+            {
+                $this->calls[] = 'weather';
+
+                return $this->fallback;
+            }
+
+            public function callFetch(string $city): array
+            {
+                return $this->fetch($city);
+            }
+        };
+
+        $this->assertSame($meteo, $action->callFetch('Tehran'));
+        $this->assertSame(['meteo'], $action->calls);
+
+        $action->calls = [];
+        $action->meteo = null;
+        $this->assertSame($fallback, $action->callFetch('Tehran'));
+        $this->assertSame(['meteo', 'weather'], $action->calls);
+    }
+
+    public function test_fetch_weather_action_maps_wmo_codes_to_the_widget_conditions(): void
+    {
+        $action = new class extends FetchWeatherAction {
+            public function map(int $code): string
+            {
+                return $this->condition($code);
+            }
+        };
+
+        $expected = [
+            0 => 'Clear', 1 => 'Clear', 2 => 'Clouds', 3 => 'Clouds', 45 => 'Fog', 48 => 'Fog',
+            51 => 'Drizzle', 57 => 'Drizzle', 61 => 'Rain', 67 => 'Rain', 71 => 'Snow', 77 => 'Snow',
+            80 => 'Rain', 82 => 'Rain', 85 => 'Snow', 86 => 'Snow', 95 => 'Thunderstorm', 99 => 'Thunderstorm',
+        ];
+
+        foreach ($expected as $code => $weather) {
+            $this->assertSame($weather, $action->map($code), "WMO {$code}");
+        }
+    }
+
     public function test_fetch_weather_action_returns_default_when_cold_start_fetch_throws()
     {
         config(['services.openweather.keys' => 'fake-key', 'services.openweather.city' => 'Tehran']);
@@ -511,7 +769,7 @@ class NavbarTest extends TestCase
 
         $this->assertSame(['weather' => '', 'temperature' => 'N/A', 'description' => ''], $payload);
         $this->view('livewire.dashboard.navbar.top.weather', ['weatherData' => $payload])
-            ->assertSee('وضعیت آب‌وهوا در دسترس نیست')
+            ->assertSee('دمای هوا مشخص نیست')
             ->assertDontSee('N/A');
     }
 

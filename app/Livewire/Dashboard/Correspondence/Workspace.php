@@ -672,7 +672,7 @@ class Workspace extends Component
     #[Computed]
     public function quota(): array
     {
-        return ['used' => Correspondence::quotaUsed((int) auth()->id()), 'cap' => Correspondence::quotaCap()];
+        return ['used' => Correspondence::quotaUsed((int) auth()->id()), 'cap' => max(0, Correspondence::quotaCap())];
     }
 
     #[Computed]

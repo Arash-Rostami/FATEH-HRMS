@@ -5,12 +5,14 @@ namespace App\Livewire\Dashboard\Tab\Presentation;
 use App\Enums\FeedCategory;
 use App\Models\Comment;
 use App\Models\Feed;
+use App\Traits\Livewire\FormatsMeters;
 use App\Traits\Livewire\HasTimelineMonths;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class FeedPresenter
 {
+    use FormatsMeters;
     use HasTimelineMonths;
 
     private array $meterMemo = [];
@@ -18,6 +20,13 @@ class FeedPresenter
     public function categoryValue(mixed $category): string
     {
         return (string) (($category?->value ?? $category) ?? '');
+    }
+
+    public function editedPrefix(Feed $feed): string
+    {
+        return $feed->updated_at && $feed->created_at && $feed->updated_at->gt($feed->created_at->copy()->addMinute())
+            ? 'به‌روزرسانی: '
+            : '';
     }
 
     public function categoryEmoji(Feed $feed): string
@@ -80,7 +89,7 @@ class FeedPresenter
 
         return [
             'count'  => $count,
-            'pct'    => $total > 0 ? (int) round(($count / $total) * 100) : 0,
+            'pct'    => (int) self::percent($count, $total),
             'isMine' => in_array($index, $pollData['userVotes'], true),
         ];
     }
@@ -144,8 +153,8 @@ class FeedPresenter
 
         return [
             'monthKey'      => toJalali($feed->created_at, 'F Y'),
-            'dateLabel'     => toJalali($feed->created_at, 'j F Y'),
-            'relLabel'      => toJalaliRelative($feed->created_at),
+            'dateLabel'     => $this->editedPrefix($feed) . toJalali($feed->updated_at ?? $feed->created_at, 'j F Y'),
+            'relLabel'      => $this->editedPrefix($feed) . toJalaliRelative($feed->updated_at ?? $feed->created_at),
             'media'         => $media,
             'lead'          => $media[0] ?? null,
             'snippet'       => $this->contentHtml($feed),

@@ -995,6 +995,18 @@ class FeedsTest extends TestCase
         $this->assertStringNotContainsString('cursor-zoom-in', $video['cellClass']);
     }
 
+    public function test_edited_prefix_only_appears_when_updated_more_than_a_minute_after_creation()
+    {
+        $p = new FeedPresenter();
+        $feed = new Feed();
+        $feed->created_at = now()->subDays(4);
+        $feed->updated_at = $feed->created_at->copy()->addSeconds(10);
+        $this->assertSame('', $p->editedPrefix($feed));
+
+        $feed->updated_at = now();
+        $this->assertSame('به‌روزرسانی: ', $p->editedPrefix($feed));
+    }
+
     public function test_composer_entangle_keys_are_seeded_for_every_loaded_feed(): void
     {
         $user = User::factory()->create(['status' => 'active']);

@@ -93,12 +93,12 @@ class EventForm extends Form
             'time.required' => 'زمان الزامی است',
             'time.date_format' => 'زمان را به‌صورت ساعت:دقیقه وارد کنید',
             'durationMinutes.required' => 'مدت رویداد الزامی است',
-            'durationMinutes.integer' => 'مدت رویداد باید عدد صحیح باشد',
-            'durationMinutes.in' => 'مدت رویداد نامعتبر است',
+            'durationMinutes.integer' => 'مدت رویداد را از فهرست انتخاب کنید.',
+            'durationMinutes.in' => 'مدت رویداد را از فهرست انتخاب کنید.',
             'description.string' => 'توضیحات باید متن باشد',
-            'remindHours.in' => 'مقدار یادآوری نامعتبر است',
+            'remindHours.in' => 'زمان یادآوری را از فهرست انتخاب کنید.',
             'description.max' => 'توضیحات نمی‌تواند بیشتر از ۱۰۰۰ کاراکتر باشد',
-            'private.boolean' => 'مقدار حریم خصوصی نامعتبر است',
+            'private.boolean' => 'گزینهٔ «حریم خصوصی» را دوباره تنظیم کنید.',
         ];
     }
 }

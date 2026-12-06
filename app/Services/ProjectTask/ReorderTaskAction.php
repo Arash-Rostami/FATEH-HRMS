@@ -4,6 +4,7 @@ namespace App\Services\ProjectTask;
 
 use App\Enums\TaskStatus;
 use App\Models\Task;
+use App\Support\TaskAccessPolicy;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use RuntimeException;
@@ -12,7 +13,7 @@ class ReorderTaskAction
 {
     public function execute(Task $task, ?int $beforeTaskId, ?string $targetStatus = null): bool
     {
-        abort_unless($task->can_change_status && !$task->ticket_id && !$task->isFrozenFor(auth()->user()), 403);
+        abort_unless(TaskAccessPolicy::canMove($task, auth()->user()), 403);
 
         $status = ($targetStatus && TaskStatus::tryFrom($targetStatus)) ? $targetStatus : $task->status;
 

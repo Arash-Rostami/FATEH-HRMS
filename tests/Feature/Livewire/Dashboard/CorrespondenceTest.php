@@ -3036,6 +3036,18 @@ class CorrespondenceTest extends TestCase
         $this->assertSame(0, Correspondence::quotaUsed($user->id));
     }
 
+    public function test_attachment_error_lists_the_formats_allowed_by_correspondence(): void
+    {
+        config(['ai.correspondence.upload.mimes' => 'png', 'ai.report.upload.mimes' => 'pdf']);
+
+        Livewire::actingAs($this->user())->test(Workspace::class)
+            ->set('form.subject', 'نامهٔ آزمایشی')
+            ->set('form.files', [UploadedFile::fake()->create('note.pdf', 10, 'application/pdf')])
+            ->call('save')
+            ->assertHasErrors(['form.files.0'])
+            ->assertSee(__('resources/ai_report/strings.form.unsupported', ['exts' => 'png']));
+    }
+
     public function test_a_second_generation_is_refused_while_a_fresh_run_is_still_generating(): void
     {
         $this->aiOn();

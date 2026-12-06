@@ -73,7 +73,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             this._loadChatSettings();
             this.headerDeclutterMenuBridge(signal);
 
-            this.startPolling();
+            this.startPolling(signal);
 
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) {
@@ -133,9 +133,14 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
                 });
             }
 
+            this.$watch('$wire.activeUserId', (id) => this._persistLastOpen(id));
+
+            this._persistLastOpen(this.$wire.activeUserId);
             const lastId = this.$wire.activeUserId ? null : this._readLastOpenId();
-            if (lastId) this.selectContact(lastId).finally(() => this.initMaximize());
-            else this.initMaximize();
+            if (lastId) {
+                this._noteRestore(lastId);
+                this.selectContact(lastId).finally(() => this.initMaximize());
+            } else this.initMaximize();
         },
 
         destroy() {
@@ -230,7 +235,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             let unreadRose = false;
 
             try {
-                const d = await this.$wire.pollDigest();
+                const d = await this._pollDigest(force);
                 if (fullSidebar || d !== digest) {
                     this._riseOnlyMuted();
                     const unreadBefore = this._readUnread();
@@ -256,7 +261,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
                         else this.newBelow += this._rowsNewerThan(lastBefore);
                     }
                     if (incoming && nearBottom && !document.hidden && this.$wire.focusAnchorId == null) this.$wire.markRead(this.$wire.activeUserId);
-                    if (incoming) this._ringIncoming(this.$wire.activeUserId);
+                    if (incoming) this._ringIncoming(this.$wire.activeUserId, lastAfter);
                     else if (unreadRose && !threadChanged) this._ringIncoming(null);
                     changed ||= lastAfter !== lastBefore || this._readTypingMarker() !== typingBefore;
                 }
@@ -532,9 +537,12 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
                 ? this._ghostShow(body)
                 : null;
             try {
-                if (await this._deliver(body) === null) return;
+                if (await this._deliver(body) === null) {
+                    this.$nextTick(() => this.refitComposer());
+                    return;
+                }
                 this._syncSidebarAfterOwnAction(wire);
-                this.$nextTick(() => { this.scrollToBottom(true); ta()?.focus(); this.autoGrow(ta(), 160); this.autoDirection(ta()); });
+                this.$nextTick(() => { this.scrollToBottom(true); ta()?.focus(); this.refitComposer(); this.autoDirection(ta()); });
             } catch {
                 this.toast('هنگام پردازش پیام مشکلی پیش آمد. پیش از ارسال دوباره، اتصال اینترنت را بررسی کنید.', 'error');
             } finally {

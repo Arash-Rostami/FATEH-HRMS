@@ -11,14 +11,15 @@ const WIDE = 1.2;
 const MARK_SHARE = 1.1;
 
 function headerBg(root, tenant) {
-    try {
-        const source = readFileSync(join(root, 'config', 'tenants.php'), 'utf8');
-        const start = source.indexOf(`\n    '${tenant}' => [`);
-        const block = start < 0 ? '' : source.slice(start + 1).split(/\n    '/)[0];
-        return block.match(/'header_bg'\s*=>\s*'(#[0-9a-fA-F]{3,8})'/)?.[1] ?? DEFAULT_HEADER_BG;
-    } catch {
-        return DEFAULT_HEADER_BG;
+    for (const name of [tenant, '_base']) {
+        try {
+            const source = readFileSync(join(root, 'config', 'tenants', `${name}.php`), 'utf8');
+            const color = source.match(/'header_bg'\s*=>\s*'(#[0-9a-fA-F]{3,8})'/)?.[1];
+            if (color) return color;
+        } catch {
+        }
     }
+    return DEFAULT_HEADER_BG;
 }
 
 export async function buildTenantIcons(root) {

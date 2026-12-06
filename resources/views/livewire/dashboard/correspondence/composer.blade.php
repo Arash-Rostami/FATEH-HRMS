@@ -194,19 +194,19 @@
                 @endforeach
             </x-ui.forms.select>
             <x-ui.forms.input label="شناسهٔ مورد مرتبط" name="form.relatedId" type="number" dir="ltr" wire:model="form.relatedId" :disabled="$lockHead"/>
-            <p class="col-span-2 text-xs text-[var(--md-sys-color-on-surface-variant)]">اختیاری است؛ برای ارتباط نامه با یک پروژه، تیکت یا مخاطب، نوع آن و شناسهٔ ثبت‌شده در همان بخش را وارد کنید.</p>
+            <p class="col-span-2 text-xs text-[var(--md-sys-color-on-surface-variant)]">برای پیوند نامه به پروژه، تیکت یا مخاطب، نوع مورد را انتخاب کنید و شناسهٔ آن را از همان بخش وارد کنید. می‌توانید هر دو کادر را خالی بگذارید.</p>
         </div>
         <x-ui.forms.tags label="برچسب‌ها" name="form.tags" prefix="correspondence-tag" :tags="$form->tags" :max="12" :max-length="32" :disabled="$lockHead" class="md:col-span-2"/>
     </div>
 
-    <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">مهلت، آخرین روز پیگیری نامه است و نامه را خودکار حذف یا بسته نمی‌کند. برای نامهٔ محرمانه و فوق‌محرمانه، ساخت هوشمند و ارسال ایمیل در دسترس نیست. در امضای دستی هم تأییدهای سامانه انجام می‌شود؛ امضای روی کاغذ را پس از تأیید نهایی می‌گیرید.</p>
+    <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">مهلت پیگیری برای مشخص کردن آخرین روز پیگیری است. پس از آن، نامه همچنان در فهرست می‌ماند. نامهٔ محرمانه یا فوق‌محرمانه را دستی بنویسید و خارج از سامانه تحویل دهید. برای امضای دستی، پس از تأیید نهایی در سامانه، امضا را روی کاغذ بگیرید.</p>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <x-ui.forms.input label="سازمان گیرنده" name="form.recipientOrg" wire:model="form.recipientOrg" :disabled="$lockHead"/>
         <x-ui.forms.input label="شخص گیرنده" name="form.recipientPerson" wire:model="form.recipientPerson" :disabled="$lockHead"/>
         <x-ui.forms.input label="سمت گیرنده" name="form.recipientTitle" wire:model="form.recipientTitle" :disabled="$lockHead"/>
     </div>
-    <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">این مشخصات در متن بالای نامه چاپ می‌شود. برای دسترسی همکاران یا ارسال به گیرندهٔ بیرونی، افراد را در بخش «افراد و ترتیب امضا» هم اضافه کنید.</p>
+    <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">این مشخصات بالای نامه چاپ می‌شود. برای دادن دسترسی یا تعیین گیرندهٔ بیرونی، او را در «افراد و ترتیب امضا» اضافه کنید.</p>
 
     <x-ui.forms.input label="{{ __('resources/correspondence/strings.fields.subject') }}" name="form.subject" wire:model="form.subject" :disabled="$lockAll"
                       data-private="{{ $private ? 1 : 0 }}" data-fresh="{{ $letter ? 0 : 1 }}" mark
@@ -460,7 +460,7 @@
             <x-ui.loaders.bar/>
         </div>
     </div>
-    <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">تصویر داخل متن در خود نامه نمایش داده می‌شود؛ پیوست، فایل جداگانهٔ همراه نامه است. پس از انتخاب، «ذخیره» را بزنید تا فایل‌ها ثبت شوند. {{ $state['rules']['فایل‌ها'] }}</p>
+    <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">«تصویر داخل متن» را برای نمایش عکس در صفحهٔ نامه انتخاب کنید. برای فایل جداگانه از «پیوست» استفاده کنید. پس از انتخاب فایل، «ذخیره» را بزنید. {{ $state['rules']['فایل‌ها'] }}</p>
     @if($form->image)
         <div wire:key="correspondence-image-options" class="grid grid-cols-1 md:grid-cols-3 gap-2">
             <x-ui.forms.input label="شرح تصویر تازه" name="form.imageCaption" wire:model="form.imageCaption" :disabled="$lockAll"/>
@@ -478,6 +478,9 @@
     @endif
     @error('form.image')
         <p wire:key="correspondence-image-error" class="text-xs text-[var(--md-sys-color-error)] animate-pulse">{{ $message }}</p>
+    @enderror
+    @error('form.files')
+        <p wire:key="correspondence-files-limit-error" class="text-xs text-[var(--md-sys-color-error)] animate-pulse">{{ $message }}</p>
     @enderror
     @error('form.files.*')
         <p wire:key="correspondence-files-error" class="text-xs text-[var(--md-sys-color-error)] animate-pulse">{{ $message }}</p>
@@ -510,7 +513,7 @@
     @elseif($state['smartOn'])
         <div wire:key="correspondence-smart" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] p-3 flex flex-col gap-3">
             <x-ui.forms.textarea label="از هوش مصنوعی چه نامه‌ای می‌خواهید؟" name="form.prompt" wire:model="form.prompt" :disabled="$lockAll" mark/>
-            <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">هدف نامه، مخاطب و اطلاعات قطعی مثل نام‌ها، مبلغ و تاریخ را بنویسید. فایل پیوست به‌عنوان منبع به هوش مصنوعی فرستاده نمی‌شود. نتیجه را خودتان بررسی کنید و همهٔ «[…]»ها را پیش از ارسال برای امضا کامل کنید.</p>
+            <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">هدف، مخاطب و اطلاعات لازم مثل نام، مبلغ و تاریخ را در درخواست بنویسید. پیوست‌ها به هوش مصنوعی فرستاده نمی‌شوند. پیش‌نویس را بررسی کنید و هر «[…]» را پیش از ارسال برای امضا با اطلاعات درست پر کنید.</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <x-ui.forms.select label="گروه مخاطب نامه" name="form.audience" wire:model="form.audience" :disabled="$lockAll">
                     <option value="management">مدیریت</option>
@@ -528,7 +531,7 @@
                     <option value="long">مفصل</option>
                 </x-ui.forms.select>
             </div>
-            <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">گروه مخاطب، لحن و طول متن فقط شیوهٔ نوشتن را تغییر می‌دهند و به کسی دسترسی نمی‌دهند. دسترسی افراد را در فهرست افراد نامه تعیین کنید.</p>
+            <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">گروه مخاطب، لحن و طول متن را برای شیوهٔ نگارش انتخاب کنید. برای دادن دسترسی، افراد را در بخش «افراد و ترتیب امضا» اضافه کنید.</p>
         </div>
     @endif
 

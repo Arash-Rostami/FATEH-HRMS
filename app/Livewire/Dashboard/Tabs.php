@@ -91,6 +91,7 @@ class Tabs extends Component
                 'label' => 'اعلانات',
                 'icon' => 'campaign',
                 'bg' => 'bg-secondary-container',
+                'agent' => 'announce',
                 'badge' => 'posts-controller',
             ],
             'feed' => [
@@ -105,6 +106,7 @@ class Tabs extends Component
                 'label' => 'تقویم',
                 'icon' => 'calendar_month',
                 'bg' => 'bg-tertiary-container',
+                'agent' => 'calendar',
                 'badge' => ['shared-events', 'special-days'],
             ],
             'status' => [
@@ -129,7 +131,8 @@ class Tabs extends Component
                 'component' => Faqs::class,
                 'label' => 'پرسش‌های متداول',
                 'icon' => 'help',
-                'bg' => 'bg-info-container'
+                'bg' => 'bg-info-container',
+                'agent' => 'faq',
             ],
         ], fn ($key) => !tenantOff($key), ARRAY_FILTER_USE_KEY);
     }

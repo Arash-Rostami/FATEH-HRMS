@@ -143,8 +143,8 @@ describe('tableTools menu bridge', () => {
         expect(localStorage.getItem(KEY)).toBeNull()
     })
 
-    test('boot sync with menu_declutter collapses and leaves the key untouched', () => {
-        localStorage.setItem('menu_declutter', 'true')
+    test('boot sync with menu-declutter collapses and leaves the key untouched', () => {
+        localStorage.setItem('menu-declutter', 'true')
         const c = make()
         expect(c.headerDeclutter).toBe(true)
         expect(localStorage.getItem(KEY)).toBeNull()

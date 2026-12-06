@@ -41,7 +41,7 @@
             <td colspan="7" class="px-6 py-12">
                 @if($listFilter === 'actionable')
                     <div wire:key="ths-empty-actionable" class="contents">
-                        <x-ui.empty icon="task_alt" title="فعلاً موردی نیاز به اقدام شما ندارد." description="تیکت‌های بازِ واحد شما یا تیکت‌های محول‌شده به شما اینجا نمایش داده می‌شوند." variant="list" />
+                        <x-ui.empty icon="task_alt" title="فعلاً تیکتی برای پیگیری ندارید." description="تیکت‌های بازِ واحد شما یا تیکت‌های محول‌شده به شما اینجا نمایش داده می‌شوند." variant="list" />
                     </div>
                 @elseif($listFilter === 'department')
                     <div wire:key="ths-empty-department" class="contents">

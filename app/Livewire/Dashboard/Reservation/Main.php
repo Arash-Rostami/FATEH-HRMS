@@ -17,6 +17,7 @@ use App\Models\Reservation;
 use App\Models\Resource;
 use App\Services\Notify\Channels\SmsChannel;
 use App\Services\Reservation\ValidationService;
+use App\Services\Reservation\Validators\BookingPermission;
 use App\Traits\Livewire\FocusOnRecord;
 use Carbon\Carbon;
 use Exception;
@@ -394,19 +395,19 @@ class Main extends Component
     {
         $usage = $this->activeLimitUsage;
         if ($usage !== null && $usage['near'] && ($this->lastMinuteHours === null || $this->timeRange()[0]->gt(now()->addHours($this->lastMinuteHours)))) {
-            return 'سهمیهٔ رزرو این نوع در ماه انتخابی پر شده است. قوانین و تاریخ بازگشت سهمیه را ببینید.'
-                .($this->lastMinuteHours === null ? '' : ' رزرو لحظه‌آخری برای شروع تا '.convertToPersian((string) $this->lastMinuteHours).' ساعت آینده، در صورت رعایت سایر قوانین ممکن است.');
+            return 'سهمیهٔ این نوع رزرو در ماه انتخابی پر شده است. اگر امکان دارد، تاریخی در ماه دیگری انتخاب کنید.'
+                .($this->lastMinuteHours === null ? '' : ' رزرو لحظه‌آخری برای زمانی که تا شروع آن حداکثر '.convertToPersian((string) $this->lastMinuteHours).' ساعت مانده باشد ممکن است. سایر قوانین همچنان اعمال می‌شوند.');
         }
 
         $cancel = $this->cancelLimitUsage;
         if ($cancel !== null && $cancel['blocked']) {
-            return 'به سقف مجاز لغو در ' . convertToPersian((string) $cancel['days']) . ' روز اخیر رسیده‌اید — ثبت رزرو جدید موقتاً مسدود است';
+            return 'به سقف لغو در ' . convertToPersian((string) $cancel['days']) . ' روز اخیر رسیده‌اید. زمان خارج شدن لغوهای قبلی از شمارش را در نوار «لغوها» ببینید.';
         }
 
         [$start, $end, $fullDay] = $this->timeRange();
 
         if ($end->isPast() || ((! $fullDay || $this->minNoticeHours > 0) && $start->lt(now()->addHours($this->minNoticeHours ?? 0)))) {
-            return 'زمان دیگری انتخاب کنید؛ این زمان گذشته یا فاصلهٔ لازم تا شروع را ندارد.';
+            return 'زمان دیگری انتخاب کنید. زمان انتخابی گذشته است یا تا شروع آن فرصت کافی برای ثبت رزرو نیست.';
         }
 
         if (ResourceType::tryFrom($this->activeTab)?->isFullDay() ?? true) {
@@ -419,12 +420,12 @@ class Main extends Component
         }
 
         if ($duration['minutes'] <= 0) {
-            return 'زمان پایان باید بعد از شروع باشد';
+            return 'زمان پایان را بعد از زمان شروع انتخاب کنید.';
         }
 
         if (! $duration['valid']) {
             $bounds = $this->durationBounds;
-            return $bounds !== null ? $bounds : 'مدت رزرو خارج از بازه مجاز است';
+            return $bounds !== null ? $bounds : 'مدت دیگری انتخاب کنید. بازهٔ مجاز را در «قوانین» ببینید.';
         }
 
         return null;
@@ -441,12 +442,12 @@ class Main extends Component
 
             $action->execute(auth()->user(), Resource::where('type', $this->activeTab)->findOrFail($resourceId), $start, $end, $isFullDay, $recurrence);
             $this->dispatch('toast', message: $action->skipped > 0
-                ? 'رزرو انجام شد؛ ' . convertToPersian((string) $action->skipped) . ' تکرار به‌دلیل قوانین یا تداخل ثبت نشد'
-                : 'رزرو با موفقیت انجام شد', type: $action->skipped > 0 ? 'warning' : 'success');
+                ? 'رزرو ثبت شد. ' . convertToPersian((string) $action->skipped) . ' نوبت به‌دلیل محدودیت رزرو یا هم‌زمانی ثبت نشد. نوبت‌های ثبت‌شده را در «تاریخچه من» ببینید.'
+                : 'رزرو ثبت شد.', type: $action->skipped > 0 ? 'warning' : 'success');
             $this->invalidateAfterMutation();
         } catch (ModelNotFoundException $e) {
             report($e);
-            $this->dispatch('toast', message: 'این مورد یافت نشد.', type: 'error');
+            $this->dispatch('toast', message: 'این منبع دیگر در فهرست نیست. منبع دیگری انتخاب کنید.', type: 'error');
         } catch (Exception $e) {
             report($e);
             $this->dispatch('toast', message: $this->domainMessage($e), type: 'error');
@@ -455,18 +456,18 @@ class Main extends Component
 
     private function domainMessage(Exception $e): string
     {
-        return $e instanceof QueryException ? 'خطایی رخ داد؛ لطفاً دوباره تلاش کنید.' : $e->getMessage();
+        return $e instanceof QueryException ? 'انجام این کار با مشکل روبه‌رو شد. کمی بعد دوباره تلاش کنید.' : $e->getMessage();
     }
 
     public function cancel(int $reservationId, CancelAction $action): void
     {
         try {
             $action->execute(Reservation::findOrFail($reservationId), auth()->user());
-            $this->dispatch('toast', message: 'رزرو با موفقیت لغو شد', type: 'success');
+            $this->dispatch('toast', message: 'رزرو لغو شد.', type: 'success');
             $this->invalidateAfterMutation();
         } catch (ModelNotFoundException $e) {
             report($e);
-            $this->dispatch('toast', message: 'این مورد یافت نشد.', type: 'error');
+            $this->dispatch('toast', message: 'این رزرو دیگر در دسترس نیست. «تاریخچه من» را بررسی کنید.', type: 'error');
         } catch (Exception $e) {
             report($e);
             $this->dispatch('toast', message: $this->domainMessage($e), type: 'error');
@@ -720,7 +721,7 @@ class Main extends Component
     public function applyDateSpan(): void
     {
         if (jalaliSpanFromParts($this->fromYear, $this->fromMonth, $this->fromDay, $this->toYear, $this->toMonth, $this->toDay) === null) {
-            $this->dispatch('toast', message: 'بازهٔ انتخاب‌شده نامعتبر است.', type: 'warning');
+            $this->dispatch('toast', message: 'تاریخ شروع و پایان را بررسی کنید. تاریخ پایان باید در همان روز یا بعد از تاریخ شروع باشد.', type: 'warning');
             return;
         }
 
@@ -855,17 +856,17 @@ class Main extends Component
             $reservation = Reservation::with('resource')->findOrFail($reservationId);
 
             if (! $this->userCanBook((string) $reservation->resource?->type)) {
-                throw new Exception('اجازهٔ این کار را ندارید.');
+                throw new Exception('امکان ارسال پیام دربارهٔ این نوع رزرو برای حساب شما فعال نیست.');
             }
 
             $action->execute($reservation, auth()->user(), $preset);
             $this->dispatch('toast', message: 'پیام برای همکار ارسال شد', type: 'success');
         } catch (ModelNotFoundException $e) {
             report($e);
-            $this->dispatch('toast', message: 'این مورد یافت نشد.', type: 'error');
+            $this->dispatch('toast', message: 'این رزرو یا همکار دیگر در دسترس نیست. فهرست «رزروهای همکاران» را بررسی کنید.', type: 'error');
         } catch (Exception $e) {
             report($e);
-            $this->dispatch('toast', message: $e->getMessage(), type: 'error');
+            $this->dispatch('toast', message: $this->domainMessage($e), type: 'error');
         }
     }
 
@@ -875,20 +876,20 @@ class Main extends Component
             $reservation = Reservation::with('resource')->findOrFail($reservationId);
 
             if (! $this->userCanBook((string) $reservation->resource?->type)) {
-                throw new Exception('اجازهٔ این کار را ندارید.');
+                throw new Exception('امکان ارسال پیام دربارهٔ این نوع رزرو برای حساب شما فعال نیست.');
             }
 
             $action->execute($reservation, auth()->user(), 'move', $sms);
 
             $action->smsDelivered
                 ? $this->dispatch('toast', message: 'پیام و پیامک برای همکار ارسال شد', type: 'success')
-                : $this->dispatch('toast', message: 'پیام ارسال شد، اما ارسال پیامک ناموفق بود.', type: 'warning');
+                : $this->dispatch('toast', message: 'پیام در پیام‌رسان ارسال شد، اما پیامک ارسال نشد.', type: 'warning');
         } catch (ModelNotFoundException $e) {
             report($e);
-            $this->dispatch('toast', message: 'این مورد یافت نشد.', type: 'error');
+            $this->dispatch('toast', message: 'این رزرو یا همکار دیگر در دسترس نیست. فهرست «رزروهای همکاران» را بررسی کنید.', type: 'error');
         } catch (Exception $e) {
             report($e);
-            $this->dispatch('toast', message: $e->getMessage(), type: 'error');
+            $this->dispatch('toast', message: $this->domainMessage($e), type: 'error');
         }
     }
 
@@ -925,7 +926,7 @@ class Main extends Component
     public function goToday(): void
     {
         if (! in_array(now()->toDateString(), array_column($this->availableDates, 'value'), true)) {
-            $this->dispatch('toast', message: 'امروز قابل رزرو نیست', type: 'info');
+            $this->dispatch('toast', message: 'امروز در تقویم رزرو قابل انتخاب نیست. روز دیگری انتخاب کنید.', type: 'info');
             return;
         }
 
@@ -992,7 +993,7 @@ class Main extends Component
     {
         $booking = $this->bookingPermissions ??= (auth()->user()?->booking ?? []);
 
-        return ($booking['all'] ?? false) === true || ($booking[$type] ?? false) === true;
+        return BookingPermission::allows($booking, $type);
     }
 
     private function ensurePermittedTab(): void
@@ -1113,7 +1114,7 @@ class Main extends Component
         }
 
         if ($t <= $this->startTime && in_array($this->startTime, $this->availableTimeSlots, true)) {
-            $this->dispatch('toast', message: 'زمان پایان باید بعد از زمان شروع باشد', type: 'warning');
+            $this->dispatch('toast', message: 'زمان پایان را بعد از زمان شروع انتخاب کنید.', type: 'warning');
             return;
         }
 
@@ -1143,12 +1144,12 @@ class Main extends Component
             $newEnd = $this->firstEndAfter($t);
 
             if (! $newEnd) {
-                $this->dispatch('toast', message: 'برای این ساعت شروع زمان پایان معتبری وجود ندارد', type: 'warning');
+                $this->dispatch('toast', message: 'با این ساعت شروع، زمانی برای پایان باقی نمی‌ماند. ساعت شروع زودتری انتخاب کنید.', type: 'warning');
                 return;
             }
 
             $this->endTime = $newEnd;
-            $this->dispatch('toast', message: 'زمان پایان به‌طور خودکار روی '.convertToPersian($newEnd).' تنظیم شد', type: 'info');
+            $this->dispatch('toast', message: 'زمان پایان خودکار به ساعت '.convertToPersian($newEnd).' تغییر کرد.', type: 'info');
         }
 
         $this->startTime = $t;
@@ -1212,7 +1213,7 @@ class Main extends Component
             $this->clearFocus();
 
             if ($notify) {
-                $this->dispatch('toast', message: 'این مورد با انتخاب جدید شما در دسترس نیست', type: 'info');
+                $this->dispatch('toast', message: 'این منبع با تاریخ، ساعت یا فیلترهای فعلی نمایش داده نمی‌شود.', type: 'info');
             }
         }
     }

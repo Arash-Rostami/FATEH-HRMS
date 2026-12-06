@@ -31,7 +31,7 @@ class DmsResource extends Resource
     protected static ?string $model = DMS::class;
     protected static ?string $recordTitleAttribute = 'title';
     protected static string|null|BackedEnum $navigationIcon = 'heroicon-o-folder-open';
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 3;
 
     protected static array $guide = [
         ['label' => 'بررسی', 'icon' => 'description', 'view' => 'filament.resources.dms.guide.overview'],

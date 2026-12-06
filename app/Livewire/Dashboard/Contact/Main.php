@@ -133,6 +133,7 @@ class Main extends Component
 
     public function backToList(): void
     {
+        $this->open = null;
         $this->mobileShowChat = false;
         $this->activeUserId = null;
         $this->messageSearch = '';
@@ -189,9 +190,15 @@ class Main extends Component
     }
 
     #[Computed]
+    public function unreadMark(): object
+    {
+        return Message::unreadMarkFor(auth()->id());
+    }
+
+    #[Computed]
     public function totalUnread(): int
     {
-        return Message::totalUnreadFor(auth()->id());
+        return (int) $this->unreadMark->total;
     }
 
     #[Computed]
@@ -626,6 +633,10 @@ class Main extends Component
     public function selectContact(int $userId): void
     {
         if (!User::getCachedAllOptions()->has($userId)) return;
+
+        if ($this->open !== $userId) {
+            $this->open = null;
+        }
 
         $this->activeUserId = $userId;
         $this->mobileShowChat = true;

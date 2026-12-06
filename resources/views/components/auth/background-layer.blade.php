@@ -1,7 +1,7 @@
 <div class="fixed inset-0 z-0 bg-black overflow-hidden pointer-events-none h-screen">
     <div class="w-full h-full relative" x-show="useVideo" x-cloak>
         @for ($i = 0; $i < 2; $i++)
-            <video x-ref="v{{ $i }}" muted playsinline preload="none" disablepictureinpicture
+            <video x-ref="v{{ $i }}" muted playsinline preload="none" disablepictureinpicture @if($poster ?? null) poster="{{ $poster }}" @endif
                    oncontextmenu="return false" controlslist="nodownload noplaybackrate"
                    class="absolute inset-0 w-full h-full object-cover object-center select-none transition-opacity duration-[1200ms] will-change-[opacity]"
                    :class="active==={{ $i }} ? 'opacity-100' : 'opacity-0'"
@@ -14,8 +14,8 @@
     <div class="w-full h-full" x-show="!useVideo || !videos.length" x-cloak
          :style="`filter: brightness(${videoBrightness}%)`">
         <img
-            src="{{ asset(config('app.background_image')) }}"
-            :src="customImage || '{{ asset(config('app.background_image')) }}'"
+            src="{{ $bgImage ?? asset(config('app.background_image')) }}"
+            :src="customImage || '{{ $bgImage ?? asset(config('app.background_image')) }}'"
             alt="Background"
             fetchpriority="high"
             decoding="async"

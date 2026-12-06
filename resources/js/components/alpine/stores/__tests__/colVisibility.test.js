@@ -127,6 +127,31 @@ describe('colVisibility taskboard scope', () => {
     })
 })
 
+describe('colVisibility taskboard-table scope', () => {
+    test('restores, persists to taskboard-table-col-hidden, renders the table rule apart from the card scope and resets', async () => {
+        localStorage.setItem('taskboard-table-col-hidden', JSON.stringify(['owner']))
+        const s = fresh()
+        s.init()
+        expect(s.maps['taskboard-table']).toEqual(['owner'])
+        expect(s.maps.taskboard).toEqual([])
+
+        s.toggle('status', 'taskboard-table')
+        await flushMicrotask()
+        expect(JSON.parse(localStorage.getItem('taskboard-table-col-hidden'))).toEqual(['owner', 'status'])
+        expect(localStorage.getItem('taskboard-col-hidden')).toBeNull()
+
+        await flushRaf()
+        const css = document.getElementById('dms-col-visibility-style').textContent
+        expect(css).toContain('.taskboard-table [data-col="owner"]{display:none!important}')
+        expect(css).toContain('.taskboard-table [data-col="status"]{display:none!important}')
+        expect(css).not.toContain('.taskboard-card')
+
+        s.reset('taskboard-table')
+        await flushMicrotask()
+        expect(JSON.parse(localStorage.getItem('taskboard-table-col-hidden'))).toEqual([])
+    })
+})
+
 describe('colVisibility ai-report scope', () => {
     test('restores, persists to ai-report-col-hidden, renders the table rule and resets', async () => {
         localStorage.setItem('ai-report-col-hidden', JSON.stringify(['owner']))
@@ -217,6 +242,69 @@ describe('colVisibility.render — multi-domain rule building', () => {
         s.render()
         expect(rafSpy).toHaveBeenCalledTimes(1)
         rafSpy.mockRestore()
+    })
+})
+
+describe('colVisibility home blocks', () => {
+    test('moveHome swaps neighbours, persists the order, renders order rules and ignores moves past the ends', async () => {
+        const s = fresh()
+        s.init()
+        expect(s.homeBlocks).toEqual(['deck', 'shortcuts', 'guide', 'modules'])
+
+        s.moveHome('modules', -1)
+        s.moveHome('deck', -1)
+        expect(s.homeBlocks).toEqual(['deck', 'shortcuts', 'modules', 'guide'])
+
+        await flushMicrotask()
+        expect(JSON.parse(localStorage.getItem('home-order'))).toEqual(['deck', 'shortcuts', 'modules', 'guide'])
+
+        await flushRaf()
+        expect(document.getElementById('dms-col-visibility-style').textContent)
+            .toContain('.home-page>[data-col="modules"]{order:3}')
+    })
+
+    test('a saved order restores, drops unknown keys and appends blocks added later', () => {
+        localStorage.setItem('home-order', JSON.stringify(['modules', 'gone', 'deck']))
+        const s = fresh()
+        s.init()
+        expect(s.homeBlocks).toEqual(['modules', 'deck', 'shortcuts', 'guide'])
+    })
+
+    test('fade applies the change at once when there is nothing to animate, and only after the fade-out when blocks can animate', async () => {
+        const s = fresh()
+        const change = vi.fn()
+        s.fade(change)
+        expect(change).toHaveBeenCalledTimes(1)
+
+        document.body.innerHTML = '<div class="home-page"><div data-col="deck"></div></div>'
+        const block = document.querySelector('[data-col="deck"]')
+        block.animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: vi.fn() }))
+        const wrapped = vi.fn()
+        s.fade(wrapped)
+        expect(wrapped).not.toHaveBeenCalled()
+        await flushRaf()
+        expect(wrapped).toHaveBeenCalledTimes(1)
+        await vi.waitFor(() => expect(block.animate).toHaveBeenCalledTimes(2))
+        document.body.innerHTML = ''
+    })
+
+    test('hiding a block uses the home scope and resetHome clears both hidden list and order', async () => {
+        const s = fresh()
+        s.init()
+        s.toggle('guide', 'home')
+        s.moveHome('guide', -1)
+        await flushMicrotask()
+        expect(JSON.parse(localStorage.getItem('home-col-hidden'))).toEqual(['guide'])
+
+        await flushRaf()
+        expect(document.getElementById('dms-col-visibility-style').textContent)
+            .toContain('.home-page [data-col="guide"]{display:none!important}')
+
+        s.resetHome()
+        await flushMicrotask()
+        expect(s.maps.home).toEqual([])
+        expect(s.homeBlocks).toEqual(['deck', 'shortcuts', 'guide', 'modules'])
+        expect(localStorage.getItem('home-order')).toBeNull()
     })
 })
 

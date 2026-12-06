@@ -29,7 +29,7 @@
     <div class="mt-5 pt-4 border-t border-[var(--md-sys-color-outline-variant)]/40 space-y-2">
         <div class="flex items-start gap-2 px-1">
             <span class="material-symbols-rounded text-[15px] mt-0.5 text-[var(--md-sys-color-on-surface-variant)] opacity-70">info</span>
-            <p class="text-[11.5px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">ابتدا «تأیید دریافت» را بزنید. سپس «مشاهده و تأیید» را بزنید و سند را بخوانید. در پایان «تأیید و ثبت مطالعه» را بزنید. تا هر دو مرحله انجام شود، سند در بخش «اقدام مورد نیاز» می‌ماند.</p>
+            <p class="text-[11.5px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">ابتدا «تأیید دریافت» را بزنید. سپس «مشاهده و تأیید» را بزنید و سند را بخوانید. در پایان «تأیید و ثبت مطالعه» را بزنید. سند پس از تأیید دریافت و مطالعه از «اقدام مورد نیاز» خارج می‌شود.</p>
         </div>
     </div>
 

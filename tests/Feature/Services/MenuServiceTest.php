@@ -40,7 +40,9 @@ use App\Notifications\ReminderDueNotification;
 use App\Services\Menu\BadgeLegendCatalog;
 use App\Services\Menu\BadgeSyncService;
 use App\Services\Menu\Contracts\MenuBadge;
+use App\Livewire\Dashboard\Profile\Actions\RevokeAgentTokenAction;
 use App\Services\Menu\Indicators\ActiveAds;
+use App\Services\Menu\Indicators\AgentBadge;
 use App\Services\Menu\Indicators\DmsBadge;
 use App\Services\Menu\Indicators\EnergyTestBadge;
 use App\Services\Menu\Indicators\PendingSuggestions;
@@ -78,6 +80,7 @@ use App\Services\Menu\Toasts\TaskDueSoonToast;
 use App\Services\Menu\StateService;
 use App\Services\Cache\ModelCacheVersion;
 use Filament\Notifications\DatabaseNotification as FilamentDatabaseNotification;
+use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -272,7 +275,7 @@ class MenuServiceTest extends TestCase
         $this->assertCount(5, $grouped);
         $this->assertSame(['notifications', 'content', 'opportunities', 'tasks', 'compliance'], array_column($grouped, 'id'));
         $total = array_sum(array_map(fn($g) => count($g['items']), $grouped));
-        $this->assertSame(34, $total);
+        $this->assertSame(35, $total);
         $expectedLabels = array_map(fn($g) => BadgeLegendCatalog::groups()[$g['id']]['label'], $grouped);
         $this->assertSame($expectedLabels, array_column($grouped, 'label'));
         foreach ($grouped as $g) {
@@ -293,7 +296,7 @@ class MenuServiceTest extends TestCase
         $this->assertSame(['list', 'deadline', 'approval', 'projects', 'workflow', 'tickets', 'reminders', 'reminders-badge'], array_keys($defs['tasks']));
         $this->assertSame(['direct', 'channels'], array_keys($defs['notifications']));
         $this->assertSame(['calendar', 'media', 'library'], array_keys($defs['content']));
-        $this->assertSame(['tracking', 'reports', 'tasksheet', 'ai-report', 'correspondence', 'launchpad'], array_keys($defs['compliance']));
+        $this->assertSame(['tracking', 'reports', 'tasksheet', 'ai-report', 'correspondence', 'launchpad', 'agent'], array_keys($defs['compliance']));
 
         foreach ($grouped as $group) {
             if (!isset($defs[$group['id']])) {
@@ -447,7 +450,8 @@ class MenuServiceTest extends TestCase
     {
         $user = $this->activeUser();
         $this->actingAs($user);
-        $this->insertNotification(Post::NUDGE_KEY, $user->id, null, '5');
+        $post = Post::factory()->notPinned()->create(['departments' => null, 'active' => true]);
+        $this->insertNotification(Post::NUDGE_KEY, $user->id, null, (string) $post->id);
 
         $this->assertTrue((new UnreadPosts())->isActive());
     }
@@ -578,6 +582,78 @@ class MenuServiceTest extends TestCase
         EnergyTest::factory()->forUser($user)->completedDaysAgo(30)->create();
 
         $this->assertTrue((new EnergyTestBadge())->isActive());
+    }
+
+    public function test_agent_badge_lights_only_for_a_live_token_within_six_days(): void
+    {
+        Carbon::setTestNow('2030-01-10 10:00:00');
+        $user = $this->activeUser();
+        $this->actingAs($user);
+        $badge = new AgentBadge();
+
+        $this->assertFalse($badge->isActive());
+
+        $user->createToken('week', ['contact:read'], now()->addDays(7));
+        $user->createToken('gone', ['contact:read'], now()->subHour());
+        $user->createToken('wild', ['*'], now()->addDay());
+        $user->createToken('forever', ['contact:read'], null);
+        $this->assertFalse($badge->isActive());
+
+        $user->createToken('edge', ['contact:read'], now()->addDays(6));
+        $this->assertTrue($badge->isActive());
+
+        $user->tokens()->delete();
+        $user->createToken('today', ['contact:read'], now()->addMinutes(5));
+        $this->assertTrue($badge->isActive());
+
+        Carbon::setTestNow('2030-01-10 10:06:00');
+        $this->assertFalse($badge->isActive());
+
+        Carbon::setTestNow();
+    }
+
+    public function test_agent_badge_ignores_other_users_and_goes_dark_when_the_mcp_tenant_is_off(): void
+    {
+        $user = $this->activeUser();
+        $this->activeUser()->createToken('theirs', ['contact:read'], now()->addDay());
+        $this->actingAs($user);
+
+        $this->assertFalse((new AgentBadge())->isActive());
+
+        $user->createToken('mine', ['contact:read'], now()->addDay());
+        $this->assertTrue((new AgentBadge())->isActive());
+        $this->assertSame('profile-controller', (new AgentBadge())->getKey());
+        $this->assertNotNull(BadgeLegendCatalog::get('profile-controller'));
+
+        config(['app.off' => ['mcp']]);
+        $this->assertFalse((new AgentBadge())->isActive());
+        $this->assertNull(BadgeLegendCatalog::get('profile-controller'));
+    }
+
+    public function test_agent_token_writes_flush_the_menu_state_and_the_dot_follows(): void
+    {
+        DB::connection()->setTransactionManager(new DatabaseTransactionsManager());
+        $user = $this->activeUser();
+        $this->actingAs($user);
+        $user->createToken('near', ['contact:read'], now()->addDays(2));
+        $revoke = app(RevokeAgentTokenAction::class);
+
+        $this->assertTrue(StateService::lit($user->id, 'profile-controller'));
+        $this->assertTrue((new StateService(app(BadgeSyncService::class)))->get()['profile-controller']);
+
+        Cache::forever('menu_state:version', 1);
+        $revoke->all($user);
+        $this->assertNotSame(1, (int) Cache::get('menu_state:version'));
+        $this->assertFalse((new StateService(app(BadgeSyncService::class)))->get()['profile-controller']);
+
+        $token = $user->createToken('near', ['contact:read'], now()->addDays(2))->accessToken;
+        Cache::forever('menu_state:version', 1);
+        $revoke->execute($user, $token->id);
+        $this->assertNotSame(1, (int) Cache::get('menu_state:version'));
+
+        Cache::forever('menu_state:version', 1);
+        $revoke->execute($user, 0);
+        $this->assertSame(1, (int) Cache::get('menu_state:version'));
     }
 
     public function test_ths_badge_is_false_without_an_actionable_ticket(): void
@@ -932,8 +1008,20 @@ class MenuServiceTest extends TestCase
         $user = $this->activeUser();
 
         foreach ([[new FeedNudge(), Feed::class], [new PostNudge(), Post::class], [new PhotoNudge(), Photo::class], [new ReportNudge(), Report::class]] as [$nudge, $model]) {
-            $this->assertTrue($nudge->show(new $model(['active' => true]), $user), $model);
-            $this->assertFalse($nudge->show(new $model(['active' => false]), $user), $model);
+            $fresh = new $model(['active' => true]);
+            $fresh->created_at = now();
+            $inactive = new $model(['active' => false]);
+            $inactive->created_at = now();
+
+            $this->assertTrue($nudge->show($fresh, $user), $model);
+            $this->assertFalse($nudge->show($inactive, $user), $model);
+        }
+
+        foreach ([[new FeedNudge(), Feed::class], [new PostNudge(), Post::class]] as [$nudge, $model]) {
+            $stale = new $model(['active' => true]);
+            $stale->created_at = now()->subDays(31);
+
+            $this->assertFalse($nudge->show($stale, $user), $model . ' older than the freshness window must not raise a nudge');
         }
     }
 

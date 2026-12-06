@@ -543,6 +543,24 @@ class HelpersTest extends TestCase
         $this->assertSame([], tenantVideos('does-not-exist'));
     }
 
+    public function test_tenant_smart_finds_a_built_scene_file_and_returns_null_when_missing(): void
+    {
+        $this->assertNull(tenantSmart('does-not-exist', 'video', 'rain'));
+
+        $dir = public_path('build/assets/video/zz-smart-tmp/smart');
+        mkdir($dir, 0777, true);
+        file_put_contents("{$dir}/rain.mp4", 'x');
+
+        try {
+            $this->assertSame('build/assets/video/zz-smart-tmp/smart/rain.mp4', tenantSmart('zz-smart-tmp', 'video', 'rain'));
+            $this->assertNull(tenantSmart('zz-smart-tmp', 'video', 'snow'));
+        } finally {
+            unlink("{$dir}/rain.mp4");
+            rmdir($dir);
+            rmdir(dirname($dir));
+        }
+    }
+
     public function test_tenant_backdrops_returns_alphabetically_sorted_paths(): void
     {
         foreach (['fateh', 'persol'] as $tenant) {
@@ -779,6 +797,23 @@ class HelpersTest extends TestCase
         config(['app.off' => ['projects']]);
 
         $this->assertFalse(tenantOff('taskboard'));
+    }
+
+    public function test_the_login_free_ai_helpers_follow_the_same_flags_as_the_logged_in_one(): void
+    {
+        config(['app.ai_assistant_access' => true, 'services.ai_assistant.url' => 'https://ai.example.test', 'app.ai_document_access' => true, 'app.off' => []]);
+
+        $this->assertTrue(aiAssistantEnabled());
+        $this->assertFalse(aiAssistantOn());
+        $this->assertTrue(aiDocumentEnabled());
+
+        config(['app.off' => ['ai-assistant']]);
+        $this->assertFalse(aiAssistantEnabled());
+        $this->assertTrue(aiDocumentEnabled());
+
+        config(['app.off' => [], 'app.ai_assistant_access' => 'lock', 'app.ai_document_access' => false]);
+        $this->assertFalse(aiAssistantEnabled());
+        $this->assertFalse(aiDocumentEnabled());
     }
 
     public function test_ai_assistant_on_needs_login_access_true_a_url_and_the_module_not_switched_off(): void

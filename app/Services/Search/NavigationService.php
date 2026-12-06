@@ -121,16 +121,27 @@ class NavigationService
             ],
             [
                 'id' => 'knowledge',
-                'title' => 'دانش سازمانی',
-                'subtitle' => 'گزارشات، اسناد بخش‌ها و صوت و ویدیوی آموزشی',
+                'title' => 'کتابخانه (گزارشات)',
+                'subtitle' => 'گزارش‌های رسمی و اسناد بخش‌ها',
                 'icon' => 'video_library',
                 'action' => 'route:knowledge',
                 'keywords' => [
                     'report', 'reports', 'analytic', 'analysis', 'statistic', 'data', 'chart', 'metric', 'kpi', 'dashboard',
-                    'media', 'video', 'audio', 'podcast', 'course', 'lesson', 'training', 'library', 'knowledge',
+                    'library', 'knowledge',
                     'گزارش', 'گزارشات', 'آمار', 'تحلیل', 'تحلیل داده', 'داده', 'نمودار', 'عملکرد', 'شاخص',
                     'سند', 'سنجش', 'آمار عملکرد', 'پرفورمنس', 'عملیاتی', 'مالی', 'مدیریتی',
-                    'رسانه', 'ویدیو', 'ویدئو', 'فیلم', 'صوت', 'پادکست', 'آموزش', 'دوره', 'جلسه', 'کتابخانه', 'دانش سازمانی', 'آموزشی',
+                    'کتابخانه', 'دانش سازمانی',
+                ],
+            ],
+            [
+                'id' => 'knowledge:media',
+                'title' => 'رسانه',
+                'subtitle' => 'صوت و ویدیوی آموزشی',
+                'icon' => 'video_library',
+                'action' => 'url:/knowledge?tab=media',
+                'keywords' => [
+                    'media', 'video', 'audio', 'podcast', 'course', 'lesson', 'training', 'knowledge',
+                    'رسانه', 'ویدیو', 'ویدئو', 'فیلم', 'صوت', 'پادکست', 'آموزش', 'دوره', 'جلسه', 'آموزشی', 'دانش سازمانی',
                 ],
             ],
             [

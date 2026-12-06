@@ -42,7 +42,7 @@
                         @php($serverState = $slotMeta['states'][$time] ?? 'ok')
                         @php($slotArgs = "'{$time}', {$minNoticeArg}, '{$serverState}', '{$date}', '{$serverWall}'")
                         @php($guard = $isStart ? ($lastStart === null ? 'true' : "'{$time}' > '{$lastStart}'") : "'{$time}' <= start")
-                        @php($guardTitle = $isStart ? 'پس از این ساعت زمان پایان معتبری وجود ندارد' : 'باید بعد از زمان شروع باشد')
+                        @php($guardTitle = $isStart ? 'برای این ساعت، زمان پایانی باقی نمانده است' : 'ساعت پایان باید بعد از ساعت شروع باشد')
                         <button
                             wire:key="{{ $picker['type'] }}-time-{{ $time }}"
                             wire:click="{{ $picker['method'] }}('{{ $time }}')"

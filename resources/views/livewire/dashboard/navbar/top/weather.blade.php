@@ -3,12 +3,12 @@
     $available = is_numeric($temp);
     [$icon, $color, $label] = match ($available ? ($weatherData['weather'] ?? '') : null) {
         'Clear' => ['wb_sunny', 'text-amber-300', 'صاف'],
-        'Drizzle' => ['rainy', 'text-blue-300', 'باران نم‌نم'],
+        'Drizzle' => ['rainy', 'text-blue-300', 'نم‌نم باران'],
         'Rain' => ['rainy', 'text-blue-300', 'بارانی'],
         'Thunderstorm' => ['thunderstorm', 'text-purple-300', 'رعدوبرق'],
         'Clouds' => ['cloud', 'text-gray-300', 'ابری'],
         'Snow' => ['ac_unit', 'text-cyan-200', 'برفی'],
-        null => ['cloud', 'text-gray-300', 'وضعیت آب‌وهوا در دسترس نیست'],
+        null => ['cloud', 'text-gray-300', 'دمای هوا مشخص نیست'],
         default => ['cloud', 'text-gray-300', 'دمای هوا'],
     };
     $description = $available ? $label . '، ' . convertToPersian($temp) . ' درجهٔ سانتی‌گراد' : $label;

@@ -16,7 +16,7 @@
  */
 
 return [
-    'daily_cap' => 5,
+    'daily_cap' => (require __DIR__ . '/../ai.php')['gateway']['daily_cap'],
     'cooldown' => 3,
     'model' => env('AI_CORRESPONDENCE_MODEL'),
     'timeout' => 45,
@@ -36,7 +36,7 @@ return [
     'body_bytes' => 200000,
     'list_max' => 200,
     'no_refund' => ['too_large', 'blocked'],
-    'poll_seconds' => 4,
+    'poll_seconds' => 5,
 
     'placeholder' => '[…]',
 

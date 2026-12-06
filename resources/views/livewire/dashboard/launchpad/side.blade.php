@@ -34,7 +34,7 @@
                 @if($item->kind === 'link' && $row['block'] === null)
                     <x-ui.buttons.form wire:key="launchpad-side-link" variant="tonal" icon="open_in_new" class="min-w-0 flex-1 justify-start" href="{{ route('launchpad.go', $row['id']) }}" target="_blank" rel="noopener"><span dir="auto" class="truncate">{{ $row['title'] }}</span></x-ui.buttons.form>
                 @elseif($item->kind === 'link')
-                    <x-ui.buttons.form wire:key="launchpad-side-link-off" variant="tonal" icon="open_in_new" class="min-w-0 flex-1 justify-start" title="برنامه در حال حاضر قابل باز شدن نیست" disabled><span dir="auto" class="truncate">{{ $row['title'] }}</span></x-ui.buttons.form>
+                    <x-ui.buttons.form wire:key="launchpad-side-link-off" variant="tonal" icon="open_in_new" class="min-w-0 flex-1 justify-start" title="برنامه فعلاً در دسترس نیست" disabled><span dir="auto" class="truncate">{{ $row['title'] }}</span></x-ui.buttons.form>
                 @else
                     <button type="button" wire:key="launchpad-side-open" wire:click="open({{ $row['id'] }})"
                             x-on:click="window.innerWidth < 1024 && $el.closest('[dir=rtl]')?.scrollTo({ top: 0, behavior: 'smooth' })"

@@ -165,7 +165,7 @@ describe('reservation.durationPreview', () => {
         const r = reservation()
         r.start = null
         r.end = null
-        expect(r.durationPreview(null, null)).toEqual({ valid: false, text: 'زمان پایان باید بعد از شروع باشد' })
+        expect(r.durationPreview(null, null)).toEqual({ valid: false, text: 'زمان پایان را بعد از زمان شروع انتخاب کنید.' })
     })
 
     test('an end at or before start is invalid with the same fixed message', () => {
@@ -173,7 +173,7 @@ describe('reservation.durationPreview', () => {
         r.start = '10:00'
         r.end = '09:00'
         expect(r.durationPreview(null, null).valid).toBe(false)
-        expect(r.durationPreview(null, null).text).toBe('زمان پایان باید بعد از شروع باشد')
+        expect(r.durationPreview(null, null).text).toBe('زمان پایان را بعد از زمان شروع انتخاب کنید.')
     })
 
     test('a duration under the minimum is invalid but still shows the humanized text', () => {

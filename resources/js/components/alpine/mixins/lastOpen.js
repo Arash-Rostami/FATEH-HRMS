@@ -27,6 +27,27 @@ export default function lastOpenMixin(scope) {
             } catch (e) {}
         },
 
+        _noteRestore(id) {
+            window.__restoreInits = (window.__restoreInits ?? 0) + 1;
+
+            try {
+                const crumb = {
+                    scope: this._lastOpenStorageKey,
+                    id,
+                    n: window.__restoreInits,
+                    t: Math.round(performance.now()),
+                    y: Math.round(scrollY),
+                    frame: window.self !== window.top,
+                    vis: document.visibilityState,
+                    at: new Date().toISOString(),
+                    stack: (new Error().stack ?? '').split('\n').slice(1, 5).map((line) => line.trim()),
+                };
+
+                localStorage.setItem('chat:restore-trace', JSON.stringify(crumb));
+                console.warn('[chat-restore]', crumb);
+            } catch (e) {}
+        },
+
         _readLastOpenId() {
             const key = this._lastOpenStorageKey;
             if (key === null) return null;

@@ -35,7 +35,7 @@ class CreateReservation extends CreateRecord
         $resource = Resource::find($data['resource_id'] ?? null);
 
         if (!$user || !$resource) {
-            Notification::make()->title('کاربر یا منبع یافت نشد.')
+            Notification::make()->title('کاربر یا منبع انتخابی دیگر در دسترس نیست. دوباره انتخاب کنید.')
                 ->danger()
                 ->send();
             $this->halt();
@@ -81,7 +81,7 @@ class CreateReservation extends CreateRecord
             );
 
             if ($skipped > 0) {
-                Notification::make()->title(convertToPersian((string) $skipped) . ' تکرار به‌دلیل قوانین یا تداخل ثبت نشد')->warning()->send();
+                Notification::make()->title(convertToPersian((string) $skipped) . ' نوبت به‌دلیل محدودیت رزرو یا هم‌زمانی ثبت نشد.')->warning()->send();
             }
         }
     }

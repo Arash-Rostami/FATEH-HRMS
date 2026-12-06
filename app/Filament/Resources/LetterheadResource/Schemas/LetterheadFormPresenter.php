@@ -178,6 +178,11 @@ class LetterheadFormPresenter
             ->live(onBlur: true)
             ->regex('/\{SEQ(:[1-9]\d?)?\}/')
             ->notRegex('/\{(?!(PREFIX|DEPT|TYPE|YYYY|YY|MM|SEQ(:[1-9]\d?)?)\})/')
+            ->validationMessages([
+                'required' => __('resources/correspondence/strings.admin.letterhead.pattern_required'),
+                'regex' => __('resources/correspondence/strings.admin.letterhead.pattern_required'),
+                'not_regex' => __('resources/correspondence/strings.admin.letterhead.pattern_tokens'),
+            ])
             ->required()
             ->visible(fn (Get $get): bool => blank($get('parent_id')))
             ->helperText(__('resources/correspondence/strings.admin.letterhead.pattern_hint'));
@@ -201,6 +206,7 @@ class LetterheadFormPresenter
             ->helperText(__('resources/correspondence/strings.admin.letterhead.prefix_hint'))
             ->maxLength(20)
             ->regex('/^[A-Za-z0-9_\/-]*$/')
+            ->validationMessages(['regex' => __('resources/correspondence/strings.admin.letterhead.prefix_hint')])
             ->nullable()
             ->default(self::modelDefault('config.prefix'))
             ->visible(fn (Get $get): bool => blank($get('parent_id')))
@@ -321,6 +327,11 @@ class LetterheadFormPresenter
             ->maxSize(config('ai.correspondence.upload.image_kb'))
             ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
             ->rule(Rule::dimensions()->maxWidth(config('ai.correspondence.upload.image_max_width')))
+            ->validationMessages([
+                'dimensions' => __('resources/correspondence/strings.admin.letterhead.image_width', [
+                    'width' => convertToPersian(config('ai.correspondence.upload.image_max_width')),
+                ]),
+            ])
             ->getUploadedFileNameForStorageUsing(
                 fn (TemporaryUploadedFile $file): string => FileNamer::stored('letterhead', $file)
             )

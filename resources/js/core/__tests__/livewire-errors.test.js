@@ -1,10 +1,14 @@
 import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest'
 
 let hookFailCallback
+let hookSucceedCallback
 
 function mockLivewire() {
     const hook = vi.fn((event, cb) => {
         cb({
+            succeed: (okCb) => {
+                hookSucceedCallback = okCb
+            },
             fail: (failCb) => {
                 hookFailCallback = failCb
             },
@@ -21,6 +25,8 @@ function dispatchInit() {
 beforeEach(async () => {
     delete window.Livewire
     hookFailCallback = undefined
+    hookSucceedCallback = undefined
+    delete window.Alpine
     vi.resetModules()
     await import('../livewire-errors.js')
 })
@@ -111,6 +117,27 @@ describe('livewire-errors — the fail handler', () => {
         window.removeEventListener('toast', toastSpy)
     })
 
+    test('a 419 whose token refresh fails on the network only toasts a retry hint and never reloads', async () => {
+        arm()
+        document.body.innerHTML = '<script data-csrf="old"></script>'
+        const reload = vi.fn()
+        vi.stubGlobal('location', { reload, href: '/x' })
+        vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('net')))
+        const toastSpy = vi.fn()
+        window.addEventListener('toast', toastSpy)
+
+        vi.useFakeTimers()
+        hookFailCallback({ status: 419, content: {}, preventDefault: vi.fn() })
+        await vi.waitFor(() => expect(toastSpy).toHaveBeenCalledTimes(1))
+        vi.advanceTimersByTime(5000)
+
+        expect(toastSpy.mock.calls[0][0].detail.message).toBe('دوباره تلاش کنید')
+        expect(reload).not.toHaveBeenCalled()
+        vi.useRealTimers()
+        vi.unstubAllGlobals()
+        window.removeEventListener('toast', toastSpy)
+    })
+
     test('on expired session (419) prevents default, toasts once, and schedules exactly one reload', async () => {
         arm()
         const reload = vi.fn()
@@ -150,6 +177,19 @@ describe('livewire-errors — the fail handler', () => {
         window.removeEventListener('toast', toastSpy)
     })
 
+    test('reads the server message from a raw JSON string body, which is what Livewire hands over', () => {
+        arm()
+        const toastSpy = vi.fn()
+        window.addEventListener('toast', toastSpy)
+
+        hookFailCallback({ status: 500, content: JSON.stringify({ message: 'اطلاعات تکراری است' }), preventDefault: vi.fn() })
+        hookFailCallback({ status: 500, content: '<html>not json</html>', preventDefault: vi.fn() })
+
+        expect(toastSpy.mock.calls[0][0].detail.message).toBe('اطلاعات تکراری است')
+        expect(toastSpy.mock.calls[1][0].detail.message).toBe('خطایی رخ داد؛ دوباره تلاش کنید')
+        window.removeEventListener('toast', toastSpy)
+    })
+
     test('falls back to a generic Persian error message when content.message is missing', () => {
         arm()
         const preventDefault = vi.fn()
@@ -160,6 +200,50 @@ describe('livewire-errors — the fail handler', () => {
 
         expect(toastSpy.mock.calls[0][0].detail.message).toBe('خطایی رخ داد؛ دوباره تلاش کنید')
         window.removeEventListener('toast', toastSpy)
+    })
+
+    test('a slow success (15 s or more) raises the flag only while the tab stayed visible', () => {
+        const app = { shaky: false }
+        window.Alpine = { store: () => app }
+        const now = vi.spyOn(performance, 'now').mockReturnValueOnce(0).mockReturnValueOnce(20000)
+        arm()
+        hookSucceedCallback()
+        expect(app.shaky).toBe(true)
+
+        app.shaky = false
+        now.mockReturnValueOnce(20000)
+        Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+        hookSucceedCallback()
+        expect(app.shaky).toBe(false)
+        Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+        now.mockRestore()
+        delete window.Alpine
+    })
+
+    test('a network-level failure (content null, 503) or a 408 raises the app shaky flag, a fast success clears it, a 422 never raises it', () => {
+        const app = { shaky: false }
+        window.Alpine = { store: () => app }
+        arm()
+        const preventDefault = vi.fn()
+
+        hookFailCallback({ status: 422, content: {}, preventDefault })
+        expect(app.shaky).toBe(false)
+        hookFailCallback({ status: 503, content: null, preventDefault })
+        expect(app.shaky).toBe(true)
+
+        hookSucceedCallback()
+        expect(app.shaky).toBe(false)
+        hookFailCallback({ status: 408, content: '', preventDefault })
+        expect(app.shaky).toBe(true)
+        delete window.Alpine
+    })
+
+    test('going offline raises the shaky flag', () => {
+        const app = { shaky: false }
+        window.Alpine = { store: () => app }
+        window.dispatchEvent(new Event('offline'))
+        expect(app.shaky).toBe(true)
+        delete window.Alpine
     })
 
     test('falls back to the generic message when content itself is missing (optional chaining)', () => {

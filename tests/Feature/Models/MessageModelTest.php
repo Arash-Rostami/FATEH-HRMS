@@ -121,10 +121,11 @@ class MessageModelTest extends TestCase
         $baseline = Message::totalUnreadFor($recipient->id);
 
         Message::factory()->create(['sender_id' => $sender->id, 'recipient_id' => $recipient->id, 'read_at' => null]);
-        Message::factory()->create(['sender_id' => $sender->id, 'recipient_id' => $recipient->id, 'read_at' => null]);
+        $newestUnread = Message::factory()->create(['sender_id' => $sender->id, 'recipient_id' => $recipient->id, 'read_at' => null]);
         Message::factory()->create(['sender_id' => $sender->id, 'recipient_id' => $recipient->id, 'read_at' => now()]);
 
         $this->assertSame($baseline + 2, Message::totalUnreadFor($recipient->id));
+        $this->assertSame($newestUnread->id, (int) Message::unreadMarkFor($recipient->id)->newest);
     }
 
     public function test_unread_counts_from_returns_per_recipient_unread_counts(): void

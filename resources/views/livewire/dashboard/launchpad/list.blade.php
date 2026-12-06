@@ -88,7 +88,7 @@
                 @if($item->kind === 'link' && $row['block'] === null)
                     <x-ui.buttons.form wire:key="launchpad-open-link" variant="tonal" size="icon" icon="open_in_new" title="باز کردن برنامه" href="{{ route('launchpad.go', $row['id']) }}" target="_blank" rel="noopener"/>
                 @elseif($item->kind === 'link')
-                    <x-ui.buttons.form wire:key="launchpad-open-link-off" variant="tonal" size="icon" icon="open_in_new" title="برنامه در حال حاضر قابل باز شدن نیست" disabled/>
+                    <x-ui.buttons.form wire:key="launchpad-open-link-off" variant="tonal" size="icon" icon="open_in_new" title="برنامه فعلاً در دسترس نیست" disabled/>
                 @else
                     <x-ui.buttons.form wire:key="launchpad-open-static" variant="tonal" size="icon" icon="open_in_new" title="باز کردن برنامه" wire:click="open({{ $row['id'] }})" x-on:click="if (max) toggleMaximize()"/>
                 @endif
@@ -117,7 +117,7 @@
     @empty
         <tr wire:key="launchpad-list-empty">
             <td colspan="8" class="px-4 py-12">
-                <x-ui.empty :icon="$filter !== 'all' || $statusFilter !== 'all' || $typeFilter !== 'all' || $unseenFilter !== 'all' || $search !== '' ? 'filter_alt_off' : 'folder_open'" title="برنامه‌ای پیدا نشد" description="برنامه‌ای با جستجو و فیلتر فعلی شما پیدا نشد. جستجو یا فیلتر را تغییر دهید. برای افزودن برنامه، به بخش «افزودن برنامه» بروید." variant="list"/>
+                <x-ui.empty :icon="$filter !== 'all' || $statusFilter !== 'all' || $typeFilter !== 'all' || $unseenFilter !== 'all' || $search !== '' ? 'filter_alt_off' : 'folder_open'" title="برنامه‌ای پیدا نشد" description="عبارت جست‌وجو یا فیلترها را تغییر دهید. برای ثبت برنامهٔ تازه، «افزودن برنامه» را بزنید." variant="list"/>
             </td>
         </tr>
     @endforelse

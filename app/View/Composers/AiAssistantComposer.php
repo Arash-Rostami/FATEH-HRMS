@@ -2,6 +2,8 @@
 
 namespace App\View\Composers;
 
+use App\Services\Mcp\Contracts\AgentModule;
+use App\Services\McpService;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -18,7 +20,17 @@ class AiAssistantComposer
                 'correspondence' => correspondenceAiOn(),
                 'contact' => contactAiOn(),
             ],
+            'agentModules' => $this->agentModules(),
         ]);
+    }
+
+    private function agentModules(): array
+    {
+        if (tenantOff('mcp')) {
+            return [];
+        }
+
+        return array_map(fn (AgentModule $module): string => $module->key(), McpService::modules());
     }
 
     private function baseSrc(): string

@@ -79,7 +79,7 @@
                         ? 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] border-transparent shadow-sm'
                         : 'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)] hover:bg-[var(--md-sys-color-surface-container-low)]'"
                     class="flex shrink-0 items-center gap-2 h-8 px-4 rounded-xl text-sm font-medium border transition-all duration-200"
-                    title="نمایش فقط همکاران آمادهٔ راهنمایی در این مهارت"
+                    title="همکاران آمادهٔ راهنمایی در این مهارت"
                 >
                     <span class="material-symbols-rounded text-[18px]">school</span>
                     <span>آماده راهنمایی</span>

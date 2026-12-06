@@ -3,8 +3,8 @@
 return [
     'label' => 'گزارش',
     'plural_label' => 'گزارش‌ها',
-    'nav_group'      => 'عملیات و منابع',
-    'nav_label'      => 'دانش سازمانی',
+    'nav_group'      => 'دانش سازمانی',
+    'nav_label'      => 'کتابخانه (گزارشات)',
 
     'fields' => [
         'title' => 'عنوان',

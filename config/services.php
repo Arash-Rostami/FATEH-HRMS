@@ -34,6 +34,11 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+    'openmeteo' => [
+        'url' => env('OPENMETEO_URL', 'https://api.open-meteo.com/v1/forecast'),
+        'latitude' => env('OPENMETEO_LAT', 35.6892),
+        'longitude' => env('OPENMETEO_LON', 51.3890),
+    ],
     'openweather' => [
         'keys' => env('OPENWEATHER_API_KEYS'),
         'url' => env('OPENWEATHER_API_URL', 'http://api.openweathermap.org/data/2.5/weather'),

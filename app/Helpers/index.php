@@ -2,6 +2,7 @@
 
 use App\Enums\PresenceStatus;
 use App\Models\Permission;
+use App\Services\Ai\AiClient;
 use App\Services\GreetingService;
 use App\Services\Template\Words\Quotes;
 use App\Services\Reservation\ValidationService;
@@ -312,6 +313,15 @@ if (!function_exists('toJalali')) {
     }
 }
 
+if (!function_exists('versionedAsset')) {
+    function versionedAsset(string $path): string
+    {
+        $file = public_path($path);
+
+        return asset($path).'?v='.(is_file($file) ? filemtime($file) : 0);
+    }
+}
+
 if (!function_exists('toJalaliSmart')) {
     function toJalaliSmart(mixed $date): string
     {
@@ -348,7 +358,7 @@ if (!function_exists('toJalaliRelative')) {
             return '';
         }
 
-        $seconds = $carbon->diffInSeconds(Carbon::now());
+        $seconds = (int) $carbon->diffInSeconds(Carbon::now());
 
         if ($seconds < 60) {
             return $short ? 'الان' : 'همین الان';
@@ -570,6 +580,25 @@ if (!function_exists('tenantVideos')) {
     }
 }
 
+if (!function_exists('tenantSmart')) {
+    function tenantSmart(string $tenant, string $type, string $scene): ?string
+    {
+        static $cache = [];
+        $key = "{$type}/{$tenant}/{$scene}";
+        if (array_key_exists($key, $cache)) {
+            return $cache[$key];
+        }
+
+        foreach (['video' => ['mp4', 'webm'], 'img' => ['webp', 'jpg', 'jpeg', 'png']][$type] ?? [] as $extension) {
+            if (is_file(public_path("build/assets/{$type}/{$tenant}/smart/{$scene}.{$extension}"))) {
+                return $cache[$key] = "build/assets/{$type}/{$tenant}/smart/{$scene}.{$extension}";
+            }
+        }
+
+        return $cache[$key] = null;
+    }
+}
+
 if (!function_exists('tenantBackdrops')) {
     function tenantBackdrops(string $tenant): array
     {
@@ -602,48 +631,61 @@ if (!function_exists('tenantOffKeys')) {
     }
 }
 
+if (!function_exists('aiAssistantEnabled')) {
+    function aiAssistantEnabled(): bool
+    {
+        return config('app.ai_assistant_access') === true
+            && filled(config('services.ai_assistant.url'))
+            && !tenantOff('ai-assistant');
+    }
+}
+
 if (!function_exists('aiAssistantOn')) {
     function aiAssistantOn(): bool
     {
-        return auth()->check()
-            && config('app.ai_assistant_access') === true
-            && filled(config('services.ai_assistant.url'))
-            && !tenantOff('ai-assistant');
+        return auth()->check() && aiAssistantEnabled();
+    }
+}
+
+if (!function_exists('aiDocumentEnabled')) {
+    function aiDocumentEnabled(): bool
+    {
+        return config('app.ai_document_access') === true;
     }
 }
 
 if (!function_exists('thsAiOn')) {
     function thsAiOn(): bool
     {
-        return !tenantOff('ths:ai') && \App\Services\Ai\AiClient::isConfigured();
+        return !tenantOff('ths:ai') && AiClient::isConfigured();
     }
 }
 
 if (!function_exists('correspondenceAiOn')) {
     function correspondenceAiOn(): bool
     {
-        return !tenantOff('correspondence:ai') && \App\Services\Ai\AiClient::isConfigured();
+        return !tenantOff('correspondence:ai') && AiClient::isConfigured();
     }
 }
 
 if (!function_exists('channelAiOn')) {
     function channelAiOn(): bool
     {
-        return !tenantOff('channel:ai') && \App\Services\Ai\AiClient::isConfigured() && filled(config('ai.channel.modes'));
+        return !tenantOff('channel:ai') && AiClient::isConfigured() && filled(config('ai.channel.modes'));
     }
 }
 
 if (!function_exists('feedAiOn')) {
     function feedAiOn(): bool
     {
-        return !tenantOff('feed:ai') && \App\Services\Ai\AiClient::isConfigured();
+        return !tenantOff('feed:ai') && AiClient::isConfigured();
     }
 }
 
 if (!function_exists('contactAiOn')) {
     function contactAiOn(): bool
     {
-        return !tenantOff('contact:ai') && \App\Services\Ai\AiClient::isConfigured() && filled(config('ai.messaging.rules'));
+        return !tenantOff('contact:ai') && AiClient::isConfigured() && filled(config('ai.messaging.rules'));
     }
 }
 

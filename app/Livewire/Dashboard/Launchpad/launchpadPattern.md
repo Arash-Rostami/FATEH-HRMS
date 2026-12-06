@@ -40,7 +40,7 @@ Documented exception to the `StoresAttachedFiles` rule: `CreateLaunchpadAction` 
 
 ## 4. Limits
 
-- Sizes live ONLY in `config/file_upload_limits.php`: per-file tier `launchpad` (10240 KB), whole-upload tier `launchpad_total` (51200 KB). Never a size value in `config/launchpad.php` or anywhere else.
+- Sizes live ONLY in `config/uploads.php`: per-file tier `launchpad` (10240 KB), whole-upload tier `launchpad_total` (51200 KB). Never a size value in `config/launchpad.php` or anywhere else.
 - `config('launchpad.max_files')` must stay <= php.ini `max_file_uploads`; `LaunchpadForm::maxFiles()` clamps with `min()` at runtime. Ops: `upload_max_filesize = 10M`, `post_max_size = 56M`, `max_file_uploads = 60` — `scripts/setup-container.sh` writes `max_file_uploads=60` into `99-tuning.ini` beside the existing 250M upload sizes (PHP's default 20 would silently clamp the cap) and `scripts/verify-health.sh` prints the live value. Production creates the `launchpads` table by hand from the SQL in `temp/winterra/paas-setup.md` (a recorded migration skips the guarded block); that SQL now also carries `source` TEXT NULL (after `settings`) and `refresh_due_at` TIMESTAMP NULL + index, and a table created before Phase 2a.1 needs the matching `ALTER TABLE` from the same runbook.
 - `Prunable` on expired rows: `prunable()` = `expire_at < today`, swept by the existing nightly `model:prune` (no new command); only `prunable()` lives inline in the model (framework-trait collision; there is no custom `prune()`), and soft-deleted rows WITHOUT an `expire_at` are never pruned (they keep their owner foreign key).
 

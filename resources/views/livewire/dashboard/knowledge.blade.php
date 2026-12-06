@@ -1,10 +1,11 @@
 <div dir="rtl" class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 animate-fade">
     <div class="max-w-[88rem] mx-auto">
-        <x-ui.title icon="video_library" :title="$activeTab === 'media' ? 'دانش سازمانی (رسانه)' : 'دانش سازمانی (گزارش‌ها)'">
+        <x-ui.title icon="video_library" :title="$activeTab === 'media' ? 'رسانه' : 'کتابخانه (گزارشات)'">
             <x-slot:actions>
                 <x-ui.buttons.module-links :active="$activeTab" :tabs="[
-                    ['id' => 'reports', 'label' => 'گزارش‌ها', 'icon' => 'show_chart', 'route' => route('knowledge', ['tab' => 'reports'])],
-                    ['id' => 'media', 'label' => 'رسانه', 'icon' => 'video_library', 'condition' => !tenantOff('knowledge:media'), 'route' => route('knowledge', ['tab' => 'media'])],
+                    ['id' => 'reports', 'label' => 'کتابخانه', 'icon' => 'menu_book', 'route' => route('knowledge', ['tab' => 'reports'])],
+                    ['id' => 'media', 'label' => 'رسانه', 'icon' => 'video_library', 'condition' => $activeTab !== 'reports' && !tenantOff('knowledge:media'), 'route' => route('knowledge', ['tab' => 'media'])],
+                    ['id' => 'ai-report', 'label' => 'گزارش ساز هوشمند', 'icon' => 'article', 'condition' => !tenantOff('ai-report'), 'route' => route('ai-report')],
                 ]"/>
                 <x-ui.buttons.title-more id="knowledge-header-tools-menu" wire:ignore>
                     <x-slot:actions>

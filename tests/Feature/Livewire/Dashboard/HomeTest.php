@@ -516,6 +516,24 @@ class HomeTest extends TestCase
         $this->assertStringNotContainsString('home-team-pulse-quiet', $busy);
     }
 
+    public function test_team_pulse_agent_row_lists_only_online_colleagues_with_a_recently_used_live_agent_token()
+    {
+        User::query()->update(['last_seen' => now()->subDay()]);
+        $me = User::factory()->create(['status' => 'active', 'presence' => 'onsite', 'last_seen' => now()]);
+        $active = User::factory()->create(['status' => 'active', 'presence' => 'onsite', 'last_seen' => now()]);
+        $stale = User::factory()->create(['status' => 'active', 'presence' => 'onsite', 'last_seen' => now()]);
+
+        $active->createToken('agent', ['contact:read'], now()->addDay())->accessToken->forceFill(['last_used_at' => now()->subMinutes(2)])->save();
+        $stale->createToken('agent', ['contact:read'], now()->addDay())->accessToken->forceFill(['last_used_at' => now()->subHours(3)])->save();
+
+        Cache::flush();
+        Livewire::withoutLazyLoading();
+        $html = Livewire::actingAs($me)->test(Home::class)->html();
+
+        $this->assertStringContainsString('home-team-agent-' . $active->id, $html);
+        $this->assertStringNotContainsString('home-team-agent-' . $stale->id, $html);
+    }
+
     public function test_team_pulse_still_renders_each_online_colleague_avatar_with_status_badge_and_no_redundant_dot()
     {
         $me = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);

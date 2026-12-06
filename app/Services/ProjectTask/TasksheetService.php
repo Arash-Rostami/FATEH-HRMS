@@ -14,6 +14,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Morilog\Jalali\Jalalian;
 
 class TasksheetService
 {
@@ -30,6 +31,16 @@ class TasksheetService
     private const PERSONAL_LABEL = 'وظیفه شخصی';
     private const MASKED_TASK = 'وظیفهٔ محدود';
     private const MASKED_PROJECT = 'پروژهٔ محدود';
+
+    public const MAX_DAYS = 365;
+
+    public static function monthWindow(Jalalian $month): array
+    {
+        return [
+            'start' => (new Jalalian($month->getYear(), $month->getMonth(), 1))->toCarbon()->startOfDay(),
+            'end' => (new Jalalian($month->getYear(), $month->getMonth(), $month->getMonthDays()))->toCarbon()->endOfDay(),
+        ];
+    }
 
     public static function baselineWindow(Carbon $start, Carbon $end): array
     {

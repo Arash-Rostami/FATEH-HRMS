@@ -20,9 +20,9 @@ describe('background store — localStorage round-trips (resolved at call time, 
     })
 
     test('restores enabled/patternEnabled/activePattern from localStorage', () => {
-        localStorage.setItem('backgroundEnabled', 'true')
-        localStorage.setItem('patternEnabled', 'true')
-        localStorage.setItem('activePattern', 'rain')
+        localStorage.setItem('background-enabled', 'true')
+        localStorage.setItem('pattern-enabled', 'true')
+        localStorage.setItem('active-pattern', 'rain')
         const s = fresh()
         expect(s.enabled).toBe(true)
         expect(s.patternEnabled).toBe(true)
@@ -37,9 +37,9 @@ describe('background.setTone — four page-colour tones, dark derived in CSS', (
 
     test('defaults to no tone, restores a valid stored tone and ignores an unknown stored value', () => {
         expect(fresh().tone).toBe('')
-        localStorage.setItem('bgTone', 'mist')
+        localStorage.setItem('bg-tone', 'mist')
         expect(fresh().tone).toBe('mist')
-        localStorage.setItem('bgTone', 'neon')
+        localStorage.setItem('bg-tone', 'neon')
         expect(fresh().tone).toBe('')
     })
 
@@ -48,7 +48,7 @@ describe('background.setTone — four page-colour tones, dark derived in CSS', (
 
         s.setTone('pearl')
         expect(s.tone).toBe('pearl')
-        expect(localStorage.getItem('bgTone')).toBe('pearl')
+        expect(localStorage.getItem('bg-tone')).toBe('pearl')
         expect(document.documentElement.dataset.bgTone).toBe('pearl')
 
         s.setTone('pearl')
@@ -67,7 +67,7 @@ describe('background.setTone — four page-colour tones, dark derived in CSS', (
         s.setHue(210)
         expect(s.tone).toBe('hue:210')
         expect(s.hue).toBe(210)
-        expect(localStorage.getItem('bgTone')).toBe('hue:210')
+        expect(localStorage.getItem('bg-tone')).toBe('hue:210')
         expect(document.documentElement.dataset.bgTone).toBe('hue')
         expect(document.documentElement.style.getPropertyValue('--tone-h')).toBe('210')
 
@@ -77,12 +77,12 @@ describe('background.setTone — four page-colour tones, dark derived in CSS', (
         s.setHue('abc')
         expect(s.hue).toBe(359)
 
-        localStorage.setItem('bgTone', 'hue:120')
+        localStorage.setItem('bg-tone', 'hue:120')
         const r = fresh()
         expect(r.tone).toBe('hue:120')
         expect(r.hue).toBe(120)
 
-        localStorage.setItem('bgTone', 'hue:999')
+        localStorage.setItem('bg-tone', 'hue:999')
         expect(fresh().tone).toBe('')
     })
 
@@ -109,8 +109,8 @@ describe('background.toggleBackground', () => {
 
         expect(s.enabled).toBe(true)
         expect(s.patternEnabled).toBe(false)
-        expect(localStorage.getItem('backgroundEnabled')).toBe('true')
-        expect(localStorage.getItem('patternEnabled')).toBe('false')
+        expect(localStorage.getItem('background-enabled')).toBe('true')
+        expect(localStorage.getItem('pattern-enabled')).toBe('false')
     })
 
     test('disabling only persists the enabled flag, leaving patternEnabled untouched', () => {
@@ -121,8 +121,8 @@ describe('background.toggleBackground', () => {
 
         expect(s.enabled).toBe(false)
         expect(s.patternEnabled).toBe(true)
-        expect(localStorage.getItem('backgroundEnabled')).toBe('false')
-        expect(localStorage.getItem('patternEnabled')).toBeNull()
+        expect(localStorage.getItem('background-enabled')).toBe('false')
+        expect(localStorage.getItem('pattern-enabled')).toBeNull()
     })
 })
 
@@ -136,9 +136,9 @@ describe('background.togglePattern', () => {
 
         expect(s.patternEnabled).toBe(true)
         expect(s.enabled).toBe(false)
-        expect(localStorage.getItem('backgroundEnabled')).toBe('false')
-        expect(localStorage.getItem('activePattern')).toBe('shapes')
-        expect(localStorage.getItem('patternEnabled')).toBe('true')
+        expect(localStorage.getItem('background-enabled')).toBe('false')
+        expect(localStorage.getItem('active-pattern')).toBe('shapes')
+        expect(localStorage.getItem('pattern-enabled')).toBe('true')
     })
 
     test('disabling only persists the patternEnabled flag', () => {
@@ -149,8 +149,8 @@ describe('background.togglePattern', () => {
 
         expect(s.patternEnabled).toBe(false)
         expect(s.enabled).toBe(true)
-        expect(localStorage.getItem('backgroundEnabled')).toBeNull()
-        expect(localStorage.getItem('patternEnabled')).toBe('false')
+        expect(localStorage.getItem('background-enabled')).toBeNull()
+        expect(localStorage.getItem('pattern-enabled')).toBe('false')
     })
 })
 
@@ -159,7 +159,7 @@ describe('background.setPattern', () => {
         const s = fresh()
         s.setPattern('cyber')
         expect(s.activePattern).toBe('cyber')
-        expect(localStorage.getItem('activePattern')).toBe('cyber')
+        expect(localStorage.getItem('active-pattern')).toBe('cyber')
     })
 })
 

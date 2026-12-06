@@ -22,7 +22,7 @@ class FileSizeByType implements ValidationRule
             default => ['document', 'فایل'],
         };
 
-        $limitKb = (int) config("file_upload_limits.{$tier}");
+        $limitKb = (int) config("uploads.{$tier}");
 
         if ($value->getSize() / 1024 > $limitKb) {
             $fail("حجم {$label} نباید بیشتر از " . intdiv($limitKb, 1024) . ' مگابایت باشد.');

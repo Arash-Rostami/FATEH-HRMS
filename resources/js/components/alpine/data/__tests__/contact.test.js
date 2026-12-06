@@ -4,7 +4,7 @@ import { createWireMock, installWireProbe, stubResizeObserver } from '../../mixi
 
 stubResizeObserver();
 
-beforeEach(() => { document.body.innerHTML = ''; });
+beforeEach(() => { document.body.innerHTML = ''; localStorage.clear(); });
 
 // Force-override rather than "if missing": jsdom ships its own rAF whose timing is not
 // guaranteed to fire within a short test-level await, which made this suite flaky.
@@ -218,10 +218,13 @@ describe('contact() island-scoped action wiring — wire-capture correctness', (
             c.$wire = createWireMock();
             c.$wire._islands.messages = { send: vi.fn(() => Promise.reject(new Error('boom'))) };
             c.toast = vi.fn();
+            c.$nextTick = (cb) => { cb(); return Promise.resolve(); };
+            c.refitComposer = vi.fn();
             withTextarea('hello');
 
             await c.sendMessage();
             expect(c.toast).toHaveBeenCalledOnce();
+            expect(c.refitComposer).toHaveBeenCalled();
             expect(c.toast).toHaveBeenCalledWith('وضعیت ارسال پیام مشخص نیست. پیش از ارسال دوباره، اتصال اینترنت را بررسی کنید. اگر VPN روشن است، آن را خاموش کنید.', 'error');
 
             vi.advanceTimersByTime(500);
@@ -583,7 +586,7 @@ describe('contact() DOM read helpers + push notify', () => {
     test('syncPushNotify fires only when unread count increased since the last check, and also plays the unscoped incoming sound while no conversation is open', () => {
         const c = contact();
         c.$wire = { activeUserId: null };
-        c.$store = { push: { notify: vi.fn() }, sound: { playIncoming: vi.fn() } };
+        c.$store = { push: { notify: vi.fn() }, sound: { playIncoming: vi.fn(), isMuted: () => false } };
         const el = document.createElement('div');
         el.setAttribute('data-total-unread', '1');
         document.body.appendChild(el);
@@ -626,7 +629,7 @@ describe('contact() DOM read helpers + push notify', () => {
     test('syncPushNotify leaves the sound to _pollTick while a conversation IS open (the open-thread rule owns it)', () => {
         const c = contact();
         c.$wire = { activeUserId: 5 };
-        c.$store = { push: { notify: vi.fn() }, sound: { playIncoming: vi.fn() } };
+        c.$store = { push: { notify: vi.fn() }, sound: { playIncoming: vi.fn(), isMuted: () => false } };
         const el = document.createElement('div');
         el.setAttribute('data-total-unread', '1');
         document.body.appendChild(el);
@@ -646,7 +649,7 @@ describe('contact() DOM read helpers + push notify', () => {
         c.$wire = createWireMock({ activeUserId: 5 });
         c.$nextTick = (cb) => { cb(); return Promise.resolve(); };
         c.scrollToBottom = vi.fn();
-        c.$store = { push: { notify: vi.fn() }, sound: { playIncoming: vi.fn() } };
+        c.$store = { push: { notify: vi.fn() }, sound: { playIncoming: vi.fn(), isMuted: () => false } };
         const el = document.createElement('div');
         el.setAttribute('data-total-unread', '1');
         document.body.appendChild(el);
@@ -696,7 +699,7 @@ describe('contact() DOM read helpers + push notify', () => {
         c.$wire = createWireMock({ activeUserId: 5 });
         c.$nextTick = (cb) => { cb(); return Promise.resolve(); };
         c.scrollToBottom = vi.fn();
-        c.$store = { sound: { playIncoming: vi.fn() } };
+        c.$store = { sound: { playIncoming: vi.fn(), isMuted: () => false } };
         const vp = document.createElement('div');
         vp.innerHTML = '<div data-rf="message-1" class="justify-start"></div>';
         document.body.appendChild(vp);
@@ -720,7 +723,7 @@ describe('contact() DOM read helpers + push notify', () => {
         c.$wire = createWireMock({ activeUserId: 5 });
         c.$nextTick = (cb) => { cb(); return Promise.resolve(); };
         c.scrollToBottom = vi.fn();
-        c.$store = { sound: { playIncoming: vi.fn() } };
+        c.$store = { sound: { playIncoming: vi.fn(), isMuted: () => false } };
         const vp = document.createElement('div');
         vp.innerHTML = '<div data-rf="message-1" class="justify-end"></div>';
         document.body.appendChild(vp);
@@ -742,7 +745,7 @@ describe('contact() DOM read helpers + push notify', () => {
     test('_pollTick does NOT play the incoming sound on the first tick after opening a thread (lastBefore is null — ambiguous "just loaded" vs "new message")', async () => {
         const c = contact();
         c.$wire = createWireMock({ activeUserId: 5 });
-        c.$store = { sound: { playIncoming: vi.fn() } };
+        c.$store = { sound: { playIncoming: vi.fn(), isMuted: () => false } };
         const vp = document.createElement('div');
         document.body.appendChild(vp);
         c._msgViewportEl = vp;
@@ -762,7 +765,7 @@ describe('contact() DOM read helpers + push notify', () => {
     test('_pollTick does NOT play the incoming sound when the thread\'s last message is simply deleted, leaving it empty (fixed 2026-10-05: lastAfter being null is a removal, not an arrival)', async () => {
         const c = contact();
         c.$wire = createWireMock({ activeUserId: 5 });
-        c.$store = { sound: { playIncoming: vi.fn() } };
+        c.$store = { sound: { playIncoming: vi.fn(), isMuted: () => false } };
         const vp = document.createElement('div');
         vp.innerHTML = '<div data-rf="message-1" class="justify-end"></div>';
         document.body.appendChild(vp);
@@ -783,7 +786,7 @@ describe('contact() DOM read helpers + push notify', () => {
     test('_pollTick does nothing sound-related while no conversation is open', async () => {
         const c = contact();
         c.$wire = createWireMock({ activeUserId: null });
-        c.$store = { sound: { playIncoming: vi.fn() } };
+        c.$store = { sound: { playIncoming: vi.fn(), isMuted: () => false } };
 
         await c._pollTick();
 
@@ -1174,7 +1177,7 @@ describe('contact() scroll behaviour — programmatic guard, upward-only auto-lo
             c.$wire = createWireMock({ activeUserId: 5 });
             c.$nextTick = sync;
             c.scrollToBottom = vi.fn();
-            c.$store = { sound: { playIncoming: vi.fn() } };
+            c.$store = { sound: { playIncoming: vi.fn(), isMuted: () => false } };
             c.$wire._islands.messages = {
                 refreshActive: vi.fn(() => {
                     vp.innerHTML = '<div data-rf="message-1" class="justify-start"></div><div data-rf="message-2" class="justify-end"></div><div data-rf="message-3" class="justify-end"></div>';

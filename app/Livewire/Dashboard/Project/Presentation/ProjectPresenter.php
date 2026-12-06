@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\Workflow;
 use App\Services\ProjectTask\TaskMetrics;
 use App\Traits\Livewire\BuildsMessageGroups;
+use App\Traits\Livewire\FormatsMeters;
 use App\Traits\Livewire\RiskEscalationChip;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -17,6 +18,7 @@ use Throwable;
 class ProjectPresenter
 {
     use BuildsMessageGroups;
+    use FormatsMeters;
     use RiskEscalationChip;
 
     private const LIFECYCLE_LEGEND = [
@@ -330,8 +332,6 @@ class ProjectPresenter
         ];
     }
 
-    private const LABEL_TONES = ['amethyst', 'sapphire', 'sage', 'gold'];
-
     private const URGENCY_CHIP_CLASSES = [
         'overdue' => 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]',
         'due' => 'bg-[var(--md-sys-color-error-container)]/60 text-[var(--md-sys-color-on-error-container)]',
@@ -376,7 +376,7 @@ class ProjectPresenter
 
         $labels = [];
         foreach ($row['labels'] ?? [] as $label) {
-            $labels[] = ['label' => $label, 'tone' => self::LABEL_TONES[crc32($label) % 4]];
+            $labels[] = ['label' => $label, 'tone' => self::labelTone($label)];
         }
 
         return [
