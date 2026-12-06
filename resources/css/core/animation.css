@@ -1204,6 +1204,25 @@
     animation: bubbleIn 0.25s cubic-bezier(0.2, 0, 0, 1) both !important;
 }
 
+#msg-viewport {
+    transition: opacity 0.22s ease-out;
+}
+
+.room-swap #msg-viewport {
+    opacity: 0;
+    transition: none;
+}
+
+.chat-widget:not(.max-widget):has(:is(#msg-ta, #team-chat-ta):focus) button[title="بزرگ کردن"] {
+    background-color: color-mix(in srgb, var(--md-sys-color-primary) 24%, transparent) !important;
+    color: var(--md-sys-color-primary) !important;
+}
+
+.no-enter .bubble-enter {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+}
+
 @keyframes toastIn {
     from {
         opacity: 0;

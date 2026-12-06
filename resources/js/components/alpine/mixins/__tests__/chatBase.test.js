@@ -983,7 +983,7 @@ describe('chatBase toast + scroll', () => {
         expect(vp.scrollTo).toHaveBeenCalledWith({ top: 999999, behavior: 'smooth' });
     });
 
-    test('loadOlderKeepingPlace keeps the reader on the same message and lets a few lines of the new page peek in above', async () => {
+    test('loadOlderKeepingPlace keeps the reader on the same message and lets a few lines of the new page peek in above when loading from the very top', async () => {
         const c = chatBase('contact');
         c.$nextTick = () => Promise.resolve();
         c.$wire = { activeUserId: 5 };
@@ -992,13 +992,31 @@ describe('chatBase toast + scroll', () => {
         vp.id = 'msg-viewport';
         let height = 1000;
         Object.defineProperty(vp, 'scrollHeight', { get: () => height });
-        vp.scrollTop = 30;
+        vp.scrollTop = 0;
         document.body.appendChild(vp);
 
         await c.loadOlderKeepingPlace(async () => { height = 1700; });
 
-        expect(vp.scrollTop).toBe(30 + 700 - 96);
+        expect(vp.scrollTop).toBe(700 - 96);
         expect(c._loadingOlder).toBe(false);
+    });
+
+    test('loadOlderKeepingPlace adds no peek nudge when the load started mid-scroll (prefetch)', async () => {
+        const c = chatBase('contact');
+        c.$nextTick = () => Promise.resolve();
+        c.$wire = { activeUserId: 5 };
+
+        const vp = document.createElement('div');
+        vp.id = 'msg-viewport';
+        let height = 1000;
+        Object.defineProperty(vp, 'scrollHeight', { get: () => height });
+        vp.scrollTop = 300;
+        document.body.appendChild(vp);
+
+        await c.loadOlderKeepingPlace(async () => { height = 1700; });
+
+        expect(vp.scrollTop).toBe(300 + 700);
+        expect(document.documentElement.classList.contains('no-enter')).toBe(true);
     });
 
     test('loadOlderKeepingPlace skips the restore when the active conversation changed during load', async () => {
@@ -1787,13 +1805,13 @@ describe('chatBase.loadOlderKeepingPlace — anchor-row restore (added 2026-11-0
     let row
     let c
 
-    const setup = (rowDocTop = 30) => {
+    const setup = (rowDocTop = 0) => {
         vi.useFakeTimers()
         vi.stubGlobal('requestAnimationFrame', (cb) => setTimeout(cb, 16))
         docTop = rowDocTop
         vp = document.createElement('div')
         vp.id = 'msg-viewport'
-        vp.scrollTop = 30
+        vp.scrollTop = 0
         vp.getBoundingClientRect = () => ({ top: 0 })
         row = document.createElement('div')
         row.dataset.rf = 'message-7'
@@ -1848,7 +1866,7 @@ describe('chatBase.loadOlderKeepingPlace — anchor-row restore (added 2026-11-0
     test('does not scroll when nothing was added above', async () => {
         setup()
         await c.loadOlderKeepingPlace(async () => {})
-        expect(vp.scrollTop).toBe(30)
+        expect(vp.scrollTop).toBe(0)
     })
 
     test('falls back to the height difference when the reference message disappears', async () => {
@@ -1856,7 +1874,7 @@ describe('chatBase.loadOlderKeepingPlace — anchor-row restore (added 2026-11-0
         let height = 1000
         Object.defineProperty(vp, 'scrollHeight', { get: () => height })
         await c.loadOlderKeepingPlace(async () => { height = 1700; vp.removeChild(row) })
-        expect(vp.scrollTop).toBe(30 + 700 - 96)
+        expect(vp.scrollTop).toBe(700 - 96)
     })
 
     test('does not snap the reader back when they scrolled during the load round trip', async () => {
@@ -1864,7 +1882,7 @@ describe('chatBase.loadOlderKeepingPlace — anchor-row restore (added 2026-11-0
         let height = 1000
         Object.defineProperty(vp, 'scrollHeight', { get: () => height })
         await c.loadOlderKeepingPlace(async () => { docTop += 700; height = 1700; vp.scrollTop += 500 })
-        expect(vp.scrollTop).toBe(30 + 500 + 700 - 96)
+        expect(vp.scrollTop).toBe(500 + 700)
         const settled = vp.scrollTop
         vi.advanceTimersByTime(100)
         expect(vp.scrollTop).toBe(settled)
@@ -2019,12 +2037,12 @@ describe('chatBase _conv — the open conversation id survives Livewire\'s funct
         vp.id = 'msg-viewport'
         let height = 1000
         Object.defineProperty(vp, 'scrollHeight', { get: () => height })
-        vp.scrollTop = 30
+        vp.scrollTop = 0
         document.body.appendChild(vp)
 
         await c.loadOlderKeepingPlace(async () => { height = 1700 })
 
-        expect(vp.scrollTop).toBe(30 + 700 - 96)
+        expect(vp.scrollTop).toBe(700 - 96)
     })
 })
 
@@ -3139,5 +3157,59 @@ describe('chatBase composer draft store (chat-draft:{uid}:{scope}:{room}, race g
         const footer = document.querySelector('[data-room]');
         expect(footer.hasAttribute('data-no-keep')).toBe(true);
         expect(footer.contains(document.getElementById('msg-ta'))).toBe(true);
+    });
+});
+
+describe('chatBase _refreshThread — idle polls only render the island when the stamp moved', () => {
+    const make = (stamps) => {
+        const c = chatBase('contact');
+        let last = null;
+        const refreshActive = vi.fn(() => { c.$wire.pollStamp = last; return Promise.resolve(); });
+        c.$wire = { activeUserId: 5, pollStamp: null, messagesStamp: vi.fn(() => Promise.resolve(last = stamps.shift())) };
+        c._isl = () => ({ refreshActive });
+        return { c, refreshActive };
+    };
+
+    test('renders the first time and skips a stamp equal to the one the server last rendered', async () => {
+        const { c, refreshActive } = make(['a', 'a']);
+        await c._refreshThread();
+        await c._refreshThread();
+        expect(refreshActive).toHaveBeenCalledTimes(1);
+    });
+
+    test('a failed refresh does not hide the change: the next poll renders again', async () => {
+        const { c, refreshActive } = make(['a', 'a']);
+        refreshActive.mockImplementationOnce(() => Promise.reject(new Error('net')));
+        await expect(c._refreshThread()).rejects.toThrow('net');
+        await c._refreshThread();
+        expect(refreshActive).toHaveBeenCalledTimes(2);
+    });
+
+    test('a probe answered after the room changed is discarded', async () => {
+        const { c, refreshActive } = make(['a']);
+        c.$wire.messagesStamp = vi.fn(() => { c.$wire.activeUserId = 9; return Promise.resolve('a'); });
+        await c._refreshThread();
+        expect(refreshActive).not.toHaveBeenCalled();
+    });
+
+    test('renders again when the stamp changes', async () => {
+        const { c, refreshActive } = make(['a', 'b']);
+        await c._refreshThread();
+        await c._refreshThread();
+        expect(refreshActive).toHaveBeenCalledTimes(2);
+    });
+
+    test('always renders in anchor mode (null stamp) and when the wire has no stamp call', async () => {
+        const anchor = make([null, null]);
+        await anchor.c._refreshThread();
+        await anchor.c._refreshThread();
+        expect(anchor.refreshActive).toHaveBeenCalledTimes(2);
+
+        const c = chatBase('contact');
+        const refreshActive = vi.fn(() => Promise.resolve());
+        c.$wire = { activeUserId: 5 };
+        c._isl = () => ({ refreshActive });
+        await c._refreshThread();
+        expect(refreshActive).toHaveBeenCalledTimes(1);
     });
 });

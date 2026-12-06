@@ -4,7 +4,7 @@
     $switchTargets = "toggleView,switchTab('list'),switchTab('create'),switchTab('compact')";
 @endphp
 <div dir="rtl" x-data="launchpadPage" @keydown.escape.window="onEscape($event)" x-on:confirmation-confirmed.window="{{ confirmDialogListener(['delete' => true, 'deactivate' => true, 'confirmReplace' => false]) }}"
-     class="{{ $takeover ? 'w-full h-[calc(100dvh-60px)] md:h-[max(1000px,calc(100dvh-80px))] overflow-hidden' : 'w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade' }}">
+     class="{{ $takeover ? 'w-full h-[calc(100dvh-60px)] md:h-[max(640px,calc(100dvh-80px))] overflow-hidden' : 'w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade' }}">
     @if($unavailable !== null)
         <div wire:key="launchpad-unavailable" class="contents"><x-ui.empty icon="block" title="برنامه در دسترس نیست" :description="$unavailable"/></div>
     @elseif($embed && $openId !== null && $viewToken === null)
@@ -176,7 +176,7 @@
                     @if($openId !== null && $viewToken !== null)
                         <div wire:key="launchpad-compact-viewer" class="contents">
                             <x-ui.modals.max-backdrop/>
-                            <div :class="{ 'max-widget': max || maxLeaving, 'max-widget-leaving': maxLeaving }" class="min-w-0 flex flex-col h-[calc(100dvh-60px)] md:h-[max(1000px,calc(100dvh-80px))] overflow-hidden rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)]">
+                            <div :class="{ 'max-widget': max || maxLeaving, 'max-widget-leaving': maxLeaving }" class="min-w-0 flex flex-col h-[calc(100dvh-60px)] md:h-[max(640px,calc(100dvh-80px))] overflow-hidden rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)]">
                                 <div wire:key="launchpad-compact-viewer-title" class="p-2 flex shrink-0 items-center justify-end gap-1">
                                     @if($openFresh !== [])
                                         @include('livewire.dashboard.launchpad.freshness')

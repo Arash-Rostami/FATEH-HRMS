@@ -40,6 +40,31 @@ describe('activityReactionPicker.open/close/is', () => {
         expect(s.right).toBe(60)
     })
 
+    test('_fit keeps the panel inside the viewport: right clamped so the left edge stays on screen, flipped above the trigger when it would overflow the bottom', () => {
+        const s = fresh()
+        const node = document.createElement('div')
+        node.className = 'reaction-picker'
+        Object.defineProperty(node, 'offsetWidth', { configurable: true, value: 278 })
+        Object.defineProperty(node, 'offsetHeight', { configurable: true, value: 140 })
+        node.getClientRects = () => [{}]
+        document.body.appendChild(node)
+        Object.defineProperty(window, 'innerWidth', { configurable: true, value: 400 })
+        Object.defineProperty(window, 'innerHeight', { configurable: true, value: 700 })
+
+        s.right = 380
+        s.top = 600
+        s._fit({ top: 590, bottom: 620, left: 350, right: 380 })
+
+        expect(s.right).toBe(114)
+        expect(s.top).toBe(444)
+
+        s.right = 380
+        s._fit({ top: 100, bottom: 130, left: 20, right: 50 })
+
+        expect(s.right).toBe(102)
+        node.remove()
+    })
+
     test('close() clears entryId', () => {
         const s = fresh()
         s.open(1, { getBoundingClientRect: () => ({ bottom: 0, right: 0 }) })

@@ -9,7 +9,7 @@
 
     <div class="relative">
         <div x-show="emojiOpen" x-on:click.outside="emojiOpen = false"
-             class="absolute bottom-full end-4 mb-2 p-3 rounded-xl z-40 w-[26.875rem] max-w-[calc(100vw-1rem)] bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] shadow-[0_12px_48px_color-mix(in_srgb,var(--md-sys-color-shadow)_18%,transparent)]"
+             class="absolute bottom-full end-4 mb-2 p-3 rounded-xl z-40 w-[26.875rem] max-w-[calc(100%-1rem)] bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] shadow-[0_12px_48px_color-mix(in_srgb,var(--md-sys-color-shadow)_18%,transparent)]"
              role="dialog" aria-label="ایموجی">
             <div class="grid grid-cols-12 gap-0.5 mb-2.5 pb-2 border-b border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_20%,transparent)]">
                 <template x-for="(cat, idx) in emojis" :key="idx">
@@ -151,6 +151,10 @@
                   x-text="(4000 - chars($wire.composer.body)) < 100 ? (4000 - chars($wire.composer.body)) + ' کاراکتر باقی‌مانده' : ''"></span>
             </div>
             <input id="composer-cattachments" type="file" multiple wire:model="composer.attachments" class="hidden"
+                   x-on:livewire-upload-start="uploading++"
+                   x-on:livewire-upload-finish="uploading = Math.max(0, uploading - 1)"
+                   x-on:livewire-upload-error="uploading = Math.max(0, uploading - 1)"
+                   x-on:livewire-upload-cancel="uploading = Math.max(0, uploading - 1)"
                    accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.mp4,.webm,.mov"/>
 
             <div x-data="{ open: false, pos: {} }">
@@ -177,7 +181,7 @@
                             <span class="material-symbols-rounded text-[16px]">alternate_email</span>
                             <span>اشاره به کاربر</span>
                         </button>
-                        <button type="button" x-on:click="open = false; emojiOpen = !emojiOpen"
+                        <button type="button" x-on:click="open = false; mentionOpen = false; emojiOpen = !emojiOpen"
                                 class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium hover:bg-[var(--md-sys-color-surface-container-high)]/50">
                             <span class="material-symbols-rounded text-[16px]">sentiment_satisfied</span>
                             <span>ایموجی</span>

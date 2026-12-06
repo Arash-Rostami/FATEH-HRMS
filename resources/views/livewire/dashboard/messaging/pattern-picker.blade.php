@@ -11,13 +11,14 @@
     <template x-teleport="body">
         <div x-show="open" x-cloak dir="rtl"
              x-on:click.away="if (!document.getElementById('chat-pattern-trigger')?.contains($event.target)) open = false"
+             x-on:keydown.escape.window="open = false"
              x-transition:enter="transition ease-out duration-150"
              x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
              x-transition:enter-end="opacity-100 scale-100 translate-y-0"
              x-transition:leave="transition ease-in duration-100"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             :style="{ position: 'fixed', top: (pos.bottom + 8) + 'px', left: pos.left + 'px' }"
+             :style="{ position: 'fixed', top: (pos.bottom + 8) + 'px', left: Math.max(8, Math.min(pos.left, window.innerWidth - 184)) + 'px' }"
              class="w-44 p-2 rounded-xl z-40 bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] shadow-[0_12px_48px_color-mix(in_srgb,var(--md-sys-color-shadow)_18%,transparent)]"
              role="dialog" aria-label="طرح پس‌زمینهٔ گفتگو">
             <button type="button" @click="toggleHighlight()"

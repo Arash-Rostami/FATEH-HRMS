@@ -54,7 +54,7 @@ describe('project.closeProject (desktop back arrow)', () => {
     })
 })
 
-describe('project() last-open-project persistence + maximize sequencing (added 2026-10-05)', () => {
+describe('project() last-open-project persistence (added 2026-10-05; load-time restore removed 2026-12-06)', () => {
     const KEY = 'last:project:9'
     const MAX_KEY = 'max:project:9'
 
@@ -79,27 +79,12 @@ describe('project() last-open-project persistence + maximize sequencing (added 2
         expect(localStorage.getItem(KEY)).toBe('5')
     })
 
-    test('init restores a stored id via selectProject when no project is active server-side', () => {
+    test('init never reopens the stored id (a slow load must not override the project the user picked) and still applies maximize once', () => {
         localStorage.setItem(KEY, '5')
         const c = project()
         c.$el = document.createElement('div')
         c.$watch = vi.fn()
         c.$wire = createWireMock({ activeProjectId: null, __instance: { id: 'x' } })
-        c.initMaximize = vi.fn()
-        c.selectProject = vi.fn(() => Promise.resolve())
-
-        c.init()
-
-        expect(c.selectProject).toHaveBeenCalledWith(5)
-        c.destroy()
-    })
-
-    test('init skips the stored id once a project is already active server-side', () => {
-        localStorage.setItem(KEY, '5')
-        const c = project()
-        c.$el = document.createElement('div')
-        c.$watch = vi.fn()
-        c.$wire = createWireMock({ activeProjectId: 3, __instance: { id: 'x' } })
         c.initMaximize = vi.fn()
         c.selectProject = vi.fn(() => Promise.resolve())
 
@@ -153,30 +138,6 @@ describe('project() last-open-project persistence + maximize sequencing (added 2
             globalThis.BroadcastChannel = OriginalChannel
             delete navigator.locks
         }
-    })
-
-    test('when both a stored maximize key and a stored last-project id exist, the project restore resolves before initMaximize runs — avoids hiding chrome around an empty pane', async () => {
-        localStorage.setItem(MAX_KEY, '1')
-        localStorage.setItem(KEY, '5')
-
-        const c = project()
-        c.$el = document.createElement('div')
-        c.$watch = vi.fn()
-        c.$wire = createWireMock({ activeProjectId: null, __instance: { id: 'x' } })
-
-        const order = []
-        let resolveSelect
-        c.selectProject = vi.fn(() => new Promise((r) => { resolveSelect = r }).then(() => order.push('select')))
-        c.initMaximize = vi.fn(() => order.push('maximize'))
-
-        c.init()
-        expect(c.initMaximize).not.toHaveBeenCalled()
-
-        resolveSelect()
-        await Promise.resolve(); await Promise.resolve(); await Promise.resolve()
-
-        expect(order).toEqual(['select', 'maximize'])
-        c.destroy()
     })
 
     test('init survives blocked chat-settings storage and still finishes starting up', () => {

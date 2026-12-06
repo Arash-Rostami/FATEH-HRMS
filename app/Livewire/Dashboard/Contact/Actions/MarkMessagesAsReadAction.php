@@ -28,6 +28,7 @@ class MarkMessagesAsReadAction
             DB::afterCommit(function () use ($contactId, $viewerId) {
                 PollDigestService::bump("dm:sv:{$contactId}");
                 PollDigestService::bump("dm:sv:{$viewerId}");
+                PollDigestService::bump(Message::pairVersionKey($contactId, $viewerId));
             });
 
             dispatch(new ReconcileNudgeJob('contacts-controller:nudge', User::class, $contactId))->afterCommit();

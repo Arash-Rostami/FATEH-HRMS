@@ -5,12 +5,17 @@
 @endphp
 
 @php $chipNames = count($this->groupedMessages) > 0 ? array_keys($this->mentionMemberMap) : []; @endphp
-<div x-show="{{ count($chipNames) }} > 1 || typeFilterOpen || typeFilter" x-cloak
+@php $pin = $this->presenter->pinned($this->activeChannel, $this->readers); @endphp
+@if($pin)
+    @include('livewire.dashboard.messaging.pin-banner', ['canUnpin' => $this->abilities['post']])
+@endif
+<div class="relative z-10 h-0 shrink-0">
+<div x-show="{{ count($chipNames) }} > 1 || typeFilterOpen || typeFilter || activeSender" x-cloak
      x-on:mouseenter="revealChips(); syncChipScroll()"
      x-on:mouseleave="scheduleChipsFade()"
-     :class="[chipsVisible || typeFilterOpen || typeFilter ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-1 pointer-events-none', headerDeclutter ? 'h-0! py-0! opacity-0! overflow-hidden! border-b-0! pointer-events-none!' : '']"
-     class="flex-shrink-0 sticky top-0 z-10 px-3 md:px-6 py-1.5 md:py-2 bg-[var(--md-sys-color-surface)] border-b border-[var(--md-sys-color-outline-variant)]/20 transition-all duration-300">
-    <div class="flex flex-row-reverse items-center gap-1.5 md:gap-2.5 min-w-0" :class="chipsVisible || typeFilterOpen || typeFilter ? '' : 'pointer-events-none'">
+     :class="[chipsVisible || typeFilterOpen || typeFilter || activeSender ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-1 pointer-events-none', headerDeclutter ? 'h-0! py-0! opacity-0! overflow-hidden! border-b-0! pointer-events-none!' : '']"
+     class="flex-shrink-0 absolute inset-x-0 top-0 z-10 px-3 md:px-6 py-1.5 md:py-2 bg-[var(--md-sys-color-surface)] border-b border-[var(--md-sys-color-outline-variant)]/20 transition-all duration-300">
+    <div class="flex flex-row-reverse items-center gap-1.5 md:gap-2.5 min-w-0" :class="chipsVisible || typeFilterOpen || typeFilter || activeSender ? '' : 'pointer-events-none'">
 
         <div x-show="typeFilterOpen || typeFilter" x-cloak class="flex-shrink-0">
             @include('livewire.dashboard.messaging.type-filter')
@@ -48,10 +53,7 @@
         </button>
     </div>
 </div>
-@php $pin = $this->presenter->pinned($this->activeChannel, $this->readers); @endphp
-@if($pin)
-    @include('livewire.dashboard.messaging.pin-banner', ['canUnpin' => $this->abilities['post']])
-@endif
+</div>
 <div id="msg-viewport"
      x-on:scroll.passive="$store.activityReactionPicker.close()"
      class="no-anchor flex flex-col flex-1 overflow-x-hidden overflow-y-auto px-4 md:px-8 border-none shadow-[inset_0_4px_20px_color-mix(in_srgb,var(--md-sys-color-shadow)_3%,transparent)] py-6 space-y-1 msg-scrollbar relative"
@@ -100,7 +102,7 @@
 
         @foreach($group['messages'] as $msg)
             @if($msg['id'] === $this->newMessagesAnchorId)
-                <div wire:key="channel-new-messages" class="flex items-center gap-3 py-3" role="separator" aria-label="پیام‌های جدید">
+                <div wire:key="channel-new-messages" data-new-divider class="flex items-center gap-3 py-3" role="separator" aria-label="پیام‌های جدید">
                     <div class="flex-1 h-px bg-[linear-gradient(to_left,transparent,var(--md-sys-color-tertiary))]"></div>
                     <span class="text-[10px] font-bold tracking-widest px-3 py-1.5 rounded-lg shadow-sm flex items-center gap-1.5 bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]" title="نخستین پیام خوانده‌نشده">
                         <span class="material-symbols-rounded text-[12px]" aria-hidden="true">mark_chat_unread</span>پیام‌های جدید
@@ -343,12 +345,14 @@
 
 </div>
 
-@include('livewire.dashboard.messaging.latest-button', ['show' => 'showScrollFab || $wire.focusAnchorId != null', 'position' => 'absolute bottom-28 left-8 z-20'])
+<div class="relative z-20 h-0 shrink-0">
+@include('livewire.dashboard.messaging.latest-button', ['show' => 'showScrollFab || $wire.focusAnchorId != null', 'position' => 'absolute bottom-3 left-8 z-20'])
 
 <div x-show="showUndo"
      x-transition:leave="transition ease-in duration-300"
      x-transition:leave-start="opacity-100 translate-y-0"
      x-transition:leave-end="opacity-0 translate-y-4"
-     class="absolute bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-4 px-5 py-3 rounded-lg shadow-2xl text-sm bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]">
+     class="absolute bottom-3 left-1/2 -translate-x-1/2 z-50 flex items-center gap-4 px-5 py-3 rounded-lg shadow-2xl text-sm bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]">
     <button x-on:click="undoDelete()" class="font-bold transition-colors text-[var(--md-sys-color-on-primary)]">↻ بازگشت</button>
+</div>
 </div>

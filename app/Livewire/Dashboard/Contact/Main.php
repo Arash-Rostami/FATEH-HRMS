@@ -111,7 +111,7 @@ class Main extends Component
     #[Locked]
     public ?string $pollStamp = null;
 
-    private const MESSAGES_STAMP_THRESHOLD = 200;
+    private const MESSAGES_STAMP_THRESHOLD = 0;
     private const LOAD_STEP = 25;
 
     #[Computed]
@@ -490,6 +490,13 @@ class Main extends Component
         unset($this->activeContact);
     }
 
+    #[Renderless]
+    #[Async]
+    public function messagesStamp(): ?string
+    {
+        return $this->focusAnchorId === null ? $this->latestMessageStamp() : null;
+    }
+
     private function latestMessageStamp(): ?string
     {
         if (!$this->activeUserId) {
@@ -516,7 +523,9 @@ class Main extends Component
         $typing = $cached[$typingKey] ? '1' : '0';
         $rv = (string) ($cached[$rvKey] ?? '0');
 
-        return ($latest ? "{$latest->id}:{$latest->updated_at}:{$latest->deleted_at}" : 'none') . ":{$typing}:{$rv}";
+        $minute = intdiv(now()->timestamp, 60);
+
+        return ($latest ? "{$latest->id}:{$latest->updated_at}:{$latest->deleted_at}" : 'none') . ":{$typing}:{$rv}:{$minute}";
     }
 
     #[Computed]
@@ -640,7 +649,12 @@ class Main extends Component
 
         $this->activeUserId = $userId;
         $this->mobileShowChat = true;
-        $this->messagesLimit = 10;
+        $unread = Message::withoutTrashed()
+            ->where('sender_id', $userId)
+            ->where('recipient_id', auth()->id())
+            ->whereNull('read_at')
+            ->count();
+        $this->messagesLimit = min(max(10, $unread + 3), 100);
         $this->messageSearch = '';
         $this->focusAnchorId = null;
         $this->focusOlder = 5;

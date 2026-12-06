@@ -9,7 +9,7 @@
     x-on:confirmation-confirmed.window="if ($event.detail.method === 'leaveChannel') leaveChannel($event.detail.params); else if ($event.detail.method === 'deleteChannel') doDeleteChannel($event.detail.params); else if ($event.detail.method === 'changeChannelType') doChangeType(...$event.detail.params); else if ($event.detail.method === 'cancelInvite') doCancelInvite(...$event.detail.params)"
     role="region"
     aria-label="گروه‌ها"
-    class="w-full h-[calc(100dvh-60px)] md:h-[max(1000px,calc(100dvh-80px))] relative px-4 py-4 md:px-6 md:py-8 overflow-hidden animate-fade"
+    class="w-full h-[calc(100dvh-60px)] md:h-[max(640px,calc(100dvh-80px))] relative px-4 py-4 md:px-6 md:py-8 overflow-hidden animate-fade"
     style="scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent) transparent;">
 
     <div class="max-w-[88rem] mx-auto page-wrapper h-full flex flex-col">
@@ -49,7 +49,7 @@
                     </x-slot:menu>
                 </x-ui.buttons.title-more>
                 <span x-text="channelCount + ' ' + 'گروه'"
-                      class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]"></span>
+                      class="text-[11px] font-bold px-2.5 py-1 rounded-lg group-has-[[data-unread]]/title:hidden bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]"></span>
             </x-slot:actions>
         </x-ui.title>
 
@@ -91,6 +91,11 @@
                                     :class="headerDeclutter ? 'flex' : 'hidden'">
                                 <span class="material-symbols-rounded text-base rotate-90">unfold_more</span>
                             </button>
+                            <button type="button" x-on:click="backToList()" aria-label="بازگشت" title="بازگشت"
+                                    class="absolute top-4 start-5 z-30 h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] transition-all duration-200 ease-out active:scale-95"
+                                    :class="headerDeclutter ? 'flex' : 'hidden'">
+                                <span class="material-symbols-rounded text-base">arrow_forward</span>
+                            </button>
                             <x-ui.decor.chat-pattern x-show="backgroundPattern === 'on'"/>
                             @include('livewire.dashboard.channel.messages')
                             @if($this->abilities['post'])
@@ -105,6 +110,7 @@
                         </div>
                     @else
                         <div wire:key="pane-empty" class="contents">
+                            <x-ui.modals.maximize-button class="absolute top-3 left-3 z-20"/>
                             @include('livewire.dashboard.channel.empty')
                         </div>
                     @endif

@@ -12,6 +12,7 @@
     $box = match ($size) {
         'xs' => 'p-1 rounded-lg',
         'sm' => 'w-7 h-7 rounded-lg',
+        'rail' => 'relative w-6 h-6 rounded-lg after:absolute after:-inset-1',
         'widget' => 'size-8 rounded-lg',
         'tile' => 'h-9 w-9 rounded-xl',
         'lg' => 'w-10 h-10 rounded-xl',
@@ -21,6 +22,7 @@
     $icon = match ($size) {
         'xs', 'tile' => 'text-[18px] leading-none',
         'sm' => 'text-[16px] leading-none',
+        'rail' => 'text-[14px] leading-none',
         'widget', 'lg' => 'text-[20px] leading-none',
         'responsive' => 'text-[20px] md:text-[24px] leading-none',
         default => 'text-base leading-none',

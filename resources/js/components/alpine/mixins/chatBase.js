@@ -49,8 +49,11 @@ const RELOCATED_MSG = 'برای ادامهٔ نوشتن پیام، به گفت�
 const TIMED_OUT = Symbol('timed-out');
 const ROOM_SEL = '[data-room]';
 const newRev = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
-const SETTLE_STOP_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+const SETTLE_STOP_EVENTS = ['wheel', 'touchstart', 'touchmove', 'pointerdown', 'keydown'];
 const MSG_ROW_SEL = '[data-rf*="message-"]';
+let noEnterTimer = null;
+let noEnterLoads = 0;
+let roomSwapTimer = null;
 const UNREAD_ID_SEL = '[data-unread-id]';
 const DAY_SEL = '[data-day]';
 const SWIPE_ACTIVATE_PX = 14;
@@ -242,6 +245,7 @@ export default function chatBase(scope) {
         messageSearchValue: '',
         typeFilter: '',
         typeFilterOpen: false,
+        uploading: 0,
         chipScroll: { prev: false, next: false },
 
         _timer: null,
@@ -732,6 +736,33 @@ export default function chatBase(scope) {
             fn();
         },
 
+        revealRoom() {
+            requestAnimationFrame(() => {
+                this.roomSwap(false);
+                const se = document.scrollingElement;
+                if (!se || !matchMedia('(min-width: 768px)').matches) return;
+                const toEnd = () => {
+                    if (se.scrollHeight - se.clientHeight - se.scrollTop > 2) se.scrollTo({ top: se.scrollHeight, behavior: 'smooth' });
+                };
+                setTimeout(toEnd, 120);
+                setTimeout(toEnd, 650);
+            });
+        },
+
+        scrollToUnread() {
+            const vp = byId(ID_VIEWPORT);
+            const mark = vp?.querySelector('[data-new-divider]');
+            if (!mark) return this.scrollToBottom(false);
+            const top = mark.getBoundingClientRect().top - vp.getBoundingClientRect().top + vp.scrollTop;
+            this.programmaticScroll(() => vp.scrollTo({ top: Math.max(top - 56, 0), behavior: 'instant' }));
+        },
+
+        roomSwap(on) {
+            clearTimeout(roomSwapTimer);
+            document.documentElement.classList.toggle('room-swap', on);
+            if (on) roomSwapTimer = setTimeout(() => this.roomSwap(false), 2500);
+        },
+
         scrollToBottom(smooth = false) {
             this.programmaticScroll(() => byId(ID_VIEWPORT)?.scrollTo({ top: SCROLL_TO_BOTTOM_PX, behavior: smooth ? 'smooth' : 'instant' }));
         },
@@ -747,10 +778,30 @@ export default function chatBase(scope) {
             return [wire.activeChannelId, wire.activeUserId].find(Number.isInteger) ?? null;
         },
 
+        cancelProbe() {
+            try { this._probe?._livewireAction?.cancel?.(); } catch {}
+            this._probe = null;
+        },
+
+        async _refreshThread() {
+            const wire = this.$wire;
+            if (typeof wire.messagesStamp !== 'function') return this._isl().refreshActive();
+
+            const shown = () => document.querySelector('[data-room]')?.dataset.room ?? null;
+            const conv = this._conv();
+            const room = shown();
+            const probe = this._probe = wire.messagesStamp();
+            const stamp = await probe;
+            if (conv !== this._conv() || room !== shown()) return;
+            if (stamp !== null && stamp === wire.pollStamp) return;
+
+            return this._isl().refreshActive();
+        },
+
         _rowOffset(vp, rf) {
             const row = rf && vp.querySelector(`[data-rf="${rf}"]`);
 
-            return row ? row.getBoundingClientRect().top - vp.getBoundingClientRect().top : null;
+            return row && row.style.display !== 'none' ? row.getBoundingClientRect().top - vp.getBoundingClientRect().top : null;
         },
 
         _settlePin(vp, pin) {
@@ -829,26 +880,29 @@ export default function chatBase(scope) {
             if (!vp || this._loadingOlder) return;
 
             this._loadingOlder = true;
-            const rf = vp.querySelector(MSG_ROW_SEL)?.dataset.rf ?? null;
+            const rf = [...vp.querySelectorAll(MSG_ROW_SEL)].find((n) => n.style.display !== 'none')?.dataset.rf ?? null;
             const before = this._rowOffset(vp, rf);
             const beforeHeight = vp.scrollHeight;
             const startTop = vp.scrollTop;
             const conv = this._conv();
+            const peek = startTop < 8 ? LOAD_OLDER_PEEK_PX : 0;
 
+            clearTimeout(noEnterTimer);
+            noEnterLoads++;
+            document.documentElement.classList.add('no-enter');
             try {
                 await load();
-                await this.$nextTick();
                 if (conv !== this._conv()) return;
 
                 const now = this._rowOffset(vp, rf);
 
                 if (before === null || now === null || vp.scrollTop !== startTop) {
                     const added = vp.scrollHeight - beforeHeight;
-                    if (added > 0) this.programmaticScroll(() => { vp.scrollTop += Math.max(added - LOAD_OLDER_PEEK_PX, 0); });
+                    if (added > 0) this.programmaticScroll(() => { vp.scrollTop += Math.max(added - (vp.scrollTop === startTop ? peek : 0), 0); });
                     return;
                 }
 
-                const target = before + Math.min(LOAD_OLDER_PEEK_PX, Math.max(now - before, 0));
+                const target = before + Math.min(peek, Math.max(now - before, 0));
                 const pin = () => {
                     const current = this._rowOffset(vp, rf);
                     if (current === null) return false;
@@ -862,6 +916,11 @@ export default function chatBase(scope) {
             } catch {
             } finally {
                 this._loadingOlder = false;
+                if (--noEnterLoads <= 0) {
+                    noEnterLoads = 0;
+                    clearTimeout(noEnterTimer);
+                    noEnterTimer = setTimeout(() => document.documentElement.classList.remove('no-enter'), 600);
+                }
             }
         },
 
@@ -881,8 +940,13 @@ export default function chatBase(scope) {
 
         backToLatest() {
             if (this.$wire.focusAnchorId == null) return this.scrollToBottom(true);
+            const room = this._conv();
             this.$wire.$island('messages').clearFocus()
-                .then(() => this.$nextTick(() => this.scrollToBottom()))
+                .then(() => this.$nextTick(() => {
+                    if (room !== this._conv()) return;
+                    this.scrollToBottom();
+                    if (!document.hidden) this.$wire.markRead(room);
+                }))
                 .catch(() => {});
         },
 
@@ -1015,6 +1079,7 @@ export default function chatBase(scope) {
             const next = this.searchMessages = !this.searchMessages;
             if (!next) return;
 
+            this.headerDeclutter = false;
             this.typeFilterOpen = false;
             this.bookmarksOpen = false;
             this.daysOpen = false;
@@ -1024,6 +1089,7 @@ export default function chatBase(scope) {
         toggleFilterPanel() {
             const next = this.typeFilterOpen = !this.typeFilterOpen;
             if (next) {
+                this.headerDeclutter = false;
                 this.searchMessages = false;
                 this.bookmarksOpen = false;
                 this.daysOpen = false;
@@ -1034,6 +1100,7 @@ export default function chatBase(scope) {
             const next = this.bookmarksOpen = !this.bookmarksOpen;
             if (!next) return;
 
+            this.headerDeclutter = false;
             this.searchMessages = false;
             this.typeFilterOpen = false;
             this.daysOpen = false;
@@ -1094,6 +1161,7 @@ export default function chatBase(scope) {
             const next = this.daysOpen = !this.daysOpen;
             if (!next) return;
 
+            this.headerDeclutter = false;
             this.searchMessages = false;
             this.typeFilterOpen = false;
             this.bookmarksOpen = false;
@@ -1167,6 +1235,10 @@ export default function chatBase(scope) {
             const text = el?.value ?? '';
             const textKept = room != null && drafts.get(room)?.body === text;
             const dirty = (text.trim() !== '' && !textKept) || (wire.composer?.attachments?.length ?? 0) > 0 || this._editDirty(wire);
+            if (this.uploading > 0) {
+                this.toast('آپلود فایل در حال انجام است؛ تا پایان آن صبر کنید.', 'warning');
+                return true;
+            }
             if (!dirty) return false;
             if (this._leaveArm === id && Date.now() < this._leaveUntil) {
                 this._leaveArm = null;

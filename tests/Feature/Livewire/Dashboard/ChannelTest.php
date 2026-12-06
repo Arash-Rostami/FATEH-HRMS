@@ -604,6 +604,37 @@ class ChannelTest extends TestCase
         $this->assertSame($last->id, (int) ChannelMember::where(['user_id' => $owner->id, 'channel_id' => $channel->id])->value('last_read_message_id'));
     }
 
+    public function test_select_channel_widens_the_window_to_cover_the_unread_messages_and_caps_it_at_100()
+    {
+        $owner = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $other = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $channel = Channel::create(['name' => 'WindowZZ', 'slug' => 'window-zz-slug', 'type' => 'open', 'owner_id' => $owner->id]);
+        $channel->memberUsers()->attach($other->id, ['joined_at' => now(), 'entered_at' => now(), 'last_read_message_id' => null, 'created_at' => now(), 'updated_at' => now()]);
+        $read = ChannelMessage::create(['channel_id' => $channel->id, 'sender_id' => $other->id, 'body' => 'read zz']);
+        $channel->memberUsers()->updateExistingPivot($owner->id, ['last_read_message_id' => $read->id]);
+        $first = null;
+        foreach (range(1, 14) as $i) {
+            $m = ChannelMessage::create(['channel_id' => $channel->id, 'sender_id' => $other->id, 'body' => "unread {$i} zz"]);
+            $first ??= $m;
+        }
+
+        Livewire::actingAs($owner)
+            ->test(Main::class)
+            ->call('selectChannel', $channel->id)
+            ->assertSet('newMessagesAnchorId', $first->id)
+            ->assertSet('loadedLimit', 17);
+
+        foreach (range(15, 110) as $i) {
+            ChannelMessage::create(['channel_id' => $channel->id, 'sender_id' => $other->id, 'body' => "unread {$i} zz"]);
+        }
+        $channel->memberUsers()->updateExistingPivot($owner->id, ['last_read_message_id' => $read->id]);
+
+        Livewire::actingAs($owner)
+            ->test(Main::class)
+            ->call('selectChannel', $channel->id)
+            ->assertSet('loadedLimit', 100);
+    }
+
     public function test_select_channel_has_no_new_messages_divider_for_a_null_cursor_or_when_everything_is_read()
     {
         $owner = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
@@ -3091,6 +3122,7 @@ class ChannelTest extends TestCase
 
     public function test_refresh_active_stamp_is_stable_when_unchanged_and_moves_when_a_channel_message_arrives(): void
     {
+        $this->freezeTime();
         $viewer = User::factory()->create(['status' => 'active']);
         $channel = $this->joinedChannel($viewer, 'Deep History');
         ChannelMessage::factory()->count(5)->create(['channel_id' => $channel->id, 'sender_id' => $viewer->id, 'body' => 'seed']);

@@ -103,7 +103,7 @@ class Main extends Component
     #[Locked]
     public ?string $pollStamp = null;
 
-    private const MESSAGES_STAMP_THRESHOLD = 200;
+    private const MESSAGES_STAMP_THRESHOLD = 0;
     private const LOAD_STEP = 25;
 
     #[Locked]
@@ -582,10 +582,7 @@ class Main extends Component
 
     public function selectChannel(int $channelId): void
     {
-        if (!Channel::withoutTrashed()
-            ->whereKey($channelId)
-            ->whereHas('memberUsers', fn($memberQ) => $memberQ->where('users.id', auth()->id()))
-            ->exists()) {
+        if (!$this->isMember($channelId)) {
             return;
         }
 
@@ -594,16 +591,17 @@ class Main extends Component
         }
 
         $now = now()->timestamp;
+        $unreadWindow = null;
         if ($this->activeChannelId !== $channelId || $now - $this->anchorCapturedAt >= 3) {
             $this->anchorCapturedAt = $now;
-            $this->newMessagesAnchorId = app(FindFirstUnreadChannelMessageAction::class)->execute($channelId, (int) auth()->id());
+            [$this->newMessagesAnchorId, $unreadWindow] = app(FindFirstUnreadChannelMessageAction::class)->window($channelId, (int) auth()->id());
         }
 
         $this->activeChannelId = $channelId;
         $this->mobileShowChat = true;
         $this->browseMode = false;
         $this->createMode = false;
-        $this->loadedLimit = 10;
+        $this->loadedLimit = $unreadWindow === null ? 10 : min(max(10, $unreadWindow + 3), 100);
         $this->hasOlder = false;
         $this->focusAnchorId = null;
         $this->focusOlder = 5;
@@ -736,9 +734,24 @@ class Main extends Component
         unset($this->messages, $this->groupedMessages);
     }
 
+    #[Renderless]
+    #[Async]
+    public function messagesStamp(): ?string
+    {
+        return $this->focusAnchorId === null ? $this->latestMessageStamp() : null;
+    }
+
+    private function isMember(int $channelId): bool
+    {
+        return Channel::withoutTrashed()
+            ->whereKey($channelId)
+            ->whereHas('memberUsers', fn($memberQ) => $memberQ->where('users.id', auth()->id()))
+            ->exists();
+    }
+
     private function latestMessageStamp(): ?string
     {
-        if (!$this->activeChannelId) {
+        if (!$this->activeChannelId || !$this->isMember($this->activeChannelId)) {
             return null;
         }
 
@@ -750,7 +763,10 @@ class Main extends Component
         $typing = implode(',', $this->typingMembers);
         $readVersion = PollDigestService::version("ch:rv:{$this->activeChannelId}");
 
-        return "{$msg}:{$typing}:{$readVersion}";
+        $threadVersion = PollDigestService::version("ch:tv:{$this->activeChannelId}");
+        $minute = intdiv(now()->timestamp, 60);
+
+        return "{$msg}:{$typing}:{$readVersion}:{$threadVersion}:{$minute}";
     }
 
     public function setFilter(string $filter): void

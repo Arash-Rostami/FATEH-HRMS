@@ -12,7 +12,7 @@
         <div dir="rtl"
              x-on:click.away="if (!document.getElementById('chat-font-trigger')?.contains($event.target)) open = false"
              x-on:keydown.escape.window="open = false"
-             :style="{ position: 'fixed', top: (pos.bottom + 8) + 'px', left: pos.left + 'px' }"
+             :style="{ position: 'fixed', top: (pos.bottom + 8) + 'px', left: Math.max(8, Math.min(pos.left, window.innerWidth - 200)) + 'px' }"
              class="w-48 p-1.5 rounded-xl z-40 bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] shadow-[0_12px_48px_color-mix(in_srgb,var(--md-sys-color-shadow)_18%,transparent)]"
              role="menu" aria-label="فونت پیام‌ها">
             <button type="button" role="menuitemradio" :aria-checked="messageFont === 'default'"

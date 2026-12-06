@@ -191,9 +191,7 @@ export default function project() {
             };
             this.$el.addEventListener('scroll', this._onChatScroll, { capture: true, passive: true });
 
-            const lastId = this.$wire.activeProjectId ? null : this._readLastOpenId();
-            if (lastId) this.selectProject(lastId).finally(() => this.initMaximize());
-            else this.initMaximize();
+            this.initMaximize();
         },
 
         destroy() {

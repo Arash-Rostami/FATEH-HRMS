@@ -3,6 +3,7 @@ import contact from '../contact.js'
 import { createWireMock, installWireProbe, stubResizeObserver } from '../../mixins/__tests__/_wireMock.js'
 
 stubResizeObserver();
+window.matchMedia ??= () => ({ matches: false });
 
 beforeEach(() => { document.body.innerHTML = ''; localStorage.clear(); });
 
@@ -503,6 +504,10 @@ describe('contact() closeOverlays', () => {
         c.showInfo = true;
         expect(c.closeOverlays()).toBe(true);
 
+        c.typeFilterOpen = true;
+        expect(c.closeOverlays()).toBe(true);
+        expect(c.typeFilterOpen).toBe(false);
+
         c.editingMsg = { id: 2, body: 'x' };
         expect(c.closeOverlays()).toBe(true);
     });
@@ -919,7 +924,7 @@ describe('contact() _bindViewport — re-binds across conversation switches inst
     });
 });
 
-describe('contact() last-open-contact persistence + maximize sequencing (added 2026-10-05)', () => {
+describe('contact() last-open-contact persistence (added 2026-10-05; load-time restore removed 2026-12-06)', () => {
     const KEY = 'last:contact:9';
     const MAX_KEY = 'max:contact:9';
 
@@ -952,8 +957,9 @@ describe('contact() last-open-contact persistence + maximize sequencing (added 2
         expect(localStorage.getItem(KEY)).toBeNull();
     });
 
-    test('init restores a stored id via selectContact when no conversation is active server-side', () => {
+    test('init never reopens the stored id (a slow load must not override the room the user picked) and still applies maximize once', () => {
         localStorage.setItem(KEY, '5');
+        localStorage.setItem(MAX_KEY, '1');
         const c = contact();
         c.$wire = createWireMock({ activeUserId: null });
         c.$watch = vi.fn();
@@ -961,55 +967,12 @@ describe('contact() last-open-contact persistence + maximize sequencing (added 2
         c.initPattern = vi.fn();
         c.initMaximize = vi.fn();
         c.$nextTick = (cb) => cb?.();
-        c.selectContact = vi.fn(() => Promise.resolve());
-
-        c.init();
-
-        expect(c.selectContact).toHaveBeenCalledWith(5);
-        c.destroy();
-    });
-
-    test('init skips the stored id once a conversation is already active server-side', () => {
-        localStorage.setItem(KEY, '5');
-        const c = contact();
-        c.$wire = createWireMock({ activeUserId: 3 });
-        c.$watch = vi.fn();
-        c.$nextTick = (cb) => cb();
-        c.initFancybox = vi.fn();
-        c.initPattern = vi.fn();
-        c.initMaximize = vi.fn();
         c.selectContact = vi.fn(() => Promise.resolve());
 
         c.init();
 
         expect(c.selectContact).not.toHaveBeenCalled();
         expect(c.initMaximize).toHaveBeenCalledOnce();
-        c.destroy();
-    });
-
-    test('when both a stored maximize key and a stored last-contact id exist, the conversation restore resolves before initMaximize runs — avoids hiding chrome around an empty pane', async () => {
-        localStorage.setItem(MAX_KEY, '1');
-        localStorage.setItem(KEY, '5');
-
-        const c = contact();
-        c.$wire = createWireMock({ activeUserId: null });
-        c.$watch = vi.fn();
-        c.initFancybox = vi.fn();
-        c.initPattern = vi.fn();
-        c.$nextTick = (cb) => cb?.();
-
-        const order = [];
-        let resolveSelect;
-        c.selectContact = vi.fn(() => new Promise((r) => { resolveSelect = r; }).then(() => order.push('select')));
-        c.initMaximize = vi.fn(() => order.push('maximize'));
-
-        c.init();
-        expect(c.initMaximize).not.toHaveBeenCalled();
-
-        resolveSelect();
-        await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
-
-        expect(order).toEqual(['select', 'maximize']);
         c.destroy();
     });
 });

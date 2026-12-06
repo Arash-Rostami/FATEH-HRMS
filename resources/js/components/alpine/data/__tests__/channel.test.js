@@ -3,6 +3,7 @@ import channel from '../channel.js'
 import { createWireMock, installWireProbe, stubResizeObserver } from '../../mixins/__tests__/_wireMock.js'
 
 stubResizeObserver();
+window.matchMedia ??= () => ({ matches: false });
 
 beforeEach(() => { document.body.innerHTML = ''; localStorage.clear(); });
 
@@ -706,6 +707,10 @@ describe('channel() reply/delete/sender-filter state', () => {
         expect(c.closeOverlays()).toBe(true);
         expect(c.showInfo).toBe(false);
 
+        c.typeFilterOpen = true;
+        expect(c.closeOverlays()).toBe(true);
+        expect(c.typeFilterOpen).toBe(false);
+
         c.replyingTo = { id: 1 };
         expect(c.closeOverlays()).toBe(true);
 
@@ -1016,7 +1021,7 @@ describe('channel() DOM read helpers', () => {
     });
 });
 
-describe('channel() last-open-channel persistence + maximize sequencing (added 2026-10-05)', () => {
+describe('channel() last-open-channel persistence (added 2026-10-05; load-time restore removed 2026-12-06)', () => {
     const KEY = 'last:channel:9';
     const MAX_KEY = 'max:channel:9';
 
@@ -1049,26 +1054,11 @@ describe('channel() last-open-channel persistence + maximize sequencing (added 2
         expect(localStorage.getItem(KEY)).toBeNull();
     });
 
-    test('init restores a stored id via selectChannel when no channel is active server-side', () => {
+    test('init never reopens the stored id (a slow load must not override the room the user picked) and still applies maximize once', () => {
         localStorage.setItem(KEY, '5');
+        localStorage.setItem(MAX_KEY, '1');
         const c = channel();
         c.$wire = createWireMock({ activeChannelId: null });
-        c.$watch = vi.fn();
-        c.initFancybox = vi.fn();
-        c.initMaximize = vi.fn();
-        c.$nextTick = (cb) => cb?.();
-        c.selectChannel = vi.fn(() => Promise.resolve());
-
-        c.init();
-
-        expect(c.selectChannel).toHaveBeenCalledWith(5);
-        c.destroy();
-    });
-
-    test('init skips the stored id once a channel is already active server-side', () => {
-        localStorage.setItem(KEY, '5');
-        const c = channel();
-        c.$wire = createWireMock({ activeChannelId: 3 });
         c.$watch = vi.fn();
         c.initFancybox = vi.fn();
         c.initMaximize = vi.fn();
@@ -1079,31 +1069,6 @@ describe('channel() last-open-channel persistence + maximize sequencing (added 2
 
         expect(c.selectChannel).not.toHaveBeenCalled();
         expect(c.initMaximize).toHaveBeenCalledOnce();
-        c.destroy();
-    });
-
-    test('when both a stored maximize key and a stored last-channel id exist, the conversation restore resolves before initMaximize runs — avoids hiding chrome around an empty pane', async () => {
-        localStorage.setItem(MAX_KEY, '1');
-        localStorage.setItem(KEY, '5');
-
-        const c = channel();
-        c.$wire = createWireMock({ activeChannelId: null });
-        c.$watch = vi.fn();
-        c.initFancybox = vi.fn();
-        c.$nextTick = (cb) => cb?.();
-
-        const order = [];
-        let resolveSelect;
-        c.selectChannel = vi.fn(() => new Promise((r) => { resolveSelect = r; }).then(() => order.push('select')));
-        c.initMaximize = vi.fn(() => order.push('maximize'));
-
-        c.init();
-        expect(c.initMaximize).not.toHaveBeenCalled();
-
-        resolveSelect();
-        await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
-
-        expect(order).toEqual(['select', 'maximize']);
         c.destroy();
     });
 });

@@ -20,6 +20,7 @@
             </div>
             <div class="sb-cluster ms-auto flex items-center gap-1.5">
                 @include('livewire.dashboard.messaging.sidebar-toggle', ['margin' => 'ms-0'])
+                <x-ui.modals.maximize-button size="rail" class="sb-fade md:hidden"/>
                 @if(count($this->myProjects['rows']))
                     <button type="button"
                             x-on:click="$store.sound.toggleAll('project')"

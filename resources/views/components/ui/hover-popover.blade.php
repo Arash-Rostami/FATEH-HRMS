@@ -35,7 +35,7 @@
             x-transition:leave-end="opacity-0"
             :style="{
                 position: 'fixed',
-                top: (pos.bottom + 8) + 'px',
+                ...(pos.top > window.innerHeight / 2 ? { bottom: (window.innerHeight - pos.top + 8) + 'px' } : { top: (pos.bottom + 8) + 'px' }),
                 left: Math.min(Math.max((side === 'left' ? pos.left : pos.right - w), 8), window.innerWidth - w - 8) + 'px'
             }"
             class="hover-popover {{ $width }} {{ $surfaceClasses }} z-50"

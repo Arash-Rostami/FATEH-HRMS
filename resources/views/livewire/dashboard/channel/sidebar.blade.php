@@ -36,7 +36,6 @@
                 </div>
             </div>
             <div class="sb-cluster ms-auto flex items-center gap-1.5">
-                @include('livewire.dashboard.messaging.sidebar-toggle', ['margin' => 'ms-0'])
                 @if($totalUnread)
                     <span class="sb-fade min-w-[20px] h-5 px-1.5 rounded-md text-[10px] font-bold flex items-center justify-center
                                  bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]"
@@ -44,6 +43,8 @@
                         {{ $totalUnread > 99 ? '⁹⁹⁺' : $totalUnread }}
                     </span>
                 @endif
+                @include('livewire.dashboard.messaging.sidebar-toggle', ['margin' => 'ms-0'])
+                <x-ui.modals.maximize-button size="rail" class="sb-fade md:hidden"/>
                 @if(count($channelList))
                     <button type="button"
                             x-on:click="$store.sound.toggleAll('channel')"

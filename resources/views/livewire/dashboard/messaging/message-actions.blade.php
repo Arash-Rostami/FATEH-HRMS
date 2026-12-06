@@ -3,12 +3,12 @@
 @php($canForward = $canForward ?? $canWrite)
 <div @class([
             'absolute bottom-0 flex items-center gap-0.5 px-1 py-1 rounded-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all duration-200 z-20 bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] shadow-[0_4px_20px_color-mix(in_srgb,var(--md-sys-color-shadow)_12%,transparent)] scale-90 group-hover:scale-100 group-focus-within:scale-100 max-md:translate-x-0',
-            'left-0 -translate-x-[calc(100%+6px)] max-md:left-auto max-md:right-0' => $msg['is_mine'],
-            'right-0 translate-x-[calc(100%+6px)] max-md:right-auto max-md:left-0' => !$msg['is_mine']
+            'left-0 -translate-x-[calc(100%+6px)] max-md:left-auto max-md:right-0 max-md:bottom-full max-md:mb-1' => $msg['is_mine'],
+            'right-0 translate-x-[calc(100%+6px)] max-md:right-auto max-md:left-0 max-md:bottom-full max-md:mb-1' => !$msg['is_mine']
         ])
      x-data="{ open: false, pos: {} }"
      data-msg-actions="{{ $msg['id'] }}" data-msg-body="{{ $msg['body'] }}"
-     :class="openActionsId === {{ $msg['id'] }} || open ? 'opacity-100 scale-100' : ''">
+     :class="openActionsId === {{ $msg['id'] }} || open ? 'opacity-100 scale-100' : 'pointer-coarse:pointer-events-none'">
     @if($canReact ?? false)
         <div wire:key="messaging-react-tools" class="contents">
             <button type="button"
@@ -49,8 +49,8 @@
              x-on:keydown.escape.window="open = false; document.querySelector('[data-msg-menu-trigger=&quot;{{ $msg['id'] }}&quot;]')?.focus()"
              x-on:wheel.window.passive="$event.target.closest('[data-msg-menu]') || (open = false)"
              x-on:touchmove.window.passive="$event.target.closest('[data-msg-menu]') || (open = false)"
-             :style="{ position: 'fixed', ...(pos.top > window.innerHeight / 2 ? { bottom: (window.innerHeight - pos.top + 8) + 'px' } : { top: (pos.bottom + 8) + 'px' }), ...(pos.left > window.innerWidth / 2 ? { right: (window.innerWidth - pos.right) + 'px' } : { left: pos.left + 'px' }) }"
-             class="p-1.5 rounded-xl z-40 max-h-[70vh] overflow-y-auto bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] shadow-[0_12px_48px_color-mix(in_srgb,var(--md-sys-color-shadow)_18%,transparent)]"
+             :style="{ position: 'fixed', ...((window.innerWidth < 768 ? window.innerHeight - pos.bottom < 220 : pos.top > window.innerHeight / 2) ? { bottom: (window.innerHeight - pos.top + 8) + 'px', maxHeight: Math.min(window.innerHeight * 0.7, pos.top - 16) + 'px' } : { top: (pos.bottom + 8) + 'px', ...(window.innerWidth < 768 ? { maxHeight: Math.min(window.innerHeight * 0.7, window.innerHeight - pos.bottom - 16) + 'px' } : {}) }), ...(pos.left > window.innerWidth / 2 ? { right: (window.innerWidth - pos.right) + 'px' } : { left: pos.left + 'px' }) }"
+             class="hover-popover p-1.5 rounded-xl z-40 max-h-[70vh] overflow-y-auto bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] shadow-[0_12px_48px_color-mix(in_srgb,var(--md-sys-color-shadow)_18%,transparent)]"
              role="menu" aria-label="بیشتر">
             @if($msg['can_edit'] && $canWrite)
                 @if(($canEnhance ?? false) && $msg['can_edit'])

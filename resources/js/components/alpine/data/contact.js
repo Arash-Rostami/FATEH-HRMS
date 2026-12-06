@@ -14,7 +14,6 @@ import { smsMemoryMixin } from "../mixins/persistentState.js";
 const SCOPE = 'contact';
 const OPEN_POLL_CEILING_MS = 20000;
 const IDLE_POLL_CEILING_MS = 30000;
-const MOBILE_BREAKPOINT = 768;
 const MAX_BODY_LENGTH = 2000;
 const UNDO_TOAST_MS = 4000;
 const SEND_LOCK_RESET_MS = 500;
@@ -129,18 +128,14 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             if (this.$wire.activeUserId && focusMsg <= 0) {
                 this.$nextTick(() => {
                     this.scrollToBottom(false);
-                    if (innerWidth < MOBILE_BREAKPOINT) ta()?.focus();
+                    if (matchMedia('(hover: hover)').matches) ta()?.focus();
                 });
             }
 
             this.$watch('$wire.activeUserId', (id) => this._persistLastOpen(id));
 
             this._persistLastOpen(this.$wire.activeUserId);
-            const lastId = this.$wire.activeUserId ? null : this._readLastOpenId();
-            if (lastId) {
-                this._noteRestore(lastId);
-                this.selectContact(lastId).finally(() => this.initMaximize());
-            } else this.initMaximize();
+            this.initMaximize();
         },
 
         destroy() {
@@ -186,7 +181,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
                     const { scrollTop: st, scrollHeight: sh, clientHeight: ch } = vp;
                     this.showScrollFab = sh - st - ch > SCROLL_FAB_DISTANCE_THRESHOLD;
 
-                    if (!this.showScrollFab && this.newBelow > 0) {
+                    if (this.newBelow > 0 && sh - st - ch < NEAR_BOTTOM_PX / 8) {
                         this.newBelow = 0;
                         if (this.$wire.focusAnchorId == null) this.$wire.markRead(this.$wire.activeUserId);
                     }
@@ -198,7 +193,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
                     this.quoteChip.visible = false;
                     this.openActionsId = null;
 
-                    if (up && st < LOAD_OLDER_SCROLL_THRESHOLD && this.$wire.hasOlder) {
+                    if (up && st < Math.max(LOAD_OLDER_SCROLL_THRESHOLD, ch) && this.$wire.hasOlder) {
                         this.loadOlderKeepingPlace(() => this._isl().loadMoreMessages());
                     }
 
@@ -229,6 +224,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
         async _pollTick(force = false) {
             const fullSidebar = force || ++ticks % POLL_FALLBACK_EVERY === 0;
             const open = !!this.$wire.activeUserId && !document.hidden;
+            const roomBefore = this.$wire.activeUserId;
             const lastBefore = open ? this._readLastMessageMarker() : null;
             const typingBefore = open ? this._readTypingMarker() : null;
             let changed = false;
@@ -249,8 +245,11 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
 
                 if (open) {
                     const vp = this._msgViewportEl;
-                    const nearBottom = !!vp && vp.scrollHeight - vp.scrollTop - vp.clientHeight < NEAR_BOTTOM_PX;
-                    await this._isl().refreshActive();
+                    const nearBefore = !!vp && vp.scrollHeight - vp.scrollTop - vp.clientHeight < NEAR_BOTTOM_PX;
+                    const topBefore = vp?.scrollTop ?? 0;
+                    await this._refreshThread();
+                    if (roomBefore !== this.$wire.activeUserId) return this._applyPollResult(true, OPEN_POLL_CEILING_MS);
+                    const nearBottom = nearBefore && this._msgViewportEl === vp && vp.scrollTop >= topBefore - 4;
                     this.autoDirection(ta());
                     const lastAfter = this._readLastMessageMarker();
                     if (lastAfter !== lastBefore) this._dropFiles();
@@ -321,14 +320,17 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
         },
 
         closeOverlays() {
-            const wasOpen = this.showInfo || this.searchMessages || this.bookmarksOpen || this.daysOpen || this.emojiOpen || this.replyingTo || this.editingMsg || this.quoteChip.visible || this.openActionsId || this.deletingId;
+            const wasOpen = this.typeFilterOpen || this.showInfo || this.searchMessages || this.bookmarksOpen || this.daysOpen || this.emojiOpen || this.replyingTo || this.editingMsg || this.quoteChip.visible || this.openActionsId || this.deletingId;
+            this.typeFilterOpen = false;
             this.showInfo = false;
             this.searchMessages = false;
             this.bookmarksOpen = false;
             this.daysOpen = false;
             this.emojiOpen = false;
-            this.cancelReply();
-            this.cancelEdit();
+            if (wasOpen) {
+                this.cancelReply();
+                this.cancelEdit();
+            }
             this.cancelDelete();
             this.quoteChip.visible = false;
             this.openActionsId = null;
@@ -363,6 +365,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             if (id === this.$wire.activeUserId && this.$wire.mobileShowChat) return;
             if (id !== this.$wire.activeUserId && this.holdDraft(id, ta())) return;
             const seq = ++selectSeq;
+            this.showUndo = false;
             this._persistLastOpen(id);
             this._repollNow(false);
 
@@ -378,17 +381,22 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             this.daysOpen = false;
 
             this.$wire.cancelReply();
+            this.cancelProbe();
+            this.roomSwap(true);
             return this._isl().selectContact(id)
                 .then(() => {
                     if (seq !== selectSeq) return;
                     this.showScrollFab = false;
                     this.newBelow = 0;
-                    this.$nextTick(() => { this._bindViewport(); this.scrollToBottom(false); this._draftRestore(); });
+                    this.$nextTick(() => {
+                        this._bindViewport(); this.scrollToUnread(); this._draftRestore();
+                        this.revealRoom();
+                    });
                     return this._sidebar();
                 })
                 .then(() => {
                     if (seq !== selectSeq) return;
-                    if (innerWidth < MOBILE_BREAKPOINT && el) this.$nextTick(() => el.focus());
+                    if (matchMedia('(hover: hover)').matches) this.$nextTick(() => ta()?.focus());
                 });
         },
 
@@ -400,6 +408,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
 
         backToList() {
             const wire = this.$wire;
+            this.cancelProbe();
             if (this.holdDraft('back', ta(), wire)) return;
             this.searchMessages = false;
             this.bookmarksOpen = false;
@@ -533,6 +542,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             this.sending = true;
             const seq = this._sendSeq = (this._sendSeq || 0) + 1;
             const wire = this.$wire;
+            const room = wire.activeUserId;
             const ghost = !wire.composer?.attachments?.length && !this.replyingTo && !wire.hasNewer
                 ? this._ghostShow(body)
                 : null;
@@ -542,6 +552,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
                     return;
                 }
                 this._syncSidebarAfterOwnAction(wire);
+                if (room !== wire.activeUserId) return;
                 this.$nextTick(() => { this.scrollToBottom(true); ta()?.focus(); this.refitComposer(); this.autoDirection(ta()); });
             } catch {
                 this.toast('هنگام پردازش پیام مشکلی پیش آمد. پیش از ارسال دوباره، اتصال اینترنت را بررسی کنید.', 'error');

@@ -9,21 +9,26 @@ class FindFirstUnreadChannelMessageAction
 {
     public function execute(int $channelId, int $userId): ?int
     {
+        return $this->window($channelId, $userId)[0];
+    }
+
+    public function window(int $channelId, int $userId): array
+    {
         $cursor = DB::table('channel_members')
             ->where('channel_id', $channelId)
             ->where('user_id', $userId)
             ->value('last_read_message_id');
 
         if ($cursor === null) {
-            return null;
+            return [null, 0];
         }
 
-        $firstUnread = ChannelMessage::withoutTrashed()
+        $row = ChannelMessage::withoutTrashed()
             ->where('channel_id', $channelId)
             ->where('id', '>', $cursor)
-            ->where('sender_id', '!=', $userId)
-            ->min('id');
+            ->selectRaw('MIN(CASE WHEN sender_id != ? THEN id END) AS first_id, COUNT(*) AS total', [$userId])
+            ->first();
 
-        return $firstUnread === null ? null : (int) $firstUnread;
+        return [$row?->first_id === null ? null : (int) $row->first_id, (int) ($row?->total ?? 0)];
     }
 }

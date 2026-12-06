@@ -567,6 +567,24 @@ class ContactTest extends TestCase
         $this->assertSame($y1->id, $flagged[0]['id']);
     }
 
+    public function test_select_contact_widens_the_window_to_include_the_first_of_many_unread_messages()
+    {
+        $me = User::factory()->create(['status' => 'active']);
+        $contact = User::factory()->create(['status' => 'active']);
+
+        $first = null;
+        foreach (range(1, 14) as $i) {
+            $m = Message::create(['sender_id' => $contact->id, 'recipient_id' => $me->id, 'body' => "unread {$i}"]);
+            $first ??= $m;
+        }
+
+        Livewire::actingAs($me)
+            ->test(Main::class)
+            ->call('selectContact', $contact->id)
+            ->assertSet('messagesLimit', 17)
+            ->assertSet('newMessagesAnchorId', $first->id);
+    }
+
     public function test_select_contact_captures_new_messages_anchor_before_marking_read()
     {
         $me = User::factory()->create(['status' => 'active']);
@@ -2525,6 +2543,7 @@ class ContactTest extends TestCase
 
     public function test_refresh_active_stamp_is_stable_when_unchanged_and_moves_when_a_message_arrives(): void
     {
+        $this->freezeTime();
         $me = User::factory()->create(['status' => 'active']);
         $contact = User::factory()->create(['status' => 'active']);
         Message::factory()->count(5)->create(['sender_id' => $contact->id, 'recipient_id' => $me->id]);

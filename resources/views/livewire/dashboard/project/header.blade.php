@@ -13,7 +13,6 @@
         <button type="button"
                 x-on:click="backToList()"
                 aria-label="بازگشت به فهرست پروژه‌ها"
-                x-show="!max"
                 class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] active:scale-95 md:hidden">
             <span class="material-symbols-rounded text-base">arrow_forward</span>
         </button>

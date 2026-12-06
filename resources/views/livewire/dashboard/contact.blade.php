@@ -11,7 +11,7 @@
     x-on:sms-sent.window="rememberSms($event.detail)"
     role="region"
     aria-label="پیام‌رسان"
-    class="w-full h-[calc(100dvh-60px)] md:h-[max(1000px,calc(100dvh-80px))] relative px-4 py-4 md:px-6 md:py-8 overflow-hidden animate-fade"
+    class="w-full h-[calc(100dvh-60px)] md:h-[max(640px,calc(100dvh-80px))] relative px-4 py-4 md:px-6 md:py-8 overflow-hidden animate-fade"
    >
 
     <div class="max-w-[88rem] mx-auto page-wrapper h-full flex flex-col">
@@ -82,6 +82,11 @@
                                     :class="headerDeclutter ? 'flex' : 'hidden'">
                                 <span class="material-symbols-rounded text-base rotate-90">unfold_more</span>
                             </button>
+                            <button type="button" x-on:click="backToList()" aria-label="بازگشت به لیست گفتگوها" title="بازگشت به لیست گفتگوها"
+                                    class="absolute top-4 start-5 z-30 h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] transition-all duration-200 ease-out active:scale-95"
+                                    :class="headerDeclutter ? 'flex' : 'hidden'">
+                                <span class="material-symbols-rounded text-base">arrow_forward</span>
+                            </button>
 
                             <x-ui.decor.chat-pattern x-show="backgroundPattern === 'on'"/>
 
@@ -93,6 +98,7 @@
                         </div>
                     @else
                         <div wire:key="pane-empty" class="contents">
+                            <x-ui.modals.maximize-button class="absolute top-3 left-3 z-20"/>
                             @include('livewire.dashboard.contact.empty')
                         </div>
                     @endif
