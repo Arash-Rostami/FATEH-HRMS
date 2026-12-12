@@ -353,7 +353,7 @@ class StatusPresenter
             && $byCode[$parentCode]['level'] !== 0;
     }
 
-    private function aboutPayload(User $user): array
+    public function aboutPayload(User $user): array
     {
         return [
             'user' => [

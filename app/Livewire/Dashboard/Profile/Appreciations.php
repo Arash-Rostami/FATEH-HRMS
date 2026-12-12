@@ -22,9 +22,6 @@ class Appreciations extends Component
     #[Locked]
     public string $direction = 'received';
 
-    #[Locked]
-    public ?int $noteId = null;
-
     public function mount(?int $ownerId = null): void
     {
         abort_unless(auth()->check(), 403);
@@ -38,18 +35,7 @@ class Appreciations extends Component
         }
 
         $this->direction = $direction;
-        $this->noteId = null;
         $this->resetPage('appreciationsPage');
-    }
-
-    public function openNote(int $id): void
-    {
-        $this->noteId = $id;
-    }
-
-    public function closeNote(): void
-    {
-        $this->noteId = null;
     }
 
     #[On('appreciation-sent')]
@@ -66,13 +52,11 @@ class Appreciations extends Component
 
         $received = $this->direction === 'received';
         $query = $this->history($received);
-        $note = $this->noteId === null ? null : $query->with(['sender:id,name', 'recipient:id,name'])->find($this->noteId);
 
         return view('livewire.dashboard.profile.appreciations', [
             'received' => $received,
-            'note' => $note,
-            'notes' => $note ? null : $query->with($received ? 'sender:id,name' : 'recipient:id,name')
-                ->orderByDesc('id')->simplePaginate(18, pageName: 'appreciationsPage'),
+            'notes' => $query->with($received ? 'sender:id,name' : 'recipient:id,name')
+                ->latest()->orderByDesc('id')->simplePaginate(18, pageName: 'appreciationsPage'),
         ]);
     }
 

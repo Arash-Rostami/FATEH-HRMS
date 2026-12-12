@@ -193,13 +193,6 @@
                         </div>
                     @endif
 
-                    @if(!tenantOff('status:appreciations') && (int) auth()->id() !== (int) $user->id)
-                        <x-ui.buttons.form wire:key="status-card-appreciation-button"
-                            wire:click="openAppreciation({{ $user->id }})" loading="openAppreciation({{ $user->id }})"
-                            variant="tonal" size="sm" icon="volunteer_activism" class="mt-1 w-full">
-                            ارسال قدردانی
-                        </x-ui.buttons.form>
-                    @endif
 
                     @if($obscured)
                         <p wire:key="status-card-obscured" class="pt-2 text-[10px] text-[var(--md-sys-color-on-surface-variant)]">

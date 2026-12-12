@@ -12,6 +12,7 @@ use App\Livewire\Dashboard\Profile\Presentation\SkillUserPresenter;
 use App\Livewire\Dashboard\Tab\Actions\SendAppreciationAction;
 use App\Livewire\Dashboard\Tab\Forms\AppreciationForm;
 use App\Livewire\Dashboard\Tab\Presentation\StatusPresenter;
+use App\Models\Appreciation;
 use App\Models\Profile;
 use App\Models\Skill;
 use App\Models\SkillUser;
@@ -47,6 +48,9 @@ class Status extends Component
     public $showAboutModal = false;
     public bool $showAppreciationComposer = false;
     public AppreciationForm $appreciationForm;
+    public string $appreciationSearch = '';
+    #[Locked]
+    public bool $rankReceived = true;
 
     #[Locked]
     public ?int $appreciationRecipientId = null;
@@ -62,7 +66,8 @@ class Status extends Component
 
     public function mount(): void
     {
-        $this->view = session('status_view_mode') === 'chart' && !tenantOff('status:chart') ? 'chart' : 'grid';
+        $view = session('status_view_mode');
+        $this->view = in_array($view, ['chart', 'appreciations'], true) && !tenantOff("status:{$view}") ? $view : 'grid';
 
         $skillId = (int) request()->query('skill', 0);
 
@@ -113,7 +118,7 @@ class Status extends Component
 
     public function toggleView(string $view): void
     {
-        if (!in_array($view, ['grid', 'chart'], true) || tenantOff("status:{$view}")) {
+        if (!in_array($view, ['grid', 'chart', 'appreciations'], true) || tenantOff("status:{$view}")) {
             return;
         }
 
@@ -170,6 +175,51 @@ class Status extends Component
         unset($this->aboutMeSkills, $this->aboutMeDirectReports);
     }
 
+    public function startAppreciation(): void
+    {
+        abort_if(tenantOff('status:appreciations'), 403);
+        $this->resetValidation();
+        $this->reset('appreciationSearch', 'appreciationRecipientId');
+        $this->appreciationForm->reset();
+        $this->showAppreciationComposer = true;
+    }
+
+    public function backAppreciation(): void
+    {
+        $this->resetValidation();
+        $this->reset('appreciationRecipientId');
+    }
+
+    #[Computed]
+    public function appreciationRecipients()
+    {
+        $search = trim($this->appreciationSearch);
+
+        return User::query()->visibleOnBoard()->whereKeyNot(Auth::id())
+            ->when($search !== '', fn (Builder $query) => $query->where('name', 'like', '%'.$search.'%'))
+            ->orderBy('name')->limit(30)->get(['id', 'name']);
+    }
+
+    public function rankAppreciations(bool $received): void
+    {
+        $this->rankReceived = $received;
+    }
+
+    #[Computed]
+    public function appreciationRanking()
+    {
+        $column = $this->rankReceived ? 'recipient_id' : 'sender_id';
+        $visible = User::query()->visibleOnBoard()->select('users.id');
+        $totals = Appreciation::query()->whereIn('sender_id', clone $visible)
+            ->whereIn('recipient_id', clone $visible)
+            ->select($column)->selectRaw('count(*) as total')->groupBy($column);
+
+        return User::query()->visibleOnBoard()->with('profile.department')
+            ->joinSub($totals, 'appreciation_totals', 'users.id', '=', 'appreciation_totals.'.$column)
+            ->orderByDesc('appreciation_totals.total')->orderBy('users.name')->orderBy('users.id')
+            ->get(['users.*', 'appreciation_totals.total']);
+    }
+
     public function openAppreciation(int $recipientId): void
     {
         abort_if(tenantOff('status:appreciations') || (int) Auth::id() === $recipientId, 403);
@@ -191,7 +241,7 @@ class Status extends Component
         $this->appreciationRecipientId = null;
         $this->appreciationForm->reset();
         $this->dispatch('appreciation-sent');
-        $this->dispatch('toast', message: 'قدردانی ثبت شد.', type: 'success');
+        $this->dispatch('toast', message: 'قدردانی با موفقیت ارسال شد.', type: 'success');
     }
 
     #[Computed]

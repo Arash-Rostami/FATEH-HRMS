@@ -12,10 +12,17 @@
             <x-slot:actions>
                 <x-ui.buttons.title-more guide="status">
                 <x-slot:actions>
-                <x-ui.buttons.view-toggle module="status" :modes="[
+                <x-ui.buttons.view-toggle module="status" responsive :modes="[
                     ['value' => 'grid', 'icon' => 'grid_view', 'title' => 'نمای کارتی'],
                     ['value' => 'chart', 'icon' => 'account_tree', 'title' => 'نمای ساختار سازمانی'],
+                    ['value' => 'appreciations', 'icon' => 'leaderboard', 'title' => 'تابلوی قدردانی'],
                 ]"/>
+
+                @unless(tenantOff('status:appreciations'))
+                    <x-ui.buttons.form wire:click="startAppreciation" icon="volunteer_activism" variant="tonal" size="sm">
+                        ارسال قدردانی
+                    </x-ui.buttons.form>
+                @endunless
 
                 @if(count($this->todaysOccasions))
                     <button
@@ -54,7 +61,17 @@
 
     @include('livewire.dashboard.tab.status.occasions')
 
-    @include('livewire.dashboard.tab.status.filters')
+    <div x-show="view !== 'appreciations'">
+        @include('livewire.dashboard.tab.status.filters')
+    </div>
+
+    @unless(tenantOff('status:appreciations'))
+        <div x-show="view === 'appreciations'" x-cloak wire:key="status-appreciation-board">
+            @if($view === 'appreciations')
+                @include('livewire.dashboard.tab.status.appreciation-board')
+            @endif
+        </div>
+    @endunless
 
     <div x-show="view === 'grid'"
          x-cloak

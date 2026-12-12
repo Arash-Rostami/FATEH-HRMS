@@ -15,14 +15,13 @@ class SendAppreciationAction
 
         $recipient = User::query()->visibleOnBoard()->findOrFail($recipientId);
 
-        $form->message = trim($form->message);
         $values = $form->validate();
 
         Appreciation::create([
             'sender_id' => $sender->getKey(),
             'recipient_id' => $recipient->getKey(),
             'sticker' => $values['sticker'],
-            'message' => $values['message'],
+            'message' => '',
         ]);
     }
 }
