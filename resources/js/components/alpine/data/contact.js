@@ -214,7 +214,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
         },
 
         _isl() { return this.$wire.$island('messages'); },
-        _sidebar() { return this.$wire.$island('sidebar').refreshUnread(); },
+        _sidebar() { return this._pollCall = this.$wire.$island('sidebar').refreshUnread(); },
 
         _overLimit(body) {
             if (this.chars(body) <= MAX_BODY_LENGTH) return false;
@@ -373,6 +373,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             if (id === this.$wire.activeUserId && this.$wire.mobileShowChat) return;
             if (id !== this.$wire.activeUserId && this.holdDraft(id, ta())) return;
             const seq = ++selectSeq;
+            this._queuedSend = null;
             this.showUndo = false;
             this._persistLastOpen(id);
             this._repollNow(false);
@@ -389,9 +390,11 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             this.daysOpen = false;
 
             this.$wire.cancelReply();
-            this.cancelProbe();
+            this.cancelPoll();
             this.roomSwap(true);
-            return this._isl().selectContact(id)
+            this._switchBegin(seq);
+            return this._afterSend().then(() => this._isl().selectContact(id))
+                .finally(() => this._switchEnd(seq))
                 .then(() => {
                     if (seq !== selectSeq) return;
                     this.showScrollFab = false;
@@ -416,7 +419,8 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
 
         backToList() {
             const wire = this.$wire;
-            this.cancelProbe();
+            this.cancelPoll();
+            this._epochBump();
             if (this.holdDraft('back', ta(), wire)) return;
             this.searchMessages = false;
             this.bookmarksOpen = false;
@@ -538,7 +542,11 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
         },
 
         async sendMessage() {
-            if (this.sending) return;
+            if (this._switching) return;
+            if (this.sending) {
+                this._queuedSend = ta()?.value?.trim() ? this.$wire.activeUserId : null;
+                return;
+            }
 
             const body = ta()?.value?.trim() ?? '';
             if (!body && !this.$wire.composer?.attachments?.length) {
@@ -552,21 +560,39 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             const wire = this.$wire;
             const room = wire.activeUserId;
             const ghost = !wire.composer?.attachments?.length && !this.replyingTo && !wire.hasNewer
-                ? this._ghostShow(body)
+                ? this._ghostShow(body, true)
                 : null;
+            if (ghost && ta()) {
+                ta().value = '';
+                this.refitComposer();
+            }
+            let settled = false;
+            const delivery = this._sendInflight = this._deliver(body, !!ghost);
             try {
-                if (await this._deliver(body) === null) {
+                if (await delivery === null) {
                     this.$nextTick(() => this.refitComposer());
                     return;
+                }
+                if (ghost) {
+                    this._ghostSettle(ghost);
+                    settled = true;
                 }
                 this._syncSidebarAfterOwnAction(wire);
                 if (room !== wire.activeUserId) return;
                 this.$nextTick(() => { this.scrollToBottom(true); ta()?.focus(); this.refitComposer(); this.autoDirection(ta()); });
             } catch {
+                this._draftRepair(room);
                 this.toast('هنگام پردازش پیام مشکلی پیش آمد. پیش از ارسال دوباره، اتصال اینترنت را بررسی کنید.', 'error');
             } finally {
-                this._ghostHide(ghost);
-                setTimeout(() => { if (this._sendSeq === seq) this.sending = false; }, SEND_LOCK_RESET_MS);
+                if (this._sendInflight === delivery) this._sendInflight = null;
+                if (!settled) this._ghostHide(ghost);
+                setTimeout(() => {
+                    if (this._sendSeq !== seq) return;
+                    this.sending = false;
+                    const queued = this._queuedSend;
+                    this._queuedSend = null;
+                    if (queued != null && queued === wire.activeUserId && ta()?.value?.trim()) this.sendMessage();
+                }, SEND_LOCK_RESET_MS);
             }
         },
     };

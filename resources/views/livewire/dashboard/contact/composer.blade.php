@@ -82,7 +82,6 @@
                  ]">
                 <textarea id="msg-ta" dir="rtl" wire:ignore.self
                           wire:model.defer="composer.body"
-                          wire:loading.attr="disabled" wire:target="send"
                           x-on:keydown.ctrl.enter.prevent="if (!event.isComposing) sendMessage()"
                           x-on:keydown.enter="if(!event.shiftKey && !event.isComposing){event.preventDefault();sendMessage();}"
                           x-init="initAutoResize($el)"
@@ -107,15 +106,12 @@
             <div class="contents md:flex md:flex-col md:justify-between md:items-center md:h-[42px] md:order-2 md:flex-shrink-0">
             <div class="contents md:flex md:items-center md:gap-1.5">
             <x-ui.buttons.form size="sm-icon" x-on:click.prevent="sendMessage"
-                    wire:loading.attr="disabled" wire:target="send"
-                    loading="send"
                     class="flex-shrink-0 order-3 md:order-4 shadow-none hover:brightness-110 hover:-translate-y-0.5 disabled:hover:translate-y-0"
                     x-bind:class="($wire.composer.body && $wire.composer.body.length > 0) || $wire.composer.attachments.length > 0
                         ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
                         : 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] md:bg-transparent'"
                     aria-label="ارسال پیام">
-                <span wire:loading.remove wire:target="send"
-                      class="material-symbols-rounded text-[18px] md:text-[14px] font-fill rotate-180">send</span>
+                <span class="material-symbols-rounded text-[18px] md:text-[14px] font-fill rotate-180">send</span>
             </x-ui.buttons.form>
 
             <button x-on:click="emojiOpen=!emojiOpen" type="button" aria-label="ایموجی"

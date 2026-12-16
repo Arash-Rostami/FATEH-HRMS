@@ -1263,7 +1263,7 @@
     }
 
     .bubble-enter {
-        animation: bubbleIn 0.25s cubic-bezier(0.2, 0, 0, 1) both;
+        animation: none;
     }
 
     .toast-enter {

@@ -31,8 +31,12 @@ const TYPING_PING_MS = 3000;
 const EVENT_TOAST = 'toast';
 const ID_VIEWPORT = 'msg-viewport';
 const GHOST_TICK_MS = 1000;
+const GHOST_SLOW_MS = 3000;
+const AVATAR_SEL = '[wire\\:key="contact-msg-avatar"]';
+const GHOST_SETTLE_MS = 1500;
+const SEND_SETTLE_WAIT_MS = 4000;
 const GHOST_BUBBLE_CLASS = 'px-4 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap rounded-2xl bubble-mine shadow-[0_3px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_28%,transparent),inset_0_1px_0_color-mix(in_srgb,white_12%,transparent)] [unicode-bidi:plaintext]';
-const GHOST_HTML = `<div class="flex-shrink-0 w-7"></div><div class="max-w-[70%] md:max-w-[60%] lg:max-w-[55%]"><div dir="auto" class="${GHOST_BUBBLE_CLASS}"></div><div class="flex items-center gap-1.5 mt-1.5 justify-start pl-1"><span class="material-symbols-rounded text-[13px] opacity-50">schedule</span><time dir="ltr" class="text-[10px] font-medium text-[var(--md-sys-color-on-surface-variant)] opacity-60"></time></div></div>`;
+const GHOST_HTML = `<div class="flex-shrink-0 w-7"></div><div class="max-w-[70%] md:max-w-[60%] lg:max-w-[55%]"><div dir="auto" class="${GHOST_BUBBLE_CLASS}"></div><div class="flex items-center gap-1.5 mt-1.5 justify-start pl-1"><time dir="ltr" class="text-[10px] font-medium text-[var(--md-sys-color-on-surface-variant)] opacity-60"></time><span class="material-symbols-rounded text-[13px] text-[var(--md-sys-color-on-surface-variant)] opacity-70">schedule</span></div></div>`;
 const DAYS_CLIENT_TTL_MS = 300000;
 const LEAVE_DRAFT_MS = 4000;
 const DRAFT_PREFIX = 'chat-draft:';
@@ -54,6 +58,8 @@ const MSG_ROW_SEL = '[data-rf*="message-"]';
 let noEnterTimer = null;
 let noEnterLoads = 0;
 let roomSwapTimer = null;
+let roomEpoch = 0;
+const POLL_ACTIONS = new Set(['pollDigest', 'refreshUnread', 'refreshActive', 'messagesStamp', 'markRead']);
 const UNREAD_ID_SEL = '[data-unread-id]';
 const DAY_SEL = '[data-day]';
 const SWIPE_ACTIVATE_PX = 14;
@@ -65,6 +71,7 @@ const formats = () => fmt ??= {
     month: new Intl.DateTimeFormat('fa-IR-u-ca-persian', { month: 'long', year: 'numeric' }),
     weekday: new Intl.DateTimeFormat('fa-IR', { weekday: 'long' }),
     seconds: new Intl.NumberFormat('fa-IR'),
+    clock: new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit' }),
 };
 const ID_TA = 'msg-ta';
 const ID_CHIP_TRACK = 'sender-chip-track';
@@ -367,7 +374,18 @@ export default function chatBase(scope) {
             this.autoDirection(el);
         },
 
+        _staleGuard(signal) {
+            const off = this.$wire.$interceptMessage(({ message, cancel, onSuccess }) => {
+                const epoch = roomEpoch;
+                onSuccess(() => {
+                    if (epoch !== roomEpoch && message.getActions().every((a) => POLL_ACTIONS.has(a.name))) cancel();
+                });
+            });
+            signal?.addEventListener('abort', () => off?.(), { once: true });
+        },
+
         _draftInit(signal) {
+            this._staleGuard(signal);
             document.addEventListener('input', (e) => {
                 if (this._draftQuiet || e.target?.id !== ID_TA) return;
                 this._draftSave(this._draftRoom(), e.target.value);
@@ -409,20 +427,21 @@ export default function chatBase(scope) {
             return !!document.querySelector(rowSel(id));
         },
 
-        async _deliver(body) {
+        async _deliver(body, quiet = false) {
             const room = this._draftRoom();
             const retry = room != null ? this._lastFailed?.[room] ?? null : null;
             const rev = (room != null && drafts.get(room)?.rev) || retry || newRev();
             const n = ++sends;
+            this.cancelPoll();
             const pending = this._pendingSend = { room, rev, n, confirmed: false };
             const el = byId(ID_TA);
-            if (el) el.readOnly = true;
+            if (el && !quiet) el.readOnly = true;
             let timer;
 
             try {
                 let call;
                 try {
-                    call = this._isl().send(body, room, rev);
+                    call = quiet ? this._isl().send(body, room, rev, true) : this._isl().send(body, room, rev);
                 } catch (e) {
                     pending.failed = true;
                     throw e;
@@ -443,7 +462,7 @@ export default function chatBase(scope) {
                 if (Number.isInteger(id)) {
                     this._draftSent({ id, rev });
                     if (this._lastFailed) delete this._lastFailed[room];
-                    if (!(await this._awaitRow(id))) this.toast(NOT_SHOWN_MSG, 'info');
+                    if (!quiet && !(await this._awaitRow(id))) this.toast(NOT_SHOWN_MSG, 'info');
                 }
                 if (!pending.confirmed) {
                     pending.failed = true;
@@ -562,7 +581,7 @@ export default function chatBase(scope) {
         },
 
         async _runPollTick(force = false) {
-            if (this._navigating) return;
+            if (this._navigating || this._switching) return;
             if (document.hidden && this.$store?.push && !this.$store.push.pollsHidden(scope)) {
                 this.stopPolling();
                 return;
@@ -783,6 +802,37 @@ export default function chatBase(scope) {
             this._probe = null;
         },
 
+        _afterSend() {
+            return Promise.race([
+                Promise.resolve(this._sendInflight).catch(() => {}),
+                new Promise((resolve) => setTimeout(resolve, SEND_SETTLE_WAIT_MS)),
+            ]);
+        },
+
+        _epochBump() {
+            roomEpoch++;
+        },
+
+        _switchBegin(seq) {
+            roomEpoch++;
+            this._switching = seq;
+            const box = byId(ID_TA);
+            if (box) box.readOnly = true;
+        },
+
+        _switchEnd(seq) {
+            if (this._switching !== seq) return;
+            this._switching = null;
+            const box = byId(ID_TA);
+            if (box) box.readOnly = false;
+        },
+
+        cancelPoll() {
+            try { this._pollCall?._livewireAction?.cancel?.(); } catch {}
+            this._pollCall = null;
+            this.cancelProbe();
+        },
+
         async _refreshThread() {
             const wire = this.$wire;
             if (typeof wire.messagesStamp !== 'function') return this._isl().refreshActive();
@@ -795,7 +845,7 @@ export default function chatBase(scope) {
             if (conv !== this._conv() || room !== shown()) return;
             if (stamp !== null && stamp === wire.pollStamp) return;
 
-            return this._isl().refreshActive();
+            return this._pollCall = this._isl().refreshActive();
         },
 
         _rowOffset(vp, rf) {
@@ -1427,30 +1477,95 @@ export default function chatBase(scope) {
             }
         },
 
-        _ghostShow(body) {
+        _ghostMimic(el, viewport, icon, time) {
+            icon.textContent = 'done';
+            time.textContent = formats().clock.format(new Date());
+            el._timer = setTimeout(() => { icon.textContent = 'schedule'; }, GHOST_SLOW_MS);
+
+            const undo = el._undo = [];
+            const prev = [...viewport.querySelectorAll(MSG_ROW_SEL)].filter((r) => r.style.display !== 'none').pop();
+            const mine = !!prev?.classList.contains('justify-start');
+            const bubble = el.querySelector('[dir="auto"]');
+            bubble.classList.add('relative', 'msg-bubble', 'select-text');
+            el.classList.add(mine ? 'mt-1' : 'mt-4');
+
+            const avatar = mine ? prev.querySelector(AVATAR_SEL) : [...viewport.querySelectorAll(`[data-rf].justify-start ${AVATAR_SEL}`)].pop();
+            if (avatar) {
+                const copy = avatar.cloneNode(true);
+                copy.removeAttribute('wire:key');
+                el.firstElementChild.replaceWith(copy);
+            }
+
+            if (!mine) return;
+
+            bubble.classList.add('rounded-tl-md');
+            const foot = prev.querySelector('[wire\\:key*="msg-footer"]');
+            if (foot) {
+                foot.style.display = 'none';
+                undo.push(() => { foot.style.display = ''; });
+            }
+            if (avatar) {
+                avatar.style.visibility = 'hidden';
+                undo.push(() => { avatar.style.visibility = ''; });
+            }
+            const old = prev.querySelector('.msg-bubble');
+            if (old) {
+                const was = old.className;
+                old.classList.contains('rounded-tl-md') ? old.classList.replace('rounded-tl-md', 'rounded-l-md') : old.classList.add('rounded-bl-md');
+                undo.push(() => { old.className = was; });
+            }
+        },
+
+        _ghostShow(body, mimic = false) {
             const viewport = byId(ID_VIEWPORT);
             if (!viewport) return null;
 
             const el = document.createElement('div');
-            el.className = 'flex items-end gap-2 opacity-60 justify-start';
+            el.className = 'flex items-end gap-2 justify-start' + (mimic ? '' : ' opacity-60');
             el.setAttribute('aria-hidden', 'true');
             el.setAttribute('data-ghost', '');
             el.innerHTML = GHOST_HTML;
             el.querySelector('[dir="auto"]').textContent = body;
+            const icon = el.querySelector('.material-symbols-rounded');
             const time = el.querySelector('time');
-            const started = Date.now();
-            el._timer = setInterval(() => {
-                time.textContent = `${formats().seconds.format(Math.floor((Date.now() - started) / 1000))} ث`;
-            }, GHOST_TICK_MS);
+            if (mimic) {
+                this._ghostMimic(el, viewport, icon, time);
+            } else {
+                icon.classList.add('invisible');
+                const started = Date.now();
+                el._timer = setInterval(() => {
+                    icon.classList.remove('invisible');
+                    time.textContent = `${formats().seconds.format(Math.floor((Date.now() - started) / 1000))} ث`;
+                }, GHOST_TICK_MS);
+            }
             viewport.appendChild(el);
             this._ghost = el;
             this.scrollToBottom();
             return el;
         },
 
-        _ghostHide(el = this._ghost) {
+        _ghostSettle(el) {
+            clearTimeout(el._timer);
+            el.removeAttribute('aria-hidden');
+            el.querySelector('.material-symbols-rounded').textContent = 'done';
+            clearTimeout(noEnterTimer);
+            document.documentElement.classList.add('no-enter');
+            const release = () => {
+                clearTimeout(noEnterTimer);
+                if (!noEnterLoads) noEnterTimer = setTimeout(() => document.documentElement.classList.remove('no-enter'), 600);
+            };
+            setTimeout(() => {
+                Promise.resolve().then(() => this._isl().refreshActive()).catch(() => {}).finally(() => {
+                    this._ghostHide(el, false);
+                    release();
+                });
+            }, GHOST_SETTLE_MS);
+        },
+
+        _ghostHide(el = this._ghost, restore = true) {
             if (!el) return;
-            clearInterval(el._timer);
+            clearTimeout(el._timer);
+            if (restore) el._undo?.forEach((fn) => fn());
             el.remove();
             if (this._ghost === el) this._ghost = null;
         },

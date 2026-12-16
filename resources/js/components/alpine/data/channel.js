@@ -586,9 +586,11 @@ export default function channel() {
             this.resetRoomScoped();
 
             this.$wire.cancelReply();
-            this.cancelProbe();
+            this.cancelPoll();
             this.roomSwap(true);
-            return this._isl().selectChannel(id)
+            this._switchBegin(seq);
+            return this._afterSend().then(() => this._isl().selectChannel(id))
+                .finally(() => this._switchEnd(seq))
                 .then(() => {
                     if (seq !== selectSeq) return;
                     this.showScrollFab = false;
@@ -678,7 +680,8 @@ export default function channel() {
 
         backToList() {
             const wire = this.$wire;
-            this.cancelProbe();
+            this.cancelPoll();
+            this._epochBump();
             if (this.holdDraft('back', ta(), wire)) return;
             this.searchMessages = false;
             this.bookmarksOpen = false;
@@ -841,7 +844,7 @@ export default function channel() {
         },
 
         async sendMessage() {
-            if (this.sending) return;
+            if (this._switching || this.sending) return;
 
             const body = ta()?.value?.trim() ?? '';
             if (!body && !(this.$wire.composer?.attachments?.length)) {
@@ -857,8 +860,9 @@ export default function channel() {
             const ghost = !(wire.composer?.attachments?.length) && !this.replyingTo && !wire.hasNewer
                 ? this._ghostShow(body)
                 : null;
+            const delivery = this._sendInflight = this._deliver(body);
             try {
-                if (await this._deliver(body) === null) {
+                if (await delivery === null) {
                     this.$nextTick(() => this.refitComposer());
                     return;
                 }
@@ -868,6 +872,7 @@ export default function channel() {
             } catch {
                 this.toast('هنگام پردازش پیام مشکلی پیش آمد. پیش از ارسال دوباره، اتصال اینترنت را بررسی کنید.', 'error');
             } finally {
+                if (this._sendInflight === delivery) this._sendInflight = null;
                 this._ghostHide(ghost);
                 setTimeout(() => { if (this._sendSeq === seq) this.sending = false; }, SEND_LOCK_RESET_MS);
             }

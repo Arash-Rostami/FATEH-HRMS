@@ -45,6 +45,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Illuminate\View\View;
 use Throwable;
 
+use function Livewire\store;
+
 #[Isolate]
 #[Lazy]
 class Main extends Component
@@ -690,11 +692,13 @@ class Main extends Component
         return (bool) Cache::get("typing:dm:{$this->activeUserId}:" . auth()->id());
     }
 
-    public function send(SendMessageAction $action, ?string $body = null, mixed $room = null, ?string $rev = null): ?int
+    public function send(SendMessageAction $action, ?string $body = null, mixed $room = null, ?string $rev = null, bool $quiet = false): ?int
     {
         if (!$this->activeUserId) {
             return null;
         }
+
+        $quiet = $quiet && !$this->composer->attachments && !$this->composer->replyToId;
 
         if ($room !== null && (!is_scalar($room) || (int) $room !== $this->activeUserId)) {
             return null;
@@ -744,6 +748,11 @@ class Main extends Component
             unset($this->contacts);
             $this->dispatch('message-sent', id: $messageId, rev: $rev);
             rescue(fn() => $this->markRead($this->activeUserId));
+
+            if ($quiet) {
+                store($this)->set('skipIslandsRender', true);
+                $this->skipRender();
+            }
 
             return $messageId;
         } catch (ValidationException $e) {
