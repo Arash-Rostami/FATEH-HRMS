@@ -7,8 +7,9 @@
     wire:key="faq-card-{{ $faq->id }}"
     data-rf="faqs-{{ $faq->id }}"
     x-show="!onlySaved || $store.pinned.isPinned({{ $faq->id }}, 'faq')"
-    class="slide-up group flex flex-col w-full overflow-hidden transition-all duration-300 rounded-2xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_60%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-surface)_92%,transparent)] hover:border-[var(--md-sys-color-primary)] hover:shadow-[0_8px_32px_color-mix(in_srgb,var(--md-sys-color-primary)_25%,transparent)] dark:hover:shadow-[0_12px_40px_rgba(0,0,0,0.6)]"
+    class="slide-up group relative flex flex-col w-full overflow-hidden transition-all duration-300 rounded-2xl shadow-sm bg-[var(--md-sys-color-surface)]"
 >
+    <x-ui.card-bar/>
     <div @click="toggle({{ $faq->id }}, $el)"
          class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 p-4 bg-transparent cursor-pointer">
         <div class="flex flex-1 items-start gap-4 min-w-0 basis-52">
@@ -22,7 +23,7 @@
                     class="rich-colors m-0 text-base font-bold leading-snug transition-colors duration-300 text-[var(--md-sys-color-on-surface)] group-hover:text-[var(--md-sys-color-primary)]">{!! $questionHtml !!}</h3>
 
                 <div class="flex flex-wrap items-center gap-2 text-[11px] opacity-80 text-[var(--md-sys-color-on-surface-variant)]">
-                    <span class="px-2 py-0.5 font-medium rounded-md bg-[var(--md-sys-color-surface-variant)]">{{ $faq->category }}</span>
+                    <span class="px-2 py-0.5 font-medium rounded-lg bg-[var(--md-sys-color-surface-variant)]">{{ $faq->category }}</span>
                     @if($faq->department)
                         <span class="text-[var(--md-sys-color-outline)]" aria-hidden="true">&#8226;</span>
                         <span class="flex items-center gap-1" title="{{ $faq->department->tooltipLabel() }}">
@@ -35,8 +36,8 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0 max-ms-auto">
-            <span x-show="$store.pinned.isPinned({{ $faq->id }}, 'faq')" x-cloak class="material-symbols-rounded text-[18px] leading-none font-fill text-[var(--md-sys-color-primary)]" aria-hidden="true">bookmark</span>
-            <div class="inline-flex items-center gap-1.5 px-3 py-1 whitespace-nowrap rounded-md border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_60%,transparent)] animate-bubble-in {{ $badge['colorClasses'] }}">
+            <span x-show="$store.pinned.isPinned({{ $faq->id }}, 'faq')" x-cloak class="material-symbols-rounded text-[14px] leading-none font-fill text-[var(--md-sys-color-primary)]" aria-hidden="true">bookmark</span>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 whitespace-nowrap rounded-lg animate-bubble-in {{ $badge['colorClasses'] }}">
                 <span class="material-symbols-rounded text-[14px] leading-none {{ $badge['isUpdated'] ? 'text-[var(--md-sys-color-secondary)]' : '' }}" aria-hidden="true">{{ $badge['icon'] }}</span>
                 <span dir="rtl" class="font-sans text-[11px] font-semibold tracking-wide">{{ $badge['label'] }}: {{ $badge['date'] }}</span>
             </div>

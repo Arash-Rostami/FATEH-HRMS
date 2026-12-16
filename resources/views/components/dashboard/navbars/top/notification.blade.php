@@ -3,7 +3,7 @@
 <button
     x-data="{}"
     x-on:click="$dispatch('open-modal', { id: 'database-notifications' })"
-    class="group relative w-10 h-10 rounded-full hover:bg-[var(--md-sys-color-on-primary)]/10 active:scale-95 transition-all duration-200 flex items-center justify-center"
+    class="group relative w-10 h-10 rounded-xl hover:bg-[var(--md-sys-color-on-primary)]/10 active:scale-95 transition-all duration-200 flex items-center justify-center"
     {{ $attributes->merge(['class' => '']) }}>
 
     <span class="material-symbols-rounded text-[22px]">notifications</span>

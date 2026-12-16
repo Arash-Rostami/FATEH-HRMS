@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, beforeEach } from 'vitest'
-import shortcut from '../shortcut.js'
+import shortcut, { OLD_PINS_KEY, PIN_LIMIT, PINS_EVENT, PINS_KEY, eligiblePinCount, readPins, writePins } from '../shortcut.js'
 
 const USAGE_KEY = 'qa.usage'
 const PINNED_KEY = 'qa.pinned'
@@ -72,10 +72,13 @@ describe('shortcut.shortcuts / manual / showEmpty', () => {
         { key: 'c', type: 'tab', target: 'c' },
     ]
 
-    test('manual is true only when there are pinned entries', () => {
+    test('manual is true only when a saved pin is in the catalog', () => {
         const c = shortcut(catalog)
         expect(c.manual).toBe(false)
-        c.pinned = ['a']
+        c.pinned = ['ghost']
+        expect(c.manual).toBe(false)
+        expect(c.showEmpty).toBe(true)
+        c.pinned = ['ghost', 'a']
         expect(c.manual).toBe(true)
     })
 
@@ -134,6 +137,7 @@ describe('shortcut.isPinned / itemByKey', () => {
 
 describe('shortcut.open', () => {
     test('a tab-type item dispatches a switch-tab event instead of navigating', () => {
+        window.history.pushState({}, '', '/dashboard')
         const c = shortcut()
         c.$dispatch = vi.fn()
         c.open({ type: 'tab', target: 'reports' })
@@ -166,6 +170,27 @@ describe('shortcut pin/unpin/move', () => {
         expect(JSON.parse(localStorage.getItem(PINNED_KEY))).toEqual(['a'])
     })
 
+    test('the ninth pin shows the full-list toast and adds nothing', () => {
+        const keys = Array.from({ length: 9 }, (_, i) => `k${i}`)
+        const c = shortcut(keys.map(key => ({ key, type: 'tab', target: key })))
+        c.$dispatch = vi.fn()
+        keys.slice(0, 8).forEach(k => c.pin(k))
+        expect(c.$dispatch).not.toHaveBeenCalled()
+        c.pin('k8')
+        expect(c.pinned).toEqual(keys.slice(0, 8))
+        expect(c.$dispatch).toHaveBeenCalledWith('toast', { message: 'لیست پر است', type: 'warning' })
+    })
+
+    test('a stale pinned key outside the catalog does not use a slot', () => {
+        const keys = Array.from({ length: 8 }, (_, i) => `k${i}`)
+        const c = shortcut(keys.map(key => ({ key, type: 'tab', target: key })))
+        c.$dispatch = vi.fn()
+        c.pinned = ['ghost', ...keys.slice(0, 7)]
+        c.pin('k7')
+        expect(c.pinned).toHaveLength(9)
+        expect(c.$dispatch).not.toHaveBeenCalled()
+    })
+
     test('unpin removes a key and persists only when it was actually present', () => {
         const c = shortcut()
         c.pinned = ['a', 'b']
@@ -196,12 +221,86 @@ describe('shortcut pin/unpin/move', () => {
         expect(c.pinned).toEqual(['a', 'b'])
     })
 
-    test('resetToSmart clears pinned (and only persists if it was non-empty)', () => {
+    test('resetToSmart clears pinned, persists the empty list and removes the legacy key', () => {
+        localStorage.setItem(OLD_PINS_KEY, JSON.stringify(['old']))
         const c = shortcut()
         c.pinned = ['a']
         c.resetToSmart()
         expect(c.pinned).toEqual([])
         expect(JSON.parse(localStorage.getItem(PINNED_KEY))).toEqual([])
+        expect(localStorage.getItem(OLD_PINS_KEY)).toBeNull()
+    })
+
+    test('resetToSmart keeps the legacy key when the empty list could not be saved', () => {
+        localStorage.setItem(OLD_PINS_KEY, JSON.stringify(['old']))
+        const c = shortcut()
+        c.pinned = ['a']
+        const save = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota') })
+        c.resetToSmart()
+        save.mockRestore()
+        expect(c.pinned).toEqual([])
+        expect(JSON.parse(localStorage.getItem(OLD_PINS_KEY))).toEqual(['old'])
+    })
+})
+
+describe('shared pin list — readPins / writePins / qa-pinned', () => {
+    test('exports the key, the event name, the limit of eight and the legacy key', () => {
+        expect([PINS_KEY, PINS_EVENT, PIN_LIMIT, OLD_PINS_KEY]).toEqual(['qa.pinned', 'qa-pinned', 8, 'pinned-menu-items'])
+    })
+
+    test('writePins stores the list and fires qa-pinned once; readPins returns it', () => {
+        const seen = vi.fn()
+        window.addEventListener(PINS_EVENT, seen)
+        writePins(['tasks', 'post'])
+        window.removeEventListener(PINS_EVENT, seen)
+        expect(seen).toHaveBeenCalledTimes(1)
+        expect(JSON.parse(localStorage.getItem(PINNED_KEY))).toEqual(['tasks', 'post'])
+        expect(readPins()).toEqual(['tasks', 'post'])
+    })
+
+    test('writePins returns true on success and false when storage throws, still firing the event', () => {
+        const seen = vi.fn()
+        window.addEventListener(PINS_EVENT, seen)
+        expect(writePins(['a'])).toBe(true)
+        const save = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota') })
+        expect(writePins(['b'])).toBe(false)
+        save.mockRestore()
+        window.removeEventListener(PINS_EVENT, seen)
+        expect(seen).toHaveBeenCalledTimes(2)
+    })
+
+    test('eligiblePinCount counts only the keys the predicate knows', () => {
+        const known = new Set(['a', 'b'])
+        expect(eligiblePinCount(['a', 'ghost', 'b', 'gone'], (k) => known.has(k))).toBe(2)
+        expect(eligiblePinCount([], () => true)).toBe(0)
+    })
+
+    test('readPins falls back to an empty list for missing, corrupt or non-array values', () => {
+        expect(readPins()).toEqual([])
+        localStorage.setItem(PINNED_KEY, '{bad')
+        expect(readPins()).toEqual([])
+        localStorage.setItem(PINNED_KEY, '"x"')
+        expect(readPins()).toEqual([])
+    })
+
+    test('pin, unpin and move through the component each fire qa-pinned', () => {
+        const c = shortcut()
+        const seen = vi.fn()
+        window.addEventListener(PINS_EVENT, seen)
+        c.pin('a')
+        c.pin('b')
+        c.move('a', 1)
+        c.unpin('a')
+        window.removeEventListener(PINS_EVENT, seen)
+        expect(seen).toHaveBeenCalledTimes(4)
+    })
+
+    test('an open component follows a menu write through the event', () => {
+        const c = shortcut()
+        c.init()
+        writePins(['tasks'])
+        expect(c.pinned).toEqual(['tasks'])
+        c.destroy()
     })
 })
 
@@ -282,5 +381,54 @@ describe('shortcut.recent — pick up where you left off', () => {
         c.init()
         expect(c.recent).toEqual([])
         c.destroy()
+    })
+})
+
+describe('shortcut options for the declutter history popover', () => {
+    const catalog = [
+        { key: 'a', title: 'A', icon: 'x', type: 'tab', target: 'feed', url: null },
+        { key: 'b', title: 'B', icon: 'y', type: 'route', target: 'b', url: 'http://localhost/b' },
+    ]
+
+    test('recent honours the custom limit and reload rereads visits, usage and pins', () => {
+        const c = shortcut(catalog, { recent: 1 })
+        localStorage.setItem('nav.visits', JSON.stringify(['tab:feed', 'route:/b']))
+        localStorage.setItem('qa.pinned', JSON.stringify(['b']))
+        c.reload()
+        expect(c.recent.map((i) => i.key)).toEqual(['a'])
+        expect(c.shortcuts.map((i) => i.key)).toEqual(['b'])
+        expect(shortcut(catalog, { recent: 8 }).recent).toEqual([])
+    })
+
+    test('with track:false no usage is recorded and no switch-tab listener is added', () => {
+        const c = shortcut(catalog, { track: false })
+        c.$dispatch = vi.fn()
+        c.init()
+        c.track('a')
+        expect(c.usage).toEqual({})
+        window.dispatchEvent(new CustomEvent('switch-tab', { detail: { tab: 'feed' } }))
+        expect(c.usage).toEqual({})
+    })
+
+    test('a tab item opened off the dashboard navigates to /dashboard?tab= instead of a dead event', () => {
+        const c = shortcut(catalog)
+        c.$dispatch = vi.fn()
+        window.Livewire = { navigate: vi.fn() }
+        window.history.pushState({}, '', '/profile')
+        c.go(catalog[0])
+        expect(c.$dispatch).not.toHaveBeenCalled()
+        expect(window.Livewire.navigate).toHaveBeenCalledWith('/dashboard?tab=feed')
+        c.go({ key: 'home', type: 'tab', target: 'home' })
+        expect(window.Livewire.navigate).toHaveBeenLastCalledWith('/dashboard')
+        delete window.Livewire
+        window.history.pushState({}, '', '/dashboard')
+    })
+
+    test('go opens the item exactly like open and works when open is shadowed', () => {
+        const c = shortcut(catalog)
+        c.$dispatch = vi.fn()
+        c.open = false
+        c.go(catalog[0])
+        expect(c.$dispatch).toHaveBeenCalledWith('switch-tab', { tab: 'feed' })
     })
 })

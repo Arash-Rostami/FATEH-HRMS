@@ -1,6 +1,6 @@
 @props(['spec' => [], 'dir' => 'rtl', 'author' => null, 'live' => true, 'editable' => false, 'manual' => false])
 
-<div class="ai-report-doc flex flex-col gap-6 p-5 sm:p-8 rounded-2xl bg-[color-mix(in_srgb,var(--md-sys-color-surface)_92%,transparent)] border border-[var(--md-sys-color-outline-variant)]/50 shadow-[0_8px_32px_color-mix(in_srgb,var(--md-sys-color-primary)_18%,transparent)] print:border-0 print:rounded-none print:p-0 print:shadow-none"
+<div class="ai-report-doc flex flex-col gap-6 p-5 sm:p-8 rounded-2xl bg-[var(--md-sys-color-surface)] print:border-0 print:rounded-none print:p-0 print:shadow-none shadow-sm"
      dir="{{ $dir }}"
      data-title="{{ $spec['title'] ?? '' }}"
      x-data="{ wasDark: false, wasTitle: '' }"

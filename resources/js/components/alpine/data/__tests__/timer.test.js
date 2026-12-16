@@ -26,6 +26,27 @@ describe('timer lifecycle', () => {
 });
 
 describe('timer mode', () => {
+    test('keeps running and toggling when storage reads and writes are denied', () => {
+        vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error() });
+        vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error() });
+        const t = timer();
+        t.init();
+        expect(t.mode).toBe('fa');
+        expect(() => t.toggleMode()).not.toThrow();
+        expect(t.mode).toBe('en');
+        expect(t.time).not.toBe('');
+        t.destroy();
+    });
+
+    test('updates the mounted clock from Profile and from another tab', () => {
+        const t = timer();
+        t.init();
+        window.dispatchEvent(new CustomEvent('prefs:clock-mode', { detail: 'en' }));
+        expect(t.mode).toBe('en');
+        window.dispatchEvent(new StorageEvent('storage', { key: 'timer-mode', newValue: 'fa' }));
+        expect(t.mode).toBe('fa');
+        t.destroy();
+    });
     test('defaults to fa mode when nothing is stored', () => {
         const t = timer();
         expect(t.mode).toBe('fa');

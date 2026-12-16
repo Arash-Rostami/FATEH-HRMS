@@ -135,7 +135,7 @@
                     @if($presenter->canSave($report))
                         @if($report->saved_at === null)
                             <div wire:key="ai-report-save" class="contents">
-                                <x-ui.buttons.form wire:click="save" loading="save" variant="secondary" icon="bookmark_added" class="self-start">ذخیره گزارش</x-ui.buttons.form>
+                                <x-ui.buttons.form wire:click="save" loading="save" variant="tonal" icon="task_alt" class="self-start">ذخیره گزارش</x-ui.buttons.form>
                                 <p class="text-[11px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">این گزارش فعلاً پیش‌نویس است. «ذخیره گزارش» آن را ذخیره‌شده علامت می‌زند و به‌تنهایی با کسی به اشتراک نمی‌گذارد.</p>
                             </div>
                         @else
@@ -151,7 +151,7 @@
                             <div class="flex-1 min-w-0">
                                 <x-ui.forms.input label="عنوان گزارش" name="titleDraft" wire:model="titleDraft" wire:keydown.enter="rename" icon="edit" :maxlength="(int) config('ai.report.spec.short')"/>
                             </div>
-                            <x-ui.buttons.form variant="secondary" wire:click="rename" loading="rename" class="whitespace-nowrap rounded-xl">ذخیرهٔ عنوان</x-ui.buttons.form>
+                            <x-ui.buttons.form variant="tonal" wire:click="rename" loading="rename" class="whitespace-nowrap rounded-xl">ذخیرهٔ عنوان</x-ui.buttons.form>
                         </div>
                     @elseif($presenter->canSave($report) && !empty($report->recipients))
                         <p wire:key="ai-report-shared-frozen-note" class="text-[11px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">برای تغییر عنوان، ویرایش دستی یا برگشت به نسخهٔ قبل، در پنجرهٔ «اشتراک‌گذاری با همکاران» همهٔ تیک‌ها را بردارید و «ارسال» را بزنید. این کار دسترسی همهٔ گیرندگان را قطع می‌کند.</p>
@@ -162,13 +162,10 @@
                             <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-on-surface-variant)]">history</span>
                             <span class="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">برای نمایش و ادامهٔ کار از نسخهٔ قبلی، شمارهٔ آن را بزنید؛ سهمیه مصرف نمی‌شود.</span>
                             @foreach($versions as $version)
-                                <button type="button" wire:key="ai-report-version-{{ $version['index'] }}"
-                                        @if($version['is_current'] || ! $version['has_spec']) disabled @endif
-                                        wire:click="revert({{ $version['index'] }})"
-                                        title="{{ $version['stamp'] }}{{ $version['type'] !== null ? ' · ' . $version['type'] : '' }}"
-                                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors {{ $version['is_current'] ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]' : 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-highest)]' }}">
-                                    {{ $version['label'] }}
-                                </button>
+                                <x-ui.buttons.form size="sm" :variant="$version['is_current'] ? 'primary' : 'tonal'" wire:key="ai-report-version-{{ $version['index'] }}"
+                                                   :disabled="$version['is_current'] || ! $version['has_spec']"
+                                                   wire:click="revert({{ $version['index'] }})"
+                                                   title="{{ $version['stamp'] }}{{ $version['type'] !== null ? ' · ' . $version['type'] : '' }}">{{ $version['label'] }}</x-ui.buttons.form>
                             @endforeach
                         </div>
                     @endif
@@ -179,18 +176,11 @@
 
     @if($report !== null && $owner && $report->status !== AiReport::STATUS_GENERATING)
         <div wire:key="ai-report-delete-strip" class="flex flex-wrap items-center gap-2 print:hidden">
-            <button type="button" wire:key="ai-report-active-toggle" wire:click="toggleActive" wire:loading.attr="disabled" wire:target="toggleActive"
-                    title="{{ $report->active ? 'قطع دسترسی گیرندگان؛ انتقال به ' . ($activeTab === 'compose' ? '«غیرفعال» در فهرست کناری' : '«غیرفعال‌ها» در جدول') : 'بازگرداندن دسترسی شما و گیرندگان' }}"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] transition-colors">
-                <span class="material-symbols-rounded text-[14px]">{{ $report->active ? 'visibility_off' : 'visibility' }}</span>
-                {{ $report->active ? 'غیرفعال‌کردن گزارش' : 'فعال‌سازی دوباره' }}
-            </button>
-            <button type="button"
-                    x-on:click="{{ confirmDialog('delete', 'حذف گزارش', 'این گزارش برای همیشه حذف می‌شود و گیرندگان دیگر به آن دسترسی ندارند. مطمئن هستید؟', null, 'dispatch', 'danger') }}"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-[var(--md-sys-color-error)] hover:bg-[var(--md-sys-color-error-container)] transition-colors">
-                <span class="material-symbols-rounded text-[14px]">delete</span>
-                حذف گزارش
-            </button>
+            <x-ui.buttons.form variant="ghost" size="sm" wire:key="ai-report-active-toggle" wire:click="toggleActive" loading="toggleActive"
+                               icon="{{ $report->active ? 'visibility_off' : 'visibility' }}"
+                               title="{{ $report->active ? 'قطع دسترسی گیرندگان؛ انتقال به ' . ($activeTab === 'compose' ? '«غیرفعال» در فهرست کناری' : '«غیرفعال‌ها» در جدول') : 'بازگرداندن دسترسی شما و گیرندگان' }}">{{ $report->active ? 'غیرفعال‌کردن گزارش' : 'فعال‌سازی دوباره' }}</x-ui.buttons.form>
+            <x-ui.buttons.form variant="danger" size="sm" icon="delete"
+                               x-on:click="{{ confirmDialog('delete', 'حذف گزارش', 'این گزارش برای همیشه حذف می‌شود و گیرندگان دیگر به آن دسترسی ندارند. مطمئن هستید؟', null, 'dispatch', 'danger') }}">حذف گزارش</x-ui.buttons.form>
         </div>
     @endif
 </div>

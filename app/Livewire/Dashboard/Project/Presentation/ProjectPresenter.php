@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Dashboard\Project\Presentation;
 
+use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use App\Models\Project;
 use App\Models\Workflow;
@@ -11,6 +12,7 @@ use App\Traits\Livewire\FormatsMeters;
 use App\Traits\Livewire\RiskEscalationChip;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Js;
 use Illuminate\Support\ViewErrorBag;
 use Morilog\Jalali\Jalalian;
 use Throwable;
@@ -60,15 +62,19 @@ class ProjectPresenter
         ],
     ];
 
+    public const TABLE_TH_CLASS ='whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 font-bold text-start';
+
+    public const TABLE_TD_CLASS ='border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 text-start align-middle';
+
     private const RESOLVED_CHIP_CLASS = 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]';
 
     private const BADGE_PALETTE = [
-        ['bg' => 'bg-[var(--md-sys-color-primary-container)]', 'text' => 'text-[var(--md-sys-color-on-primary-container)]', 'ring' => 'ring-[var(--md-sys-color-primary)]'],
-        ['bg' => 'bg-[var(--md-sys-color-tertiary-container)]', 'text' => 'text-[var(--md-sys-color-on-tertiary-container)]', 'ring' => 'ring-[var(--md-sys-color-tertiary)]'],
-        ['bg' => 'bg-[var(--md-sys-color-secondary-container)]', 'text' => 'text-[var(--md-sys-color-on-secondary-container)]', 'ring' => 'ring-[var(--md-sys-color-secondary)]'],
-        ['bg' => 'bg-[var(--md-sys-color-success-container)]', 'text' => 'text-[var(--md-sys-color-on-success-container)]', 'ring' => 'ring-[var(--md-sys-color-success)]'],
-        ['bg' => 'bg-[var(--md-sys-color-warning-container)]', 'text' => 'text-[var(--md-sys-color-on-warning-container)]', 'ring' => 'ring-[var(--md-sys-color-warning)]'],
-        ['bg' => 'bg-[var(--md-sys-color-error-container)]', 'text' => 'text-[var(--md-sys-color-on-error-container)]', 'ring' => 'ring-[var(--md-sys-color-error)]'],
+        ['bg' => 'bg-[var(--md-sys-color-primary-container)]', 'text' => 'text-[var(--md-sys-color-on-primary-container)]'],
+        ['bg' => 'bg-[var(--md-sys-color-tertiary-container)]', 'text' => 'text-[var(--md-sys-color-on-tertiary-container)]'],
+        ['bg' => 'bg-[var(--md-sys-color-secondary-container)]', 'text' => 'text-[var(--md-sys-color-on-secondary-container)]'],
+        ['bg' => 'bg-[var(--md-sys-color-success-container)]', 'text' => 'text-[var(--md-sys-color-on-success-container)]'],
+        ['bg' => 'bg-[var(--md-sys-color-warning-container)]', 'text' => 'text-[var(--md-sys-color-on-warning-container)]'],
+        ['bg' => 'bg-[var(--md-sys-color-error-container)]', 'text' => 'text-[var(--md-sys-color-on-error-container)]'],
     ];
 
     public function badgeColors(int $id): array
@@ -105,12 +111,12 @@ class ProjectPresenter
             'title' => $event['title'] ?? $event['name'],
             'time' => $event['time'],
             'line' => match ($event['marker']) {
-                'start' => 'وظیفه ایجاد شد.',
+                'start' => 'وظیفه ایجاد شد',
                 'deadline' => ($isResolvedDeadline ? 'مهلت — برطرف‌شده' : 'سررسید مهلت') . $this->deadlineSlipSuffix($event),
-                'cycle-start' => sprintf('چرخه «%s» آغاز شد.', $event['name']),
-                'cycle-end' => sprintf('چرخه «%s» %s شد.', $event['name'], $isCancelledCycle ? 'لغو' : 'تکمیل'),
+                'cycle-start' => sprintf('چرخه «%s» آغاز شد', $event['name']),
+                'cycle-end' => sprintf('چرخه «%s» %s شد', $event['name'], $isCancelledCycle ? 'لغو' : 'تکمیل'),
                 default => sprintf(
-                    'وضعیت از «%s» به «%s» تغییر کرد.',
+                    'وضعیت از «%s» به «%s» تغییر کرد',
                     $this->taskStatusLabel($event['from'] ?? null),
                     $this->taskStatusLabel($event['to'] ?? null),
                 ),
@@ -305,6 +311,33 @@ class ProjectPresenter
         ];
     }
 
+    public const FORM_ERROR_CLASS = 'flex items-center gap-1.5 mt-2 text-[11px] text-[var(--md-sys-color-error)]';
+
+    public function projectFormTabBadges(array $memberIds, array $customSchema): array
+    {
+        return ['details' => count($memberIds), 'settings' => count($customSchema)];
+    }
+
+    public function tabItems(array $tabDirty): array
+    {
+        $unread = fn(string $tab) => ($tabDirty[$tab] ?? false) ? 1 : 0;
+
+        return [
+            ['id' => 'workflow', 'icon' => 'conversion_path', 'label' => 'چرخهٔ کاری'],
+            ['id' => 'activity', 'icon' => 'timeline', 'label' => 'فعالیت‌ها و نظرات', 'description' => 'رویدادهای سیستمی وظایف به‌همراه نظرات باز؛ قابل مشاهده و مشارکت برای همهٔ اعضای پروژه', 'unread' => $unread('activity')],
+            ['id' => 'teamChat', 'icon' => 'forum', 'label' => 'چت زندهٔ تیم', 'description' => 'برای هماهنگی، به همهٔ اعضای پروژه پیام بفرستید', 'unread' => $unread('teamChat')],
+            ['id' => 'projectCalendar', 'icon' => 'calendar_month', 'label' => 'تقویم', 'unread' => $unread('projectCalendar')],
+            ['id' => 'kanban', 'icon' => 'view_kanban', 'label' => 'برد وظایف', 'unread' => $unread('kanban')],
+            ['id' => 'report', 'icon' => 'summarize', 'label' => 'گزارش', 'unread' => $unread('report')],
+            ['id' => 'analytics', 'icon' => 'monitoring', 'label' => 'تحلیل‌ها', 'unread' => $unread('analytics')],
+        ];
+    }
+
+    public function reservesActionSlot(?string $activeTab): bool
+    {
+        return in_array($activeTab, ['teamChat', 'kanban'], true);
+    }
+
     public function projectFormTabs(): array
     {
         return [
@@ -338,6 +371,119 @@ class ProjectPresenter
         'idle' => 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]',
     ];
 
+    public function kanbanFilterDropdowns(array $state, array $options): array
+    {
+        $deadline = collect(['overdue' => 'گذشته', 'today' => 'امروز', 'week' => 'هفته'])
+            ->map(fn($label, $value) => $label . (($options['deadlineCounts'][$value] ?? 0) > 0 ? ' (' . convertToPersian($options['deadlineCounts'][$value]) . ')' : ''))
+            ->all();
+        $priority = collect(TaskPriority::cases())->mapWithKeys(fn($p) => [$p->value => $p->getLabel()])->all();
+        $same = fn(array $values) => collect($values)->mapWithKeys(fn($v) => [$v => $v])->all();
+
+        $definitions = [
+            ['kanbanDeadlineFilter', 'schedule', 'مهلت', '', $deadline],
+            ['kanbanPriorityFilter', 'flag', 'اولویت', '', $priority],
+            ['kanbanLabelFilter', 'sell', 'برچسب', [], $same($options['labels'] ?? [])],
+            ['kanbanSchemeFilter', 'schema', 'طرح', '', $same($options['schemes'] ?? [])],
+            ['kanbanUnitFilter', 'account_tree', 'واحد', null, $same($options['units'] ?? [])],
+            ['kanbanSectionFilter', 'segment', 'بخش', null, $same($options['sections'] ?? [])],
+            ['kanbanResponsibleFilter', 'support_agent', 'پیگیری', null, collect($options['staff'] ?? [])->mapWithKeys(fn($s) => [$s['id'] => $s['full_name']])->all()],
+            ['kanbanDepartmentFilter', 'corporate_fare', 'دپارتمان', null, $options['departments'] ?? []],
+            ['kanbanAssigneeFilter', 'assignment_ind', 'انجام‌دهنده', null, $options['assignees'] ?? []],
+        ];
+
+        return collect($definitions)
+            ->filter(fn($d) => !empty($d[4]))
+            ->map(function ($d) use ($state) {
+                [$prop, $icon, $label, $none, $values] = $d;
+                $current = $state[$prop] ?? $none;
+                $multi = is_array($none);
+
+                return [
+                    'prop' => $prop,
+                    'icon' => $icon,
+                    'label' => $label,
+                    'none' => $none,
+                    'multi' => $multi,
+                    'active' => $multi ? $current !== [] : filled($current),
+                    'clear' => $multi ? null : '$wire.set(' . Js::from($prop) . ', ' . Js::from($none) . ')',
+                    'options' => collect($values)->map(function ($text, $value) use ($prop, $multi, $current) {
+                        $typed = in_array($prop, ['kanbanResponsibleFilter', 'kanbanAssigneeFilter'], true) ? (int) $value : (string) $value;
+
+                        return [
+                            'value' => $typed,
+                            'label' => $text,
+                            'selected' => $multi ? in_array((string) $value, array_map('strval', $current), true) : (string) $current === (string) $value,
+                            'close' => !$multi,
+                            'click' => $multi
+                                ? '$wire.toggleKanbanLabelFilter(' . Js::from($typed) . ')'
+                                : '$wire.set(' . Js::from($prop) . ', ' . Js::from($typed) . ')',
+                        ];
+                    })->values()->all(),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    public const REPORT_OVERDUE_CHIP_CLASS = 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]';
+
+    public const REPORT_WORKFLOW_CHIP_CLASS = 'bg-[var(--tool-sapphire-bg)] text-[var(--tool-sapphire-text)]';
+
+    public function reportStatusChips(array $statusCounts, string $activeFilter): array
+    {
+        return collect([
+            ['key' => 'todo', 'label' => 'انجام‌نشده', 'icon' => 'radio_button_unchecked', 'class' => 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]'],
+            ['key' => 'in-progress', 'label' => 'در حال انجام', 'icon' => 'progress_activity', 'class' => self::REPORT_WORKFLOW_CHIP_CLASS],
+            ['key' => 'pending', 'label' => 'در انتظار', 'icon' => 'hourglass_top', 'class' => 'bg-[var(--tool-gold-bg)] text-[var(--tool-gold-text)]'],
+            ['key' => 'done', 'label' => 'انجام‌شده', 'icon' => 'check_circle', 'class' => 'bg-[var(--tool-sage-bg)] text-[var(--tool-sage-text)]'],
+        ])
+            ->map(fn($chip) => $chip + [
+                'count' => (int) ($statusCounts[$chip['key']] ?? 0),
+                'active' => $activeFilter === $chip['key'],
+            ])
+            ->filter(fn($chip) => $chip['count'] > 0 || $chip['active'])
+            ->values()
+            ->all();
+    }
+
+    public function reportFilterDropdowns(array $options, array $state): array
+    {
+        $priority = [
+            ['value' => 'urgent', 'label' => 'فوری'],
+            ['value' => 'high', 'label' => 'بالا'],
+            ['value' => 'medium', 'label' => 'متوسط'],
+            ['value' => 'low', 'label' => 'پایین'],
+        ];
+
+        $definitions = [
+            ['scheme', 'schema', 'طرح', 'همه طرح‌ها', collect($options['schemes'] ?? [])->map(fn($s) => ['value' => $s, 'label' => $s])->values()->all()],
+            ['department', 'corporate_fare', 'بخش سازمانی', 'همه بخش سازمانی‌ها', collect($options['departments'] ?? [])->map(fn($name, $code) => ['value' => $code, 'label' => $name])->values()->all()],
+            ['assignee', 'person', 'مسئول', 'همه مسئول‌ها', collect($options['assignees'] ?? [])->map(fn($name, $id) => ['value' => $id, 'label' => $name])->values()->all()],
+            ['priority', 'flag', 'اولویت', 'همه اولویت‌ها', $priority],
+        ];
+
+        return collect($definitions)
+            ->map(function ($d) use ($state) {
+                [$field, $icon, $label, $allLabel, $values] = $d;
+                $current = $state[$field] ?? null;
+
+                return [
+                    'field' => $field,
+                    'icon' => $icon,
+                    'label' => $label,
+                    'allLabel' => $allLabel,
+                    'active' => $current !== null,
+                    'clear' => '$wire.setReportFilter(' . Js::from($field) . ', \'\')',
+                    'options' => collect($values)->map(fn($opt) => [
+                        'label' => $opt['label'],
+                        'selected' => (string) $current === (string) $opt['value'],
+                        'click' => '$wire.setReportFilter(' . Js::from($field) . ', ' . Js::from($opt['value']) . ')',
+                    ])->all(),
+                ];
+            })
+            ->all();
+    }
+
     public function groupedReportRows(array $rows): Collection
     {
         return collect($rows)
@@ -348,12 +494,45 @@ class ProjectPresenter
     public function reportRowFlag(array $row): array
     {
         $kind = $row['urgency']['kind'] ?? null;
+        $overdue = $kind === 'overdue' && $row['status'] !== 'done';
+        $due = $kind === 'due';
+        $idle = $kind === 'idle';
+        $urgent = in_array($kind, ['overdue', 'due'], true);
+        $urgencyLabel = $row['urgency']['label'] ?? '';
+        $replies = (int) ($row['replies_count'] ?? 0);
+        $attachments = (int) ($row['attachments_count'] ?? 0);
+        $checkTotal = (int) ($row['checklist']['total'] ?? 0);
+        $checkDone = (int) ($row['checklist']['done'] ?? 0);
 
         return [
             'kind' => $kind,
-            'overdue' => $kind === 'overdue' && $row['status'] !== 'done',
-            'due' => $kind === 'due',
-            'idle' => $kind === 'idle',
+            'overdue' => $overdue,
+            'due' => $due,
+            'idle' => $idle,
+            'deadlineClass' => match (true) {
+                $overdue => self::URGENCY_CHIP_CLASSES['overdue'],
+                $due => self::URGENCY_CHIP_CLASSES['due'],
+                default => self::URGENCY_CHIP_CLASSES['idle'],
+            },
+            'deadlineIcon' => $idle ? 'hourglass_top' : 'schedule',
+            'deadlineText' => ($row['deadline'] ?? null) ? ($urgent ? $urgencyLabel : toJalali($row['deadline'], 'j F Y')) : null,
+            'lastActivityText' => ($row['last_activity_at'] ?? null) ? toJalali($row['last_activity_at'], 'j F Y') : '—',
+            'ringColor' => ($row['progress_percent'] ?? 0) >= 100 ? 'var(--md-sys-color-tertiary)' : 'var(--md-sys-color-primary)',
+            'urgencyLabel' => $urgencyLabel,
+            'dotClass' => match (true) {
+                $kind === 'overdue' => 'bg-[var(--md-sys-color-error)] animate-pulse-ring',
+                $urgent => 'bg-[var(--tool-gold-text)]',
+                $idle => 'bg-[var(--md-sys-color-on-surface-variant)]/40',
+                default => null,
+            },
+            'replies' => $replies,
+            'repliesText' => convertToPersian($replies),
+            'attachments' => $attachments,
+            'attachmentsText' => convertToPersian($attachments),
+            'checkTotal' => $checkTotal,
+            'checkDone' => $checkDone,
+            'checkComplete' => $checkDone === $checkTotal,
+            'checkText' => convertToPersian($checkDone) . '/' . convertToPersian($checkTotal),
         ];
     }
 

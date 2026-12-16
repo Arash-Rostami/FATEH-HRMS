@@ -76,7 +76,7 @@
 @endphp
 
 <div x-data="{ tab: 'stages', stageSub: 'flow', role: 'submitter', noteSub: 'list' }">
-    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
         @foreach($pills as $pill)
             <button
                 type="button"
@@ -93,7 +93,7 @@
     </div>
 
     <div x-show="tab === 'stages'" x-cloak>
-        <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+        <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
             @foreach([
                 ['id' => 'flow', 'icon' => 'route', 'label' => 'در جریان'],
                 ['id' => 'outcome', 'icon' => 'flag', 'label' => 'نتیجه'],
@@ -114,7 +114,7 @@
 
         <div x-show="stageSub === 'flow'" x-cloak class="space-y-3">
             @foreach($flowStages as $s)
-                <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+                <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                     <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)]">
                         <span class="material-symbols-rounded text-[16px]">{{ $s['icon'] }}</span>
                     </div>
@@ -130,7 +130,7 @@
 
         <div x-show="stageSub === 'outcome'" x-cloak class="space-y-3">
             @foreach($outcomeStages as $s)
-                <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+                <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                     <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)]">
                         <span class="material-symbols-rounded text-[16px]">{{ $s['icon'] }}</span>
                     </div>
@@ -147,7 +147,7 @@
 
     <div x-show="tab === 'auto'" x-cloak class="space-y-3">
         @foreach($auto as $a)
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-tertiary-container)]/30 px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-tertiary-container)]/30 px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">
                     <span class="material-symbols-rounded text-[16px]">{{ $a['icon'] }}</span>
                 </div>
@@ -160,7 +160,7 @@
     </div>
 
     <div x-show="tab === 'roles'" x-cloak>
-        <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+        <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
             @foreach([
                 ['id' => 'submitter', 'icon' => 'person', 'label' => 'ثبت‌کننده'],
                 ['id' => 'head', 'icon' => 'supervisor_account', 'label' => 'سرپرست واحد'],
@@ -184,7 +184,7 @@
             <div x-show="role === '{{ $roleId }}'" x-cloak class="space-y-3">
                 <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] px-1">{{ $sections['note'] }}</p>
                 @foreach(array_slice($sections, 1) as $s)
-                    <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+                    <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                         <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
                             <span class="material-symbols-rounded text-[16px]">{{ $s['icon'] }}</span>
                         </div>
@@ -199,7 +199,7 @@
     </div>
 
     <div x-show="tab === 'notes'" x-cloak>
-        <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+        <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
             @foreach($noteGroups as $key => $group)
                 <button
                     type="button"

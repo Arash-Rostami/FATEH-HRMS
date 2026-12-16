@@ -1,5 +1,5 @@
 <div class="animate-fade w-full max-w-[88rem] mx-auto flex flex-col gap-4"
-     x-data="status(@js($view))"
+     x-data="status(@js($view), @js(session('status_view_mode') === 'chart' && ! tenantOff('status:chart')))"
      x-on:keydown.escape.window="openId = null"
      wire:ignore.self>
 
@@ -62,7 +62,19 @@
          x-transition:enter-start="opacity-0 translate-y-4"
          x-transition:enter-end="opacity-100 translate-y-0"
          class="w-full">
-        @include('livewire.dashboard.tab.status.grid')
+        @if($view !== 'grid')
+            <div wire:key="status-grid-skeleton" wire:loading.grid.delay wire:target="toggleView" class="hidden grid-cols-1 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-4" role="status" aria-label="در حال بارگذاری وضعیت همکاران">
+                @for($i = 0; $i < 8; $i++)
+                    <x-ui.loaders.skeleton.avatar-row :lines="2" class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm py-4"/>
+                @endfor
+            </div>
+        @endif
+
+        @if($view === 'grid')
+            <div wire:key="status-grid-content" class="contents">
+                @include('livewire.dashboard.tab.status.grid')
+            </div>
+        @endif
     </div>
 
     @unless(tenantOff('status:chart'))
@@ -72,7 +84,7 @@
              x-transition:enter="transition ease-out duration-300"
              x-transition:enter-start="opacity-0 translate-y-4"
              x-transition:enter-end="opacity-100 translate-y-0"
-             class="w-full">
+             class="w-full max-md:hidden">
             <div wire:key="status-chart-spinner" wire:loading.flex.delay wire:target="toggleView" class="hidden items-center justify-center py-24">
                 <x-ui.loaders.spin-badge text="در حال بارگذاری..."/>
             </div>

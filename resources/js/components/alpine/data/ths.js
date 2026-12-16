@@ -2,7 +2,6 @@ import maximizeMixin from "../mixins/maximize.js";
 import aiWriterMixin from "../mixins/aiWriter.js";
 import clipboardMixin from "../mixins/clipboard.js";
 import tableToolsMixin from "../mixins/tableTools.js";
-import settings from "./settings.js";
 
 const THREAD_ID = 'ths-reply-thread';
 const PANE_SELECTOR = '[data-ths-pane]';
@@ -27,9 +26,6 @@ export default function ths() {
         },
         destroy() {
             this.destroyTableTools();
-        },
-        initPattern() {
-            return settings().initPattern();
         }
     }
 }

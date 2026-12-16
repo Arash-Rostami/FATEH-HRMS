@@ -25,16 +25,17 @@
     $notes = [
         'در هر ساعت می‌توانید تا ' . $n5 . ' درخواست ثبت کنید. اگر به این حد برسید، زمان باقی‌مانده زیر کادر «متن درخواست» دیده می‌شود.',
         'اگر قبلاً همین عنوان و متن را فرستاده‌اید، وضعیت درخواست را در «درخواست‌های من» ببینید. سامانه درخواست تکراری را ثبت نمی‌کند.',
-        'عنوان باید دست‌کم ' . $n3 . ' و متن دست‌کم ' . $n5 . ' نویسه داشته باشد.',
+        'عنوان باید دست‌کم ' . $n3 . ' و متن دست‌کم ' . $n5 . ' کاراکتر داشته باشد.',
         'پیوست: نهایتاً ' . $n5 . ' فایل، هر کدام حداکثر ' . $n10 . ' مگابایت، با فرمت‌های تصویری و سند (jpg, jpeg, png, gif, bmp, webp, svg, pdf, doc, docx, xls, xlsx).',
         'پیش از ثبت، متن و پیوست‌ها را مرور کنید. پس از ثبت، وضعیت و پاسخ مدیر سامانه را در «درخواست‌های من» ببینید. ویرایش یا حذف درخواست از اینجا ممکن نیست.',
         'با ورود از میان‌برهای پشتیبانی، ممکن است نوع درخواست از پیش انتخاب شده باشد؛ پیش از ارسال، آن را بررسی کنید.',
-        'برای دیدن درخواست‌های قدیمی‌تر، در «درخواست‌های من» روی «موارد بیشتر» بزنید.',
+        'درخواست‌های من یک جدول است: با جستجو در عنوان و متن، فیلتر نوع و وضعیت، بازهٔ تاریخ و مرتب‌سازی (نوع، وضعیت، عنوان، تاریخ) آن را محدود کنید. از ابزارهای بالای جدول نمایش فشرده و پنهان‌کردن ستون‌ها را هم می‌توانید انتخاب کنید و پاسخ مدیر سامانه در ستون «پاسخ» است.',
+        'برای دیدن درخواست‌های قدیمی‌تر، در «درخواست‌های من» روی «نمایش بیشتر» بزنید.',
     ];
 @endphp
 
 <div x-data="{ tab: 'types' }">
-    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
         @foreach($tabs as $tab)
             <button
                 type="button"
@@ -60,7 +61,7 @@
                     'error'     => 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]',
                 };
             @endphp
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chip }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $row['icon'] }}</span>
                 </div>
@@ -83,7 +84,7 @@
                     'error'     => 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]',
                 };
             @endphp
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chip }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $row['icon'] }}</span>
                 </div>

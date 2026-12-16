@@ -23,6 +23,7 @@ const SCROLL_FAB_DISTANCE_THRESHOLD = 200;
 const MSG_VIEWPORT_ID = 'msg-viewport';
 const MSG_TEXTAREA_ID = 'msg-ta';
 const TOTAL_UNREAD_ATTR = 'data-total-unread';
+const NEWEST_UNREAD_ATTR = 'data-newest-unread';
 const DATA_RF_MESSAGE_PREFIX = 'message';
 const INPUT_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 const SEARCH_FOCUS_PARAM = 'focus_msg';
@@ -67,9 +68,9 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             this.syncPushNotify();
 
             unreadObs = new MutationObserver(() => this.syncPushNotify());
-            unreadObs.observe(document.body, { subtree: true, attributes: true, attributeFilter: [TOTAL_UNREAD_ATTR] });
+            unreadObs.observe(document.body, { subtree: true, attributes: true, attributeFilter: [TOTAL_UNREAD_ATTR, NEWEST_UNREAD_ATTR] });
 
-            this._loadChatSettings();
+            this._loadChatSettings(signal);
             this.headerDeclutterMenuBridge(signal);
 
             this.startPolling(signal);
@@ -275,6 +276,10 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             return parseInt(document.querySelector(UNREAD_SEL)?.getAttribute(TOTAL_UNREAD_ATTR), 10) || 0;
         },
 
+        _readNewestUnread() {
+            return parseInt(document.querySelector(UNREAD_SEL)?.getAttribute(NEWEST_UNREAD_ATTR), 10) || 0;
+        },
+
         _readTypingMarker() {
             return document.querySelector(TYPING_SEL)?.getAttribute('data-typing') ?? null;
         },
@@ -288,15 +293,18 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             this._riseOnlyMuted();
             const now = this._readUnread();
             const message = this._pushMessage(now, 'یک گفتگو پیام جدید دارد');
+            const newest = this._readNewestUnread();
             const last = this._lastUnread;
             if (last !== undefined) {
                 if (now > last) {
                     this.$store.push.notify(...message, SCOPE);
                     if (!this.$wire.activeUserId) this._ringIncoming(null);
-                }
-                this.$store.menuBadges?.set('contacts-controller', now > 0);
+                    this.$store.menuBadges?.set('contacts-controller', true);
+                } else if (now > 0 && newest > this._lastNewest) this.$store.menuBadges?.set('contacts-controller', true);
+                if (now === 0) this.$store.menuBadges?.set('contacts-controller', false);
             }
             this._lastUnread = now;
+            this._lastNewest = newest;
         },
 
         _lastMessageIsMine() {

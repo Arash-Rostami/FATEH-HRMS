@@ -16,7 +16,8 @@
         'results' => [
             'intro' => 'در بخش «نتایج» می‌توانید امتیازها و پاسخ‌های ثبت‌شده را بررسی کنید. توضیح هر مورد نشان می‌دهد چه کسانی به آن دسترسی دارند.',
             'rows' => [
-                ['icon' => 'history', 'color' => 'secondary', 'label' => 'پاسخ‌نامه‌های من', 'text' => 'در بخش «نتایج»، کارت «پاسخ‌نامه‌های من» ۱۲ پاسخ‌نامهٔ آخر را نشان می‌دهد. هر ردیف را باز کنید تا پرسش‌ها و پاسخ‌های همان دوره را همراه تاریخ و امتیاز کل ببینید.'],
+                ['icon' => 'history', 'color' => 'secondary', 'label' => 'پاسخ‌نامه‌های من', 'text' => 'در بخش «نتایج»، کارت «پاسخ‌نامه‌های من» را باز کنید تا تاریخ، امتیاز کل و همهٔ گزینه‌های انتخاب‌شده در ۱۲ پاسخ‌نامهٔ آخر را ببینید'],
+                ['icon' => 'trending_down', 'color' => 'primary', 'label' => 'مقایسه با دفعهٔ قبل', 'text' => 'زیر پیام امتیاز کل، تغییر نسبت به پاسخ‌نامهٔ قبلی و زمان باقی‌مانده تا پرسشنامهٔ بعدی نمایش داده می‌شود. چون امتیاز کمتر بهتر است، «بهتر» یعنی امتیاز کل کاهش یافته است. این نشانگر از پاسخ‌نامهٔ دوم به بعد دیده می‌شود'],
                 ['icon' => 'groups', 'color' => 'secondary', 'label' => 'مقایسه با میانگین همکاران', 'text' => 'میانگین شرکت در نمودار، بدون پاسخ‌های شما محاسبه می‌شود تا نتیجهٔ خود را با سایر همکاران مقایسه کنید.'],
                 ['icon' => 'shield_person', 'color' => 'secondary', 'label' => 'دیدِ مدیر از تیم', 'text' => 'اگر سرپرست بخش هستید، نمودار آخرین امتیاز اعضای تیمتان را نشان می‌دهد — اما فقط اعضایی که حداقل یک پاسخ‌نامه ثبت کرده‌اند. اعضای بدون پاسخ‌نامه در فهرست نیستند. رئیس هیئت‌مدیره و مدیرعامل این دید را به‌صورت سراسری می‌بینند: نتایج همهٔ مدیران و بالاتر در تمام واحدها، نه فقط واحد خودشان.'],
                 ['icon' => 'trending_up', 'color' => 'primary', 'label' => 'روند ۱۸ ماه اخیر', 'text' => 'نمودار روند و میانگین شرکت، نتایج ۱۸ ماه اخیر را نشان می‌دهند؛ پاسخ‌نامه‌های قدیمی‌تر حذف نمی‌شوند، اما در نمودار نیستند. خلاصهٔ امتیازها و تاریخ آن‌ها در سربرگ «پاسخ‌نامه‌های من» حتی هنگام بسته‌بودن کارت نمایش داده می‌شود.'],
@@ -33,7 +34,7 @@
 @endphp
 
 <div x-data="{ tab: 'survey' }">
-    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
         @foreach($tabs as $tab)
             <button
                 type="button"
@@ -53,7 +54,7 @@
         <div x-show="tab === '{{ $groupId }}'" x-cloak class="space-y-2">
             <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] px-1 mb-1">{{ $group['intro'] }}</p>
             @foreach($group['rows'] as $row)
-                <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+                <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                     <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses($row['color']) }}">
                         <span class="material-symbols-rounded text-[16px]">{{ $row['icon'] }}</span>
                     </div>

@@ -18,7 +18,7 @@
         <button type="button"
                 x-on:click="backToList()"
                 aria-label="بازگشت"
-                class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] active:scale-95 md:hidden">
+                class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] active:scale-95 md:hidden">
             <span class="material-symbols-rounded text-base">arrow_forward</span>
         </button>
 
@@ -43,7 +43,7 @@
                 </h2>
 
                 <span @class([
-                        'flex-shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold tracking-wide',
+                        'flex-shrink-0 rounded-lg px-2 py-0.5 text-[10px] font-bold tracking-wide',
                         'bg-[color-mix(in_srgb,var(--md-sys-color-success)_15%,transparent)] text-[var(--md-sys-color-success)]' => $header['type'] === 'open',
                         'bg-[color-mix(in_srgb,var(--md-sys-color-warning)_15%,transparent)] text-[var(--md-sys-color-warning)]' => $header['type'] === 'private',
                     ]) title="{{ $header['type_label'] }}">
@@ -54,7 +54,7 @@
                         x-on:click="membersOpen = !membersOpen"
                         :aria-expanded="membersOpen"
                         aria-label="لیست اعضای گروه"
-                        class="inline-flex flex-shrink-0 items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[var(--md-sys-color-surface-variant)] md:hidden">
+                        class="inline-flex flex-shrink-0 items-center gap-0.5 rounded-lg px-1.5 py-0.5 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[var(--md-sys-color-surface-variant)] md:hidden">
                     <span class="material-symbols-rounded text-[13px]" aria-hidden="true">group</span>
                     <span>{{ convertToPersian($header['members_count']) }}</span>
                 </button>
@@ -142,16 +142,16 @@
                                     class="truncate text-xs font-bold text-[var(--md-sys-color-on-surface)]">{{ $member['name'] }}</span>
                                 @if($member['is_owner'])
                                     <span
-                                        class="flex-shrink-0 text-[9px] font-bold px-1 py-0.5 rounded-md bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">مالک</span>
+                                        class="flex-shrink-0 text-[9px] font-bold px-1 py-0.5 rounded-lg bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">مالک</span>
                                 @elseif($member['is_admin'])
                                     <span
-                                        class="flex-shrink-0 text-[9px] font-bold px-1 py-0.5 rounded-md bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">مدیر</span>
+                                        class="flex-shrink-0 text-[9px] font-bold px-1 py-0.5 rounded-lg bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">مدیر</span>
                                 @endif
                                 @if($member['inactive'])
                                     <x-ui.badge class="flex-shrink-0 !px-1.5 !py-0.5 !text-[10px]">غیرفعال</x-ui.badge>
                                 @elseif($member['presence_label'])
                                     <span
-                                        class="flex-shrink-0 inline-flex items-center px-1 py-0.5 rounded-full text-[9px] font-bold {{ $member['presence_class'] }}">{{ $member['presence_label'] }}</span>
+                                        class="flex-shrink-0 inline-flex items-center px-1 py-0.5 rounded-lg text-[9px] font-bold {{ $member['presence_class'] }}">{{ $member['presence_label'] }}</span>
                                 @endif
                             </div>
                             @if($member['last_seen_label'])
@@ -172,7 +172,7 @@
         <div wire:key="channel-ai-entry" x-show="!headerDeclutter" class="hidden md:flex flex-shrink-0 items-center">
             <x-ui.buttons.form type="button"
                                variant="ai"
-                               class="!h-8 !gap-1.5 !px-3 !text-xs"
+                               size="sm"
                                x-on:click="openAiPanel()"
                                aria-label="منشی هوشمند"><span class="hidden sm:inline">منشی هوشمند</span></x-ui.buttons.form>
         </div>
@@ -187,7 +187,7 @@
                         :aria-pressed="$store.sound.isMuted({{ $channelIdJs }})"
                         :aria-label="$store.sound.isMuted({{ $channelIdJs }}) ? 'باصدا کردن گروه' : 'بی‌صدا کردن گروه'"
                         :title="$store.sound.isMuted({{ $channelIdJs }}) ? 'باصدا کردن گروه' : 'بی‌صدا کردن گروه'"
-                        class="h-8 w-8 items-center justify-center rounded-xl transition-all duration-200 ease-out active:scale-95"
+                        class="h-8 w-8 items-center justify-center rounded-lg transition-all duration-200 ease-out active:scale-95"
                         :class="[$store.sound.isMuted({{ $channelIdJs }}) ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)]' : 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] hover:text-[var(--md-sys-color-primary)]', headerBtnClass(false)]">
                     <span class="material-symbols-rounded text-base"
                           x-text="$store.sound.isMuted({{ $channelIdJs }}) ? 'volume_off' : 'volume_up'"></span>
@@ -228,7 +228,7 @@
                     x-on:click="{{ confirmDialog('leaveChannel', 'خروج از گروه', 'از این گروه خارج می‌شوید؟', $header['id'], 'dispatch', 'danger') }}"
                     aria-label="خروج از گروه"
                     title="خروج از گروه"
-                    class="h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-error)] hover:text-[var(--md-sys-color-on-error)] hover:shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-error)_40%,transparent)] active:scale-95"
+                    class="h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-error)] hover:text-[var(--md-sys-color-on-error)] hover:shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-error)_40%,transparent)] active:scale-95"
                     :class="headerBtnClass(false)">
                 <span class="material-symbols-rounded text-base">logout</span>
             </button>

@@ -52,7 +52,7 @@ describe('calculator.appendToDisplay', () => {
         c.appendToDisplay('3')
         expect(c.display).toBe('5/3')
         c.calculate()
-        expect(c.display).toBe((5 / 3).toString())
+        expect(c.display).toBe('1.66666666666667')
         expect(c.history[0].eq).toBe('5/3')
     })
 
@@ -343,6 +343,28 @@ describe('calculator.minimize / restore / mounted / destroy / closeModal', () =>
     })
 })
 
+describe('calculator expression guard', () => {
+    test.each(['alert(1)', '1+a', '1_0', '[1]+2', '1e+21'])('rejects unsupported input %s before evaluation and on restore', (display) => {
+        const c = calculator()
+        c.display = display
+        c.saveState()
+        const restored = calculator()
+        restored.restoreState()
+        expect(restored.display).toBe('')
+        c.calculate()
+        expect(c.display).toBe('Error!')
+        expect(c.history).toEqual([])
+    })
+
+    test.each([['007+1', '8'], ['0.1+0.2', '0.3']])('evaluates %s as a decimal and stores the rounded result', (display, result) => {
+        const c = calculator()
+        c.display = display
+        c.calculate()
+        expect(c.display).toBe(result)
+        expect(c.history[0].res).toBe(result)
+    })
+})
+
 describe('calculator state persistence round-trip', () => {
     test('restoreState with nothing saved leaves defaults untouched', () => {
         const c = calculator()
@@ -402,10 +424,63 @@ describe('calculator.init', () => {
         c.$refs = { calculatorModal: modal }
 
         c.init()
+        c.minimize()
         window.dispatchEvent(new Event('calculate'))
 
         expect(c.open).toBe(true)
+        expect(c.minimized).toBe(false)
         expect(modal.classList.contains('flex')).toBe(true)
+    })
+
+    test('Enter on a focused keypad key calculates instead of re-pressing the key', () => {
+        const c = calculator()
+        const modal = document.createElement('div')
+        const keypad = document.createElement('div')
+        keypad.setAttribute('data-calc-keypad', '')
+        const key = document.createElement('button')
+        keypad.append(key)
+        modal.append(keypad)
+        document.body.append(modal)
+        c.$refs = { calculatorModal: modal }
+        c.init()
+        c.mounted()
+        c.display = '5+3'
+        const pressEnter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+        key.dispatchEvent(pressEnter)
+        expect(pressEnter.defaultPrevented).toBe(true)
+        expect(c.display).toBe('8')
+        c.destroy()
+        modal.remove()
+    })
+
+    test('keeps integers of fifteen digits exact and rejects exponentiation', () => {
+        const c = calculator()
+        c.display = '1234567890123+1'
+        c.calculate()
+        expect(c.display).toBe('1234567890124')
+        c.display = '2**3'
+        c.calculate()
+        expect(c.display).toBe('Error!')
+    })
+
+    test('Enter on a focused button keeps native activation and equals still calculates', () => {
+        const c = calculator()
+        const modal = document.createElement('div')
+        const button = document.createElement('button')
+        modal.append(button)
+        document.body.append(modal)
+        c.$refs = { calculatorModal: modal }
+        c.init()
+        c.mounted()
+        c.display = '1+2'
+        const pressEnter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+        button.dispatchEvent(pressEnter)
+        expect(pressEnter.defaultPrevented).toBe(false)
+        expect(c.display).toBe('1+2')
+        button.dispatchEvent(new KeyboardEvent('keydown', { key: '=', bubbles: true, cancelable: true }))
+        expect(c.display).toBe('3')
+        c.destroy()
+        modal.remove()
     })
 
     test('pressing Escape while the modal is open (flex) minimizes it', () => {
@@ -490,5 +565,15 @@ describe('calculator keyboard input (opened tool only)', () => {
         display.dispatchEvent(new KeyboardEvent('keydown', { key: '7', bubbles: true }))
         expect(c.display).toBe('7')
         document.body.removeChild(display)
+    })
+})
+
+describe('calculator large results', () => {
+    test('shows a very large result as plain digits so it can be typed on', () => {
+        const c = calculator()
+        c.display = '999999999999*999999999999'
+        c.calculate()
+        expect(c.display).not.toContain('e')
+        expect(c.display).not.toBe('Error!')
     })
 })

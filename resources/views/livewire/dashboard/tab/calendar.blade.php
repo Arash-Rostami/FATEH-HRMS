@@ -3,6 +3,7 @@
     class="relative w-full max-w-[88rem] mx-auto flex flex-col gap-4 h-auto"
     x-data="calendarView({ senderId: @js(auth()->id()), smsYear: @js($smsYear) })"
     @sms-sent.window="rememberSms($event.detail)"
+    @calendar-nav.window="dayOnly = true"
     x-cloak
     @refresh-calendar.window="$wire.$refresh"
     @keydown.escape.window="onEscape($event)"
@@ -13,7 +14,7 @@
             <x-ui.buttons.title-more guide="calendar">
             <x-slot:actions>
             <div class="flex items-center gap-2 flex-wrap justify-end">
-                <x-ui.buttons.view-toggle module="calendar" state="view" :modes="[
+                <x-ui.buttons.view-toggle module="calendar" state="view" :responsive="true" :modes="[
                     ['value' => 'month', 'icon' => 'calendar_month', 'title' => 'نمای ماهانه'],
                     ['value' => 'week', 'icon' => 'view_week', 'title' => 'نمای هفتگی'],
                     ['value' => 'day', 'icon' => 'calendar_today', 'title' => 'نمای روزانه'],
@@ -25,7 +26,7 @@
                     x-cloak
                     @click="$wire.set('hideFriday', !$wire.hideFriday)"
                     title="پنهان‌کردن جمعه"
-                    :class="$wire.hideFriday ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]' : 'bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-high)_60%,transparent)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_12%,transparent)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]'"
+                    :class="$wire.hideFriday ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]' : 'bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-high)_60%,transparent)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_12%,transparent)]'"
                     class="flex items-center justify-center w-9 h-9 rounded-xl transition-all duration-200"
                 >
                     <span class="material-symbols-rounded text-[20px]">visibility_off</span>
@@ -51,6 +52,11 @@
             </div>
             </x-slot:actions>
             <x-slot:menu>
+                @foreach(['month' => ['calendar_month', 'نمای ماهانه'], 'week' => ['view_week', 'نمای هفتگی'], 'day' => ['calendar_today', 'نمای روزانه']] as $mode => [$icon, $label])
+                    @unless(tenantOff("calendar:{$mode}"))
+                        <x-ui.modals.menu-row :icon="$icon" :label="$label" checked="$wire.view === '{{ $mode }}'" click="open = false; view = '{{ $mode }}'; $wire.toggleView('{{ $mode }}')"/>
+                    @endunless
+                @endforeach
                 <div x-show="$wire.view === 'week'" x-cloak x-on:click.stop>
                     <x-ui.modals.menu-row icon="visibility_off" label="پنهان‌کردن جمعه" checked="$wire.hideFriday" click="$wire.set('hideFriday', !$wire.hideFriday)"/>
                 </div>
@@ -81,24 +87,24 @@
         x-transition:enter-start="opacity-0 translate-y-4"
         x-transition:enter-end="opacity-100 translate-y-0"
         :class="{ 'max-widget': max || maxLeaving, 'max-widget-leaving': maxLeaving }"
-        class="w-full flex flex-col min-h-0 bg-[color-mix(in_srgb,var(--md-sys-color-surface)_92%,transparent)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_60%,transparent)] shadow-[0_8px_32px_color-mix(in_srgb,var(--md-sys-color-primary)_25%,transparent)] dark:bg-[var(--md-sys-color-surface)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.6)] rounded-2xl overflow-hidden slide-up"
+        class="w-full flex flex-col min-h-0 bg-[var(--md-sys-color-surface)] shadow-sm rounded-2xl overflow-hidden slide-up"
     >
         <div class="w-full grid grid-cols-1 md:grid-cols-[30%_1fr] items-stretch min-h-0 flex-1">
-            <div class="flex flex-col border-b md:border-b-0 md:border-l border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-low)_60%,transparent)] p-4 md:p-6 gap-6 min-h-0 h-auto">
+            <div class="max-md:contents flex flex-col border-b md:border-b-0 md:border-l border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-low)_60%,transparent)] p-3 md:p-6 gap-6 min-h-0 h-auto">
                 <button
                     wire:click="openCreateModal"
-                    class="flex items-center justify-center gap-3 bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] w-full py-3.5 rounded-2xl shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] hover:shadow-[0_8px_24px_color-mix(in_srgb,var(--md-sys-color-primary)_60%,transparent)] transition-all duration-200 active:scale-[0.98] group shrink-0"
+                    class="max-md:order-1 max-md:mx-4 max-md:mt-4 max-md:w-auto flex items-center justify-center gap-3 bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] w-full py-2.5 md:py-3.5 rounded-xl md:rounded-2xl shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] hover:shadow-[0_8px_24px_color-mix(in_srgb,var(--md-sys-color-primary)_60%,transparent)] transition-all duration-200 active:scale-[0.98] group shrink-0"
                 >
                     <span class="material-symbols-rounded text-2xl group-hover:rotate-90 transition-transform duration-300">add</span>
                     <span class="font-bold text-base">رویداد جدید</span>
                 </button>
 
-                <div class="min-h-0 flex-1 overflow-y-auto scrollbar-hover-reveal rounded-2xl bg-[color-mix(in_srgb,var(--md-sys-color-surface)_50%,transparent)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]">
-                    @include('livewire.dashboard.tab.calendar.events')
+                <div :class="dayOnly ? '' : 'max-md:hidden'" class="max-md:order-3 max-md:mx-4 max-md:mb-4 min-h-0 flex-1 overflow-y-auto scrollbar-hover-reveal rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm">
+                    @include('livewire.dashboard.tab.calendar.events', ['pane' => 'month'])
                 </div>
             </div>
 
-            <div class="min-h-0 overflow-y-auto scrollbar-hover-reveal p-4 md:p-6 bg-[color-mix(in_srgb,var(--md-sys-color-surface)_40%,transparent)]">
+            <div class="max-md:order-2 min-h-0 overflow-y-auto scrollbar-hover-reveal p-4 md:p-6 bg-[color-mix(in_srgb,var(--md-sys-color-surface)_40%,transparent)]">
                 @include('livewire.dashboard.tab.calendar.view-header')
                 <div class="hidden md:block">
                     @include('livewire.dashboard.tab.calendar.month')
@@ -117,7 +123,7 @@
         x-transition:enter-start="opacity-0 translate-y-4"
         x-transition:enter-end="opacity-100 translate-y-0"
         :class="{ 'max-widget': max || maxLeaving, 'max-widget-leaving': maxLeaving }"
-        class="w-full flex flex-col min-h-0 bg-[color-mix(in_srgb,var(--md-sys-color-surface)_92%,transparent)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_60%,transparent)] shadow-[0_8px_32px_color-mix(in_srgb,var(--md-sys-color-primary)_25%,transparent)] dark:bg-[var(--md-sys-color-surface)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.6)] rounded-2xl overflow-hidden slide-up"
+        class="w-full flex flex-col min-h-0 bg-[var(--md-sys-color-surface)] shadow-sm rounded-2xl overflow-hidden slide-up"
     >
         @include('livewire.dashboard.tab.calendar.view-header')
 
@@ -126,6 +132,9 @@
         </div>
         <div class="md:hidden p-4 bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-low)_60%,transparent)]">
             @include('livewire.dashboard.tab.calendar.mobile-list', ['scope' => 'week'])
+            <div wire:key="calendar-week-day-panel" x-show="dayOnly" x-cloak class="mt-2 rounded-2xl bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-low)_60%,transparent)] shadow-sm">
+                @include('livewire.dashboard.tab.calendar.events', ['pane' => 'week'])
+            </div>
         </div>
     </div>
 
@@ -136,7 +145,7 @@
         x-transition:enter-start="opacity-0 translate-y-4"
         x-transition:enter-end="opacity-100 translate-y-0"
         :class="{ 'max-widget': max || maxLeaving, 'max-widget-leaving': maxLeaving }"
-        class="w-full flex flex-col min-h-0 bg-[color-mix(in_srgb,var(--md-sys-color-surface)_92%,transparent)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_60%,transparent)] shadow-[0_8px_32px_color-mix(in_srgb,var(--md-sys-color-primary)_25%,transparent)] dark:bg-[var(--md-sys-color-surface)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.6)] rounded-2xl overflow-hidden slide-up"
+        class="w-full flex flex-col min-h-0 bg-[var(--md-sys-color-surface)] shadow-sm rounded-2xl overflow-hidden slide-up"
     >
         @include('livewire.dashboard.tab.calendar.view-header')
 
@@ -144,7 +153,7 @@
             @include('livewire.dashboard.tab.calendar.day')
         </div>
         <div class="md:hidden p-4 bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-low)_60%,transparent)]">
-            @include('livewire.dashboard.tab.calendar.mobile-list', ['scope' => 'day'])
+            @include('livewire.dashboard.tab.calendar.events', ['pane' => 'day'])
         </div>
     </div>
 

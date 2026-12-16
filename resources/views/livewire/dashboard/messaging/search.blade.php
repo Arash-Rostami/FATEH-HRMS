@@ -1,4 +1,4 @@
-<div x-show="searchMessages" x-transition style="display:none;" class="absolute left-0 right-10 z-40 max-md:right-[-2rem]">
+<div x-show="searchMessages" x-layer="searchMessages" x-transition style="display:none;" class="absolute left-0 right-10 z-40 max-md:right-[-2rem]">
     <div class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-2xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] overflow-hidden">
         <x-ui.forms.search-field model="messageSearch" id="msg-search-input"
                                  :placeholder="$placeholder" :overlay-title="$overlayTitle"
@@ -21,7 +21,7 @@
                     </button>
                 @empty
                     @if(mb_strlen(trim($this->messageSearch)) < 3)
-                        <div wire:key="msg-search-short" class="px-3 py-5 text-center text-[11px] text-[var(--md-sys-color-on-surface-variant)]">برای جست‌وجو دست‌کم ۳ نویسه وارد کنید.</div>
+                        <div wire:key="msg-search-short" class="px-3 py-5 text-center text-[11px] text-[var(--md-sys-color-on-surface-variant)]">برای جست‌وجو دست‌کم ۳ کاراکتر وارد کنید.</div>
                     @else
                         <div wire:key="msg-search-empty" class="px-3 py-5 text-center text-[11px] text-[var(--md-sys-color-on-surface-variant)]">پیامی پیدا نشد.</div>
                     @endif

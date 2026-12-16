@@ -13,7 +13,7 @@
         @php
             $at = $partyModel . '.' . $index;
         @endphp
-        <div wire:key="correspondence-{{ $partyKey }}-party-{{ $index }}" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] p-3 grid grid-cols-1 md:grid-cols-2 gap-2">
+        <div wire:key="correspondence-{{ $partyKey }}-party-{{ $index }}" class="rounded-xl bg-[var(--md-sys-color-surface-container-low)] p-3 grid grid-cols-1 md:grid-cols-2 gap-2">
             @if($partyLock)
                 <div wire:key="correspondence-{{ $partyKey }}-party-locked-{{ $index }}" class="contents">
                     <x-ui.forms.select label="شخص داخل سازمان" name="{{ $at }}.user_id" wire:model="{{ $at }}.user_id" disabled>
@@ -70,11 +70,11 @@
                 <div wire:key="correspondence-{{ $partyKey }}-party-actions-{{ $index }}" class="flex gap-1">
                     @if($partyMove)
                         <div wire:key="correspondence-{{ $partyKey }}-party-move-{{ $index }}" class="contents">
-                            <x-ui.buttons.form type="button" variant="ghost" size="icon" icon="arrow_upward" title="بالا" aria-label="بالا" class="!h-8 !w-8 !p-0 !rounded-lg" wire:click="moveParty({{ (int) $index }}, -1)"/>
-                            <x-ui.buttons.form type="button" variant="ghost" size="icon" icon="arrow_downward" title="پایین" aria-label="پایین" class="!h-8 !w-8 !p-0 !rounded-lg" wire:click="moveParty({{ (int) $index }}, 1)"/>
+                            <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" icon="arrow_upward" title="بالا" aria-label="بالا" wire:click="moveParty({{ (int) $index }}, -1)"/>
+                            <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" icon="arrow_downward" title="پایین" aria-label="پایین" wire:click="moveParty({{ (int) $index }}, 1)"/>
                         </div>
                     @endif
-                    <x-ui.buttons.form type="button" variant="ghost" size="icon" icon="close" title="حذف" aria-label="حذف" class="!h-8 !w-8 !p-0 !rounded-lg" wire:click="{{ $partyRemove }}({{ (int) $index }})"/>
+                    <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" icon="close" title="حذف" aria-label="حذف" wire:click="{{ $partyRemove }}({{ (int) $index }})"/>
                 </div>
             @endunless
         </div>
@@ -100,9 +100,11 @@
 
 <div wire:key="correspondence-composer"
      x-data="correspondenceComposer()"
+     x-on:attach-busy="uploading = Math.max(0, uploading + ($event.detail.busy ? 1 : -1))"
+     x-on:change.capture="refuseImage($event)"
      data-locked="{{ $lockAll ? 1 : 0 }}"
      data-normal="{{ Correspondence::CLASSIFICATION_NORMAL }}"
-     class="print:hidden flex flex-col gap-4 rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm p-4">
+     class="print:hidden flex flex-col gap-4 rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm shadow-sm p-4">
     @if($state['smartOn'])
         @php
             $quota = $this->quota;
@@ -196,7 +198,7 @@
             <x-ui.forms.input label="شناسهٔ مورد مرتبط" name="form.relatedId" type="number" dir="ltr" wire:model="form.relatedId" :disabled="$lockHead"/>
             <p class="col-span-2 text-xs text-[var(--md-sys-color-on-surface-variant)]">برای پیوند نامه به پروژه، تیکت یا مخاطب، نوع مورد را انتخاب کنید و شناسهٔ آن را از همان بخش وارد کنید. می‌توانید هر دو کادر را خالی بگذارید.</p>
         </div>
-        <x-ui.forms.tags label="برچسب‌ها" name="form.tags" prefix="correspondence-tag" :tags="$form->tags" :max="12" :max-length="32" :disabled="$lockHead" class="md:col-span-2"/>
+        <x-ui.forms.tags label="برچسب‌ها" name="form.tags" prefix="correspondence-tag" :tags="$form->tags" :max="12" :max-length="32" :suggestions="$this->tagOptions" :disabled="$lockHead" class="md:col-span-2"/>
     </div>
 
     <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">مهلت پیگیری برای مشخص کردن آخرین روز پیگیری است. پس از آن، نامه همچنان در فهرست می‌ماند. نامهٔ محرمانه یا فوق‌محرمانه را دستی بنویسید و خارج از سامانه تحویل دهید. برای امضای دستی، پس از تأیید نهایی در سامانه، امضا را روی کاغذ بگیرید.</p>
@@ -214,7 +216,7 @@
                       x-on:input.debounce.500ms="rememberSubject($el)"/>
 
     @if($incoming)
-        <div wire:key="correspondence-incoming" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] p-3 flex flex-col gap-3">
+        <div wire:key="correspondence-incoming" class="rounded-xl bg-[var(--md-sys-color-surface-container-low)] p-3 flex flex-col gap-3">
             <p class="text-sm font-bold">ثبت نامهٔ دریافتی</p>
             <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">شماره و تاریخ را از نامهٔ اصلی فرستنده بردارید. با «ثبت وصول»، سامانه شمارهٔ ثبت داخلی می‌دهد؛ ارجاع نامه برای اقدام، مرحلهٔ جداگانه‌ای است.</p>
             @if($this->incomingDuplicate)
@@ -245,7 +247,7 @@
     @enderror
 
     @foreach($form->blocks as $index => $block)
-        <div wire:key="correspondence-block-{{ $index }}" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-low)] p-3 flex flex-col gap-2">
+        <div wire:key="correspondence-block-{{ $index }}" class="rounded-xl bg-[var(--md-sys-color-surface-container-low)] p-3 flex flex-col gap-2">
             <div class="flex items-center justify-between gap-2">
                 @if(($block['type'] ?? '') === 'image')
                     <p wire:key="correspondence-block-heading-image-{{ $index }}" class="text-sm font-bold">تصویر</p>
@@ -257,7 +259,7 @@
                         </x-ui.forms.select>
                     </div>
                 @endif
-                <x-ui.buttons.form type="button" variant="ghost" size="icon" icon="close" title="حذف بخش" aria-label="حذف بخش" class="!h-8 !w-8 !p-0 !rounded-lg" x-on:click="{{ confirmDialog('removeBlock', 'حذف بخش', 'این بخش حذف شود؟', (int) $index, 'dispatch', 'danger') }}" :disabled="$lockHead"/>
+                <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" icon="close" title="حذف بخش" aria-label="حذف بخش" x-on:click="{{ confirmDialog('removeBlock', 'حذف بخش', 'این بخش حذف شود؟', (int) $index, 'dispatch', 'danger') }}" :disabled="$lockHead"/>
             </div>
             <x-ui.forms.input label="عنوان بخش (اختیاری)" name="form.blocks.{{ $index }}.heading" wire:model="form.blocks.{{ $index }}.heading" :disabled="$lockAll"/>
             @if(($block['type'] ?? '') === 'image')
@@ -286,7 +288,7 @@
                 </div>
             @else
                 <div wire:key="correspondence-block-html-{{ $index }}-{{ $stamp }}"
-                     x-data="letterBlockEditor()"
+                     x-data="letterBlockEditor()" x-layer="fullscreen" x-layer-close="close()"
                      data-letter-editor
                      data-model="form.blocks.{{ $index }}.html"
                      data-value="{{ $block['html'] ?? '' }}"
@@ -313,14 +315,14 @@
                         @foreach($buttons as $group)
                             <div class="flex items-center gap-1 {{ $loop->first ? '' : 'ms-1 ps-1 border-s border-[var(--md-sys-color-outline-variant)]' }}">
                                 @foreach($group as [$call, $icon, $title, $active])
-                                    <x-ui.buttons.form type="button" variant="ghost" size="icon" :icon="$icon" :title="$title" :aria-label="$title" class="!h-8 !w-8 !p-0 !rounded-lg aria-pressed:bg-[var(--md-sys-color-primary-container)]" @mousedown.prevent="" x-on:click="{{ $call }}" x-bind:aria-pressed="{{ $active }}"/>
+                                    <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" :icon="$icon" :title="$title" :aria-label="$title" class="aria-pressed:bg-[var(--md-sys-color-primary-container)]" @mousedown.prevent="" x-on:click="{{ $call }}" x-bind:aria-pressed="{{ $active }}"/>
                                 @endforeach
                             </div>
                         @endforeach
 
                         <x-ui.modals.popover alignment="top-full right-0 origin-top-right">
                             <x-slot:trigger>
-                                <x-ui.buttons.form type="button" variant="ghost" size="icon" icon="title" title="عنوان" aria-label="عنوان" class="!h-8 !w-8 !p-0 !rounded-lg" @mousedown.prevent=""/>
+                                <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" icon="title" title="عنوان" aria-label="عنوان" @mousedown.prevent=""/>
                             </x-slot:trigger>
                             <x-slot:content>
                                 <x-ui.modals.popover-item icon="text_fields" label="متن عادی" @mousedown.prevent="" x-on:click="heading(0)"/>
@@ -332,7 +334,7 @@
 
                         <x-ui.modals.popover alignment="top-full right-0 origin-top-right">
                             <x-slot:trigger>
-                                <x-ui.buttons.form type="button" variant="ghost" size="icon" icon="text_fields" title="قلم" aria-label="قلم" class="!h-8 !w-8 !p-0 !rounded-lg" @mousedown.prevent=""/>
+                                <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" icon="text_fields" title="قلم" aria-label="قلم" @mousedown.prevent=""/>
                             </x-slot:trigger>
                             <x-slot:content>
                                 @foreach($tools['fonts'] as $family => $fontLabel)
@@ -343,7 +345,7 @@
 
                         <x-ui.modals.popover alignment="top-full right-0 origin-top-right">
                             <x-slot:trigger>
-                                <x-ui.buttons.form type="button" variant="ghost" size="icon" icon="format_size" title="اندازه" aria-label="اندازه" class="!h-8 !w-8 !p-0 !rounded-lg" @mousedown.prevent=""/>
+                                <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" icon="format_size" title="اندازه" aria-label="اندازه" @mousedown.prevent=""/>
                             </x-slot:trigger>
                             <x-slot:content>
                                 @foreach($tools['sizes'] as $step)
@@ -354,12 +356,12 @@
 
                         <x-ui.modals.popover alignment="top-full right-0 origin-top-right">
                             <x-slot:trigger>
-                                <x-ui.buttons.form type="button" variant="ghost" size="icon" icon="format_color_text" title="رنگ متن" aria-label="رنگ متن" class="!h-8 !w-8 !p-0 !rounded-lg" @mousedown.prevent=""/>
+                                <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" icon="format_color_text" title="رنگ متن" aria-label="رنگ متن" @mousedown.prevent=""/>
                             </x-slot:trigger>
                             <x-slot:content>
                                 <div class="flex flex-wrap gap-2 p-3">
                                     @foreach($tools['colors'] as $hex => $colorLabel)
-                                        <x-ui.buttons.form type="button" variant="none" title="{{ $colorLabel }}" aria-label="{{ $colorLabel }}" data-hex="{{ $hex }}" @mousedown.prevent="" x-on:click="color($el.dataset.hex)" class="h-8 w-8 rounded-lg border border-[var(--md-sys-color-outline-variant)]" style="background-color: {{ $hex }}"/>
+                                        <x-ui.buttons.form type="button" variant="none" title="{{ $colorLabel }}" aria-label="{{ $colorLabel }}" data-hex="{{ $hex }}" @mousedown.prevent="" x-on:click="color($el.dataset.hex)" class="h-8 w-8 rounded-lg bg-[var(--md-sys-color-surface-container-highest)]" style="background-color: {{ $hex }}"/>
                                     @endforeach
                                 </div>
                             </x-slot:content>
@@ -367,21 +369,21 @@
 
                         <x-ui.modals.popover alignment="top-full right-0 origin-top-right">
                             <x-slot:trigger>
-                                <x-ui.buttons.form type="button" variant="ghost" size="icon" icon="ink_highlighter" title="هایلایت" aria-label="هایلایت" class="!h-8 !w-8 !p-0 !rounded-lg aria-pressed:bg-[var(--md-sys-color-primary-container)]" @mousedown.prevent="" x-bind:aria-pressed="isActive('highlight')"/>
+                                <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" icon="ink_highlighter" title="هایلایت" aria-label="هایلایت" class="aria-pressed:bg-[var(--md-sys-color-primary-container)]" @mousedown.prevent="" x-bind:aria-pressed="isActive('highlight')"/>
                             </x-slot:trigger>
                             <x-slot:content>
                                 <div class="flex flex-wrap gap-2 p-3">
                                     @foreach($tools['fills'] as $hex => $fillLabel)
-                                        <x-ui.buttons.form type="button" variant="none" title="{{ $fillLabel }}" aria-label="{{ $fillLabel }}" data-hex="{{ $hex }}" @mousedown.prevent="" x-on:click="highlight($el.dataset.hex)" class="h-8 w-8 rounded-lg border border-[var(--md-sys-color-outline-variant)]" style="background-color: {{ $hex }}"/>
+                                        <x-ui.buttons.form type="button" variant="none" title="{{ $fillLabel }}" aria-label="{{ $fillLabel }}" data-hex="{{ $hex }}" @mousedown.prevent="" x-on:click="highlight($el.dataset.hex)" class="h-8 w-8 rounded-lg bg-[var(--md-sys-color-surface-container-highest)]" style="background-color: {{ $hex }}"/>
                                     @endforeach
-                                    <x-ui.buttons.form type="button" variant="ghost" size="icon" icon="format_color_reset" title="بدون هایلایت" aria-label="بدون هایلایت" class="!h-8 !w-8 !p-0 !rounded-lg" @mousedown.prevent="" x-on:click="highlight('')"/>
+                                    <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" icon="format_color_reset" title="بدون هایلایت" aria-label="بدون هایلایت" @mousedown.prevent="" x-on:click="highlight('')"/>
                                 </div>
                             </x-slot:content>
                         </x-ui.modals.popover>
 
                         <x-ui.modals.popover alignment="top-full right-0 origin-top-right">
                             <x-slot:trigger>
-                                <x-ui.buttons.form type="button" variant="ghost" size="icon" icon="link" title="پیوند" aria-label="پیوند" class="!h-8 !w-8 !p-0 !rounded-lg aria-pressed:bg-[var(--md-sys-color-primary-container)]" @mousedown.prevent="" x-on:click="prepareLink()" x-bind:aria-pressed="isActive('link')"/>
+                                <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" icon="link" title="پیوند" aria-label="پیوند" class="aria-pressed:bg-[var(--md-sys-color-primary-container)]" @mousedown.prevent="" x-on:click="prepareLink()" x-bind:aria-pressed="isActive('link')"/>
                             </x-slot:trigger>
                             <x-slot:content>
                                 <div data-link-form class="flex flex-col gap-2 p-3">
@@ -389,8 +391,8 @@
                                         <x-ui.forms.input label="نشانی پیوند" name="correspondence-link-{{ $index }}" dir="ltr" x-model="linkUrl" x-on:keydown.enter.prevent="submitLink($event)"/>
                                     </div>
                                     <div class="flex items-center gap-1">
-                                        <x-ui.buttons.form type="button" variant="tonal" size="icon" icon="check" title="اعمال پیوند" aria-label="اعمال پیوند" data-link-apply class="!h-8 !w-8 !p-0 !rounded-lg" @mousedown.prevent="" x-on:click="applyLink()"/>
-                                        <x-ui.buttons.form type="button" variant="ghost" size="icon" icon="link_off" title="حذف پیوند" aria-label="حذف پیوند" class="!h-8 !w-8 !p-0 !rounded-lg" @mousedown.prevent="" x-on:click="removeLink()"/>
+                                        <x-ui.buttons.form type="button" variant="tonal" size="sm-icon" icon="check" title="اعمال پیوند" aria-label="اعمال پیوند" data-link-apply @mousedown.prevent="" x-on:click="applyLink()"/>
+                                        <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" icon="link_off" title="حذف پیوند" aria-label="حذف پیوند" @mousedown.prevent="" x-on:click="removeLink()"/>
                                     </div>
                                 </div>
                             </x-slot:content>
@@ -398,7 +400,7 @@
 
                         <x-ui.modals.popover alignment="top-full right-0 origin-top-right">
                             <x-slot:trigger>
-                                <x-ui.buttons.form type="button" variant="ghost" size="icon" icon="table" title="جدول" aria-label="جدول" class="!h-8 !w-8 !p-0 !rounded-lg" @mousedown.prevent=""/>
+                                <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" icon="table" title="جدول" aria-label="جدول" @mousedown.prevent=""/>
                             </x-slot:trigger>
                             <x-slot:content>
                                 <x-ui.modals.popover-item icon="table" label="جدول تازه ۳×۳" @mousedown.prevent="" x-on:click="table(3, 3)"/>
@@ -408,7 +410,7 @@
                                 <div class="flex items-center gap-2 px-4 py-3">
                                     <span class="material-symbols-rounded !text-[20px] text-[var(--md-sys-color-primary)]">format_color_fill</span>
                                     @foreach($tools['fills'] as $hex => $fillLabel)
-                                        <x-ui.buttons.form type="button" variant="none" title="{{ $fillLabel }}" aria-label="{{ $fillLabel }}" data-hex="{{ $hex }}" @mousedown.prevent="" x-on:click="cellBg($el.dataset.hex)" class="h-8 w-8 rounded-lg border border-[var(--md-sys-color-outline-variant)]" style="background-color: {{ $hex }}"/>
+                                        <x-ui.buttons.form type="button" variant="none" title="{{ $fillLabel }}" aria-label="{{ $fillLabel }}" data-hex="{{ $hex }}" @mousedown.prevent="" x-on:click="cellBg($el.dataset.hex)" class="h-8 w-8 rounded-lg bg-[var(--md-sys-color-surface-container-highest)]" style="background-color: {{ $hex }}"/>
                                     @endforeach
                                 </div>
                             </x-slot:content>
@@ -416,7 +418,7 @@
 
                         <x-ui.modals.popover alignment="top-full right-0 origin-top-right">
                             <x-slot:trigger>
-                                <x-ui.buttons.form type="button" variant="ghost" size="icon" icon="data_object" title="درج جای‌خالی" aria-label="درج جای‌خالی" class="!h-8 !w-8 !p-0 !rounded-lg" @mousedown.prevent=""/>
+                                <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" icon="data_object" title="درج جای‌خالی" aria-label="درج جای‌خالی" @mousedown.prevent=""/>
                             </x-slot:trigger>
                             <x-slot:content>
                                 @foreach($tools['tokens'] as $token)
@@ -425,9 +427,9 @@
                             </x-slot:content>
                         </x-ui.modals.popover>
 
-                        <x-ui.buttons.form type="button" variant="ghost" size="icon" icon="undo" title="واگرد" aria-label="واگرد" class="!h-8 !w-8 !p-0 !rounded-lg" @mousedown.prevent="" x-on:click="undo()" x-bind:disabled="undoOff"/>
-                        <x-ui.buttons.form type="button" variant="ghost" size="icon" icon="redo" title="از نو" aria-label="از نو" class="!h-8 !w-8 !p-0 !rounded-lg" @mousedown.prevent="" x-on:click="redo()" x-bind:disabled="redoOff"/>
-                        <x-ui.buttons.form type="button" variant="ghost" size="icon" icon="delete_sweep" title="پاک‌کردن همهٔ متن" aria-label="پاک‌کردن همهٔ متن" class="!h-8 !w-8 !p-0 !rounded-lg" @mousedown.prevent="" x-on:click="clear()"/>
+                        <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" icon="undo" title="واگرد" aria-label="واگرد" @mousedown.prevent="" x-on:click="undo()" x-bind:disabled="undoOff"/>
+                        <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" icon="redo" title="از نو" aria-label="از نو" @mousedown.prevent="" x-on:click="redo()" x-bind:disabled="redoOff"/>
+                        <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" icon="delete_sweep" title="پاک‌کردن همهٔ متن" aria-label="پاک‌کردن همهٔ متن" @mousedown.prevent="" x-on:click="clear()"/>
                     </div>
                     <div wire:ignore class="correspondence-editor relative min-h-32 rounded-xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-3 pl-12">
                         <x-ui.forms.maximize-trigger class="top-3 left-2"/>
@@ -440,26 +442,32 @@
     @endforeach
 
     <div class="flex flex-wrap items-center gap-2">
-        <label for="correspondence-image" class="inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-bold bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-surface-variant)] cursor-pointer">
+        <label for="correspondence-image" tabindex="{{ $lockHead ? -1 : 0 }}" role="button" x-on:keydown.enter.prevent="$el.click()" x-on:keydown.space.prevent="$el.click()" class="inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-bold bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-surface-variant)] cursor-pointer">
             <span class="material-symbols-rounded !text-[20px]">image</span>
             افزودن تصویر داخل متن
         </label>
-        <input id="correspondence-image" type="file" wire:model="form.image" accept="image/jpeg,image/png,image/webp" class="hidden" @disabled($lockHead)>
-        <label for="correspondence-files" class="inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-bold bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)] cursor-pointer">
-            <span class="material-symbols-rounded !text-[20px]">attach_file</span>
-            انتخاب فایل پیوست
-        </label>
-        <input id="correspondence-files" type="file" wire:model="form.files" multiple class="hidden" @disabled($lockAll)>
+        <input id="correspondence-image" type="file" wire:model="form.image" accept="image/jpeg,image/png,image/webp" class="hidden" @disabled($lockHead)
+               x-on:livewire-upload-start="holdImage()" x-on:livewire-upload-progress="touchImage()" x-on:livewire-upload-finish="releaseImage()"
+               x-on:livewire-upload-error="releaseImage()" x-on:livewire-upload-cancel="releaseImage()">
         @if($form->image)
             <span wire:key="correspondence-image-pending" class="text-xs text-[var(--md-sys-color-on-surface-variant)]">تصویر آمادهٔ ذخیره است.</span>
         @endif
-        @if($form->files !== [])
-            <span wire:key="correspondence-files-pending" class="text-xs text-[var(--md-sys-color-on-surface-variant)]">{{ convertToPersian(count($form->files)) }} پیوست آمادهٔ ذخیره است.</span>
-        @endif
-        <div wire:loading.delay wire:target="form.files, form.image">
+        <div wire:loading.delay wire:target="form.image">
             <x-ui.loaders.bar/>
         </div>
     </div>
+    <x-ui.forms.attach wire:model="form.files" input-id="correspondence-files" x-bind:data-extra="{{ count($savedFiles) }}"
+                       :accept="LetterForm::limits()['mimes']"
+                       :max-kb="LetterForm::limits()['per_file_kb']"
+                       :total-kb="LetterForm::limits()['total_kb']"
+                       :max-files="LetterForm::limits()['files']"
+                       label="انتخاب فایل پیوست"
+                       title="پیوست‌های نامه را اینجا رها کنید"
+                       :disabled="$lockAll"
+                       :files="$form->files"
+                       :error="collect($errors->get('form.files*'))->flatten()->all()"
+                       remove="removeUpload('form.files', '{key}')"
+                       clear="$set('form.files', [])" />
     <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">«تصویر داخل متن» را برای نمایش عکس در صفحهٔ نامه انتخاب کنید. برای فایل جداگانه از «پیوست» استفاده کنید. پس از انتخاب فایل، «ذخیره» را بزنید. {{ $state['rules']['فایل‌ها'] }}</p>
     @if($form->image)
         <div wire:key="correspondence-image-options" class="grid grid-cols-1 md:grid-cols-3 gap-2">
@@ -479,20 +487,14 @@
     @error('form.image')
         <p wire:key="correspondence-image-error" class="text-xs text-[var(--md-sys-color-error)] animate-pulse">{{ $message }}</p>
     @enderror
-    @error('form.files')
-        <p wire:key="correspondence-files-limit-error" class="text-xs text-[var(--md-sys-color-error)] animate-pulse">{{ $message }}</p>
-    @enderror
-    @error('form.files.*')
-        <p wire:key="correspondence-files-error" class="text-xs text-[var(--md-sys-color-error)] animate-pulse">{{ $message }}</p>
-    @enderror
     @foreach($savedFiles as $fileIndex => $file)
-        <div wire:key="correspondence-file-{{ $fileIndex }}" class="flex items-center justify-between gap-2 text-sm rounded-xl border border-[var(--md-sys-color-outline-variant)] px-3 py-2">
+        <div wire:key="correspondence-file-{{ $fileIndex }}" class="flex items-center justify-between gap-2 text-sm rounded-xl px-3 py-2 bg-[var(--md-sys-color-surface-container-highest)]">
             @if(isset($fileNames[$fileIndex]))
                 <x-ui.buttons.form wire:key="correspondence-file-link" :href="route('correspondence.attachment', [$letter->id, $fileIndex])" target="_blank" rel="nofollow" variant="ghost" icon="attach_file" class="no-underline"><bdi>{{ $file['name'] ?? '' }}</bdi></x-ui.buttons.form>
             @else
                 <span wire:key="correspondence-file-name" class="min-w-0 truncate"><bdi>{{ $file['name'] ?? '' }}</bdi></span>
             @endif
-            <x-ui.buttons.form type="button" variant="ghost" size="icon" icon="close" title="حذف پیوست" aria-label="حذف پیوست" class="!h-8 !w-8 !p-0 !rounded-lg" x-on:click="{{ confirmDialog('removeAttachment', 'حذف پیوست', 'این پیوست حذف شود؟', (int) $fileIndex, 'dispatch', 'danger') }}" :disabled="$lockAll"/>
+            <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" icon="close" title="حذف پیوست" aria-label="حذف پیوست" x-on:click="{{ confirmDialog('removeAttachment', 'حذف پیوست', 'این پیوست حذف شود؟', (int) $fileIndex, 'dispatch', 'danger') }}" :disabled="$lockAll"/>
         </div>
     @endforeach
 
@@ -511,7 +513,7 @@
     @if($state['smartBlocked'])
         <p wire:key="correspondence-smart-blocked" class="text-sm text-[var(--md-sys-color-on-surface-variant)]">{{ __('resources/correspondence/strings.errors.confidential_smart') }}</p>
     @elseif($state['smartOn'])
-        <div wire:key="correspondence-smart" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] p-3 flex flex-col gap-3">
+        <div wire:key="correspondence-smart" class="rounded-xl bg-[var(--md-sys-color-surface-container-low)] p-3 flex flex-col gap-3">
             <x-ui.forms.textarea label="از هوش مصنوعی چه نامه‌ای می‌خواهید؟" name="form.prompt" wire:model="form.prompt" :disabled="$lockAll" mark/>
             <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">هدف، مخاطب و اطلاعات لازم مثل نام، مبلغ و تاریخ را در درخواست بنویسید. پیوست‌ها به هوش مصنوعی فرستاده نمی‌شوند. پیش‌نویس را بررسی کنید و هر «[…]» را پیش از ارسال برای امضا با اطلاعات درست پر کنید.</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -549,10 +551,10 @@
     @endif
 
     <div class="flex flex-wrap gap-2">
-        <x-ui.buttons.form type="button" variant="tonal" icon="save" loading="save" x-bind:disabled="blocked" x-on:click="save()">ذخیره</x-ui.buttons.form>
+        <x-ui.buttons.form type="button" variant="tonal" icon="task_alt" loading="save" data-tags-flush x-bind:disabled="blocked" x-on:click="save()">ذخیره</x-ui.buttons.form>
         @if($state['structural'])
             <div wire:key="correspondence-share-actions" class="contents">
-                <x-ui.buttons.form wire:key="correspondence-share-open" type="button" variant="primary" icon="send" x-bind:disabled="blocked" x-on:click="openShare()">ارسال برای امضا</x-ui.buttons.form>
+                <x-ui.buttons.form wire:key="correspondence-share-open" type="button" variant="primary" icon="send" data-tags-flush x-bind:disabled="blocked" x-on:click="openShare()">ارسال برای امضا</x-ui.buttons.form>
                 <x-ui.modals.dialog name="correspondence-share" title="بررسی افراد پیش از ارسال برای امضا">
                     <div class="flex flex-col gap-2 text-sm">
                         <p>با این کار نامه برای افراد تعیین‌شده در دسترس قرار می‌گیرد و مسیر امضا شروع می‌شود. ایمیل گیرندگان بیرونی را پس از تأیید نهایی، جداگانه ارسال کنید.</p>
@@ -562,7 +564,7 @@
                         <p>رونوشت چاپی: <bdi>{{ $route['cc'] === [] ? '—' : implode('، ', $route['cc']) }}</bdi></p>
                         <p>بیرون سازمان: <bdi>{{ $route['external'] === [] ? '—' : implode('، ', $route['external']) }}</bdi></p>
                         <p>{{ $route['classification'] }} · {{ $route['sign_mode'] }} · {{ $route['route_mode'] }}</p>
-                        <x-ui.buttons.form type="button" variant="primary" icon="send" loading="shareLetter" x-bind:disabled="over" x-on:click="share()">ارسال</x-ui.buttons.form>
+                        <x-ui.buttons.form type="button" variant="primary" icon="send" loading="shareLetter" data-tags-flush x-bind:disabled="over || uploading > 0" x-on:click="share()">ارسال</x-ui.buttons.form>
                     </div>
                 </x-ui.modals.dialog>
             </div>

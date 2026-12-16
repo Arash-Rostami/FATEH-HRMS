@@ -9,7 +9,7 @@
         ['icon' => 'manage_accounts', 'color' => 'primary', 'label' => 'نمای خلاصه', 'text' => 'شرح وظیفه، مسئول و سطح اختیار تأییدشده را در یک نگاه ببینید.'],
         ['icon' => 'list_alt', 'color' => 'tertiary', 'label' => 'نمای جزئیات', 'text' => 'هر ردیف را باز کنید تا روش اجرایی، دفعات تکرار، میزان اثرگذاری و تفویض پیشنهادی را ببینید. اگر همکار دیگری در اختیار شریک باشد، نام او در «تفویض مشترک» دیده می‌شود.'],
         ['icon' => 'bolt', 'color' => 'secondary', 'label' => 'نمایش یک اختیار', 'text' => 'با انتخاب اختیار از جستجوی سراسری، فقط همان مورد و جزئیات آن نمایش داده می‌شود. برای بازگشت به فهرست کامل، «خروج از تمرکز» را انتخاب کنید.'],
-        ['icon' => 'expand_more', 'color' => 'primary', 'label' => 'باز/بسته‌کردن همه', 'text' => 'دکمهٔ «باز کردن همه» همهٔ ردیف‌ها را یکجا باز می‌کند و نامِ آن به «بستن همه» تغییر می‌کند.'],
+        ['icon' => 'expand_more', 'color' => 'primary', 'label' => 'باز/بسته‌کردن همه', 'text' => 'در رایانه، دو آیکون کوچک کنار هم‌اند. آیکون روشن، حالت فعلی است. نام هر کدام با نگه داشتن نشانگر دیده می‌شود. در گوشی این آیکون‌ها دیده نمی‌شوند.'],
     ];
 
     $statusRows = [
@@ -19,16 +19,16 @@
     ];
 
     $notes = [
-        'در نوار بالا، واحدهایی را می‌بینید که برایشان اختیار ثبت شده است. صفحه ابتدا روی واحد ثبت‌شده در پروفایل شما باز می‌شود.',
+        'در نوار بالا، واحدهایی را می‌بینید که برایشان اختیار ثبت شده است. صفحه ابتدا روی واحد ثبت‌شده در پروفایل شما باز می‌شود. دکمهٔ بازنشانی، جست‌وجو را پاک می‌کند و دوباره واحد خودتان را نشان می‌دهد.',
         'برای اصلاح یا افزودن اختیار، از مدیر سامانه بخواهید آن را در پنل مدیریت ثبت کند.',
         'برای پیدا کردن یک اختیار، بخشی از شرح وظیفه را جست‌وجو کنید. برای دیدن وظایف یک واحد، آن واحد را از نوار بالا انتخاب کنید.',
-        'عدد بالای فهرست، تعداد اختیاراتی را نشان می‌دهد که با واحد انتخاب‌شده و جست‌وجوی شما مطابقت دارند. برای دیدن جزئیات همهٔ موارد، کنار همان عدد «باز کردن همه» را بزنید.',
-        'با دکمهٔ «بارگذاری بیشتر»، ' . convertToPersian('20') . ' ردیفِ دیگر به فهرست اضافه می‌شود.',
+        'عدد کنار عنوان صفحه، تعداد اختیاراتی را نشان می‌دهد که با واحد انتخاب‌شده و جست‌وجوی شما مطابقت دارند. در رایانه، نمای خلاصه و نمای جزئیات دو آیکون کوچک کنار هم‌اند و عنوان صفحه با آیکون روشن عوض می‌شود. در گوشی این آیکون‌ها دیده نمی‌شوند.',
+        'هر بار «نمایش بیشتر» را بزنید، ' . convertToPersian('20') . ' ردیف دیگر اضافه می‌شود، تا ' . convertToPersian('100') . ' ردیف. اگر باز هم مورد مانده باشد، جست‌وجو را محدودتر کنید. با باز کردن ردیف، شرح کامل وظیفه دیده می‌شود.',
     ];
 @endphp
 
 <div x-data="{ tab: 'views' }">
-    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
         @foreach($tabs as $tab)
             <button
                 type="button"
@@ -54,7 +54,7 @@
                     'error' => 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]',
                 };
             @endphp
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $s['icon'] }}</span>
                 </div>
@@ -76,7 +76,7 @@
                     'error' => 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]',
                 };
             @endphp
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $s['icon'] }}</span>
                 </div>

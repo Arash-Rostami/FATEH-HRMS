@@ -18,7 +18,7 @@ const RETRY_MS = 75
 const escapeCSS = window.CSS?.escape ? (v) => CSS.escape(v) : (v) => v.replace(/"/g, '\\"')
 
 function scrollToRecord(key, attempt = 0) {
-    const el = document.querySelector(`[data-rf="${escapeCSS(key)}"]`)
+    const el = [...document.querySelectorAll(`[data-rf="${escapeCSS(key)}"]`)].find((n) => n.getClientRects().length)
 
     if (!el) {
         if (attempt < MAX_ATTEMPTS) setTimeout(() => scrollToRecord(key, attempt + 1), RETRY_MS)

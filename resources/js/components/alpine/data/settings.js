@@ -1,6 +1,6 @@
 import clipboardMixin from "../mixins/clipboard.js";
 import focusModeMixin from "../mixins/focusMode.js";
-import chatScaleMixin, { clearScale, readScale, MINE_STEPS } from "../mixins/chatScale.js";
+import chatScaleMixin, { clearScale, readScale, MINE_STEPS, EVENT_TEXT_SIZE, readChatTextStep, watchChatTextSize } from "../mixins/chatScale.js";
 
 const patternLoaders = {
     shapes: () => import("./patterns/shapes.js"),
@@ -46,7 +46,8 @@ const TABLE_MODULES = Object.freeze([
     { id: 'ai-report', label: 'گزارش ساز هوشمند', cols: true },
     { id: 'correspondence', label: 'مکاتبات', cols: true },
     { id: 'launchpad', label: 'پیشخوان برنامه‌ها', cols: true },
-    { id: 'media', label: 'رسانه', cols: true }
+    { id: 'media', label: 'رسانه', cols: true },
+    { id: 'release-request', label: 'پشتیبانی و بازخورد', cols: true, flags: false }
 ]);
 
 const MODULES_BY_ID = new Map(TABLE_MODULES.map(mod => [mod.id, mod]));
@@ -57,19 +58,23 @@ const CHAT_MODULES = Object.freeze([
     { id: 'project', label: 'پروژه‌ها' }
 ]);
 const SIDEBAR_MODULES = Object.freeze([...CHAT_MODULES, { id: 'media', label: 'کتابخانهٔ دانش' }]);
-const CHAT_RESET_FIELDS = Object.freeze(['messageFont', 'isHighlighted', 'backgroundPattern', 'backgroundPatternType', 'mineOpacity']);
+const CHAT_RESET_FIELDS = Object.freeze(['messageFont', 'fontSteps', 'isHighlighted', 'backgroundPattern', 'backgroundPatternType', 'mineOpacity']);
 const MENU_VIEW_MODES = Object.freeze(['grid', 'list', 'grouped']);
-const LABEL_PRESETS = Object.freeze(['all', 'icons', 'smart']);
 const CLOCK_MODES = Object.freeze(['fa', 'en']);
+const MODAL_STYLES = Object.freeze(['classic', 'iris', 'diag', 'blinds']);
+const MODAL_LABELS = Object.freeze({ classic: 'کلاسیک', iris: 'عنبیه', diag: 'مورب', blinds: 'کرکره' });
+const DIALOG_STYLES = Object.freeze(['classic', 'unfold', 'makeway', 'zoom']);
+const DIALOG_LABELS = Object.freeze({ classic: 'کلاسیک', unfold: 'گشایش', makeway: 'راه بده', zoom: 'زوم و جهش' });
 const layoutChoice = (title, setter, field, values, labels) => ({
     title, setter, field, options: values.map((value) => ({ value, label: labels[value] }))
 });
 const LAYOUT_CHOICES = Object.freeze([
     layoutChoice('نمای منو', 'setMenuViewMode', 'viewMode', MENU_VIEW_MODES, { grid: 'شبکه‌ای', list: 'فهرستی', grouped: 'دسته‌بندی‌شده' }),
-    layoutChoice('نمایش نوار پایین در گوشی', 'setBottomLabels', 'labels', LABEL_PRESETS, { all: 'آیکون و نام (پیش‌فرض)', icons: 'فقط آیکون', smart: 'پنهان شدن خودکار نوار' }),
-    layoutChoice('زبان نمایش ساعت', 'setClockMode', 'clock', CLOCK_MODES, { fa: 'فارسی', en: 'انگلیسی' })
+    layoutChoice('زبان نمایش ساعت', 'setClockMode', 'clock', CLOCK_MODES, { fa: 'فارسی', en: 'انگلیسی' }),
+    layoutChoice('انیمیشن فرم‌ها و پیام‌ها', 'setModalStyle', 'modalStyle', MODAL_STYLES, MODAL_LABELS),
+    layoutChoice('انیمیشن راهنما، منو و جستجو', 'setDialogStyle', 'dialogStyle', DIALOG_STYLES, DIALOG_LABELS)
 ]);
-const LAYOUT_KEYS =Object.freeze(['menu-view-mode', 'menu-sort-alpha', 'btm-labels', 'timer-mode']);
+const LAYOUT_KEYS =Object.freeze(['menu-view-mode', 'menu-sort-alpha', 'timer-mode', 'modal-style', 'dialog-style', 'modal-simple']);
 const chatKey = (scope) => `chat-settings:${scope}`;
 const sidebarKey = (scope) => `sb-collapsed:${scope}`;
 
@@ -77,9 +82,9 @@ const EXPORT_KEYS = Object.freeze([
     'user-theme', 'user-mode', 'app-density',
     'background-enabled', 'pattern-enabled', 'active-pattern', 'bg-tone',
     'font-size-level', 'reading-ruler', 'double-click-copy',
-    'dms-col-hidden', 'ths-col-hidden', 'reservation-col-hidden', 'taskboard-col-hidden', 'taskboard-table-col-hidden', 'taskboard-list-col-hidden', 'ai-report-col-hidden', 'correspondence-col-hidden', 'launchpad-col-hidden', 'media-col-hidden',
+    'dms-col-hidden', 'ths-col-hidden', 'reservation-col-hidden', 'taskboard-col-hidden', 'taskboard-table-col-hidden', 'taskboard-list-col-hidden', 'ai-report-col-hidden', 'correspondence-col-hidden', 'launchpad-col-hidden', 'media-col-hidden', 'release-request-col-hidden',
     'table-tools:dms', 'table-tools:ths', 'table-tools:reservation', 'table-tools:taskboard', 'table-tools:ai-report', 'table-tools:correspondence', 'table-tools:launchpad', 'table-tools:media',
-    'menu-declutter', 'menu-view-mode', 'menu-sort-alpha', 'btm-labels', 'timer-mode', 'header-scene',
+    'menu-declutter', 'menu-view-mode', 'menu-sort-alpha', 'timer-mode', 'header-scene', 'modal-style', 'dialog-style', 'modal-simple',
     'chat-muted-channels', 'chat-muted-contacts', 'chat-muted-projects', 'notification-sound-muted',
     'chat-push-channel', 'chat-push-contact', 'chat-push-project',
     'chat-ui-scale', 'chat-settings:contact', 'chat-settings:channel', 'chat-settings:project',
@@ -90,8 +95,13 @@ let activePatternInstance = null;
 let patternInitRunId = 0;
 let patternInitAbort = null;
 let watcherOwner = null;
+let faFormat;
+
+const fa = (value) => (faFormat ??= new Intl.NumberFormat('fa-IR')).format(value);
 
 export default function settings() {
+    let chatTextSizeAbort;
+
     return {
         ...clipboardMixin(),
         ...focusModeMixin(),
@@ -137,8 +147,18 @@ export default function settings() {
             };
             window.addEventListener('confirmation-confirmed', this._onConfirmed);
 
+            chatTextSizeAbort?.abort();
+            chatTextSizeAbort = new AbortController();
+            this.initChatScale(chatTextSizeAbort.signal);
+            for (const { id } of CHAT_MODULES) {
+                watchChatTextSize(id, (step) => {
+                    if (this.chat[id]) this.chat[id].fontStep = step;
+                }, chatTextSizeAbort.signal);
+            }
+
             this.initFocusFromSnapshot();
             this.refreshTableState();
+            this.refreshLayoutState();
             this.sceneOn = this._read('header-scene') !== 'false';
 
             if (!this.$store.focus.active) {
@@ -244,6 +264,10 @@ export default function settings() {
             this.focusDuration = minutes;
         },
 
+        setFocus(on) {
+            if (on !== this.$store.focus.active) this.toggleFocus();
+        },
+
         toggleFocus() {
             if (!this.$store.focus.active) {
                 this.activateFocus(this.focusDuration ?? null, this.currentPresence);
@@ -338,7 +362,27 @@ export default function settings() {
         },
 
         mineLabel(scope) {
-            return new Intl.NumberFormat('fa-IR').format(this.chat[scope].mineOpacity) + '٪';
+            return fa(this.chat[scope].mineOpacity) + '٪';
+        },
+
+        stepTextSize(scope, delta) {
+            const next = Math.max(-1, Math.min(3, this.chat[scope].fontStep + delta));
+            if (next === this.chat[scope].fontStep) return;
+            const steps = next === 0 ? {} : { all: next };
+            this._storeChat(scope, { ...this.chatSettings(scope), fontSteps: steps });
+            this.chat[scope].fontStep = next;
+            window.dispatchEvent(new CustomEvent(EVENT_TEXT_SIZE, { detail: { scope, steps } }));
+        },
+
+        resetTextSize(scope) {
+            if (this.chat[scope].fontStep === 0) return;
+            this._storeChat(scope, { ...this.chatSettings(scope), fontSteps: {} });
+            this.chat[scope].fontStep = 0;
+            window.dispatchEvent(new CustomEvent(EVENT_TEXT_SIZE, { detail: { scope, steps: {} } }));
+        },
+
+        textSizeLabel(scope) {
+            return fa(100 + this.chat[scope].fontStep * 10) + '٪';
         },
 
         toggleSidebarDefault(scope) {
@@ -353,6 +397,7 @@ export default function settings() {
                 const data = this.chatSettings(id);
                 return [id, {
                     messageFont: typeof data.messageFont === 'string' ? data.messageFont : 'default',
+                    fontStep: readChatTextStep(data.fontSteps),
                     isHighlighted: data.isHighlighted === true,
                     backgroundPattern: data.backgroundPattern === 'on' ? 'on' : 'off',
                     backgroundPatternType: typeof data.backgroundPatternType === 'string' ? data.backgroundPatternType : 'mesh',
@@ -364,10 +409,12 @@ export default function settings() {
 
         resetChat() {
             clearScale();
+            this.setScaleTarget('ui');
             for (const { id } of CHAT_MODULES) {
                 const data = this.chatSettings(id);
                 for (const field of CHAT_RESET_FIELDS) delete data[field];
                 this._storeChat(id, data);
+                window.dispatchEvent(new CustomEvent(EVENT_TEXT_SIZE, { detail: { scope: id, steps: {} } }));
             }
             for (const { id } of SIDEBAR_MODULES) this._drop(sidebarKey(id));
             this.refreshChatState();
@@ -404,14 +451,42 @@ export default function settings() {
 
         refreshLayoutState() {
             const view = this._readJson('menu-view-mode');
-            const labels = this._read('btm-labels');
+            const fx = this._read('modal-style');
+            const dialogFx = this._read('dialog-style');
+            const focus = this.$store.focus;
             this.layout = {
                 viewMode: MENU_VIEW_MODES.includes(view) ? view : 'grid',
                 sortAlpha: !!this._readJson('menu-sort-alpha'),
-                declutter: this._readFlag('menu-declutter', 'true'),
-                labels: LABEL_PRESETS.includes(labels) ? labels : 'all',
-                clock: this._read('timer-mode') === 'en' ? 'en' : 'fa'
+                get declutter() { return focus.declutter; },
+                clock: this._read('timer-mode') === 'en' ? 'en' : 'fa',
+                modalStyle: MODAL_STYLES.includes(fx) ? fx : 'classic',
+                dialogStyle: DIALOG_STYLES.includes(dialogFx) ? dialogFx : 'classic',
+                simpleModals: this._read('modal-simple') === 'true'
             };
+        },
+
+        setSimpleModals(on) {
+            on = !!on;
+            if (on) this._write('modal-simple', 'true');
+            else this._drop('modal-simple');
+            this.layout.simpleModals = on;
+            document.dispatchEvent(new CustomEvent('prefs:modal-style'));
+        },
+
+        setModalStyle(style) {
+            this._setFx('modal-style', 'modalStyle', style, MODAL_STYLES);
+        },
+
+        setDialogStyle(style) {
+            this._setFx('dialog-style', 'dialogStyle', style, DIALOG_STYLES);
+        },
+
+        _setFx(key, field, style, allowed) {
+            if (!allowed.includes(style)) return;
+            if (style === 'classic') this._drop(key);
+            else this._write(key, style);
+            this.layout[field] = style;
+            document.dispatchEvent(new CustomEvent('prefs:modal-style'));
         },
 
         setMenuViewMode(mode) {
@@ -426,12 +501,12 @@ export default function settings() {
             this.layout.sortAlpha = on;
         },
 
+        toggleDeclutter() {
+            this.setDeclutter(!this.layout.declutter);
+        },
+
         setDeclutter(on) {
-            on = !!on;
-            this._write('menu-declutter', on ? 'true' : 'false');
-            document.documentElement.classList.toggle('declutter', on);
-            window.dispatchEvent(new CustomEvent('declutter', { detail: { on } }));
-            this.refreshLayoutState();
+            this.$store.focus.setDeclutter(on);
         },
 
         setScene(on) {
@@ -445,21 +520,18 @@ export default function settings() {
             this.setScene(!this.sceneOn);
         },
 
-        setBottomLabels(preset) {
-            if (!LABEL_PRESETS.includes(preset)) return;
-            this._write('btm-labels', preset);
-            this.layout.labels = preset;
-        },
-
         setClockMode(mode) {
             if (!CLOCK_MODES.includes(mode)) return;
             this._write('timer-mode', mode);
             this.layout.clock = mode;
+            window.dispatchEvent(new CustomEvent('prefs:clock-mode', { detail: mode }));
         },
 
         resetLayout() {
             this.setDeclutter(false);
             for (const key of LAYOUT_KEYS) this._drop(key);
+            window.dispatchEvent(new CustomEvent('prefs:clock-mode', { detail: 'fa' }));
+            document.dispatchEvent(new CustomEvent('prefs:modal-style'));
             this.refreshLayoutState();
         },
 
@@ -635,6 +707,7 @@ export default function settings() {
             this._isDestroyed = true;
 
             window.removeEventListener('confirmation-confirmed', this._onConfirmed);
+            chatTextSizeAbort?.abort();
 
             patternInitAbort?.abort();
             patternInitAbort = null;

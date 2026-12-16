@@ -251,6 +251,9 @@ class CalendarTest extends TestCase
             ->assertSeeHtml('view = &#039;month&#039;;$wire.toggleView(&#039;month&#039;)')
             ->assertSeeHtml('view = &#039;week&#039;;$wire.toggleView(&#039;week&#039;)')
             ->assertSeeHtml('view = &#039;day&#039;;$wire.toggleView(&#039;day&#039;)')
+            ->assertSeeHtml('open = false; view = &#039;month&#039;; $wire.toggleView(&#039;month&#039;)')
+            ->assertSeeHtml('open = false; view = &#039;week&#039;; $wire.toggleView(&#039;week&#039;)')
+            ->assertSeeHtml('open = false; view = &#039;day&#039;; $wire.toggleView(&#039;day&#039;)')
             ->assertDontSeeHtml('$wire.view = ')
             ->assertSeeHtml('title="پنهان‌کردن جمعه"')
             ->call('toggleView', 'week')
@@ -654,11 +657,11 @@ class CalendarTest extends TestCase
             ->assertSet('navigationDate', '1405-05-15');
     }
 
-    public function test_next_period_steps_seven_days_for_week_view()
+    public function test_next_period_steps_one_day_for_week_view()
     {
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
         $expected = Jalalian::fromCarbon(
-            Jalalian::fromFormat('Y-m-d', '1405-05-15')->toCarbon()->addDays(7)
+            Jalalian::fromFormat('Y-m-d', '1405-05-15')->toCarbon()->addDay()
         )->format('Y-m-d');
 
         Livewire::withoutLazyLoading();
@@ -817,7 +820,7 @@ class CalendarTest extends TestCase
             ->set('selectedDate', 'not-a-date');
 
         $this->assertCount(0, $component->instance()->selectedDayEvents);
-        $this->assertStringContainsString('wire:key="calendar-day-empty"', $component->html());
+        $this->assertStringContainsString('wire:key="calendar-day-empty-', $component->html());
     }
 
     public function test_open_create_modal_resets_form_to_selected_date_defaults()
@@ -1083,6 +1086,22 @@ class CalendarTest extends TestCase
             ->assertSet('isShareModalOpen', true)
             ->assertSet('sharingEventId', $event->id)
             ->assertSet('shareRecipientIds', [(string) $recipient->id]);
+    }
+
+    public function test_create_and_share_modals_render_without_the_private_ready_gate()
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $event = Event::factory()->create(['user_id' => $user->id, 'date' => Carbon::create(2099, 7, 23, 9)]);
+
+        Livewire::withoutLazyLoading();
+        $create = Livewire::actingAs($user)->test(Calendar::class)->call('openCreateModal')->html();
+        $this->assertStringNotContainsString('x-show="ready"', $create);
+        $this->assertStringNotContainsString('ready: false', $create);
+
+        Livewire::withoutLazyLoading();
+        $share = Livewire::actingAs($user)->test(Calendar::class)->call('openShareModal', $event->id)->html();
+        $this->assertStringNotContainsString('x-show="ready"', $share);
+        $this->assertStringNotContainsString('ready: false', $share);
     }
 
     public function test_open_share_modal_silently_refuses_non_owner()
@@ -1572,8 +1591,7 @@ class CalendarTest extends TestCase
         $anniversary = $events->firstWhere('id', 'anniversary-' . $profile->id);
 
         $this->assertNotNull($anniversary);
-        $this->assertStringContainsString('2مین', $anniversary['title']);
-        $this->assertStringContainsString('سالگرد همکاری', $anniversary['title']);
+        $this->assertSame('سالگرد همکاری ' . $user->name . ' (۲ سال)', $anniversary['title']);
     }
 
     public function test_mount_marks_calendar_viewed_for_today(): void
@@ -1602,6 +1620,23 @@ class CalendarTest extends TestCase
         $versionAfterSecondOpen = Cache::get('menu_state:version');
 
         $this->assertSame($versionAfterFirstOpen, $versionAfterSecondOpen);
+    }
+
+    public function test_phone_menu_hides_the_view_rows_a_tenant_switched_off(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+
+        Livewire::withoutLazyLoading();
+        $all = Livewire::actingAs($user)->test(Calendar::class)->html();
+
+        config(['app.off' => ['calendar:week']]);
+        Livewire::withoutLazyLoading();
+        $html = Livewire::actingAs($user)->test(Calendar::class)->html();
+
+        $this->assertStringContainsString('$wire.toggleView(&#039;week&#039;)', $all);
+        $this->assertStringNotContainsString('$wire.toggleView(&#039;week&#039;)', $html);
+        $this->assertStringContainsString('$wire.toggleView(&#039;month&#039;)', $html);
+        $this->assertStringContainsString('$wire.toggleView(&#039;day&#039;)', $html);
     }
 
     public function test_visibility_legend_renders_privacy_and_ownership_explanations(): void
@@ -1640,7 +1675,9 @@ class CalendarTest extends TestCase
         $component = Livewire::actingAs($user)->test(Calendar::class)
             ->call('toggleView', 'week')
             ->assertHasNoErrors()
-            ->assertSet('view', 'week');
+            ->assertSet('view', 'week')
+            ->assertSee('روز انتخاب‌شده')
+            ->assertSee('کل هفته');
 
         $range = $component->instance()->rangeEvents;
         $this->assertArrayHasKey('byDay', $range);

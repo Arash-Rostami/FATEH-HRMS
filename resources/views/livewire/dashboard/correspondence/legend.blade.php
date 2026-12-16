@@ -51,7 +51,7 @@
 @endphp
 
 <div x-data="correspondenceLegend()">
-    <div role="tablist" class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+    <div role="tablist" class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
         @foreach($tabs as $tab)
             <button type="button" role="tab" x-on:click="select('{{ $tab['id'] }}')" x-bind:aria-selected="isTab('{{ $tab['id'] }}')" title="{{ $tab['label'] }}"
                     class="text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60 aria-selected:bg-[var(--md-sys-color-primary)] aria-selected:text-[var(--md-sys-color-on-primary)] aria-selected:shadow-md flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-bold transition-all duration-200">
@@ -75,7 +75,7 @@
             <div x-show="isTab('{{ $tab['id'] }}')" x-cloak class="space-y-2">
                 <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] px-1 mb-1">{{ $sections[$tab['id']]['intro'] }}</p>
                 @foreach($sections[$tab['id']]['rows'] as $s)
-                    <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+                    <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                         <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses($s['color']) }}">
                             <span class="material-symbols-rounded text-[16px]">{{ $s['icon'] }}</span>
                         </div>

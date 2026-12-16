@@ -3,7 +3,7 @@
 <div class="space-y-5 animate-[fade-in_0.4s_ease-out]" dir="rtl">
 
     {{-- Security Warning Banner --}}
-    <div class="relative overflow-hidden rounded-2xl bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)] border border-[var(--md-sys-color-error)]/20 p-5">
+    <div class="relative overflow-hidden rounded-2xl bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)] p-5">
         <div class="absolute -right-4 -top-4 opacity-[0.08] pointer-events-none">
             <span class="material-symbols-rounded text-[100px]">vpn_key</span>
         </div>
@@ -20,17 +20,7 @@
     </div>
 
     {{-- Change Own Password (collapsed by default) --}}
-    <div x-data="{ open: false }" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-low)] shadow-sm w-full overflow-hidden">
-        <button type="button" @click="open = !open"
-                class="w-full flex items-center justify-between gap-2 px-4 py-3 text-right hover:bg-[var(--md-sys-color-surface-variant)]/30 transition-colors">
-            <span class="flex items-center gap-2 text-sm font-bold text-[var(--md-sys-color-on-surface)]">
-                <span class="material-symbols-rounded text-[18px] text-[var(--md-sys-color-primary)]">password</span>
-                تغییر رمز عبور
-            </span>
-            <span class="material-symbols-rounded text-[18px] text-[var(--md-sys-color-on-surface-variant)] transition-transform duration-200" :class="open ? 'rotate-180' : ''">expand_more</span>
-        </button>
-
-        <div x-show="open" x-collapse x-cloak style="display:none" class="px-4 pb-4 pt-1 border-t border-[var(--md-sys-color-outline-variant)]/60">
+    <x-ui.tools-panel wire:key="credentials-password-panel" title="تغییر رمز عبور" icon="password" class="w-full">
             <form wire:submit.prevent="savePassword" class="space-y-4">
                 <x-ui.forms.input
                     type="password"
@@ -64,19 +54,18 @@
                         type="submit"
                         loading="savePassword"
                         loading-text="در حال ذخیره..."
-                        icon="save"
-                        class="px-5 py-2 rounded-xl text-sm font-bold hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] hover:shadow-md duration-300"
+                        icon="task_alt"
                     >
                         تغییر رمز عبور
                     </x-ui.buttons.form>
                 </div>
             </form>
-        </div>
-    </div>
+    </x-ui.tools-panel>
 
     @if(LockPolicy::isHolder(auth()->user()))
         <a wire:key="credentials-module-locks" href="{{ route('filament.admin.pages.module-locks') }}" target="_blank" rel="noopener noreferrer"
-           class="flex items-center justify-between gap-2 rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-low)] px-4 py-3 shadow-sm hover:bg-[var(--md-sys-color-surface-variant)]/30 transition-colors">
+           class="group relative overflow-hidden flex items-center justify-between gap-2 rounded-xl px-4 py-3 shadow-sm hover:bg-[var(--md-sys-color-surface-variant)]/30 transition-colors bg-[var(--md-sys-color-surface-container-highest)]">
+            <x-ui.card-bar/>
             <span class="flex items-center gap-2 text-sm font-bold text-[var(--md-sys-color-on-surface)]">
                 <span class="material-symbols-rounded text-[18px] text-[var(--md-sys-color-primary)]">lock</span>
                 {{ __('resources/lock/strings.manage.title') }}
@@ -92,6 +81,7 @@
     @include('components.dashboard.header.focus-chip')
 
     @if($this->hasAnyCredentials)
+        <div wire:key="credentials-list" class="space-y-5">
         {{-- Search --}}
         <div class="relative max-w-sm">
             <x-ui.forms.input
@@ -106,11 +96,10 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             @forelse($this->credentials as $cred)
                 <div wire:key="cred-{{ $cred->id }}" data-rf="credentials-{{ $cred->id }}"
-                     class="group relative flex flex-col rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] overflow-hidden transition-all duration-200 hover:border-[var(--md-sys-color-primary)]/40 hover:shadow-md hover:-translate-y-0.5 shadow-sm">
+                     class="group relative flex flex-col rounded-2xl bg-[var(--md-sys-color-surface)] overflow-hidden transition-all duration-200 shadow-sm">
 
                     {{-- Top accent --}}
-                    <div class="h-[3px] w-full bg-[var(--md-sys-color-primary)]"
-                         style="box-shadow: 0 0 8px color-mix(in srgb, var(--md-sys-color-primary) 40%, transparent)"></div>
+                    <x-ui.card-bar/>
 
                     {{-- Watermark --}}
                     <div class="absolute bottom-2 left-2 opacity-[0.04] pointer-events-none group-hover:opacity-[0.07] transition-opacity duration-500">
@@ -132,7 +121,7 @@
                             <div class="text-[10px] uppercase tracking-widest font-bold text-[var(--md-sys-color-on-surface-variant)] mb-1.5">
                                 نام کاربری
                             </div>
-                            <div class="flex items-center justify-between bg-[var(--md-sys-color-surface-variant)]/40 rounded-xl px-3 py-2 border border-[var(--md-sys-color-outline-variant)]/60 hover:border-[var(--md-sys-color-primary)]/40 transition-colors">
+                            <div class="flex items-center justify-between rounded-xl px-3 py-2 transition-colors bg-[var(--md-sys-color-surface-container-highest)]">
                                 <span class="font-mono text-sm truncate select-all text-[var(--md-sys-color-on-surface)] flex-1"
                                       dir="ltr">{{ $cred->username }}</span>
                                 <x-ui.buttons.copy text="{{ $cred->username }}" message="نام کاربری کپی شد"/>
@@ -144,7 +133,7 @@
                             <div class="text-[10px] uppercase tracking-widest font-bold text-[var(--md-sys-color-on-surface-variant)] mb-1.5">
                                 رمز عبور
                             </div>
-                            <div class="flex items-center justify-between bg-[var(--md-sys-color-surface-variant)]/40 rounded-xl px-3 py-2 border border-[var(--md-sys-color-outline-variant)]/60 hover:border-[var(--md-sys-color-primary)]/40 transition-colors">
+                            <div class="flex items-center justify-between rounded-xl px-3 py-2 transition-colors bg-[var(--md-sys-color-surface-container-highest)]">
                                 <div class="flex items-center gap-2 overflow-hidden flex-1">
                                     <button type="button" @click="show = !show"
                                             class="flex-shrink-0 text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-primary)] transition-colors focus:outline-none">
@@ -163,7 +152,7 @@
 
                         {{-- Note --}}
                         @if($cred->note)
-                            <div class="flex gap-2 p-3 rounded-xl bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] border border-[var(--md-sys-color-secondary)]/10">
+                            <div class="flex gap-2 p-3 rounded-xl bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">
                                 <span class="material-symbols-rounded text-[15px] flex-shrink-0 mt-0.5">info</span>
                                 <p class="text-[11px] leading-relaxed">{{ Str::limit($cred->note, 80) }}</p>
                             </div>
@@ -172,36 +161,27 @@
                         {{-- Link CTA --}}
                         @if($cred->link)
                             <div class="mt-auto pt-1">
-                                <a href="{{ $cred->link }}" target="_blank"
-                                   class="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] text-sm font-bold hover:opacity-90 active:scale-[0.98] transition-all shadow-sm">
-                                    <span class="material-symbols-rounded text-[16px]">open_in_new</span>
+                                <x-ui.buttons.form :href="$cred->link" target="_blank" rel="noopener noreferrer" variant="primary" icon="open_in_new" class="w-full">
                                     ورود به سامانه
-                                </a>
+                                </x-ui.buttons.form>
                             </div>
                         @endif
                     </div>
                 </div>
 
             @empty
-                <div wire:key="credentials-empty" class="col-span-full">
-                    <div class="flex flex-col items-center justify-center py-16 text-center bg-[var(--md-sys-color-surface)] rounded-2xl border border-dashed border-[var(--md-sys-color-outline-variant)] shadow-sm">
-                        <x-ui.empty icon="search_off" title="نتیجه‌ای یافت نشد" description="هیچ سامانه‌ای با عبارت «{{ $search }}» مطابقت ندارد." variant="search" :animate="true">
-                            <button type="button" wire:click="$set('search', '')" class="mt-5 px-5 py-2 rounded-xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] font-bold text-sm hover:brightness-95 transition-all">پاک کردن جستجو</button>
-                        </x-ui.empty>
-                    </div>
+                <div wire:key="credentials-empty" class="col-span-full rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm">
+                    <x-ui.empty icon="search_off" title="نتیجه‌ای یافت نشد" description="هیچ سامانه‌ای با عبارت «{{ $search }}» مطابقت ندارد." variant="search">
+                        <x-ui.buttons.form variant="tonal" wire:click="$set('search', '')">پاک کردن جستجو</x-ui.buttons.form>
+                    </x-ui.empty>
                 </div>
             @endforelse
         </div>
+        </div>
 
     @else
-        {{-- Empty State --}}
-        <div class="flex flex-col items-center justify-center py-20 text-center bg-[var(--md-sys-color-surface)] rounded-2xl border border-dashed border-[var(--md-sys-color-outline-variant)] shadow-sm">
-            <div class="w-20 h-20 rounded-2xl bg-[var(--md-sys-color-surface-variant)] flex items-center justify-center mb-5 text-[var(--md-sys-color-on-surface-variant)]">
-                <span class="material-symbols-rounded text-[44px]">no_accounts</span>
-            </div>
-            <h3 class="text-xl font-bold text-[var(--md-sys-color-on-surface)] mb-2">اطلاعاتی برای نمایش وجود ندارد</h3>
-            <p class="text-sm text-[var(--md-sys-color-on-surface-variant)] max-w-sm leading-relaxed">هیچ حساب کاربری
-                برای سامانه‌های سازمانی توسط ادمین برای شما تعریف نشده است.</p>
+        <div wire:key="credentials-none" class="contents">
+            <x-ui.empty icon="no_accounts" title="اطلاعاتی برای نمایش وجود ندارد" description="هیچ حساب کاربری برای سامانه‌های سازمانی توسط ادمین برای شما تعریف نشده است."/>
         </div>
     @endif
 

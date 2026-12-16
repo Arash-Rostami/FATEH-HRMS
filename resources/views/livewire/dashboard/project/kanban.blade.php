@@ -1,218 +1,52 @@
 @php
     $isPersonalBoard = false;
     $activeTab = null;
-    $staffMembers = $this->staffMembers;
     $departmentOptions = $this->departmentOptions;
 @endphp
 
-<div wire:key="kanban-{{ $activeProjectId }}" x-data="{ moreOpen: false }" @project-kanban-refresh.window="$wire.loadKanbanBoard()">
-    <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-2 p-2 mb-3 rounded-xl bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-low)_88%,transparent)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]">
-        <div class="flex-1 min-w-[160px] max-w-xs">
-            <x-ui.forms.search name="kanbanSearch" model="kanbanSearch" placeholder="جست‌وجو در برد…"/>
+<div wire:key="kanban-{{ $activeProjectId }}" x-data @project-kanban-refresh.window="$wire.loadKanbanBoard()">
+    <x-ui.tools-panel wire:key="project-kanban-tools" icon="tune" :hint="$this->kanbanActiveFilterCount > 0 ? 'فیلتر فعال: ' . convertToPersian($this->kanbanActiveFilterCount) : 'برای جست‌وجو، فیلتر و نمای برد، باز کنید'" class="mb-3 !overflow-visible [&>div:first-child]:inset-x-4">
+    <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5 sm:gap-2">
+        <div class="flex-1 min-w-[160px] max-sm:w-full">
+            <x-ui.forms.search name="kanbanSearch" model="kanbanSearch" placeholder="جست‌وجو در برد…" class="!h-10 !leading-[40px]"/>
         </div>
 
-        @php
-            $onlyMine = (int) $this->kanbanAssigneeFilter === (int) auth()->id();
-        @endphp
-        <button type="button" wire:click="toggleKanbanMine" title="فقط وظایف محول‌شده به من"
-                class="flex shrink-0 items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-primary)] whitespace-nowrap {{ $onlyMine ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] font-bold' : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/50' }}">
-            <span class="material-symbols-rounded text-[14px]">person_check</span>
-            <span>وظایف من</span>
-        </button>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+            @php
+                $onlyMine = (int) $this->kanbanAssigneeFilter === (int) auth()->id();
+            @endphp
+            <x-ui.buttons.form wire:key="kanban-mine" :variant="$onlyMine ? 'primary' : 'tonal'" size="icon" icon="person_check" wire:click="toggleKanbanMine" title="فقط وظایف محول‌شده به من" aria-label="فقط وظایف محول‌شده به من"/>
 
-        <span class="relative inline-flex shrink-0">
-            <button
-                type="button"
-                @click="moreOpen = !moreOpen"
-                class="flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/50 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-primary)] whitespace-nowrap"
-            >
-                <span>سایر فیلترها</span>
-                <span class="material-symbols-rounded text-[14px] transition-transform duration-300" x-bind:class="moreOpen ? 'rotate-180' : ''">expand_more</span>
-            </button>
+            <div class="shrink-0">
+                <x-ui.buttons.view-toggle :modes="$taskBoardPresenter->viewModes(['card', 'list'])" state="$wire.viewMode" action="setViewMode" :responsive="true"/>
+            </div>
+
             @if($this->kanbanActiveFilterCount > 0)
-                <span wire:key="kanban-filter-badge" class="absolute -top-1 -left-1 flex h-4 w-4 min-w-[16px] items-center justify-center rounded-sm bg-[var(--md-sys-color-tertiary)] px-1 text-[9px] font-bold leading-none text-[var(--md-sys-color-on-tertiary)] shadow ring-2 ring-[var(--md-sys-color-surface)]">{{ $this->kanbanActiveFilterCount > 9 ? '9+' : $this->kanbanActiveFilterCount }}</span>
+                <x-ui.buttons.form wire:key="kanban-clear-filters" variant="tonal" size="icon" icon="filter_alt_off" wire:click="clearKanbanFilters" title="پاک‌سازی فیلترها" aria-label="پاک‌سازی فیلترها"/>
             @endif
-        </span>
-
-        @if($this->kanbanActiveFilterCount > 0)
-            <button
-                wire:key="kanban-clear-filters"
-                type="button"
-                wire:click="clearKanbanFilters"
-                class="flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/50 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-primary)] whitespace-nowrap shrink-0"
-            >
-                <span class="material-symbols-rounded text-[14px]">filter_alt_off</span>
-                <span>پاک‌کردن فیلترها</span>
-            </button>
-        @endif
+        </div>
     </div>
 
-    <div
-        x-show="moreOpen"
-        x-cloak
-        x-transition:enter="transition ease-out duration-200"
-        x-transition:enter-start="opacity-0 -translate-y-2"
-        x-transition:enter-end="opacity-100 translate-y-0"
-        x-transition:leave="transition ease-in duration-150"
-        x-transition:leave-start="opacity-100 translate-y-0"
-        x-transition:leave-end="opacity-0 -translate-y-2"
-        class="flex flex-col sm:flex-row flex-wrap sm:items-center gap-2 p-2 mb-3 rounded-xl bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-low)_88%,transparent)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]"
-    >
-        <div class="w-full sm:w-40 shrink-0">
-            <x-ui.forms.select label="مهلت" name="kanbanDeadlineFilter" wire:model.live="kanbanDeadlineFilter" icon="schedule">
-                @php $dfCounts = $this->kanbanDeadlineFilterCounts; @endphp
-                @php $deadlineOptions = ['overdue' => 'سررسید گذشته', 'today' => 'امروز', 'week' => 'این هفته']; @endphp
-                <option value="">همه مهلت‌ها</option>
-                @foreach($deadlineOptions as $value => $label)
-                    <option value="{{ $value }}">{{ $label }}@if(($dfCounts[$value] ?? 0) > 0) ({{ convertToPersian($dfCounts[$value]) }})@endif</option>
-                @endforeach
-            </x-ui.forms.select>
-        </div>
-
-        <div class="w-full sm:w-36 shrink-0">
-            <x-ui.forms.select label="اولویت" name="kanbanPriorityFilter" wire:model.live="kanbanPriorityFilter" icon="flag">
-                <option value="">همه اولویت‌ها</option>
-                @foreach(\App\Enums\TaskPriority::cases() as $p)
-                    <option value="{{ $p->value }}">{{ $p->getLabel() }}</option>
-                @endforeach
-            </x-ui.forms.select>
-        </div>
-
-        @if(count($this->kanbanLabelOptions))
-            <div
-                wire:key="kanban-filter-labels"
-                class="relative w-full sm:w-36 shrink-0 md3-input-group"
-                x-data="{ open: false }"
-                @click.away="open = false"
-            >
-                <button
-                    type="button"
-                    @click="open = !open"
-                    :aria-expanded="open"
-                    class="md3-input flex w-full appearance-none items-center pr-10 text-right text-sm"
-                >
-                    <span class="truncate">
-                        {{ count($this->kanbanLabelFilter) ? 'برچسب‌ها (' . count($this->kanbanLabelFilter) . ')' : 'برچسب‌ها' }}
-                    </span>
-                </button>
-
-                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-[var(--md-sys-color-on-surface-variant)]">
-                    <span class="material-symbols-rounded text-[20px]">
-                        sell
-                    </span>
-                </div>
-
-                <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[var(--md-sys-color-on-surface-variant)]">
-                    <span
-                        class="material-symbols-rounded text-[18px]"
-                        :class="{ 'rotate-180': open }"
-                    >
-                        expand_more
-                    </span>
-                </div>
-
-                <div
-                    x-show="open"
-                    x-cloak
-                    class="absolute z-40 mt-1 w-full overflow-hidden rounded-lg border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-high)] shadow-xl"
-                >
-                    <div class="max-h-60 overflow-y-auto custom-scrollbar">
-                        @foreach($this->kanbanLabelOptions as $label)
-                            @php
-                                $isChecked = in_array($label, $this->kanbanLabelFilter, true);
-                            @endphp
-
-                            <button
-                                type="button"
-                                wire:click="toggleKanbanLabelFilter({{ \Illuminate\Support\Js::from($label) }})"
-                                @class([
-                                    'flex w-full items-center gap-2 px-3 py-2.5 text-right text-xs',
-                                    'bg-[var(--md-sys-color-primary-container)]/50 text-[var(--md-sys-color-on-surface)] font-medium' => $isChecked,
-                                    'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container)]' => !$isChecked,
-                                ])
-                            >
-                                <span class="material-symbols-rounded text-[17px]">
-                                    {{ $isChecked ? 'check_box' : 'check_box_outline_blank' }}
-                                </span>
-
-                                <span class="min-w-0 truncate" dir="auto">
-                                    {{ $label }}
-                                </span>
-                            </button>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-        @endif
-
-        @if(count($this->kanbanSchemeOptions))
-            <div wire:key="kanban-filter-scheme" class="w-full sm:w-36 shrink-0">
-                <x-ui.forms.select label="طرح" name="kanbanSchemeFilter" wire:model.live="kanbanSchemeFilter" icon="schema">
-                    <option value="">همه طرح‌ها</option>
-                    @foreach($this->kanbanSchemeOptions as $scheme)
-                        <option value="{{ $scheme }}">{{ $scheme }}</option>
-                    @endforeach
-                </x-ui.forms.select>
-            </div>
-        @endif
-
-        @if(count($this->kanbanUnitOptions))
-            <div wire:key="kanban-filter-unit" class="w-full sm:w-36 shrink-0">
-                <x-ui.forms.select label="واحد" name="kanbanUnitFilter" wire:model.live="kanbanUnitFilter" icon="account_tree">
-                    <option value="">همه واحدها</option>
-                    @foreach($this->kanbanUnitOptions as $unit)
-                        <option value="{{ $unit }}">{{ $unit }}</option>
-                    @endforeach
-                </x-ui.forms.select>
-            </div>
-        @endif
-
-        @if(count($this->kanbanSectionOptions))
-            <div wire:key="kanban-filter-section" class="w-full sm:w-36 shrink-0">
-                <x-ui.forms.select label="بخش" name="kanbanSectionFilter" wire:model.live="kanbanSectionFilter" icon="segment">
-                    <option value="">همه بخش‌ها</option>
-                    @foreach($this->kanbanSectionOptions as $section)
-                        <option value="{{ $section }}">{{ $section }}</option>
-                    @endforeach
-                </x-ui.forms.select>
-            </div>
-        @endif
-
-        <div class="w-full sm:w-36 shrink-0">
-            <x-ui.forms.select label="مسئول پیگیری" name="kanbanResponsibleFilter" wire:model.live="kanbanResponsibleFilter" icon="support_agent">
-                <option value="">همهٔ مسئولان پیگیری</option>
-                @foreach($staffMembers as $staff)
-                    <option value="{{ $staff['id'] }}">{{ $staff['full_name'] }}</option>
-                @endforeach
-            </x-ui.forms.select>
-        </div>
-
-        <div class="w-full sm:w-36 shrink-0">
-            <x-ui.forms.select label="بخش سازمانی" name="kanbanDepartmentFilter" wire:model.live="kanbanDepartmentFilter" icon="corporate_fare">
-                <option value="">همهٔ بخش‌های سازمانی</option>
-                @foreach($departmentOptions as $code => $label)
-                    <option value="{{ $code }}">{{ $label }}</option>
-                @endforeach
-            </x-ui.forms.select>
-        </div>
-
-        @if(count($this->kanbanAssigneeOptions))
-            <div wire:key="kanban-filter-assignee" class="w-full sm:w-36 shrink-0">
-                <x-ui.forms.select label="مسئول انجام" name="kanbanAssigneeFilter" wire:model.live="kanbanAssigneeFilter" icon="assignment_ind">
-                    <option value="">همه مسئول‌ها</option>
-                    @foreach($this->kanbanAssigneeOptions as $id => $name)
-                        <option value="{{ $id }}">{{ $name }}</option>
-                    @endforeach
-                </x-ui.forms.select>
-            </div>
-        @endif
+    <div class="flex flex-wrap items-center max-md:justify-center gap-2">
+        @foreach($filterDropdowns as $kf)
+            <x-ui.forms.filter-dropdown wire:key="kanban-filter-{{ $kf['prop'] }}" :icon="$kf['icon']" :label="$kf['label']" :active="$kf['active']" :clear="$kf['clear']" :options="$kf['options']"/>
+        @endforeach
     </div>
+    </x-ui.tools-panel>
 
-    <div wire:loading.remove wire:target="loadKanbanBoard" class="flex flex-row flex-1 min-h-0 items-start overflow-x-auto gap-3 md:gap-4 pb-2 snap-x snap-mandatory md:snap-none">
+    @if($viewMode === 'list')
+        <div wire:key="project-kanban-view-list" wire:loading.remove wire:target="loadKanbanBoard,setViewMode" class="contents">
+            @include('livewire.dashboard.taskboard.list', $list)
+        </div>
+    @else
+    <div wire:key="project-kanban-view-card" wire:loading.remove wire:target="loadKanbanBoard,setViewMode" class="flex flex-row flex-1 min-h-0 items-start overflow-x-auto gap-3 md:gap-4 pb-2 snap-x snap-mandatory md:snap-none">
+        @php
+            $columnConfigMap = $this->taskBoardPresenter->columnConfig();
+        @endphp
         @foreach(['todo', 'in-progress', 'pending', 'done'] as $column)
             <div class="snap-center shrink-0 w-full sm:w-[calc(100%-2rem)] md:w-1/4 md:flex-1 min-w-[240px] sm:min-w-[280px] md:min-w-0 max-w-full">
                 @php
-                    $columnConfig = $this->taskBoardPresenter->columnConfig()[$column];
+                    $columnConfig = $columnConfigMap[$column];
                     $columnTasks = $this->kanbanBoard['tasks'][$column] ?? [];
                     $columnTaskCount = $this->kanbanBoard['totalCount'][$column] ?? 0;
                 @endphp
@@ -220,10 +54,10 @@
                 <div data-column="{{ $column }}"
                      @dragover.prevent="handleDragOver($event)"
                      @drop="handleDrop($event, col($el))"
-                     :class="{ 'bg-[var(--md-sys-color-primary-container)]/10 !border-dashed !border-[var(--md-sys-color-primary)]': dragTask }"
+                     :class="{ 'bg-[var(--md-sys-color-primary-container)]/10 border !border-dashed !border-[var(--md-sys-color-primary)]': dragTask }"
                      wire:loading.class="opacity-60 pointer-events-none"
                      wire:target="reorderTask,updateTaskStatus"
-                     class="flex flex-col flex-1 min-w-[240px] min-h-[240px] md:max-h-[calc(100dvh-360px)] p-2.5 transition-all duration-300 border shadow-sm sm:min-w-[280px] md:min-w-0 md:p-3 rounded-2xl bg-[var(--md-sys-color-surface-container-low)] border-[var(--md-sys-color-outline-variant)]/40">
+                     class="flex flex-col flex-1 min-w-[240px] min-h-[240px] md:min-h-[520px] md:max-h-[calc(100dvh-360px)] p-2.5 transition-all duration-300 shadow-sm sm:min-w-[280px] md:min-w-0 md:p-3 rounded-2xl bg-[var(--md-sys-color-surface)]">
 
                     <div class="flex items-center justify-between w-full gap-2 pb-2.5 border-b border-[var(--md-sys-color-outline-variant)]/40">
                         <div class="flex items-center gap-2">
@@ -235,66 +69,20 @@
                                 {{ $columnConfig['title'] }}
                             </h3>
 
-                            <span class="px-1.5 py-0.5 rounded-sm text-[10px] font-bold leading-none"
-                                  style="background: color-mix(in srgb, var(--md-sys-color-{{ $columnConfig['color'] }}) 12%, transparent); border: 1px solid color-mix(in srgb, var(--md-sys-color-{{ $columnConfig['color'] }}) 25%, transparent); color: var(--md-sys-color-{{ $columnConfig['color'] }});">
+                            <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold whitespace-nowrap"
+                                  style="background: color-mix(in srgb, var(--md-sys-color-{{ $columnConfig['color'] }}) 12%, transparent); color: var(--md-sys-color-{{ $columnConfig['color'] }});">
                                 {{ convertToPersian($columnTaskCount) }}
                             </span>
                         </div>
 
                         @if($column === 'todo')
-                            <button @click="Livewire.dispatch('project-open-task-create')"
-                                    class="flex items-center justify-center w-6 h-6 transition-all duration-200 rounded-lg active:scale-95 ripple-effect text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)]"
-                                    title="افزودن وظیفه">
-                                <span class="text-[15px] material-symbols-rounded">add</span>
-                            </button>
+                            <x-ui.buttons.form variant="tonal" size="sm-icon" icon="add" title="افزودن وظیفه" aria-label="افزودن وظیفه" @click="Livewire.dispatch('project-open-task-create')"/>
                         @elseif($column === 'done')
-                            <x-ui.hover-popover alignment="top-full left-0 mt-2 origin-top-left" width="w-56" surface="tertiary">
-                                <x-slot:trigger>
-                                    <span class="relative inline-flex items-center justify-center w-6 h-6 rounded-lg text-[var(--md-sys-color-on-surface-variant)]">
-                                        <span class="material-symbols-rounded text-[15px]">archive</span>
-                                        <span class="absolute -top-1 -left-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--md-sys-color-tertiary)] px-1 text-[9px] font-bold leading-none text-[var(--md-sys-color-on-tertiary)] shadow ring-2 ring-[var(--md-sys-color-surface)]">{{ $this->archivedCount > 99 ? '99+' : $this->archivedCount }}</span>
-                                    </span>
-                                </x-slot:trigger>
-                                <x-slot:body>
-                                    <div class="p-3 text-[11.5px] leading-6">
-                                        <p class="font-bold mb-1">{{ $this->archivedCount }} وظیفهٔ آرشیو‌شده</p>
-                                        <p>وظایف انجام‌شده و تأییدشدهٔ این پروژه که مدتی از تأییدشان گذشته، خودکار شبانه آرشیو و از این برد پنهان می‌شوند — چیزی حذف نمی‌شود. فقط ایجادکنندهٔ هر وظیفه می‌تواند آن را از آرشیو خارج کند.</p>
-                                        @if($this->archivedCount > 0)
-                                            <button type="button" @click="$dispatch('open-modal', { name: 'kanban-archive-{{ $activeProjectId }}' })"
-                                                    class="mt-2 inline-flex items-center gap-1 font-bold text-[var(--md-sys-color-primary)] hover:underline">
-                                                <span class="material-symbols-rounded text-[13px]">unarchive</span>
-                                                مشاهده و بازگردانی
-                                            </button>
-                                        @endif
-                                    </div>
-                                </x-slot:body>
-                            </x-ui.hover-popover>
-
-                            <x-ui.modals.dialog name="kanban-archive-{{ $activeProjectId }}" title="وظایف آرشیوشده">
-                                <div class="max-h-80 overflow-y-auto custom-scrollbar divide-y divide-[var(--md-sys-color-outline-variant)]/30">
-                                    @forelse($this->archivedTasks as $item)
-                                        <div wire:key="kanban-archive-{{ $item['id'] }}" class="flex items-center justify-between gap-2 py-2.5 text-xs">
-                                            <div class="min-w-0">
-                                                <p class="truncate font-medium text-[var(--md-sys-color-on-surface)]" dir="auto">{{ $item['title'] }}</p>
-                                                <p class="text-[10px] text-[var(--md-sys-color-on-surface-variant)]">{{ $item['archived_at'] }}</p>
-                                            </div>
-                                            @if($item['can_restore'])
-                                                <button type="button" wire:click="unarchiveTask({{ $item['id'] }})"
-                                                        class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold text-[var(--md-sys-color-on-tertiary-container)] bg-[var(--md-sys-color-tertiary-container)] hover:brightness-110 transition">
-                                                    <span class="material-symbols-rounded text-[13px]">unarchive</span>
-                                                    بازگردانی
-                                                </button>
-                                            @endif
-                                        </div>
-                                    @empty
-                                        <p wire:key="kanban-archive-empty" class="py-4 text-center text-xs text-[var(--md-sys-color-on-surface-variant)]">وظیفه‌ای آرشیو نشده است.</p>
-                                    @endforelse
-                                </div>
-                            </x-ui.modals.dialog>
+                            @include('livewire.dashboard.project.kanban.archive')
                         @endif
                     </div>
 
-                    <div class="flex flex-col flex-1 gap-2 p-1.5 mt-2.5 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain scroll-smooth rounded-[14px] taskboard-column-list container-scrollbar custom-scrollbar">
+                    <div class="flex flex-col flex-1 gap-2 p-1.5 mt-2.5 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain scroll-smooth rounded-xl taskboard-column-list container-scrollbar custom-scrollbar">
                         @forelse($columnTasks as $task)
                             @include('livewire.dashboard.taskboard.card', ['task' => $task, 'column' => $column, 'isPersonalBoard' => false, 'presenter' => $this->taskBoardPresenter, 'dmsPresenter' => $this->dmsPresenter])
                         @empty
@@ -313,12 +101,21 @@
                             <span class="text-[10px] font-bold tracking-wide text-[var(--md-sys-color-primary)]">اینجا رها کنید</span>
                         </div>
                     </div>
+
+                    @include('livewire.dashboard.taskboard.column-pager', [
+                        'kp' => 'project-kanban',
+                        'taskCount' => $columnTaskCount,
+                        'perPage' => $taskBoardPresenter::CARD_PER_PAGE,
+                        'pager' => $taskBoardPresenter->columnPagerMeta($columnTaskCount, $taskBoardPresenter::CARD_PER_PAGE, $page[$column] ?? 1),
+                        'presenter' => $this->taskBoardPresenter,
+                    ])
                 </div>
             </div>
         @endforeach
     </div>
+    @endif
 
-    <div wire:loading wire:target="loadKanbanBoard" class="w-full overflow-x-auto flex items-start gap-4 pb-4">
+    <div wire:loading wire:target="loadKanbanBoard,setViewMode" class="w-full overflow-x-auto flex items-start gap-4 pb-4">
         @for($i = 0; $i < 4; $i++)
             <x-ui.loaders.skeleton.column-stack :cards="3"/>
         @endfor

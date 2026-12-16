@@ -94,6 +94,15 @@ final class TicketAccessPolicy
         return $ticket->status !== 'closed' && self::canSetEffectiveness($ticket, $user);
     }
 
+    public static function canRate(Ticket $ticket, ?User $user): bool
+    {
+        return $user !== null
+            && $ticket->requester_id === $user->id
+            && $ticket->status === 'closed'
+            && $ticket->action_result !== Ticket::WITHDRAWN_RESULT
+            && $ticket->satisfaction_score === null;
+    }
+
     private static function isHeadOfTargetDepartment(Ticket $ticket, User $user): bool
     {
         $target = $ticket->effectiveTargetDepartment();

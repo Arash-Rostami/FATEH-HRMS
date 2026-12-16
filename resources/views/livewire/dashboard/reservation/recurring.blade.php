@@ -3,23 +3,18 @@
     @if($this->allowsRepeat)
     <div wire:key="reservation-recurring-active" class="contents">
     <div class="flex items-center gap-3">
-        <button
+        <x-ui.buttons.form
+            variant="none"
+            icon="repeat"
             wire:click="$toggle('isRecurring')"
-            @class([
-                'flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-300 border outline-none',
-                'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent shadow-md shadow-[var(--md-sys-color-primary)]/20' => $isRecurring,
-                'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-surface-variant)]' => !$isRecurring,
-            ])
-            style="{{ !$isRecurring ? 'border-color: color-mix(in srgb, var(--md-sys-color-outline-variant) 40%, transparent);' : '' }}"
-        >
-            <span class="material-symbols-rounded text-[18px] {{ $isRecurring ? 'font-fill' : '' }}">repeat</span>
-            رزرو تکرارشونده
-        </button>
+            aria-pressed="{{ $isRecurring ? 'true' : 'false' }}"
+            class="h-10 px-4 gap-2 rounded-xl text-sm font-semibold transition-colors {{ $isRecurring ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]' : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]' }}"
+        >رزرو تکرارشونده</x-ui.buttons.form>
     </div>
 
     @if($isRecurring)
         <div wire:key="reservation-recurring-options" class="contents">
-        <p class="text-xs leading-6 text-[var(--md-sys-color-on-surface-variant)]">تعداد شامل نوبت اول است؛ مثلاً ۴ یعنی همین تاریخ و سه نوبت بعدی. هر نوبت جداگانه بررسی می‌شود؛ نتیجهٔ قطعی را پس از ثبت در تاریخچه ببینید.</p>
+        <p class="max-md:hidden text-xs leading-6 text-[var(--md-sys-color-on-surface-variant)]">تعداد شامل نوبت اول است؛ مثلاً ۴ یعنی همین تاریخ و سه نوبت بعدی. هر نوبت جداگانه بررسی می‌شود؛ نتیجهٔ قطعی را پس از ثبت در تاریخچه ببینید.</p>
         <div class="flex flex-wrap gap-6 animate-slide-up-fade">
 
             <div class="flex flex-col gap-2">
@@ -29,15 +24,12 @@
                 </label>
                 <div class="flex gap-2">
                     @foreach(['daily' => 'روزانه', 'weekly' => 'هفتگی'] as $value => $label)
-                        <button
+                        <x-ui.buttons.form
+                            variant="none"
                             wire:click="$set('recurPattern', '{{ $value }}')"
-                            @class([
-                                'px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-300 border outline-none',
-                                'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent shadow-md' => $recurPattern === $value,
-                                'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-surface-variant)]' => $recurPattern !== $value,
-                            ])
-                            style="{{ $recurPattern !== $value ? 'border-color: color-mix(in srgb, var(--md-sys-color-outline-variant) 40%, transparent);' : '' }}"
-                        >{{ $label }}</button>
+                            aria-pressed="{{ $recurPattern === $value ? 'true' : 'false' }}"
+                            class="h-10 px-4 rounded-xl text-sm font-semibold transition-colors {{ $recurPattern === $value ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]' : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]' }}"
+                        >{{ $label }}</x-ui.buttons.form>
                     @endforeach
                 </div>
             </div>
@@ -49,16 +41,14 @@
                 </label>
                 <div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
                     @foreach(range(2, 10) as $n)
-                        <button
+                        <x-ui.buttons.form
+                            variant="none"
+                            size="icon"
                             wire:key="recur-count-{{ $n }}"
                             wire:click="$set('recurCount', {{ $n }})"
-                            @class([
-                                'shrink-0 w-10 h-10 rounded-lg text-sm font-bold transition-all duration-300 border outline-none',
-                                'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent shadow-md' => $recurCount === $n,
-                                'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-surface-variant)]' => $recurCount !== $n,
-                            ])
-                            style="{{ $recurCount !== $n ? 'border-color: color-mix(in srgb, var(--md-sys-color-outline-variant) 40%, transparent);' : '' }}"
-                        >{{ convertToPersian($n) }}</button>
+                            aria-pressed="{{ $recurCount === $n ? 'true' : 'false' }}"
+                            class="text-sm font-bold transition-colors {{ $recurCount === $n ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]' : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]' }}"
+                        >{{ convertToPersian($n) }}</x-ui.buttons.form>
                     @endforeach
                 </div>
             </div>
@@ -76,9 +66,9 @@
                         <span
                             wire:key="reservation-recur-chip-{{ $i }}"
                             @class([
-                                'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all',
-                                'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-transparent' => $occ['ok'],
-                                'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)]/40 line-through opacity-60' => !$occ['ok'],
+                                'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap',
+                                'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]' => $occ['ok'],
+                                'text-[var(--md-sys-color-on-surface-variant)] line-through opacity-60 bg-[var(--md-sys-color-surface-container-highest)]' => !$occ['ok'],
                             ])
                             title="{{ $occ['ok'] ? 'مجاز در تقویم؛ ثبت پس از بررسی' : 'بازهٔ غیرمجاز؛ ثبت نمی‌شود' }}"
                         >

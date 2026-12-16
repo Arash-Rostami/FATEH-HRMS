@@ -1,6 +1,6 @@
 <aside class="w-full lg:w-1/3 xl:w-2/5 flex-shrink-0 lg:max-h-full flex flex-col overflow-hidden">
     <div class="lg:sticky lg:top-0 z-10 h-full flex flex-col">
-        <x-ui.title icon="keep" title="اعلان سنجاق‌شده"/>
+        <x-ui.title icon="keep" title="سنجاق‌شده"/>
 
         @if($this->pins->isNotEmpty())
             @foreach($this->pins as $pin)
@@ -10,11 +10,11 @@
                     $isUnread = $this->unreadIds->has($pin->id);
                 @endphp
 
-                <div wire:key="posts-pinned-{{ $pin->id }}" class="relative group cursor-pointer rounded-[32px] overflow-hidden bg-[var(--md-sys-color-surface)] transition-all duration-[var(--theme-transition-duration)] ease-[var(--theme-transition-easing)] hover:scale-[1.015] flex-grow flex flex-col shadow-sm border border-[var(--md-sys-color-outline-variant)]/20 hover:-translate-y-1 hover:border-[var(--md-sys-color-primary)]/30"
+                <div wire:key="posts-pinned-{{ $pin->id }}" class="relative group cursor-pointer rounded-2xl overflow-hidden bg-[var(--md-sys-color-surface)] transition-all duration-[var(--theme-transition-duration)] ease-[var(--theme-transition-easing)] hover:scale-[1.015] flex-grow flex flex-col shadow-sm"
                      wire:click="selectPost({{ $pin->id }})">
 
                     @if($isUnread)
-                        <div class="pointer-events-none absolute inset-0 z-40 rounded-[32px] bg-[color-mix(in_srgb,var(--md-sys-color-primary)_14%,transparent)]"></div>
+                        <div class="pointer-events-none absolute inset-0 z-40 rounded-2xl bg-[color-mix(in_srgb,var(--md-sys-color-primary)_14%,transparent)]"></div>
                     @endif
 
                     <div class="absolute top-0 inset-x-0 h-[5px] bg-gradient-to-r from-[var(--md-sys-color-primary)] via-[var(--md-sys-color-tertiary)] to-[var(--md-sys-color-primary)] z-30 transform origin-left scale-x-100 transition-transform duration-500"></div>
@@ -24,7 +24,7 @@
                              alt="{{ superClean($pin->title, 200) }}"
                              class="w-full h-full object-cover transition-transform duration-700 ease-[var(--theme-transition-easing)] group-hover:scale-105">
 
-                        <div class="absolute top-4 right-4 bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] text-[11px] font-semibold px-3 py-1 rounded-md shadow-sm border border-[var(--md-sys-color-tertiary)]/20 tracking-wide">
+                        <div class="absolute top-4 right-4 bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] text-[11px] font-semibold px-2.5 py-1 rounded-lg tracking-wide">
                             مهم
                         </div>
                     </div>
@@ -39,13 +39,13 @@
                             {{ superClean($pin->body, 150) }}
                         </p>
 
-                        <div class="flex flex-wrap items-center gap-0 -mr-2 mt-auto pt-4 border-t border-[var(--md-sys-color-outline-variant)]/30">
+                        <div class="flex flex-wrap items-center gap-2 mt-auto pt-4 border-t border-[var(--md-sys-color-outline-variant)]/30">
 
                             @if($isFresh)
                                 <div @class([
-                                        'inline-flex items-center gap-1.5 px-3 py-1 rounded-md border shadow-sm transition-all duration-200 scale-75 origin-right',
-                                        'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)]/40' => $isSeen,
-                                        'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--md-sys-color-primary)]/30' => ! $isSeen,
+                                        'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg shadow-sm transition-all duration-200',
+                                        'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]' => $isSeen,
+                                        'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]' => ! $isSeen,
                                     ])>
                                     @if($isSeen)
                                         <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-tertiary)]">check_circle</span>
@@ -57,12 +57,12 @@
                                 </div>
                             @endif
 
-                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md border shadow-sm bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)]/40 transition-colors duration-200 scale-75 origin-right">
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg shadow-sm text-[var(--md-sys-color-on-surface-variant)] transition-colors duration-200 bg-[var(--md-sys-color-surface-container-highest)]">
                                 <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-primary)]">calendar_today</span>
                                 <span dir="rtl" class="text-[11px] font-semibold font-sans">{{ toJalali($pin->created_at, 'j F Y') }}</span>
                             </div>
 
-                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md border shadow-sm bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)]/40 transition-colors duration-200 scale-75 origin-right">
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg shadow-sm text-[var(--md-sys-color-on-surface-variant)] transition-colors duration-200 bg-[var(--md-sys-color-surface-container-highest)]">
                                 <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-primary)]">person</span>
                                 <span class="text-[11px] font-semibold">{{ $pin->user?->name ?? 'ادمین' }}</span>
                             </div>
@@ -73,7 +73,7 @@
                 </div>
             @endforeach
         @else
-            <div wire:key="posts-pinned-empty" class="flex-grow flex items-center justify-center bg-gradient-to-br from-[var(--md-sys-color-surface-container)] to-[var(--md-sys-color-surface-container-low)] rounded-[32px] border border-[var(--md-sys-color-outline-variant)]/40 shadow-inner">
+            <div wire:key="posts-pinned-empty" class="flex-grow flex items-center justify-center bg-gradient-to-br from-[var(--md-sys-color-surface-container)] to-[var(--md-sys-color-surface-container-low)] rounded-2xl shadow-sm">
                 <x-ui.empty icon="campaign" title="خوش آمدید" variant="welcome">
                     <p class="text-sm leading-relaxed max-w-xs mx-auto">
                         هنوز اعلانی سنجاق نشده است.<br>

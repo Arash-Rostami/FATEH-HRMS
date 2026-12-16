@@ -3,7 +3,8 @@
 @if(!empty($cards))
     <div wire:key="tasksheet-highlights" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         @foreach($cards as $card)
-            <div wire:key="tasksheet-highlight-{{ $card['item']['task_id'] }}" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm p-4 flex flex-col gap-2 animate-slide-up-fade animate-delay-{{ $loop->index * 100 }} hover:border-[var(--md-sys-color-primary)]/40 hover:shadow-[0_8px_24px_color-mix(in_srgb,var(--md-sys-color-primary)_12%,transparent)] transition-[border-color,box-shadow] duration-300">
+            <div wire:key="tasksheet-highlight-{{ $card['item']['task_id'] }}" class="group relative overflow-hidden rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-4 flex flex-col gap-2 animate-slide-up-fade animate-delay-{{ $loop->index * 100 }} transition-[border-color,box-shadow] duration-300">
+                <x-ui.card-bar/>
                 <div class="flex items-center gap-2 text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)]">
                     <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">{{ $card['icon'] }}</span>
                     {{ $card['label'] }}
@@ -17,14 +18,14 @@
                     </a>
                 @endif
                 @if(!empty($card['item']['trashed']))
-                    <x-ui.badge variant="danger" class="self-start !px-1.5 !py-0.5 !text-[9px]">حذف‌شده</x-ui.badge>
+                    <x-ui.badge variant="danger" compact class="self-start">حذف‌شده</x-ui.badge>
                 @endif
                 <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--md-sys-color-on-surface-variant)]">
                     @if($card['kind'] === 'hardest_close')
                         <span>{{ convertToPersian(number_format($card['item']['cycle_time_days'], 1)) }} روز</span>
                         @php($chip = $taskBoardPresenter->priorityChip($card['item']['priority']))
                         @if($chip)
-                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[10px] font-bold {{ $chip['class'] }}">{{ $chip['label'] }}</span>
+                            <span class="inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-lg text-[10px] font-bold {{ $chip['class'] }}">{{ $chip['label'] }}</span>
                         @endif
                     @elseif($card['kind'] === 'fastest_turnaround')
                         <span>{{ convertToPersian(number_format($card['item']['cycle_time_days'], 1)) }} روز</span>

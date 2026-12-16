@@ -75,7 +75,7 @@ component bypassing the named-method guards — is closed instead by a class-wid
 mixed $value)` lifecycle hook (Livewire's generic before-any-property-update hook, called once per
 dirty property ahead of the specific `updating{Property}` hook) that `abort_if($this->readOnly &&
 in_array($name, self::GUARDED_WHEN_READ_ONLY, true), 403)`s for all 11 properties (`shareTarget`
-and `shareRecipientId` included for the same reason — they are `wire:model`-bound picker state that
+and `shareRecipientIds` included for the same reason — they are `wire:model`-bound picker state that
 only ever renders in the non-read-only branch), `preset`/
 `scopeProjectId` included for defense in depth even though they're also statically locked. This guard
 only ever fires against tamper attempts: the date picker, preset buttons, and scope controls are only
@@ -102,14 +102,14 @@ Note: it builds the notification inline (the former `InteractsWithNotifications`
 action, which that trait's contract can't express, so `TasksheetShareService` calls
 `Filament\Notifications\Notification::make()->sendToDatabase($manager)` directly instead.
 
-`Main::shareRecipientOptions()`/`shareRecipientId` back the «کاربر دیگر» branch of the recipient
-radio group (`shareTarget`: `boss` default → resolved manager, direct send; `other` → reveals the
-active-user select) rendered by the shared `<x-ui.forms.radio>` component (md3-input container +
-`.md3-radio-dot` — see `userStylesPattern.md` grammar). It must bind `wire:model.live`: plain
-`wire:model` is deferred in this Livewire install, so the conditional select never re-renders.
+`Main::shareCandidates()` (feeds the shared multi `x-dashboard.member-picker`)/`shareRecipientIds` (array, max `MAX_SHARE_RECIPIENTS` = 10, one `shareWithManager` service call and one notification per person, one summary toast; remembered in `tasksheet_last_recipients`) back the «کاربران دیگر» branch of the recipient
+radio group (`shareTarget`: `boss` = «مدیر دپارتمان» (the head of the sender's own department, the department above for a head; NOT an organisation-wide manager), default → `Main::shareManager()`, one `#[Computed]` read by both the form (shows «گیرنده: name» above the hint) and `shareWithManager()`, on top of the cached `headsOfDepartment()`, no extra query; `other` → reveals the multi member-picker) rendered by the shared `<x-ui.forms.radio>` component (two options, so the
+segmented control; with more than four options it falls back to the `md3-input` container +
+`.md3-radio-dot` list — see `userStylesPattern.md` grammar). It must bind `wire:model.live`: plain
+`wire:model` is deferred in this Livewire install, so the conditional picker never re-renders. The fields live in `tasksheet/share-fields.blade.php` and render twice (desktop popover + phone modal), so radio names and wire:keys carry an `$sfx` suffix (`Pop`/`Modal`).
 Both panels mirror this exact flow — admin `UserTablePresenter::shareTasksheet()` uses the same
 segmented control + conditional Select, and when the boss branch resolves to nothing (or to the subject
-themself), the toast steers to «کاربر دیگر» instead of failing silently. Since a sender can only ever
+themself), the toast steers to «کاربران دیگر» instead of failing silently. Since a sender can only ever
 share a report they're already authorized to view (their own, or an already-gated admin view), this is
 a UX choice, not an authorization gap.
 
@@ -242,14 +242,14 @@ the button's.
 
 TaskBoard toolbar, Project Report tab toolbar, Project sidebar header (icon-only button beside "ایجاد
 پروژه", `resources/views/livewire/dashboard/project/sidebar.blade.php`), and the admin
-`TaskResource`/`ProjectResource`/`UserResource` record actions — all open `/tasksheet` (or
-`?user={id}` from the admin side) in a new tab, never in-page, so the originating page's own state is
-untouched. The user-panel TITLE BAR also carries `<x-ui.buttons.module-links>` (Tasks/Projects, hidden
+`TaskResource`/`ProjectResource`/`UserResource` record actions open `/tasksheet` (or
+`?user={id}` from the admin side). The three user-panel buttons navigate in place with `wire:navigate`
+(owner rule 2026-12-15: a link to another module of the app never opens a new tab); only the admin
+record actions open a new tab, because /admin is a separate app shell. On phones the share popover is replaced by a «اشتراک‌گذاری گزارش» row in the title-more menu that opens a docked `x-ui.modals.action` (`isShareOpen`, closed by `shareWithManager` on success); both surfaces include `tasksheet/share-fields.blade.php`. The user-panel TITLE BAR also carries `<x-ui.buttons.module-links>` (Tasks/Projects, hidden
 in read-only mode) going the other direction — from Tasksheet back into either module — the same title-bar
 links `taskboard.blade.php`/`project.blade.php` use between each other (2026-11-28; it was a `tab-selector`
 strip inside `tasksheet/header.blade.php`, which now keeps only the date-range chips). Export, print and the
-two legends sit in `<x-ui.buttons.title-more guide="tasksheet">` (mobile ⋮ menu rows); the share popover
-stays visible beside the links because it holds a form.
+two legends sit in `<x-ui.buttons.title-more guide="tasksheet">` (mobile menu rows). The share popover is desktop-only (`hidden md:flex`); on the phone it is the menu row above.
 
 **MCP (2026-11-30):** the MCP tool `taskboard_read_tasksheet` calls the same `TasksheetService::report()` for the token owner only. `TasksheetService::monthWindow(Jalalian)` (the former body of `Main::jalaliMonthWindow`, which now delegates) and `TasksheetService::MAX_DAYS` (the 365-day cap used by `Main::capRange`) are shared with it; see `app/Services/Mcp/mcpPattern.md`.
 
@@ -261,7 +261,7 @@ stays visible beside the links because it holds a form.
 - `app/Services/ProjectTask/TasksheetShareService.php` — manager resolution + signed-link notification send (§ "My manager" above); called by both `Main::shareWithManager()` and admin `UserResource`'s `shareTasksheet` action.
 - `Actions/ExportTasksheetAction.php` — OpenSpout XLSX streaming export, sourced from `TasksheetService::report()`.
 - `resources/views/livewire/dashboard/tasksheet.blade.php` — the primary view (parent level, per `viewPattern.md` §2's cardinal rule).
-- `resources/views/livewire/dashboard/tasksheet/` — its partials: `header`, `scorecard`, `highlights`, `projects-accordion`, `standalone-accordion`, `row-table`, `task-table`, `activity-accordion`, `legend`, `placeholder`.
+- `resources/views/livewire/dashboard/tasksheet/` — its partials: `header`, `scorecard`, `highlights`, `projects-accordion`, `standalone-accordion`, `row-table`, `task-table`, `activity-accordion`, `share-fields`, `legend`, `placeholder`.
 - `app/Traits/Livewire/RiskEscalationChip.php` — the success→warning→error tone-class primitive, extracted out of `ProjectPresenter` so `TasksheetPresenter` reuses the exact same escalation logic instead of a second copy (see `traitPattern.md` §2.2).
 
 ## Overhaul sync (2026-10-09)
@@ -273,6 +273,15 @@ stays visible beside the links because it holds a form.
 - **Access:** a privileged viewer (admin/developer) can open an inactive subject; the manager is a head of the subject's department or the parent department's head; the signed share link now lives 7 days (was 14).
 - **Custom range UI (2026-10-16):** the range picker is the shared `<x-ui.forms.date-span-popover apply="setCustomRange" :clear="false" :basisOptions="false" :active="$preset === 'custom'"/>` (icon button + error dot while a custom range is active) next to the three always-visible preset chips; no `HasDateSpan` trait (Tasksheet has one fixed window, no created/updated basis, no clear — `setPreset` is the reset), and `:clear`/`:basisOptions` take `false`, not `null` (null falls back to the component default).
 - **Project chip / highlights:** project groups carry the project id; highlights skip same-day completions for "fastest" and require at least one comment for "most collaborated".
+
+## Overhaul onto the shared pieces (2026-12-15)
+
+- **Table:** `task-table.blade.php` is `<x-ui.table>` with `TasksheetPresenter::TABLE_TH_CLASS`/`TABLE_TD_CLASS` (aliases of Project's). The client-side column sort is gone on purpose (an Alpine reorder fought the Livewire morph); order is the server's. «تاریخ انجام», «مدت انجام» and «به‌موقع» are `hidden md:table-cell print:table-cell`: hidden on phones, always in print.
+- **Tools panel:** date span, presets and the scope chip live in ONE closed-by-default `x-ui.tools-panel`; its hint is `TasksheetPresenter::toolsHint()` (preset or range, «بازهٔ قبل» on the baseline, «پروژه: …» when scoped). The read-only share view keeps its banner and a separate chip without a clear button. `PRESET_LABELS` is a presenter constant.
+- **Buttons and badges:** share trigger, «ارسال» and presets are `x-ui.buttons.form` (40px); every badge is `x-ui.badge compact` or the two padding tiers with `whitespace-nowrap`. Scorecard loop keys carry `$loop->index` and must be separated from the next attribute by a space.
+- **Loading:** everything under the tools panel is wrapped in `wire:loading.class="opacity-60 pointer-events-none"` targeting `setPreset,setCustomRange,toggleBaselineWindow`; the placeholder mirrors the real page (88rem, closed tools panel, 6-tile grid, two highlight cards below `lg` and three from `lg`, collapsed rows not open tables). Desktop title bars are the two link pills, the share icon and the icon cluster; the phone shows only the more-button.
+- **Access:** the mount rule is `App\Support\TasksheetAccessPolicy` (`supportPattern.md` §3h), re-checked in `ExportTasksheetAction`.
+- **Export:** text cells (narrative, delta, week labels, percent and cycle strings) go through `convertToPersian()`; counts, sums and ids stay numeric so Excel can sort and sum.
 
 ## Persian wording and practical helpers (2026-11-18)
 

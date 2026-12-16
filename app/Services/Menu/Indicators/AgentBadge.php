@@ -27,4 +27,9 @@ class AgentBadge implements MenuBadge
 
         return $user !== null && $user->expiringMcpTokenCount() > 0;
     }
+
+    public function rev(): ?string
+    {
+        return (string) auth()->user()->expiringMcpTokenCount();
+    }
 }

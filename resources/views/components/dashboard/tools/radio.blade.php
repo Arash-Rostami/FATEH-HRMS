@@ -2,7 +2,7 @@
 
 <div x-data="radio('{{ $id }}')" dir="rtl" x-cloak>
 
-    <x-ui.modals.backdrop x-show="open" :minimizable="true">
+    <x-ui.modals.backdrop label="رادیو" x-show="open" x-layer.mobile="open" x-layer-close="minimize()" :minimizable="true">
 
         <x-slot:icon>
             <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary-container)]">
@@ -21,18 +21,16 @@
         <div class="flex flex-col gap-5 px-5 py-6">
 
             {{-- Digital Receiver Display --}}
-            <div class="relative flex min-h-[64px] items-center gap-4 overflow-hidden rounded-2xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3 shadow-inner ring-1 ring-inset ring-[var(--md-sys-color-outline-variant)]">
-                <div class="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent pointer-events-none"></div>
-
-                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface)] shadow-sm ring-1 ring-[var(--md-sys-color-outline-variant)]/50">
+            <div class="relative flex min-h-[64px] items-center gap-4 overflow-hidden rounded-2xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface)]">
                     <div x-show="playing && volume > 0" class="flex h-4 items-end gap-[2px]">
                         <template x-for="(d,i) in [0,90,180,270,360]" :key="i">
-                            <span class="block w-[2px] animate-eq rounded-full bg-[var(--md-sys-color-primary)]"
+                            <span class="block w-[2px] animate-eq rounded-sm bg-[var(--md-sys-color-primary)]"
                                   :style="`animation-delay: ${d}ms; height: ${[6,14,9,14,6][i]}px`"
                                   style="transform-origin: bottom;"></span>
                         </template>
                     </div>
-                    <span x-show="!(playing && volume > 0)" class="h-2.5 w-2.5 rounded-full shadow-inner"
+                    <span x-show="!(playing && volume > 0)" class="h-2.5 w-2.5 rounded-full"
                           :style="playing ? 'background:var(--presence-onsite)' : (status==='پخش انجام نشد'||status==='هیچ ایستگاهی آمادهٔ پخش نیست' ? 'background:var(--md-sys-color-error)' : 'background:var(--md-sys-color-outline)')"></span>
                 </div>
 
@@ -49,10 +47,10 @@
             </div>
 
             {{-- Tabs (x-ui.buttons.tab-selector grammar; Alpine-driven, so not the shared Livewire component itself) --}}
-            <div class="flex w-full rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30 bg-[var(--md-sys-color-surface-variant)]/40 p-1 shadow-sm">
+            <div class="flex w-full rounded-2xl bg-[var(--md-sys-color-surface-variant)]/40 p-1">
                 <button type="button" @click="tab = 'stations'"
                         :class="tab === 'stations'
-                            ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_12px_color-mix(in_srgb,var(--md-sys-color-primary)_30%,transparent)]'
+                            ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
                             : 'text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--md-sys-color-surface-variant)]/60'"
                         class="flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition-all duration-300">
                     <span class="material-symbols-rounded text-base">library_music</span>
@@ -60,7 +58,7 @@
                 </button>
                 <button type="button" @click="tab = 'play'"
                         :class="tab === 'play'
-                            ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_12px_color-mix(in_srgb,var(--md-sys-color-primary)_30%,transparent)]'
+                            ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
                             : 'text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--md-sys-color-surface-variant)]/60'"
                         class="flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition-all duration-300">
                     <span class="material-symbols-rounded text-base">smart_display</span>
@@ -78,11 +76,12 @@
 
                     {{-- Volume Fader --}}
                     <div class="flex flex-col items-center gap-3">
-                        <button @click="toggleMute()" :title="volume == 0 ? 'روشن کردن صدا' : 'بی‌صدا کردن'"
-                                class="group flex h-8 w-8 items-center justify-center rounded-lg text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[var(--md-sys-color-surface-variant)] hover:text-[var(--md-sys-color-primary)] active:scale-95">
-                            <span class="material-symbols-rounded text-[18px] transition-transform group-active:scale-90"
+                        <x-ui.buttons.form variant="ghost" size="sm-icon" x-on:click="toggleMute()"
+                                           x-bind:title="volume == 0 ? 'روشن کردن صدا' : 'بی‌صدا کردن'"
+                                           x-bind:aria-label="volume == 0 ? 'روشن کردن صدا' : 'بی‌صدا کردن'">
+                            <span class="material-symbols-rounded text-[18px]"
                                   x-text="volume == 0 ? 'volume_off' : (volume < 0.5 ? 'volume_down' : 'volume_up')"></span>
-                        </button>
+                        </x-ui.buttons.form>
 
                         <div x-ref="volTrack" role="slider" tabindex="0" aria-label="بلندی صدا"
                              :aria-valuenow="Math.round(volume * 100)" aria-valuemin="0" aria-valuemax="100"
@@ -92,12 +91,12 @@
                              @pointermove="volDragging && setVolumeFromY($event)"
                              @pointerup="volDragging = false"
                              @pointercancel="volDragging = false"
-                             class="relative h-20 w-8 cursor-pointer touch-none rounded-full bg-[var(--md-sys-color-surface-container-highest)] shadow-inner ring-1 ring-inset ring-[var(--md-sys-color-outline-variant)]">
-                            <div class="absolute inset-1 overflow-hidden rounded-full bg-[var(--md-sys-color-surface)]">
-                                <div class="absolute inset-x-0 bottom-0 w-full rounded-full bg-[var(--md-sys-color-primary)]"
+                             class="relative h-20 w-8 cursor-pointer touch-none rounded-xl bg-[var(--md-sys-color-surface-container-highest)]">
+                            <div class="absolute inset-1 overflow-hidden rounded-lg bg-[var(--md-sys-color-surface)]">
+                                <div class="absolute inset-x-0 bottom-0 w-full rounded-lg bg-[var(--md-sys-color-primary)]"
                                      :class="volDragging ? 'transition-none' : 'transition-[height] duration-150 ease-out'"
                                      :style="`height: ${volume * 100}%`">
-                                    <div class="absolute inset-x-1 top-1 h-1 rounded-full bg-white/40"></div>
+                                    <div class="absolute inset-x-1 top-1 h-1 rounded-sm bg-white/40"></div>
                                 </div>
                             </div>
                         </div>
@@ -107,27 +106,21 @@
 
                     {{-- Main Deck Controls --}}
                     <div class="flex flex-1 items-center justify-center gap-4">
-                        <button @click="nextStation()"
-                                class="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-container)] ring-1 ring-inset ring-[var(--md-sys-color-outline-variant)] transition-all hover:bg-[var(--md-sys-color-surface-variant)] active:scale-90">
-                            <span class="material-symbols-rounded text-[20px] text-[var(--md-sys-color-on-surface-variant)]">skip_next</span>
-                        </button>
+                        <x-ui.buttons.form variant="tonal" size="icon" icon="skip_next" x-on:click="nextStation()"
+                                           title="ایستگاه بعد" aria-label="ایستگاه بعد"/>
 
-                        <button @click="togglePlay()"
-                                class="group relative flex h-20 w-20 items-center justify-center rounded-xl shadow-lg transition-all duration-300 hover:scale-105 active:scale-95"
-                                style="background:linear-gradient(135deg,var(--md-sys-color-primary),color-mix(in srgb,var(--md-sys-color-primary) 70%,#000 30%)); animation:softPulse 3.2s ease-in-out infinite;">
-                            <div class="absolute inset-0 rounded-xl bg-white opacity-0 transition-opacity group-hover:opacity-10"></div>
-                            <span class="material-symbols-rounded text-[36px] text-[var(--md-sys-color-on-primary)]" x-text="playing ? 'pause' : 'play_arrow'"></span>
-                        </button>
+                        <x-ui.buttons.form x-on:click="togglePlay()" class="!h-20 !w-20 !p-0"
+                                           x-bind:title="playing ? 'توقف' : 'پخش'"
+                                           x-bind:aria-label="playing ? 'توقف' : 'پخش'">
+                            <span class="material-symbols-rounded text-[36px]" x-text="playing ? 'pause' : 'play_arrow'"></span>
+                        </x-ui.buttons.form>
 
-                        <button @click="prevStation()"
-                                class="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-container)] ring-1 ring-inset ring-[var(--md-sys-color-outline-variant)] transition-all hover:bg-[var(--md-sys-color-surface-variant)] active:scale-90">
-                            <span class="material-symbols-rounded text-[20px] text-[var(--md-sys-color-on-surface-variant)]">skip_previous</span>
-                        </button>
+                        <x-ui.buttons.form variant="tonal" size="icon" icon="skip_previous" x-on:click="prevStation()"
+                                           title="ایستگاه قبل" aria-label="ایستگاه قبل"/>
 
-                        <button @click="fetchStations(true)"
-                                class="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-container)] ring-1 ring-inset ring-[var(--md-sys-color-outline-variant)] transition-all hover:bg-[var(--md-sys-color-surface-variant)] active:scale-90">
-                            <span class="material-symbols-rounded text-[20px] text-[var(--md-sys-color-on-surface-variant)]" :class="isLoading ? 'animate-spin' : ''">refresh</span>
-                        </button>
+                        <x-ui.buttons.form variant="tonal" size="icon" icon="refresh" x-on:click="fetchStations(true)"
+                                           x-bind:class="isLoading ? '[&_.material-symbols-rounded]:animate-spin' : ''"
+                                           title="بارگذاری دوباره ایستگاه‌ها" aria-label="بارگذاری دوباره ایستگاه‌ها"/>
                     </div>
                 </div>
 
@@ -146,10 +139,10 @@
                             <div class="flex gap-2">
                                 <template x-for="g in genres" :key="g.value">
                                     <button @click="currentGenre = g.value"
-                                            class="shrink-0 snap-start rounded-xl px-4 py-2 text-xs font-bold transition-all duration-200 active:scale-95"
+                                            class="shrink-0 snap-start rounded-xl px-4 py-2 text-xs font-bold transition-colors duration-200 active:scale-95"
                                             :class="currentGenre === g.value
-                                                ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-md'
-                                                : 'bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-on-surface-variant)] ring-1 ring-inset ring-[var(--md-sys-color-outline-variant)]/50 hover:bg-[var(--md-sys-color-surface-variant)]'"
+                                                ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
+                                                : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]'"
                                             x-text="g.label"></button>
                                 </template>
                             </div>
@@ -160,7 +153,7 @@
                         <label class="mb-2 block text-[10px] font-bold uppercase tracking-wider text-[var(--md-sys-color-outline)]">ایستگاه‌های در دسترس</label>
                         <div class="relative">
                             <select dir="ltr" x-model="currentStationUrl"
-                                    class="w-full appearance-none rounded-xl bg-[var(--md-sys-color-surface-container)] px-4 py-3.5 pl-12 text-sm font-medium text-[var(--md-sys-color-on-surface)] shadow-sm ring-1 ring-inset ring-[var(--md-sys-color-outline-variant)] outline-none transition-all focus:ring-2 focus:ring-[var(--md-sys-color-primary)]">
+                                    class="w-full appearance-none rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3.5 pl-12 text-sm font-medium text-[var(--md-sys-color-on-surface)] outline-none transition-all focus:ring-2 focus:ring-[var(--md-sys-color-primary)]">
                                 <template x-for="station in stations" :key="station.stationuuid">
                                     <option :value="station.url_resolved" x-text="station.name"></option>
                                 </template>
@@ -186,10 +179,10 @@
             close-fn="closeModal()">
 
             <x-slot:icon>
-                <div class="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-container-high)] ring-1 ring-inset ring-[var(--md-sys-color-outline-variant)]">
+                <div class="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-container-highest)]">
                     <div x-show="playing && volume > 0" class="flex h-3 items-end gap-[2px]">
                         <template x-for="(d,i) in [0,100,200,150,50]" :key="i">
-                            <span class="block w-[1.5px] animate-eq rounded-full bg-[var(--md-sys-color-primary)]"
+                            <span class="block w-[1.5px] animate-eq rounded-sm bg-[var(--md-sys-color-primary)]"
                                   :style="`animation-delay: ${d}ms; height: ${[5,10,7,10,5][i]}px`"
                                   style="transform-origin:bottom;"></span>
                         </template>
@@ -199,11 +192,11 @@
             </x-slot:icon>
 
             <x-slot:controls>
-                <button @click.stop="togglePlay()" title="پخش/توقف"
-                        class="flex h-8 w-8 items-center justify-center rounded-md text-[var(--md-sys-color-primary)] transition-all hover:bg-[var(--md-sys-color-primary)]/10 active:scale-90">
-                    <span class="material-symbols-rounded text-[20px]"
+                <x-ui.buttons.form variant="ghost" size="sm-icon" x-on:click.stop="togglePlay()"
+                                   title="پخش/توقف" aria-label="پخش/توقف">
+                    <span class="material-symbols-rounded text-[20px] text-[var(--md-sys-color-primary)]"
                           x-text="playing ? 'pause' : 'play_arrow'"></span>
-                </button>
+                </x-ui.buttons.form>
             </x-slot:controls>
 
         </x-dashboard.navbars.dock>

@@ -24,7 +24,7 @@
             <img src="{{ $lightLogo }}" alt="{{ $appName }}" class="h-5 w-auto rounded-lg dark:hidden">
             <span class="text-sm font-bold" style="color:var(--md-sys-color-on-surface-variant);">{{ $title }}</span>
             <div
-                class="flex h-8 w-8 items-center justify-center rounded-xl transition-colors hover:bg-[var(--md-sys-color-primary)]/10">
+                class="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-[var(--md-sys-color-primary)]/10">
                 <span
                     class="material-symbols-rounded text-[18px] text-[var(--md-sys-color-primary)]">open_in_full</span>
             </div>
@@ -50,7 +50,7 @@
                 {{-- Minimize Button --}}
                 <button
                     @click="minimized = true; $dispatch('card-minimize')"
-                    class="absolute top-5 left-5 z-30 flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-150 hover:-translate-y-px active:scale-95"
+                    class="absolute top-5 left-5 z-30 flex h-9 w-9 items-center justify-center rounded-xl transition-all duration-150 hover:-translate-y-px active:scale-95 bg-[var(--md-sys-color-surface-container-highest)]"
                     style="background:color-mix(in srgb,var(--md-sys-color-primary) 8%,transparent);border-color:color-mix(in srgb,var(--md-sys-color-primary) 18%,transparent);"
                     title="کوچک کردن"
                     aria-label="کوچک کردن"
@@ -63,7 +63,7 @@
                         type="button"
                         x-ref="flipBtn"
                         @click="flipped = seen = true; $refs.flip.checked = true; $nextTick(() => $refs.backBtn?.focus())"
-                        class="absolute top-5 right-5 z-30 flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-150 hover:-translate-y-px active:scale-95"
+                        class="absolute top-5 right-5 z-30 flex h-9 w-9 items-center justify-center rounded-xl transition-all duration-150 hover:-translate-y-px active:scale-95 bg-[var(--md-sys-color-surface-container-highest)]"
                         style="background:color-mix(in srgb,var(--md-sys-color-primary) 8%,transparent);border-color:color-mix(in srgb,var(--md-sys-color-primary) 18%,transparent);"
                         title="سامانه‌های مرتبط"
                         aria-label="سامانه‌های مرتبط"
@@ -154,7 +154,7 @@
                         type="button"
                         x-ref="backBtn"
                         @click="flipped = false; $refs.flip.checked = false; $nextTick(() => $refs.flipBtn?.focus())"
-                        class="absolute top-5 right-5 z-30 flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-150 hover:-translate-y-px active:scale-95"
+                        class="absolute top-5 right-5 z-30 flex h-9 w-9 items-center justify-center rounded-xl transition-all duration-150 hover:-translate-y-px active:scale-95 bg-[var(--md-sys-color-surface-container-highest)]"
                         style="background:color-mix(in srgb,var(--md-sys-color-primary) 8%,transparent);border-color:color-mix(in srgb,var(--md-sys-color-primary) 18%,transparent);"
                         title="بازگشت به ورود"
                         aria-label="بازگشت به ورود"
@@ -177,7 +177,7 @@
                             <span
                                 class="h-px w-8 bg-gradient-to-r from-transparent to-[var(--md-sys-color-primary)]/40"></span>
                             <span
-                                class="rounded-full border px-3 py-1 text-[11px] font-bold text-[var(--md-sys-color-primary)]"
+                                class="rounded-lg px-2.5 py-1 text-[11px] font-bold text-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-surface-container-highest)]"
                                 style="background:color-mix(in srgb,var(--md-sys-color-primary) 8%,transparent);border-color:color-mix(in srgb,var(--md-sys-color-primary) 18%,transparent);">{{ convertToPersian(count($siblings)) }} سامانه</span>
                             <span
                                 class="h-px w-8 bg-gradient-to-l from-transparent to-[var(--md-sys-color-primary)]/40"></span>
@@ -190,7 +190,7 @@
                                 <a href="{{ $sibling['url'] }}" target="_blank" rel="noopener noreferrer"
                                    :class="seen ? 'animate-scale-in' : 'opacity-0'"
                                    :style="seen ? 'animation-delay:{{ 250 + $loop->index * 90 }}ms' : ''"
-                                   class="group/tile relative flex flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface)]/70 px-3 py-5 text-center backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-[var(--md-sys-color-primary)]/50 hover:shadow-[0_16px_32px_-12px_color-mix(in_srgb,var(--md-sys-color-primary)_35%,transparent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]/50 [&:last-child:nth-child(odd)]:col-span-2">
+                                   class="group/tile relative flex flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl bg-[var(--md-sys-color-surface-container-highest)] px-3 py-5 text-center transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_32px_-12px_color-mix(in_srgb,var(--md-sys-color-primary)_35%,transparent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]/50 [&:last-child:nth-child(odd)]:col-span-2">
                                     <span
                                         class="pointer-events-none absolute inset-0 bg-[image:radial-gradient(circle_at_50%_0%,color-mix(in_srgb,var(--md-sys-color-primary)_14%,transparent),transparent_70%)] opacity-0 transition-opacity duration-300 group-hover/tile:opacity-100"></span>
                                     <span

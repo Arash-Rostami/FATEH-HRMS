@@ -24,7 +24,7 @@ class UploadCustomDocumentAction
 
         try {
             $timestamp = time();
-            $extension = $form->customFile->getClientOriginalExtension();
+            $extension = $form->customFile->extension() ?: 'bin';
             $segment = trim(mb_substr(preg_replace('/[\/\\\\:*?"<>|\x00-\x1F]/u', '', $form->customType), 0, 60), " \t\n\r.");
             $segment = $segment !== '' ? $segment : 'doc';
 

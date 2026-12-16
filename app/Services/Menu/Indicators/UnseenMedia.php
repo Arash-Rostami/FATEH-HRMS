@@ -28,4 +28,9 @@ class UnseenMedia implements MenuBadge
 
         return $user !== null && ! tenantOff('knowledge:media') && Media::query()->newFor((int) $user->id)->exists();
     }
+
+    public function rev(): ?string
+    {
+        return Media::query()->library(auth()->user())->where('media.user_id', '!=', auth()->id())->playable()->withinNewWindow()->max('media.id');
+    }
 }

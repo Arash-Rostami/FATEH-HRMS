@@ -1,5 +1,5 @@
 <div wire:key="ths-modal-ball" role="status"
-     class="flex flex-wrap sm:flex-nowrap items-center gap-3 px-4 py-3 rounded-2xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)] shadow-sm min-w-0 {{ $ball['classes'] }}">
+     class="flex flex-wrap sm:flex-nowrap items-center gap-3 px-3 py-2.5 rounded-xl min-w-0 {{ $ball['classes'] }}">
     <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 {{ $ball['iconClasses'] }}">
         <span class="material-symbols-rounded text-[20px]">{{ $ball['icon'] }}</span>
     </div>
@@ -12,13 +12,13 @@
     @if($ball['cta'] && $ball['cta'][1] === 'rate')
         <x-ui.buttons.form wire:key="ths-modal-ball-cta-rate" type="button" icon="star"
                 x-on:click="closeModal(); $wire.switchTab('rate')"
-                class="w-full sm:w-auto !h-auto max-sm:min-h-[44px] !px-4 !py-2 rounded-xl text-xs font-bold">
+                class="w-full sm:w-auto max-sm:min-h-[44px]">
             {{ $ball['cta'][0] }}
         </x-ui.buttons.form>
     @elseif($ball['cta'])
         <x-ui.buttons.form wire:key="ths-modal-ball-cta-response" type="button" icon="arrow_back"
                 wire:click="switchTab('response')" loading="switchTab('response')"
-                class="w-full sm:w-auto !h-auto max-sm:min-h-[44px] !px-4 !py-2 rounded-xl text-xs font-bold flex-row-reverse">
+                class="w-full sm:w-auto max-sm:min-h-[44px] flex-row-reverse">
             {{ $ball['cta'][0] }}
         </x-ui.buttons.form>
     @endif

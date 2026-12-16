@@ -19,6 +19,7 @@ beforeEach(() => {
     document.body.innerHTML = ''
     handler = undefined
     Element.prototype.scrollIntoView = vi.fn()
+    Element.prototype.getClientRects = function () { return this.hasAttribute('hidden') ? [] : [{}] }
     vi.useFakeTimers()
     registerHandler()
 })
@@ -83,16 +84,48 @@ describe('record-focus — invalid payload guard', () => {
     })
 })
 
+const lookups = (spy) => spy.mock.calls.filter(([selector]) => selector.startsWith('[data-rf='))
+
 describe('record-focus — scrollToRecord retry-with-backoff', () => {
+    test('picks the first visible match and skips a hidden duplicate rendered earlier in the DOM', () => {
+        const hidden = document.createElement('div')
+        hidden.setAttribute('data-rf', 'task-5')
+        hidden.setAttribute('hidden', '')
+        const shown = document.createElement('div')
+        shown.setAttribute('data-rf', 'task-5')
+        document.body.append(hidden, shown)
+
+        handler({ id: 5, type: 'task' })
+
+        expect(shown.classList.contains('record-focus-flash')).toBe(true)
+        expect(hidden.classList.contains('record-focus-flash')).toBe(false)
+        expect(shown.scrollIntoView).toHaveBeenCalled()
+    })
+
+    test('keeps retrying while every match is hidden, then focuses it once it shows', () => {
+        const target = document.createElement('div')
+        target.setAttribute('data-rf', 'task-5')
+        target.setAttribute('hidden', '')
+        document.body.appendChild(target)
+
+        handler({ id: 5, type: 'task' })
+        expect(target.classList.contains('record-focus-flash')).toBe(false)
+
+        target.removeAttribute('hidden')
+        vi.advanceTimersByTime(75)
+
+        expect(target.classList.contains('record-focus-flash')).toBe(true)
+    })
+
     test('finds the element immediately without any retry when it already exists', () => {
         const target = document.createElement('div')
         target.setAttribute('data-rf', 'task-5')
         document.body.appendChild(target)
-        const spy = vi.spyOn(document, 'querySelector')
+        const spy = vi.spyOn(document, 'querySelectorAll')
 
         handler({ id: 5, type: 'task' })
 
-        expect(spy).toHaveBeenCalledTimes(1)
+        expect(lookups(spy)).toHaveLength(1)
         expect(target.classList.contains('record-focus-flash')).toBe(true)
         expect(target.style.animation).toBe('none')
         expect(target.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' })
@@ -129,38 +162,38 @@ describe('record-focus — scrollToRecord retry-with-backoff', () => {
     })
 
     test('retries at RETRY_MS (75ms) intervals until a late-appearing element is found', () => {
-        const spy = vi.spyOn(document, 'querySelector')
+        const spy = vi.spyOn(document, 'querySelectorAll')
 
         handler({ id: 9, type: 'task' })
-        expect(spy).toHaveBeenCalledTimes(1)
+        expect(lookups(spy)).toHaveLength(1)
 
         vi.advanceTimersByTime(75)
-        expect(spy).toHaveBeenCalledTimes(2)
+        expect(lookups(spy)).toHaveLength(2)
 
         const target = document.createElement('div')
         target.setAttribute('data-rf', 'task-9')
         document.body.appendChild(target)
 
         vi.advanceTimersByTime(75)
-        expect(spy).toHaveBeenCalledTimes(3)
+        expect(lookups(spy)).toHaveLength(3)
         expect(target.classList.contains('record-focus-flash')).toBe(true)
     })
 
     test('stops retrying after MAX_ATTEMPTS (40) when the element never appears', () => {
-        const spy = vi.spyOn(document, 'querySelector')
+        const spy = vi.spyOn(document, 'querySelectorAll')
 
         handler({ id: 1, type: 'ghost' })
-        expect(spy).toHaveBeenCalledTimes(1)
+        expect(lookups(spy)).toHaveLength(1)
 
         vi.advanceTimersByTime(75 * 40)
-        expect(spy).toHaveBeenCalledTimes(41)
+        expect(lookups(spy)).toHaveLength(41)
 
         vi.advanceTimersByTime(75 * 5)
-        expect(spy).toHaveBeenCalledTimes(41)
+        expect(lookups(spy)).toHaveLength(41)
     })
 
     test('escapes a double quote in the computed selector via the no-CSS.escape fallback (jsdom lacks window.CSS)', () => {
-        const spy = vi.spyOn(document, 'querySelector')
+        const spy = vi.spyOn(document, 'querySelectorAll')
 
         handler({ id: 1, type: 'a"b' })
 

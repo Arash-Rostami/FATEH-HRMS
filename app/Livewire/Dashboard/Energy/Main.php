@@ -7,8 +7,10 @@ use App\Livewire\Dashboard\Energy\Presentation\EnergyPresenter;
 use App\Models\EnergyTest as EnergyModel;
 use App\Services\EnergyQuestionService;
 use Illuminate\View\View;
+use InvalidArgumentException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Lazy;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -17,13 +19,17 @@ class Main extends Component
 {
     public int $step = 1;
     public int $totalSteps = 0;
+    #[Locked]
     public int $monthIndex = 0;
     public bool $canProceed = false;
     public bool $canSubmit = false;
     public bool $showSurvey = true;
     public float $progress = 0;
+    #[Locked]
     public array $questions = [];
+    #[Locked]
     public array $prompts = [];
+    #[Locked]
     public array $sections = [];
     public array $answers = [];
 
@@ -72,8 +78,14 @@ class Main extends Component
         }
 
         try {
-            $action->execute($this->answers, $this->questions, $this->monthIndex);
-        } catch (\InvalidArgumentException $e) {
+            $bank = app(EnergyQuestionService::class)->getQuestions();
+
+            if ($bank['monthIndex'] !== $this->monthIndex) {
+                throw new InvalidArgumentException('دورهٔ پرسشنامه تغییر کرده است؛ صفحه را دوباره باز کنید');
+            }
+
+            $action->execute($this->answers, $bank['questions'], $bank['monthIndex']);
+        } catch (InvalidArgumentException $e) {
             $this->dispatch('toast', message: $e->getMessage(), type: 'error');
             return;
         }
@@ -85,7 +97,9 @@ class Main extends Component
 
     public function switchTab(string $tabId): void
     {
-        $this->activeTab = $tabId;
+        if (in_array($tabId, ['survey', 'chart'], true)) {
+            $this->activeTab = $tabId;
+        }
     }
 
     public function updatedAnswers(mixed $value, string $name): void
@@ -103,6 +117,11 @@ class Main extends Component
         }
 
         [$category, $index] = $parts;
+        if (!array_key_exists($index, $this->questions[$category] ?? [])) {
+            $this->updateState();
+            return;
+        }
+
         $index = (int) $index;
         $count = count($this->questions[$category]);
 

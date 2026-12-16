@@ -5,6 +5,7 @@ namespace App\Livewire\Dashboard\TaskBoard\Presentation;
 use App\Enums\TaskPriority;
 use App\Enums\TaskState;
 use App\Livewire\Dashboard\Project\Presentation\ProjectPresenter;
+use App\Models\Project;
 use App\Models\Reply;
 use App\Models\Task;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -12,6 +13,8 @@ use Illuminate\Support\ViewErrorBag;
 
 class TaskBoardPresenter extends TaskPresenter
 {
+    public const CARD_PER_PAGE = 4;
+
     private const BORDER = 'border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)]';
 
     private const VIEW_MODES = [
@@ -91,17 +94,17 @@ class TaskBoardPresenter extends TaskPresenter
         'pop' => 'top-full right-0 mt-2 origin-top-right',
         'popBody' => 'px-3 py-2 text-xs leading-relaxed text-[var(--md-sys-color-on-surface)]',
         'bd' => self::BORDER,
-        'cb' => 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[10px] font-bold border',
+        'cb' => 'inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold whitespace-nowrap',
         'tone' => [
-            'neu' => self::BORDER.' bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]',
-            'pri' => self::BORDER.' bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]',
-            'sec' => self::BORDER.' bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]',
-            'ter' => self::BORDER.' bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]',
-            'err' => 'border-[color-mix(in_srgb,var(--md-sys-color-error)_40%,transparent)] bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]',
-            'over' => self::BORDER.' bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]',
+            'neu' => 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]',
+            'pri' => 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]',
+            'sec' => 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]',
+            'ter' => 'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]',
+            'err' => 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]',
+            'over' => 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]',
         ],
-        'btn' => 'w-6 h-6 p-0 rounded-xl flex items-center justify-center transition-all duration-200 active:scale-95',
-        'hov' => 'max-sm:opacity-100 opacity-0 group-hover:opacity-100',
+        'btn' => 'w-6 h-6 p-0 rounded-lg flex items-center justify-center transition-all duration-200 active:scale-95',
+        'hov' => 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto',
         'btnTone' => [
             'pri' => 'text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)]',
             'neu' => 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-[var(--md-sys-color-on-surface)]',
@@ -156,9 +159,11 @@ class TaskBoardPresenter extends TaskPresenter
         ];
     }
 
-    public function viewModes(): array
+    public function viewModes(?array $only = null): array
     {
-        return self::VIEW_MODES;
+        return $only === null
+            ? self::VIEW_MODES
+            : array_values(array_filter(self::VIEW_MODES, fn (array $mode) => in_array($mode['value'], $only, true)));
     }
 
     public function todayRows(EloquentCollection $tasks): array
@@ -176,6 +181,14 @@ class TaskBoardPresenter extends TaskPresenter
                 'chip' => self::CHROME['cb'].' '.self::CHROME['tone'][$tone ?? 'neu'],
             ];
         })->all();
+    }
+
+    public function todaySections(array $today, array $approval): array
+    {
+        return [
+            ['key' => 'today', 'title' => null, 'tone' => '', 'rows' => $today],
+            ['key' => 'approval', 'title' => 'منتظر تأیید شما', 'tone' => 'bg-[var(--md-sys-color-primary-container)]/30', 'rows' => $approval],
+        ];
     }
 
     public function ganttRowData(array $row): array
@@ -208,6 +221,11 @@ class TaskBoardPresenter extends TaskPresenter
         };
     }
 
+    public function showOlderAction(): array
+    {
+        return ['click' => '$wire.toggleShowAllDone()', 'label' => 'نمایش موارد قدیمی‌تر', 'icon' => 'history'];
+    }
+
     public function defaultTaskFormTab(array $tabs, ViewErrorBag $errors): string
     {
         foreach ($tabs as $tab) {
@@ -224,9 +242,31 @@ class TaskBoardPresenter extends TaskPresenter
         return self::TASK_FORM_TABS;
     }
 
-    public function tabBadgeCounts(EloquentCollection $comments): array
+    public function taskFormTabItems(bool $editing, bool $hasProject, EloquentCollection $comments, ViewErrorBag $errors): array
     {
-        return ['reply' => $comments->count()];
+        $count = $comments->count();
+        $counters = ['followup' => 'followupBadge', 'info' => 'infoBadge', 'reply' => (string) $count];
+
+        return array_map(fn (array $tab) => [
+            'id' => $tab['key'],
+            'label' => $tab['label'],
+            'icon' => $tab['icon'],
+            'description' => $tab['description'] ?? null,
+            'alpine' => "if (formTab !== '{$tab['key']}') { formTab = '{$tab['key']}'; if (\$wire.userSearch !== '' || \$wire.userDept !== '') \$wire.resetUserPicker() }",
+            'activeExpr' => "formTab === '{$tab['key']}'",
+            'countExpr' => $counters[$tab['key']] ?? null,
+            'errorDot' => $errors->hasAny($tab['errors']),
+            'condition' => match ($tab['key']) {
+                'reply' => $editing,
+                'history' => $editing && ! $hasProject,
+                default => true,
+            },
+        ], self::TASK_FORM_TABS);
+    }
+
+    public function deadlineSlaHours(?Project $project, bool $readOnly, mixed $deadlineYear): ?int
+    {
+        return ! $readOnly && blank($deadlineYear) ? $project?->charter()->slaHours() : null;
     }
 
     public function columnPagerMeta(int $taskCount, int $perPage, int $currentPage = 1): array
@@ -262,16 +302,6 @@ class TaskBoardPresenter extends TaskPresenter
     public function cardFieldOptions(): array
     {
         return self::CARD_FIELDS;
-    }
-
-    public function toolbarSurface(): string
-    {
-        return 'rounded-xl bg-[var(--md-sys-color-surface)] shadow-[0_8px_24px_color-mix(in_srgb,var(--md-sys-color-shadow)_6%,transparent)]';
-    }
-
-    public function toolbarButtonClass(): string
-    {
-        return 'shrink-0 ripple-effect';
     }
 
     public function columnButtonBase(): string

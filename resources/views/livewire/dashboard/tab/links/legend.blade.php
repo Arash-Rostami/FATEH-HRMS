@@ -9,7 +9,7 @@
         ['icon' => 'alt_route', 'color' => 'primary', 'label' => 'انتخاب خودکار نشانی', 'text' => 'پیوندهای داخلی متناسب با محل اتصال شما باز می‌شوند: در شبکهٔ سازمان، نشانی درون‌سازمانی و خارج از آن، نشانی اینترنتی استفاده می‌شود. لازم نیست پیوند جداگانه‌ای انتخاب کنید.'],
         ['icon' => 'apartment', 'color' => 'tertiary', 'label' => 'همان زبانه یا زبانهٔ جدید', 'text' => 'وقتی لینک به آدرس داخلی برود، در همین زبانه باز می‌شود؛ وقتی به آدرس خارجی برود، در زبانهٔ جدید باز می‌شود. لینک‌های بخش «خارجی» همیشه زبانهٔ جدید هستند.'],
         ['icon' => 'public_off', 'color' => 'secondary', 'label' => 'بخش‌های خالی', 'text' => 'پیام «تعریف نشده» یعنی مدیر سامانه هنوز پیوندی برای آن بخش ثبت نکرده است.'],
-        ['icon' => 'search', 'color' => 'primary', 'label' => 'جستجو و فیلتر نوع', 'text' => 'دکمهٔ فیلتر پایین صفحه را بزنید تا بتوانید عنوان یا توضیح پیوند را جست‌وجو کنید. «داخلی» یا «خارجی» نتیجه‌ها را به همان دسته محدود می‌کند. برای دیدن هر دو دسته، «همه» را بزنید.'],
+        ['icon' => 'search', 'color' => 'primary', 'label' => 'جست‌وجو', 'text' => 'برای جست‌وجوی عنوان یا توضیح لینک‌ها، همین‌جا تایپ کنید. در گوشی، کلید «داخلی/خارجی» بالای فهرست، بخش موردنظر را در نمای ریلی انتخاب می‌کند.'],
         ['icon' => 'subject', 'color' => 'tertiary', 'label' => 'توضیح روی نگه‌داشتن اشاره‌گر', 'text' => 'اگر مدیر برای لینک توضیحی ثبت کرده باشد، با نگه‌داشتن نشانگر روی کارت (یا لمس طولانی در موبایل) همان توضیح ظاهر می‌شود.'],
         ['icon' => 'content_copy', 'color' => 'secondary', 'label' => 'کپی سریع آدرس', 'text' => 'روی هر کارت، با نگه‌داشتن نشانگر یک دکمهٔ کپی در گوشهٔ راست بالا ظاهر می‌شود که آدرس همان لینک را در کلیپ‌بورد کپی می‌کند — بدون باز شدن لینک.'],
         ['icon' => 'apps', 'color' => 'tertiary', 'label' => 'نمای شبکه‌ای', 'text' => '«نمای شبکه‌ای» پیوندهای داخلی و خارجی را در دو بخش نشان می‌دهد. کنار ۹ پیوند اول عدد می‌بینید. برای باز کردن هرکدام، Alt و عدد همان پیوند را بزنید.'],
@@ -30,13 +30,13 @@
 @endphp
 
 <div x-data="{ tab: 'routing' }">
-    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
         @foreach($tabs as $tab)
             <button
                 type="button"
                 @click="tab = '{{ $tab['id'] }}'"
                 :class="tab === '{{ $tab['id'] }}'
-                    ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-md'
+                    ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
                     : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60'"
                 class="flex-1 flex flex-col items-center justify-center gap-0.5 px-1.5 py-2 rounded-xl text-[11px] font-bold transition-all duration-200"
             >
@@ -56,7 +56,7 @@
                     'error' => 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]',
                 };
             @endphp
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $s['icon'] }}</span>
                 </div>
@@ -78,7 +78,7 @@
                     'error' => 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]',
                 };
             @endphp
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $s['icon'] }}</span>
                 </div>

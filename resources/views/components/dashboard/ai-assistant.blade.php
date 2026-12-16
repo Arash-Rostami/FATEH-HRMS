@@ -1,7 +1,7 @@
 @if(aiAssistantOn())
     <div x-data="aiAssistant(@js($aiAssistantBaseSrc))" dir="rtl" x-cloak @keydown.escape.window="handleEscape($event)">
 
-        <div x-show="open"
+        <div x-show="open" x-layer.mobile="open" x-layer-close="close()"
              x-transition:enter="transition ease-out duration-300"
              x-transition:enter-start="opacity-0 translate-y-10 scale-95"
              x-transition:enter-end="opacity-100 translate-y-0 scale-100"
@@ -10,7 +10,7 @@
              x-transition:leave-end="opacity-0 translate-y-10 scale-95"
              :class="maximized
                 ? 'inset-4 md:inset-10 z-[1000]'
-                : 'bottom-24 inset-x-4 md:inset-x-auto md:left-6 md:w-[400px] h-[600px] max-h-[70vh] z-[999]'"
+                : 'bottom-10 inset-x-4 md:inset-x-auto md:left-6 md:w-[400px] h-[600px] max-h-[70vh] z-[999]'"
              class="fixed flex flex-col overflow-hidden rounded-2xl transition-all duration-300"
              style="background:var(--md-sys-color-surface);box-shadow:0 24px 80px rgba(0,0,0,.28);border:1px solid var(--md-sys-color-outline-variant);"
              role="dialog"
@@ -37,7 +37,7 @@
 
                 <div class="relative flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3 min-w-0">
-                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-white/15"
+                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
                              style="background:color-mix(in srgb,var(--ai-bg) 92%,transparent);">
                             <span class="material-symbols-rounded" style="color:var(--ai-text);font-size:24px;">auto_awesome</span>
                         </div>
@@ -51,7 +51,7 @@
                 </div>
             </div>
 
-            <div class="flex-1 relative">
+            <div class="flex-1 relative" x-layer="maximized">
                 <div x-show="!frameReady" class="absolute inset-0 flex items-center justify-center animate-pulse" style="background:var(--md-sys-color-surface-variant);">
                     <span class="material-symbols-rounded" style="font-size:40px;color:var(--md-sys-color-outline);">auto_awesome</span>
                 </div>

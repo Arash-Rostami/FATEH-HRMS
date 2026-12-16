@@ -1,4 +1,4 @@
-@props(['title' => 'بازگشت به داشبورد'])
+@props(['title' => 'بازگشت به خانه'])
 
 @unless(request()->routeIs('dashboard'))
     <a href="{{ route('dashboard') }}" wire:navigate.hover

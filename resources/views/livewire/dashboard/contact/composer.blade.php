@@ -42,24 +42,24 @@
                 <p class="text-[11px] truncate text-[color-mix(in_srgb,var(--md-sys-color-on-surface-variant)_70%,transparent)]" x-text="replyingTo?.body ?? ''"></p>
             </div>
             <button x-on:click.prevent="cancelReply" aria-label="لغو پاسخ"
-                    class="w-6 h-6 rounded-md flex items-center justify-center transition-all hover:brightness-90 active:scale-90 text-[var(--md-sys-color-on-surface-variant)]">
+                    class="w-6 h-6 rounded-lg flex items-center justify-center transition-all hover:brightness-90 active:scale-90 text-[var(--md-sys-color-on-surface-variant)]">
                 <span class="material-symbols-rounded text-[14px]">close</span>
             </button>
         </div>
 
         @if(count($composer->attachments))
-            <div class="flex flex-wrap items-center gap-1.5 mx-4 mt-3 px-3 py-2 rounded-xl bg-[color-mix(in_srgb,var(--md-sys-color-surface-variant)_50%,transparent)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]">
+            <div class="flex flex-wrap items-center gap-1.5 mx-4 mt-3 px-3 py-2 rounded-xl bg-[var(--md-sys-color-surface-container-highest)]">
                 @foreach($composer->attachments as $i => $file)
                     <div wire:key="staged-attachment-{{ $i }}"
-                         class="flex items-center gap-1.5 ps-1 pe-2 py-1 rounded-lg max-w-[180px] bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]">
+                         class="flex items-center gap-1.5 ps-1 pe-2 py-1 rounded-lg max-w-[180px] bg-[var(--md-sys-color-surface-container-highest)]">
                         @if(str_starts_with($file->getMimeType() ?? '', 'image/'))
-                            <img src="{{ $file->temporaryUrl() }}" class="w-5 h-5 rounded-md object-cover flex-shrink-0" alt="">
+                            <img src="{{ $file->temporaryUrl() }}" class="w-5 h-5 rounded-lg object-cover flex-shrink-0" alt="">
                         @else
                             <span class="material-symbols-rounded text-[13px] flex-shrink-0 text-[var(--md-sys-color-on-surface-variant)]">description</span>
                         @endif
                         <span class="text-[10px] font-medium truncate text-[var(--md-sys-color-on-surface)]">{{ $file->getClientOriginalName() }}</span>
                         <button type="button" wire:click="removeAttachment({{ $i }})" aria-label="حذف فایل"
-                                class="flex-shrink-0 w-4 h-4 rounded-full flex items-center justify-center transition-colors hover:bg-[var(--md-sys-color-error-container)] hover:text-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-surface-variant)]">
+                                class="flex-shrink-0 w-4 h-4 rounded-lg flex items-center justify-center transition-colors hover:bg-[var(--md-sys-color-error-container)] hover:text-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-surface-variant)]">
                             <span class="material-symbols-rounded text-[11px]">close</span>
                         </button>
                     </div>
@@ -106,10 +106,10 @@
 
             <div class="contents md:flex md:flex-col md:justify-between md:items-center md:h-[42px] md:order-2 md:flex-shrink-0">
             <div class="contents md:flex md:items-center md:gap-1.5">
-            <x-ui.buttons.form x-on:click.prevent="sendMessage"
+            <x-ui.buttons.form size="sm-icon" x-on:click.prevent="sendMessage"
                     wire:loading.attr="disabled" wire:target="send"
                     loading="send"
-                    class="flex-shrink-0 w-9 h-9 md:w-8 md:h-7 p-0 order-3 md:order-4 rounded-xl md:rounded-lg shadow-none hover:brightness-110 hover:-translate-y-0.5 disabled:hover:translate-y-0"
+                    class="flex-shrink-0 order-3 md:order-4 shadow-none hover:brightness-110 hover:-translate-y-0.5 disabled:hover:translate-y-0"
                     x-bind:class="($wire.composer.body && $wire.composer.body.length > 0) || $wire.composer.attachments.length > 0
                         ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
                         : 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] md:bg-transparent'"

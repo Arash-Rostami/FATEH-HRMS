@@ -1,4 +1,5 @@
 import maximizeMixin from "../mixins/maximize.js";
+import { persianChartTooltip, prefersReducedChartMotion } from "../mixins/chartBuilder.js";
 
 const MAX_WIDGET_CLOSE_MS = 350;
 const WIDGET_SELECTOR = '[data-widget]';
@@ -108,7 +109,8 @@ export default function energyChart(history, companyAverages, sections, latestTe
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    animation: { duration: 700, easing: 'easeOutQuad' },
+                    locale: 'fa-IR',
+                    animation: prefersReducedChartMotion() ? false : { duration: 700, easing: 'easeOutQuad' },
                     interaction: { mode: 'index', intersect: false },
                     plugins: {
                         legend: {
@@ -120,7 +122,7 @@ export default function energyChart(history, companyAverages, sections, latestTe
                                 padding: 12,
                             },
                         },
-                        tooltip: { rtl: true },
+                        tooltip: { rtl: true, callbacks: { label: persianChartTooltip } },
                     },
                     scales: {
                         y: {
@@ -180,8 +182,10 @@ export default function energyChart(history, companyAverages, sections, latestTe
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    animation: { duration: 700, easing: 'easeOutQuad' },
+                    locale: 'fa-IR',
+                    animation: prefersReducedChartMotion() ? false : { duration: 700, easing: 'easeOutQuad' },
                     plugins: {
+                        tooltip: { rtl: true, callbacks: { label: persianChartTooltip } },
                         legend: {
                             position: 'bottom',
                             labels: {

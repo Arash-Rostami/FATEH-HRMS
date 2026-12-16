@@ -1,8 +1,12 @@
+import { prefetchModule } from '../module-runtime.js';
+import newTabMixin from '../mixins/newTab.js';
+
 const HISTORY_KEY = 'cmd_history';
 const MAX_HISTORY = 5;
 
 export default function search() {
     return {
+        ...newTabMixin(),
         open: false,
         selectedIndex: 0,
         recentSearches: [],
@@ -31,7 +35,7 @@ export default function search() {
         toggle() {
             this.open = !this.open;
             if (this.open) {
-                this.$nextTick(() => this.$refs.searchInput?.focus());
+                this.$nextTick(() => document.getElementById('command-palette-query')?.focus());
                 this.selectedIndex = 0;
             }
         },
@@ -55,10 +59,22 @@ export default function search() {
             } catch (e) {}
         },
 
-        selectHistoryItem(item) {
-            if (item?.action) {
-                this.$wire?.selectResult(item.action);
+        prefetch(action) {
+            prefetchModule((this.$wire.results.find(i => i.action === action) ?? this.recentSearches.find(i => i.action === action))?.module);
+        },
+
+        pick(action, event = null) {
+            const item = this.$wire.results.find(i => i.action === action) ?? this.recentSearches.find(i => i.action === action);
+            if (this.wantsNewTab(event) && this.openNewTab(item?.href, event)) {
+                this.addToHistory(item);
+                return;
             }
+            this.prefetch(action);
+            this.$wire.selectResult(action);
+        },
+
+        selectHistoryItem(item, event = null) {
+            if (item?.action) this.pick(item.action, event);
         }
     };
 }

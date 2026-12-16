@@ -37,7 +37,7 @@
 
         <main class="relative z-10 max-w-3xl w-full text-center">
             <div class="glass-panel rounded-[3rem] p-12 md:p-24 space-y-10">
-                <div class="inline-flex px-6 py-2 rounded-full text-sm font-bold tracking-widest mb-4"
+                <div class="inline-flex px-6 py-2 rounded-lg text-sm font-bold tracking-widest mb-4"
                      style="background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container)">
                     🚧 تـحت توسعـه
                 </div>

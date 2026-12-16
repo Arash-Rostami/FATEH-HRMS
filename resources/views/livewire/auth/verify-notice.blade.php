@@ -11,25 +11,14 @@
     @endif
 
     <div class="space-y-4 mt-8">
-        <button wire:click="sendVerification"
-                class="md3-btn w-full h-12 text-base shadow-lg shadow-[var(--md-sys-color-primary)]/15 active:shadow-none transition-all group hover:scale-[1.01]"
-                wire:loading.attr="disabled"
-                wire:target="sendVerification">
-            <div class="relative flex items-center justify-center gap-2 w-full">
-                <span class="material-symbols-rounded text-[22px] transition-transform group-hover:scale-110"
-                      wire:loading.remove wire:target="sendVerification">forward_to_inbox</span>
-
-                <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none"
-                     viewBox="0 0 24 24" wire:loading wire:target="sendVerification">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-
-                <span wire:loading.remove wire:target="sendVerification" class="font-bold tracking-wide">ارسال مجدد لینک تأیید</span>
-                <span wire:loading wire:target="sendVerification" class="font-bold tracking-wide">در حال ارسال...</span>
-            </div>
-        </button>
+        <x-ui.buttons.form
+            wire:click="sendVerification"
+            icon="send"
+            loading="sendVerification"
+            loading-text="در حال ارسال..."
+            class="w-full h-12 rounded-xl text-base font-bold">
+            ارسال مجدد لینک تأیید
+        </x-ui.buttons.form>
 
         <div class="relative flex py-1 items-center">
             <div class="flex-grow border-t border-[var(--md-sys-color-outline-variant)]/30"></div>
@@ -38,11 +27,13 @@
             <div class="flex-grow border-t border-[var(--md-sys-color-outline-variant)]/30"></div>
         </div>
 
-        <button wire:click="logout"
-                class="md3-btn-outlined w-full h-12 text-base border-2 border-[var(--md-sys-color-error)]/30 text-[var(--md-sys-color-error)] hover:bg-[var(--md-sys-color-error)]/5 hover:border-[var(--md-sys-color-error)] transition-all duration-300">
-            <span class="material-symbols-rounded text-[20px] rtl:rotate-180">logout</span>
-            <span class="font-bold">خروج از حساب کاربری</span>
-        </button>
+        <x-ui.buttons.form
+            variant="tonal"
+            icon="logout"
+            wire:click="logout"
+            class="w-full !h-12 text-base font-bold !text-[var(--md-sys-color-error)]">
+            خروج از حساب کاربری
+        </x-ui.buttons.form>
     </div>
 
     <div class="mt-8 pt-4 border-t border-[var(--md-sys-color-outline-variant)]/20">

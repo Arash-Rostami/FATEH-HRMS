@@ -178,9 +178,54 @@ describe('memberPicker selection', () => {
         expect(picker.isSelected(2)).toBe(false)
     })
 
+    test('at the limit only the unticked rows are locked, and the lock lifts when the selection drops', () => {
+        const { picker, state, flush } = mount({ limit: 2 }, [1, 2])
+        expect(picker.capped).toBe(true)
+        expect(picker.isLocked('3')).toBe(true)
+        expect(picker.isLocked('1')).toBe(false)
+
+        state.value = [1]
+        flush()
+        expect(picker.capped).toBe(false)
+        expect(picker.isLocked('3')).toBe(false)
+        expect(mount({}, [1, 2, 3]).picker.isLocked('4')).toBe(false)
+    })
+
     test('the selected count only counts people this picker lists', () => {
         expect(mount({}, [1, 2, 99]).picker.selectedCount).toBe(2)
         expect(mount({ server: true }, [1, 2, 99]).picker.selectedCount).toBe(3)
+    })
+})
+
+describe('memberPicker collapse and names', () => {
+    test('starts open by default and closed when collapsed', () => {
+        expect(mount({}).picker.open).toBe(true)
+        expect(mount({ collapsed: true }).picker.open).toBe(false)
+    })
+
+    test('client mode lists the selected names in selection order', () => {
+        expect(mount({}, [2, 1]).picker.selectedNames).toEqual(['مریم کریمی', 'علی رضایی'])
+        expect(mount({}, []).picker.selectedNames).toEqual([])
+    })
+
+    test('server mode names come from the labels and the synced pages, and stay after the page changes', () => {
+        const { picker } = mount({ server: true, labels: { 5: 'نفر پنجم' } }, [5, 7])
+        expect(picker.selectedNames).toEqual(['نفر پنجم'])
+
+        picker.sync([7], false, false, { 7: 'نفر هفتم' })
+        expect(picker.selectedNames).toEqual(['نفر پنجم', 'نفر هفتم'])
+
+        picker.sync([], false, false, {})
+        expect(picker.selectedNames).toEqual(['نفر پنجم', 'نفر هفتم'])
+    })
+
+    test('the selection label shows the none label only while nothing is picked', () => {
+        const none = mount({ server: true, mode: 'single', noneLabel: 'ایجادکنندهٔ وظیفه' }, null)
+        expect(none.picker.selectionLabel).toBe('ایجادکنندهٔ وظیفه')
+
+        const picked = mount({ server: true, mode: 'single', noneLabel: 'ایجادکنندهٔ وظیفه' }, 4)
+        expect(picked.picker.selectionLabel).toBe('1 انتخاب شده')
+        expect(mount({}, [1, 2]).picker.selectionLabel).toBe('2 انتخاب شده')
     })
 })
 
@@ -189,6 +234,11 @@ describe('memberPicker bulk toggle', () => {
         expect(mount({}, [1, 2, 3, 4]).picker.allSelected).toBe(true)
         expect(mount({}, [1, 2, 3]).picker.allSelected).toBe(false)
         expect(mount({ rows: [] }, []).picker.allSelected).toBe(false)
+    })
+
+    test('allSelected is true once the selection reaches the limit', () => {
+        expect(mount({ limit: 2 }, [1, 2]).picker.allSelected).toBe(true)
+        expect(mount({ limit: 3 }, [1, 2]).picker.allSelected).toBe(false)
     })
 
     test('allSelected is scoped to the chosen department in client mode', () => {

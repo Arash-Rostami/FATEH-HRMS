@@ -10,10 +10,8 @@ use Livewire\Form;
 
 class TicketForm extends Form
 {
-    public string $department = '';
     public string $targetDepartment = '';
 
-    public array $fileInputs = [];
     public array $requestTypeOptions = [];
 
     public string $requestType = 'support';
@@ -48,8 +46,8 @@ class TicketForm extends Form
     {
         return [
             ...static::optionRules($this->targetDepartment, $this->requestType),
-            'files' => 'nullable|array|max:3',
-            'files.*' => 'file|max:' . config('uploads.document') . '|mimes:jpeg,png,gif,bmp,svg,webp,pdf,doc,docx,xls,xlsx,ods,odt',
+            'files' => 'nullable|array|max:' . config('uploads.max_files.reply'),
+            'files.*' => 'file|max:' . config('uploads.document') . '|mimes:' . uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'opendoc'),
         ];
     }
 
@@ -64,10 +62,10 @@ class TicketForm extends Form
             'priority.required' => 'اولویت را انتخاب کنید.',
             'priority.in' => 'اولویت انتخاب‌شده نامعتبر است.',
             'subject.required' => 'موضوع تیکت را وارد کنید.',
-            'subject.max' => 'موضوع را در حداکثر ۲۵۵ نویسه بنویسید.',
+            'subject.max' => 'موضوع را در حداکثر ۲۵۵ کاراکتر بنویسید.',
             'description.required' => 'شرح درخواست را بنویسید.',
-            'description.max' => 'شرح درخواست را در حداکثر ۵۰۰۰ نویسه بنویسید.',
-            'files.max' => 'می‌توانید حداکثر ۳ فایل پیوست کنید.',
+            'description.max' => 'شرح درخواست را در حداکثر ۵۰۰۰ کاراکتر بنویسید.',
+            'files.max' => 'می‌توانید حداکثر ' . convertToPersian(config('uploads.max_files.reply')) . ' فایل پیوست کنید.',
             'files.*.file' => 'فایل پیوست خوانده نشد. دوباره آن را انتخاب کنید.',
             'files.*.max' => 'حجم فایل نباید بیشتر از ۱۰ مگابایت باشد.',
             'files.*.mimes' => 'این نوع فایل پذیرفته نمی‌شود. تصویر، PDF، سند Word یا ODT، و فایل Excel یا ODS مجاز است.',
@@ -87,10 +85,5 @@ class TicketForm extends Form
             'files' => 'پیوست‌ها',
             'files.*' => 'فایل پیوست',
         ];
-    }
-
-    public function validated(): array
-    {
-        return $this->validate();
     }
 }

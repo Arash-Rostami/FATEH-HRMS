@@ -82,7 +82,7 @@
     </x-ui.buttons.form>
 
     <button wire:click="toggleSelectionMode"
-            class="flex items-center justify-center w-8 h-8 mr-auto transition-all duration-200 rounded-xl ripple-effect text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]"
+            class="flex items-center justify-center w-8 h-8 mr-auto transition-all duration-200 rounded-lg ripple-effect text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]"
             title="بستن">
         <span class="text-base material-symbols-rounded">close</span>
     </button>

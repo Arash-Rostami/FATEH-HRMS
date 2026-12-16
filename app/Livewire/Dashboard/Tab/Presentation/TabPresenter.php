@@ -158,6 +158,12 @@ class TabPresenter
 
     public function shortcuts(): array
     {
+        $attributes = request()->attributes;
+
+        if ($attributes->has('tab-shortcuts')) {
+            return $attributes->get('tab-shortcuts');
+        }
+
         $shortcuts = [
             ['key' => 'home', 'title' => 'خانه', 'icon' => 'home', 'type' => 'tab', 'target' => 'home', 'url' => null],
         ];
@@ -175,9 +181,12 @@ class TabPresenter
                 'icon'   => $nav['icon'] ?? $module['icon'],
                 'type'   => $nav['type'],
                 'target' => $nav['target'],
+                'module' => $module['id'] === 'projects' ? 'project' : $module['id'],
                 'url'    => $nav['type'] === 'tab' ? null : route($nav['target']),
             ];
         }
+
+        $attributes->set('tab-shortcuts', $shortcuts);
 
         return $shortcuts;
     }
@@ -255,18 +264,6 @@ class TabPresenter
                 ];
             })
             ->values();
-    }
-
-    public function bottomNavPaging(array $tabs, string $activeTab): array
-    {
-        $perPage = max((int) ceil(count($tabs) / 2), 4);
-        $chunks = array_chunk($tabs, $perPage, true);
-        $pageOne = $chunks[0] ?? [];
-        $pageTwo = $chunks[1] ?? [];
-        $pageTwoKeys = array_keys($pageTwo);
-        $initialPage = in_array($activeTab, $pageTwoKeys) ? 1 : 0;
-
-        return compact('perPage', 'pageOne', 'pageTwo', 'pageTwoKeys', 'initialPage');
     }
 
     private function embedSrc(array $s): string

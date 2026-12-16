@@ -14,12 +14,13 @@
 
     <div class="max-w-[88rem] mx-auto page-wrapper h-full flex flex-col">
 
+        <div class="contents" data-declutter-title>
         <x-ui.title icon="campaign" title="گروه‌ها">
             <x-slot:actions>
                 <livewire:dashboard.messaging.switch-tabs active="channels"/>
                 <x-ui.buttons.title-more guide="channel">
                     <x-slot:actions>
-                        <x-ui.buttons.chat-scale/>
+                        <x-ui.buttons.chat-scale targets/>
                         @include('livewire.dashboard.messaging.font-picker')
                         <button
                             type="button"
@@ -40,8 +41,8 @@
                     </x-slot:actions>
                     <x-slot:menu>
                         <div class="px-2 pt-1.5 pb-1" x-on:click.stop>
-                            <p class="mb-1 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">اندازهٔ آیکون‌ها و دکمه‌ها</p>
-                            <x-ui.buttons.chat-scale spread/>
+                            <p class="mb-1 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">اندازهٔ آیکون‌ها، دکمه‌ها یا متن پیام‌ها</p>
+                            <x-ui.buttons.chat-scale spread targets/>
                         </div>
                         <x-ui.modals.menu-row icon="text_fields" label="فونت پیام‌ها" click="open = false; $dispatch('open-font', { bottom: $root.getBoundingClientRect().bottom, left: $root.getBoundingClientRect().left })"/>
                         <x-ui.modals.menu-row icon="notifications" label="راهنمای نشانگر اعلان" click="open = false; $dispatch('open-modal', { name: 'messaging-badge-legend' })"/>
@@ -49,9 +50,10 @@
                     </x-slot:menu>
                 </x-ui.buttons.title-more>
                 <span x-text="channelCount + ' ' + 'گروه'"
-                      class="text-[11px] font-bold px-2.5 py-1 rounded-lg group-has-[[data-unread]]/title:hidden bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]"></span>
+                      class="max-md:hidden text-[11px] font-bold px-2.5 py-1 rounded-lg group-has-[[data-unread]]/title:hidden bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]"></span>
             </x-slot:actions>
         </x-ui.title>
+        </div>
 
         @include('livewire.dashboard.messaging.legends')
 
@@ -72,7 +74,7 @@
                     'hidden' => !$mobileShowChat,
                     'flex' => $mobileShowChat,
                     'flex-1 flex flex-col overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.2,0,0,1)] relative bg-[var(--md-sys-color-background)] md:flex',
-                ]) x-bind:class="{ 'hidden': !$wire.mobileShowChat, 'flex': $wire.mobileShowChat }">
+                ]) x-bind:class="{ 'hidden': !$wire.mobileShowChat, 'flex': $wire.mobileShowChat }" x-layer.mobile="$wire.mobileShowChat" x-layer-close="backToList()">
                     @if($createMode)
                         <div wire:key="pane-create" class="contents">
                             @include('livewire.dashboard.channel.create')
@@ -87,12 +89,12 @@
                             <button type="button" x-on:click="toggleHeaderDeclutter()" :aria-pressed="headerDeclutter"
                                     :aria-label="headerDeclutter ? 'نمایش سربرگ' : 'خلوت‌سازی سربرگ'"
                                     :title="headerDeclutter ? 'نمایش سربرگ' : 'پنهان‌کردن سربرگ'"
-                                    class="absolute top-4 end-5 z-30 h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] transition-all duration-200 ease-out active:scale-95"
+                                    class="absolute top-4 end-5 z-30 h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] transition-all duration-200 ease-out active:scale-95"
                                     :class="headerDeclutter ? 'flex' : 'hidden'">
                                 <span class="material-symbols-rounded text-base rotate-90">unfold_more</span>
                             </button>
                             <button type="button" x-on:click="backToList()" aria-label="بازگشت" title="بازگشت"
-                                    class="absolute top-4 start-5 z-30 h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] transition-all duration-200 ease-out active:scale-95"
+                                    class="absolute top-4 start-5 z-30 h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] transition-all duration-200 ease-out active:scale-95"
                                     :class="headerDeclutter ? 'flex' : 'hidden'">
                                 <span class="material-symbols-rounded text-base">arrow_forward</span>
                             </button>

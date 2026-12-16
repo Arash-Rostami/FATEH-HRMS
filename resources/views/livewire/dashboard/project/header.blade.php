@@ -10,14 +10,9 @@
 
 <div class="chat-scale flex flex-shrink-0 items-center justify-between gap-2.5 md:gap-4">
     <div class="flex min-w-0 flex-1 items-center gap-2.5 md:gap-3.5">
-        <button type="button"
-                x-on:click="backToList()"
-                aria-label="بازگشت به فهرست پروژه‌ها"
-                class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] active:scale-95 md:hidden">
-            <span class="material-symbols-rounded text-base">arrow_forward</span>
-        </button>
+        <x-ui.buttons.form variant="tonal" size="sm-icon" icon="arrow_forward" x-on:click="backToList()" aria-label="بازگشت به فهرست پروژه‌ها" class="md:!hidden"/>
 
-        <div class="flex h-11 w-11 flex-shrink-0 select-none items-center justify-center rounded-2xl text-xl font-bold shadow-sm ring-1 {{ $badge['bg'] }} {{ $badge['text'] }} {{ $badge['ring'] }}">
+        <div class="flex h-11 w-11 flex-shrink-0 select-none items-center justify-center rounded-[28%] text-xl font-bold {{ $badge['bg'] }} {{ $badge['text'] }}">
             {{ mb_substr($project->name, 0, 1) }}
         </div>
 
@@ -26,7 +21,7 @@
              x-on:keydown.escape.window="membersOpen = false; specsOpen = false">
 
             <div class="flex min-w-0 items-center gap-2">
-                <h2 class="truncate text-sm md:text-base font-bold tracking-tight text-[var(--md-sys-color-on-surface)]">
+                <h2 class="truncate text-[13px] md:text-base font-bold tracking-tight text-[var(--md-sys-color-on-surface)]">
                     {{ $project->name }}
                 </h2>
 
@@ -38,10 +33,7 @@
                     <div class="hidden lg:flex min-w-0 items-center gap-1.5 overflow-hidden">
                         <span class="h-3 w-px flex-shrink-0 bg-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_100%,transparent)] opacity-60"></span>
                         @foreach($riskChips as $chip)
-                            <span class="inline-flex flex-shrink-0 items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[10px] font-bold {{ $chip['classes'] }}">
-                                <span class="material-symbols-rounded text-[11px]">{{ $chip['icon'] }}</span>
-                                <span>{{ $chip['text'] }}</span>
-                            </span>
+                            @include('livewire.dashboard.project.header.chip', ['chipClass' => 'flex-shrink-0'])
                         @endforeach
                     </div>
                 @endif
@@ -50,8 +42,8 @@
                         x-on:click=" specsOpen = false; membersOpen = !membersOpen"
                         :aria-expanded="membersOpen"
                         aria-label="لیست اعضای پروژه"
-                        class="inline-flex flex-shrink-0 items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[var(--md-sys-color-surface-variant)] md:hidden">
-                    <span class="material-symbols-rounded text-[13px]" aria-hidden="true">group</span>
+                        class="inline-flex flex-shrink-0 items-center gap-0.5 rounded-lg px-2 py-0.5 text-[10px] font-medium text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[var(--md-sys-color-surface-variant)] md:hidden">
+                    <span class="material-symbols-rounded text-[11px]" aria-hidden="true">group</span>
                     <span>{{ convertToPersian($memberCount) }}</span>
                 </button>
 
@@ -61,8 +53,8 @@
                             :aria-expanded="specsOpen"
                             title="تنظیمات و مشخصات پروژه"
                             aria-label="تنظیمات و مشخصات پروژه"
-                            class=" inline-flex flex-shrink-0 items-center gap-1 rounded-md bg-[var(--md-sys-color-surface-container-highest)]/80 px-1.5 py-0.5 text-[10px] font-bold text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] {{ $hasSpecs ? '' : 'lg:hidden' }}">
-                        <span class="material-symbols-rounded text-[12px]">tune</span>
+                            class=" inline-flex flex-shrink-0 items-center gap-1 rounded-lg bg-[var(--md-sys-color-surface-container-highest)]/80 px-2 py-0.5 text-[10px] font-bold text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] {{ $hasSpecs ? '' : 'lg:hidden' }}">
+                        <span class="material-symbols-rounded text-[11px]">tune</span>
                         @if(!empty($otherSettings))
                             <span class="hidden sm:inline">{{ convertToPersian(count($otherSettings)) }}</span>
                         @endif
@@ -70,9 +62,9 @@
                 @endif
             </div>
 
-            <div class="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-[var(--md-sys-color-on-surface-variant)]">
+            <div class="mt-0.5 flex min-w-0 items-center gap-2 text-[11px] max-md:text-[10px] text-[var(--md-sys-color-on-surface-variant)]">
                 <span class="hidden md:inline-flex flex-shrink-0 items-center gap-1 font-medium">
-                    <span class="material-symbols-rounded text-[13px]">person</span>
+                    <span class="material-symbols-rounded text-[12px]">person</span>
                     <span class="max-w-[140px] truncate">{{ $project->owner?->name ?? '—' }}</span>
                 </span>
 
@@ -82,14 +74,14 @@
                         x-on:click="specsOpen = false; membersOpen = !membersOpen"
                         :aria-expanded="membersOpen"
                         class="hidden md:inline-flex flex-shrink-0 items-center gap-1 font-medium transition-colors hover:text-[var(--md-sys-color-primary)]">
-                    <span class="material-symbols-rounded text-[13px]">group</span>
+                    <span class="material-symbols-rounded text-[12px]">group</span>
                     <span>{{ convertToPersian($memberCount) }} عضو</span>
                 </button>
 
                 <span class="hidden md:inline h-1 w-1 flex-shrink-0 rounded-full bg-current opacity-40"></span>
 
                 <span class="inline-flex flex-shrink-0 items-center gap-1 font-medium">
-                    <span class="material-symbols-rounded text-[13px]">task_alt</span>
+                    <span class="material-symbols-rounded text-[12px]">task_alt</span>
                     <span>{{ convertToPersian($summary['done']) }} از {{ convertToPersian($summary['total']) }}</span>
                 </span>
 
@@ -97,10 +89,7 @@
                     <div class="hidden md:flex lg:hidden min-w-0 items-center gap-1.5 overflow-hidden">
                         @foreach($riskChips as $chip)
                             <span class="h-1 w-1 flex-shrink-0 rounded-full bg-current opacity-40"></span>
-                            <span class="inline-flex flex-shrink-0 items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[10px] font-bold {{ $chip['classes'] }}">
-                                <span class="material-symbols-rounded text-[11px]">{{ $chip['icon'] }}</span>
-                                <span>{{ $chip['text'] }}</span>
-                            </span>
+                            @include('livewire.dashboard.project.header.chip', ['chipClass' => 'flex-shrink-0'])
                         @endforeach
                     </div>
                 @endif
@@ -133,13 +122,13 @@
                             <div class="flex items-center gap-1 flex-wrap">
                                 <span class="truncate text-xs font-bold text-[var(--md-sys-color-on-surface)]">{{ $member['name'] }}</span>
                                 @if($member['is_owner'])
-                                    <span class="flex-shrink-0 text-[9px] font-bold px-1 py-0.5 rounded-md bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">مالک</span>
+                                    <x-ui.badge variant="info" class="flex-shrink-0 !px-2 !py-0.5 !text-[10px] !font-bold">مالک</x-ui.badge>
                                 @endif
                                 @if($member['presence_label'])
-                                    <span class="flex-shrink-0 inline-flex items-center px-1 py-0.5 rounded-full text-[9px] font-bold {{ $member['presence_class'] }}">{{ $member['presence_label'] }}</span>
+                                    <span class="flex-shrink-0 inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold {{ $member['presence_class'] }}">{{ $member['presence_label'] }}</span>
                                 @endif
                                 @if($member['occasion'])
-                                    <span class="flex-shrink-0 inline-flex items-center gap-0.5 px-1 py-0.5 rounded-md text-[9px] font-bold {{ $member['occasion']['chip'] }}">
+                                    <span class="flex-shrink-0 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg text-[10px] font-bold {{ $member['occasion']['chip'] }}">
                                         <span class="material-symbols-rounded text-[11px]">{{ $member['occasion']['icon'] }}</span>
                                         {{ $member['occasion']['label'] }}
                                     </span>
@@ -173,10 +162,7 @@
                         @if(!empty($riskChips))
                             <div class="flex flex-wrap items-center gap-1 md:hidden">
                                 @foreach($riskChips as $chip)
-                                    <span class="inline-flex items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[10px] font-bold {{ $chip['classes'] }}">
-                                        <span class="material-symbols-rounded text-[11px]">{{ $chip['icon'] }}</span>
-                                        <span>{{ $chip['text'] }}</span>
-                                    </span>
+                                    @include('livewire.dashboard.project.header.chip')
                                 @endforeach
                             </div>
                         @endif
@@ -190,11 +176,11 @@
                         @if(!empty($otherSettings))
                             <div class="flex flex-wrap items-center gap-1">
                                 @foreach($otherSettings as $key => $chip)
-                                    <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)] bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]"
+                                    <x-ui.badge class="gap-0.5 !px-2 !py-0.5 !text-[10px] !font-bold"
                                           title="{{ $chip['label'] }}: {{ $chip['text'] }}">
                                         <span class="material-symbols-rounded text-[11px]">tune</span>
                                         <span class="max-w-[180px] truncate" dir="auto">{{ $chip['label'] }}: {{ $chip['text'] }}</span>
-                                    </span>
+                                    </x-ui.badge>
                                 @endforeach
                             </div>
                         @endif
@@ -205,64 +191,31 @@
     </div>
 
     <div class="flex flex-shrink-0 items-center gap-1">
-        @if($activeTab === 'teamChat')
-            <div wire:key="project-header-pattern-picker" class="contents" :class="headerBtnClass(false, 'block')">
-                @include('livewire.dashboard.messaging.pattern-picker')
-            </div>
-        @endif
-
         <x-dashboard.reminder-trigger :for="$project"/>
 
         @if($isOwner)
-            <button type="button"
-                    wire:key="project-header-edit"
-                    x-on:click="$wire.openEdit()"
-                    title="ویرایش پروژه"
-                    aria-label="ویرایش پروژه"
-                    :class="headerBtnClass(false)"
-                    class="hidden md:flex items-center justify-center h-8 w-8 rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-all duration-200 ease-out active:scale-95">
-                <span class="material-symbols-rounded text-base">edit</span>
-            </button>
-            <button type="button"
-                    wire:key="project-header-clone"
-                    x-on:click="$wire.openCreateLike()"
-                    title="تکثیر پروژه"
-                    aria-label="تکثیر پروژه"
-                    :class="headerBtnClass(false)"
-                    class="hidden md:flex items-center justify-center h-8 w-8 rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-all duration-200 ease-out active:scale-95">
-                <span class="material-symbols-rounded text-base">content_copy</span>
-            </button>
+            <x-ui.buttons.form wire:key="project-header-edit" variant="tonal" size="sm-icon" icon="edit" x-on:click="$wire.openEdit()" title="ویرایش پروژه" aria-label="ویرایش پروژه" x-bind:class="headerBtnClass(false)" class="max-md:!hidden"/>
+            <x-ui.buttons.form wire:key="project-header-clone" variant="tonal" size="sm-icon" icon="content_copy" x-on:click="$wire.openCreateLike()" title="تکثیر پروژه" aria-label="تکثیر پروژه" x-bind:class="headerBtnClass(false)" class="max-md:!hidden"/>
         @endif
 
-        <x-ui.modals.maximize-button alpine-class="max ? 'flex' : 'hidden md:flex'"/>
 
-        <button type="button"
-                wire:key="project-header-close"
-                x-on:click="closeProject()"
-                aria-label="بازگشت (بستن پروژه)"
-                title="بازگشت (بستن پروژه)"
-                :class="headerBtnClass(false)"
-                class="hidden md:flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] active:scale-95">
-            <span class="material-symbols-rounded text-base">arrow_forward</span>
-        </button>
+        <x-ui.buttons.form wire:key="project-header-close" variant="tonal" size="sm-icon" icon="arrow_forward" x-on:click="closeProject()" aria-label="بازگشت (بستن پروژه)" title="بازگشت (بستن پروژه)" x-bind:class="headerBtnClass(false)" class="max-md:!hidden"/>
 
-        <button type="button" x-on:click="toggleHeaderDeclutter()" :aria-pressed="headerDeclutter"
-                :aria-label="headerDeclutter ? 'نمایش سربرگ' : 'خلوت‌سازی'"
-                :title="headerDeclutter ? 'نمایش سربرگ' : 'پنهان‌کردن سربرگ'"
-                class="hidden md:flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] hover:text-[var(--md-sys-color-primary)] active:scale-95"
-                :class="{ 'mx-auto opacity-0': headerDeclutter }">
-            <span class="material-symbols-rounded text-base rotate-90" x-text="headerDeclutter ? 'unfold_more' : 'unfold_less'"></span>
-        </button>
+        <x-ui.buttons.form variant="tonal" size="sm-icon" icon="unfold_less" x-on:click="toggleHeaderDeclutter()" x-bind:aria-pressed="headerDeclutter"
+                x-bind:aria-label="headerDeclutter ? 'نمایش سربرگ' : 'خلوت‌سازی'"
+                x-bind:title="headerDeclutter ? 'نمایش سربرگ' : 'پنهان‌کردن سربرگ'"
+                x-bind:class="{ 'mx-auto opacity-0': headerDeclutter }" class="max-md:!hidden [&_span]:rotate-90"/>
 
-        <div x-data="{ open: false, pos: {} }" class="md:hidden">
-            <button type="button"
-                    x-ref="kebabTrigger"
+        <x-ui.buttons.form wire:key="project-header-maximize" variant="tonal" size="sm-icon" x-on:click="toggleMaximize()"
+                x-bind:title="max ? 'کوچک کردن' : 'بزرگ کردن'" x-bind:aria-label="max ? 'کوچک کردن' : 'بزرگ کردن'"
+                x-bind:class="max ? 'flex !bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' : 'max-md:!hidden'">
+            <span class="material-symbols-rounded text-[18px] leading-none" aria-hidden="true" x-text="max ? 'close_fullscreen' : 'open_in_full'"></span>
+        </x-ui.buttons.form>
+
+        <div x-data="{ open: false, pos: {} }" class="flex items-center md:hidden">
+            <x-ui.buttons.form variant="tonal" size="sm-icon" icon="apps" x-ref="kebabTrigger"
                     x-on:click="pos = $refs.kebabTrigger.getBoundingClientRect().toJSON(); open = !open"
-                    aria-label="ابزارهای بیشتر"
-                    title="ابزارهای بیشتر"
-                    class="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out active:scale-95">
-                <span class="material-symbols-rounded text-base">more_horiz</span>
-            </button>
+                    aria-label="ابزارهای بیشتر" title="ابزارهای بیشتر"/>
             <template x-teleport="body">
                 <div x-show="open"
                      x-cloak
@@ -278,36 +231,14 @@
                      class="p-1.5 rounded-xl z-40 bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] shadow-[0_12px_48px_color-mix(in_srgb,var(--md-sys-color-shadow)_18%,transparent)]"
                      role="menu"
                      aria-label="ابزارهای بیشتر">
-                    <button type="button"
-                            wire:key="project-kebab-pattern"
-                            x-show="$wire.activeTab === 'teamChat'"
-                            x-on:click="open = false; $dispatch('open-pattern', { bottom: $refs.kebabTrigger.getBoundingClientRect().bottom, left: $refs.kebabTrigger.getBoundingClientRect().left })"
-                            class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium hover:bg-[var(--md-sys-color-surface-container-high)]/50">
-                        <span class="material-symbols-rounded text-[16px]">texture</span>
-                        <span>پیش زمینه چت</span>
-                    </button>
-                    <button type="button"
-                            wire:key="project-kebab-maximize"
-                            x-on:click="open = false; toggleMaximize()"
-                            class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium hover:bg-[var(--md-sys-color-surface-container-high)]/50">
-                        <span class="material-symbols-rounded text-[16px]" x-text="max ? 'close_fullscreen' : 'open_in_full'"></span>
-                        <span x-text="max ? 'کوچک کردن' : 'بزرگ کردن'"></span>
-                    </button>
+                    <x-ui.modals.menu-row wire:key="project-kebab-pattern" x-show="$wire.activeTab === 'teamChat'" icon="texture" label="پیش زمینه چت"
+                            click="open = false; $dispatch('open-pattern', { bottom: $refs.kebabTrigger.getBoundingClientRect().bottom, left: $refs.kebabTrigger.getBoundingClientRect().left })"/>
+                    <x-ui.modals.menu-row wire:key="project-kebab-maximize" icon="open_in_full" label="بزرگ کردن"
+                            icon-expr="max ? 'close_fullscreen' : 'open_in_full'" label-expr="max ? 'کوچک کردن' : 'بزرگ کردن'"
+                            click="open = false; toggleMaximize()"/>
                     @if($isOwner)
-                        <button type="button"
-                                wire:key="project-kebab-edit"
-                                x-on:click="open = false; $wire.openEdit()"
-                                class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium hover:bg-[var(--md-sys-color-surface-container-high)]/50">
-                            <span class="material-symbols-rounded text-[16px]">edit</span>
-                            <span>ویرایش پروژه</span>
-                        </button>
-                        <button type="button"
-                                wire:key="project-kebab-clone"
-                                x-on:click="open = false; $wire.openCreateLike()"
-                                class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium hover:bg-[var(--md-sys-color-surface-container-high)]/50">
-                            <span class="material-symbols-rounded text-[16px]">content_copy</span>
-                            <span>تکثیر پروژه</span>
-                        </button>
+                        <x-ui.modals.menu-row wire:key="project-kebab-edit" icon="edit" label="ویرایش پروژه" click="open = false; $wire.openEdit()"/>
+                        <x-ui.modals.menu-row wire:key="project-kebab-clone" icon="content_copy" label="تکثیر پروژه" click="open = false; $wire.openCreateLike()"/>
                     @endif
                     <button type="button"
                             wire:key="project-kebab-declutter"

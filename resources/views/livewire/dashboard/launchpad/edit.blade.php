@@ -1,6 +1,6 @@
-<x-ui.modals.action wire:model="editOpen" title="ویرایش برنامه" action="saveEdit" confirm-text="ذخیره برنامه" cancel-text="انصراف">
+<x-ui.modals.action wire:model="editOpen" title="ویرایش برنامه" action="saveEdit" content-class="modal-docked" confirm-text="ذخیره برنامه" cancel-text="انصراف">
     <div class="modal-inner-card !w-full !max-w-none !p-5 md:!p-6 flex flex-col gap-3" dir="rtl">
-        <div wire:key="launchpad-edit-context" class="rounded-xl border border-[var(--md-sys-color-outline-variant)]/50 bg-[var(--md-sys-color-surface-container-low)] divide-y divide-[var(--md-sys-color-outline-variant)]/40">
+        <div wire:key="launchpad-edit-context" class="rounded-xl bg-[var(--md-sys-color-surface-container-low)] divide-y divide-[var(--md-sys-color-outline-variant)]/40">
             @foreach([['نام برنامه', $editContext['title'] ?? ''], ['دپارتمان', $editContext['department'] ?? '']] as [$label, $value])
                 <div wire:key="launchpad-edit-context-{{ $loop->index }}" class="flex items-start justify-between gap-4 px-4 py-2.5 text-sm">
                     <span class="shrink-0 font-semibold text-[var(--md-sys-color-on-surface-variant)]">{{ $label }}</span>
@@ -12,7 +12,7 @@
         @if($editForm->kind === 'static')
             @php($sourceError = collect($errors->keys())->contains(fn ($key) => str_starts_with($key, 'editForm.source')))
             @php($keepSecrets = $editForm->storedAuth !== '' && $editForm->storedAuth === $editForm->sourceAuth)
-            <div wire:key="launchpad-edit-source" x-data="{ open: false }" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-low)] w-full overflow-hidden">
+            <div wire:key="launchpad-edit-source" x-data="{ open: false }" class="rounded-2xl bg-[var(--md-sys-color-surface)] w-full overflow-hidden shadow-sm">
                 @if($sourceError)<span wire:key="launchpad-edit-source-open" x-init="open = true" class="hidden"></span>@endif
                 <button type="button" @click="open = !open" :aria-expanded="open" class="w-full flex items-center justify-between gap-2 px-4 py-3 text-right hover:bg-[var(--md-sys-color-surface-variant)]/30 transition-colors">
                     <span class="flex flex-col gap-0.5">
@@ -45,7 +45,7 @@
                 </div>
             </div>
         @endif
-        <div wire:key="launchpad-edit-public-switch" class="flex items-center justify-between bg-[var(--md-sys-color-surface-container)] p-4 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/20">
+        <div wire:key="launchpad-edit-public-switch" class="flex items-center justify-between bg-[var(--md-sys-color-surface)] p-4 rounded-2xl shadow-sm">
             <div class="flex items-center gap-3 text-[var(--md-sys-color-on-surface)]">
                 <div class="p-2 bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] rounded-lg">
                     <span class="material-symbols-rounded">public</span>
@@ -62,15 +62,15 @@
         @if(!$editForm->public)
             <div wire:key="launchpad-edit-audience-block" class="flex flex-col gap-3">
                 @error('editForm.audience')<p wire:key="launchpad-edit-audience-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p>@enderror
-                <x-dashboard.member-picker wire:key="launchpad-edit-audience-picker" model="editForm.audience" :candidates="$this->editCandidates" mode="multi" bulk :dept-options="$this->deptOptions"/>
+                <x-dashboard.member-picker wire:key="launchpad-edit-audience-picker" model="editForm.audience" :candidates="$this->editCandidates" mode="multi" bulk :limit="config('launchpad.max_audience')" :dept-options="$this->deptOptions"/>
             </div>
         @endif
-        <x-ui.forms.date label="از چه تاریخی باز شود؟ (اختیاری)" prefix="editFrom" :startYear="$yearFloors['editFrom'] ?? jNow()" :endYear="jNow() + 5"/>
-        <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 mt-1">خالی بگذارید تا مخاطبان از همین حالا به برنامه دسترسی داشته باشند. تاریخ‌ها را شمسی وارد کنید.</p>
-        <x-ui.forms.date label="تا چه تاریخی باز بماند؟ (اختیاری)" prefix="editTo" :startYear="$yearFloors['editTo'] ?? jNow()" :endYear="jNow() + 5"/>
-        <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 mt-1">تا پایان این روز برای مخاطبان باز می‌ماند. پس از آن بسته می‌شود، اما حذف نمی‌شود. خالی یعنی بدون محدودیت پایان دسترسی.</p>
-        <x-ui.forms.date label="آخرین روز نگهداری برنامه (اختیاری)" prefix="editExpiry" :startYear="$yearFloors['editExpiry'] ?? jNow()" :endYear="jNow() + 5"/>
-        <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 mt-1">پس از پایان این روز، برنامه از دسترس مخاطبان خارج می‌شود و هنگام پاک‌سازی خودکار، همراه فایل‌هایش حذف می‌شود. خالی بگذارید تا خودکار حذف نشود.</p>
+        <x-ui.forms.date label="از چه تاریخی باز شود؟ (اختیاری)" prefix="editFrom" :startYear="$yearFloors['editFrom'] ?? jNow()" :endYear="jNow() + 5" :spaced="false"/>
+        <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 -mt-2">خالی بگذارید تا مخاطبان از همین حالا به برنامه دسترسی داشته باشند. تاریخ‌ها را شمسی وارد کنید.</p>
+        <x-ui.forms.date label="تا چه تاریخی باز بماند؟ (اختیاری)" prefix="editTo" :startYear="$yearFloors['editTo'] ?? jNow()" :endYear="jNow() + 5" :spaced="false"/>
+        <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 -mt-2">تا پایان این روز برای مخاطبان باز می‌ماند. پس از آن بسته می‌شود، اما حذف نمی‌شود. خالی یعنی بدون محدودیت پایان دسترسی.</p>
+        <x-ui.forms.date label="آخرین روز نگهداری برنامه (اختیاری)" prefix="editExpiry" :startYear="$yearFloors['editExpiry'] ?? jNow()" :endYear="jNow() + 5" :spaced="false"/>
+        <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 -mt-2">پس از پایان این روز، برنامه از دسترس مخاطبان خارج می‌شود و هنگام پاک‌سازی خودکار، همراه فایل‌هایش حذف می‌شود. خالی بگذارید تا خودکار حذف نشود.</p>
         @error('editForm.accessible_from')<p wire:key="launchpad-edit-access-from-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p>@enderror
         @error('editForm.accessible_to')<p wire:key="launchpad-edit-access-to-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p>@enderror
         @error('editForm.expire_at')<p wire:key="launchpad-edit-expire-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p>@enderror

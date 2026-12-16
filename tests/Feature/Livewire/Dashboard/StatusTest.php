@@ -1466,6 +1466,18 @@ class StatusTest extends TestCase
         Livewire::actingAs($actor)->test(Status::class)->assertSet('view', 'chart');
     }
 
+    public function test_mount_ignores_a_saved_chart_view_on_a_phone_user_agent(): void
+    {
+        $actor = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+
+        Livewire::withoutLazyLoading();
+        session(['status_view_mode' => 'chart']);
+        Livewire::actingAs($actor)->test(Status::class)->assertSet('view', 'chart');
+
+        request()->headers->set('User-Agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148');
+        Livewire::actingAs($actor)->test(Status::class)->assertSet('view', 'grid');
+    }
+
     public function test_toggle_view_ignores_unsupported_value(): void
     {
         $actor = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
@@ -1474,6 +1486,18 @@ class StatusTest extends TestCase
         Livewire::actingAs($actor)->test(Status::class)
             ->call('toggleView', 'chart')->assertSet('view', 'chart')
             ->call('toggleView', 'list')->assertSet('view', 'chart');
+    }
+
+    public function test_toggle_view_without_persist_changes_the_view_but_not_the_remembered_choice(): void
+    {
+        $actor = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs($actor)->test(Status::class)
+            ->call('toggleView', 'chart')
+            ->call('toggleView', 'grid', false)->assertSet('view', 'grid');
+
+        $this->assertSame('chart', session('status_view_mode'));
     }
 
     public function test_todays_occasions_payload_carries_occasion_tone_for_birthday(): void
@@ -1968,5 +1992,17 @@ class StatusTest extends TestCase
         $component->assertDontSeeHtml('wire:key="status-chart-content"');
 
         $component->call('toggleView', 'chart')->assertSeeHtml('wire:key="status-chart-content"');
+    }
+
+    public function test_status_grid_builds_only_in_grid_view()
+    {
+        Livewire::withoutLazyLoading();
+        $component = Livewire::actingAs(User::factory()->create(['status' => 'active', 'presence' => 'onsite']))->test(Status::class);
+
+        $component->assertSeeHtml('wire:key="status-grid-content"')->assertDontSeeHtml('wire:key="status-grid-skeleton"');
+
+        $component->call('toggleView', 'chart')->assertDontSeeHtml('wire:key="status-grid-content"')->assertSeeHtml('wire:key="status-grid-skeleton"')->assertSeeHtml('wire:target="toggleView"');
+
+        $component->call('toggleView', 'grid')->assertSeeHtml('wire:key="status-grid-content"')->assertDontSeeHtml('wire:key="status-grid-skeleton"');
     }
 }

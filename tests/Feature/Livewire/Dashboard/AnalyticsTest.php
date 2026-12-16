@@ -5,6 +5,7 @@ namespace Tests\Feature\Livewire\Dashboard;
 use App\Livewire\Dashboard\Analytics\Main;
 use App\Livewire\Dashboard\Analytics\Presentation\AnalyticsPresenter;
 use App\Models\User;
+use App\Services\HrAnalyticsService;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -191,6 +192,15 @@ class AnalyticsTest extends TestCase
         $this->assertFalse($optsF['scales']['y']['stacked']);
     }
 
+    public function test_chart_snapshot_pairs_every_chart_with_a_generation_timestamp(): void
+    {
+        $snapshot = app(HrAnalyticsService::class)->chartSnapshot();
+
+        $this->assertSame(self::MODULE_KEYS, array_keys($snapshot['data']));
+        $this->assertIsInt($snapshot['generatedAt']);
+        $this->assertLessThanOrEqual(now()->timestamp, $snapshot['generatedAt']);
+    }
+
     public function test_unit_health_options_stack_by_default_hr_i_flips_axis_hr_m_unstacks_with_max(): void
     {
         $presenter = $this->presenter();
@@ -209,8 +219,11 @@ class AnalyticsTest extends TestCase
         $optsM = $presenter->chartOptions('hr_m');
         $this->assertFalse($optsM['scales']['x']['stacked']);
         $this->assertFalse($optsM['scales']['y']['stacked']);
-        $this->assertTrue($optsM['scales']['x']['beginAtZero']);
-        $this->assertSame(100, $optsM['scales']['x']['max']);
+        $this->assertArrayNotHasKey('indexAxis', $optsM);
+        $this->assertArrayNotHasKey('max', $optsM['scales']['x']);
+        $this->assertTrue($optsM['scales']['y']['beginAtZero']);
+        $this->assertSame(100, $optsM['scales']['y']['max']);
+        $this->assertSame('٪', $optsM['scales']['y']['ticks']['suffix']);
     }
 
     public function test_engagement_options_stack_hr_n_and_unstack_hr_o_p_q_keeping_begin_at_zero(): void

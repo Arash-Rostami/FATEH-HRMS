@@ -48,7 +48,7 @@
         </div>
 
         <div class="flex items-center gap-3 mb-5">
-            <div class="w-8 h-8 rounded-xl bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] flex items-center justify-center">
+            <div class="w-8 h-8 rounded-lg bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] flex items-center justify-center">
                 <span class="material-symbols-rounded text-base font-fill">account_tree</span>
             </div>
             <h2 class="text-base font-bold text-[var(--md-sys-color-on-surface)]">{{ __('resources/dashboard/strings.guide.architecture_heading') }}</h2>

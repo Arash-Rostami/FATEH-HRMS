@@ -12,8 +12,8 @@
         </div>
     @endif
 
-    <x-ui.forms.date label="از تاریخ" prefix="from" icon="event" :startYear="$startYear" :endYear="$endYear" />
-    <x-ui.forms.date label="تا تاریخ" prefix="to" icon="event" :startYear="$startYear" :endYear="$endYear" />
+    <x-ui.forms.date label="از تاریخ" prefix="from" icon="event" :startYear="$startYear" :endYear="$endYear" :spaced="false" />
+    <x-ui.forms.date label="تا تاریخ" prefix="to" icon="event" :startYear="$startYear" :endYear="$endYear" :spaced="false" />
 
     <div class="flex gap-2">
         <button type="button"

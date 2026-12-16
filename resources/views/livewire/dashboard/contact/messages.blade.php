@@ -18,7 +18,7 @@
     <div class="flex flex-row-reverse items-center gap-3 min-w-0">
         @include('livewire.dashboard.messaging.type-filter')
         <button type="button" x-show="typeFilter" x-cloak x-on:click="clearAllFilters()"
-                class="flex-shrink-0 px-2.5 h-7 rounded-full flex items-center gap-1 text-[10px] font-semibold bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)] transition-all active:scale-95">
+                class="flex-shrink-0 px-2.5 h-7 rounded-lg flex items-center gap-1 text-[10px] font-semibold bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)] transition-all active:scale-95">
             <span class="material-symbols-rounded text-[13px]">close</span>
             همه
         </button>
@@ -50,7 +50,7 @@
             icon="expand_less"
             wire:loading.attr="disabled"
             wire:target="loadMoreMessages"
-            class="px-4 py-2 rounded-xl bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] text-xs font-semibold shadow-sm transition-all disabled:opacity-50" />
+            compact />
     </div>
 
     @forelse($this->groupedMessages as $date => $rawMessages)
@@ -76,7 +76,7 @@
             @if(!empty($msg['is_new_messages']))
                 <div wire:key="new-msgs-{{ $msg['id'] }}" data-new-divider class="flex items-center gap-3 py-3" role="separator" aria-label="پیام‌های جدید">
                     <div class="flex-1 h-px bg-[linear-gradient(to_left,transparent,var(--md-sys-color-tertiary))]"></div>
-                    <span class="text-[10px] font-bold tracking-widest px-3 py-1.5 rounded-lg shadow-sm flex items-center gap-1.5 bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]" title="نخستین پیام خوانده‌نشده">
+                    <span class="text-[10px] font-bold tracking-widest px-2 py-0.5 rounded-lg flex items-center gap-1.5 bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]" title="نخستین پیام خوانده‌نشده">
                         <span class="material-symbols-rounded text-[12px]" aria-hidden="true">mark_chat_unread</span>پیام‌های جدید
                     </span>
                     <div class="flex-1 h-px bg-[linear-gradient(to_right,transparent,var(--md-sys-color-tertiary))]"></div>
@@ -158,7 +158,7 @@
                                 :style="isEmojiOnly(@js($msg['forwarded_html'] === null ? $msg['body_html'] : '')) && 'font-size:2rem;background:none;box-shadow:none;padding:0'"                                @class([
                                       'relative msg-bubble touch-pan-y px-4 py-2.5 text-sm leading-relaxed break-words select-text cursor-default ' . $msg['bubble_radius'],
                                       'bubble-mine shadow-[0_3px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_28%,transparent),inset_0_1px_0_color-mix(in_srgb,white_12%,transparent)]' => $msg['is_mine'],
-                                      'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] shadow-[0_1px_6px_color-mix(in_srgb,var(--md-sys-color-shadow)_6%,transparent),inset_0_1px_0_color-mix(in_srgb,white_6%,transparent)]' => !$msg['is_mine']
+                                      'text-[var(--md-sys-color-on-surface)] shadow-[0_1px_6px_color-mix(in_srgb,var(--md-sys-color-shadow)_6%,transparent),inset_0_1px_0_color-mix(in_srgb,white_6%,transparent)] bg-[var(--md-sys-color-surface-container-highest)]' => !$msg['is_mine']
                                   ])
                                 :class="$store.pinned.isPinned(@js($msg['id']), @js('message')) ? '!ring-2 !ring-[var(--md-sys-color-primary)]' : ''"
                             >
@@ -166,7 +166,7 @@
                                 @include('livewire.dashboard.messaging.reply-quote', ['msg' => $msg])
                                 @include('livewire.dashboard.messaging.forward-quote', ['msg' => $msg])
                                 @if($msg['body_html'] !== '')
-                                    <span dir="auto" class="block break-words [unicode-bidi:plaintext]" :style="fontStyle({{ $msg['id'] }})">{!! $msg['body_html'] !!}</span>
+                                    <span dir="auto" class="block break-words [unicode-bidi:plaintext]" :style="isEmojiOnly(@js($msg['forwarded_html'] === null ? $msg['body_html'] : '')) ? fontFamilyStyle() : fontStyle({{ $msg['id'] }})">{!! $msg['body_html'] !!}</span>
                                 @endif
                                 @include('livewire.dashboard.messaging.message-attachments', ['msg' => $msg])
                                 @include('livewire.dashboard.messaging.message-actions', ['msg' => $msg, 'canReact' => $canReact, 'canWrite' => $canReact, 'canForward' => true, 'pinnedId' => $pin['id'] ?? null, 'pinLabel' => 'سنجاق پیام', 'canEnhance' => $aiOn])
@@ -288,7 +288,7 @@
             icon="expand_more"
             wire:loading.attr="disabled"
             wire:target="loadNewerMessages"
-            class="px-4 py-2 rounded-xl bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] text-xs font-semibold shadow-sm transition-all disabled:opacity-50" />
+            compact />
     </div>
 
 </div>

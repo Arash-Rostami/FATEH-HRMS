@@ -10,10 +10,35 @@ class ReleaseRequestPresenter
 {
     use FormatsMeters;
 
+    public function columns(): array
+    {
+        return [
+            'type'        => 'نوع',
+            'status'      => 'وضعیت',
+            'date'        => 'تاریخ',
+            'attachments' => 'پیوست‌ها',
+        ];
+    }
+
+    public function sortOptions(): array
+    {
+        return ['created' => 'تاریخ ثبت', 'title' => 'عنوان', 'type' => 'نوع', 'status' => 'وضعیت'];
+    }
+
+    public function sortIsDefault(string $sort, string $sortDir): bool
+    {
+        return $sort === 'created' && $sortDir === 'desc';
+    }
+
     public function typeMeta(string $type): array
     {
         $t = ReleaseRequestType::from($type);
         return ['icon' => $t->getMaterialIcon(), 'color' => $t->getMaterialColor(), 'label' => $t->getLabel()];
+    }
+
+    public function statusOptions(): array
+    {
+        return ReleaseRequestStatus::options();
     }
 
     public function statusMeta(string $status): array

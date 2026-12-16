@@ -1,5 +1,5 @@
 @use('App\Models\Media')
-<main class="flex-1 min-w-0 flex flex-col overflow-y-auto custom-scrollbar [scrollbar-gutter:auto]! bg-[var(--md-sys-color-background)] md:flex" :class="{ 'hidden': !mobileDetail, 'flex': mobileDetail }" aria-label="جزئیات رسانه">
+<main class="flex-1 min-w-0 flex flex-col overflow-y-auto custom-scrollbar [scrollbar-gutter:auto]! bg-[var(--md-sys-color-background)] md:flex" :class="{ 'hidden': !mobileDetail, 'flex': mobileDetail }" x-layer.mobile="mobileDetail" x-layer-close="backToList()" aria-label="جزئیات رسانه">
     <div wire:key="media-refresh-error" x-show="refreshError" x-cloak class="p-4" role="alert"><p x-text="refreshError" class="text-sm text-[var(--md-sys-color-error)]"></p><x-ui.buttons.form variant="tonal" x-on:click="refreshLibrary()">تلاش دوباره</x-ui.buttons.form></div>
     <div wire:key="media-workspace-empty" x-show="!selected" class="contents"><x-ui.empty icon="video_library" title="برای شروع، یک رسانه انتخاب کنید" description="از فهرست، یک فایل صوتی، ویدیو یا مجموعهٔ آموزشی را باز کنید." :fill="true" /></div>
     @foreach($this->library['items'] as $item)
@@ -25,11 +25,11 @@
                 <div class="flex flex-wrap items-center gap-3 w-full md:w-auto md:ms-auto md:flex-col md:items-end md:justify-between md:self-stretch">
                     <div class="chat-scale flex items-center gap-1.5 max-md:ms-auto">
                         <x-dashboard.reminder-trigger :for="(new Media)->forceFill(['id' => $item['id']])" key-suffix="hero"/>
-                        <x-ui.buttons.form variant="primary" x-on:click="heroPlay()" x-bind:disabled="!selected?.episodes.some(ep => ep.file_url)" class="!h-8 !rounded-xl !px-3 text-[12px]"><span class="material-symbols-rounded text-[18px]" x-text="playing && cur.sid === selectedId ? 'pause' : 'play_arrow'"></span><span x-text="heroLabel()"></span></x-ui.buttons.form>
-                        <x-ui.buttons.bookmark :id="$item['id']" scope="media" class="!h-8 !w-8 !rounded-xl !p-0 bg-[var(--md-sys-color-surface-variant)]" />
-                        <x-ui.buttons.form variant="none" x-on:click="copyMoment()" title="کپی پیوند این لحظه" aria-label="کپی پیوند این لحظه" class="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] active:scale-95"><span class="material-symbols-rounded text-base">share</span></x-ui.buttons.form>
+                        <x-ui.buttons.form variant="primary" size="sm" x-on:click="heroPlay()" x-bind:disabled="!selected?.episodes.some(ep => ep.file_url)"><span class="material-symbols-rounded !text-[18px]" x-text="playing && cur.sid === selectedId ? 'pause' : 'play_arrow'"></span><span x-text="heroLabel()"></span></x-ui.buttons.form>
+                        <x-ui.buttons.bookmark :id="$item['id']" scope="media" class="!h-8 !w-8 !rounded-lg !p-0 bg-[var(--md-sys-color-surface-variant)]" />
+                        <x-ui.buttons.form variant="ghost" size="sm-icon" icon="share" x-on:click="copyMoment()" title="کپی پیوند این لحظه" aria-label="کپی پیوند این لحظه" />
                         <x-ui.modals.maximize-button />
-                        <x-ui.buttons.form variant="none" x-on:click="toggleHeaderDeclutter()" x-bind:aria-pressed="headerDeclutter" x-bind:title="headerDeclutter ? 'نمایش سربرگ' : 'پنهان‌کردن سربرگ'" x-bind:aria-label="headerDeclutter ? 'نمایش سربرگ' : 'پنهان کردن سربرگ'" class="max-md:hidden flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] active:scale-95"><span class="material-symbols-rounded text-base rotate-90" x-text="headerDeclutter ? 'unfold_more' : 'unfold_less'"></span></x-ui.buttons.form>
+                        <x-ui.buttons.form variant="ghost" size="sm-icon" x-on:click="toggleHeaderDeclutter()" x-bind:aria-pressed="headerDeclutter" x-bind:title="headerDeclutter ? 'نمایش سربرگ' : 'پنهان‌کردن سربرگ'" x-bind:aria-label="headerDeclutter ? 'نمایش سربرگ' : 'پنهان کردن سربرگ'" class="max-md:hidden"><span class="material-symbols-rounded text-[18px] rotate-90" x-text="headerDeclutter ? 'unfold_more' : 'unfold_less'"></span></x-ui.buttons.form>
                     </div>
                 <div class="hidden md:flex items-center gap-3">
                     <x-ui.decor.progress-ring :size="56" :stroke="6" alpine-percent="percent(progressOf(selectedId))" alpine-label="number(percent(progressOf(selectedId))) + '٪'"/>
@@ -44,7 +44,7 @@
             <div wire:key="media-video-stage" x-show="cur?.sid === selectedId && isVideo" x-cloak class="mx-2 md:mx-7 mb-2 md:mb-4"><x-dashboard.media.player part="stage" /></div>
             <div class="px-2 md:px-7 sticky top-0 z-10 bg-[var(--md-sys-color-background)] pt-2 flex items-start gap-2">
                 <button wire:key="media-declutter-restore" type="button" x-on:click="toggleHeaderDeclutter()" x-show="headerDeclutter" x-cloak aria-label="نمایش سربرگ" title="نمایش سربرگ"
-                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] transition-all duration-200 ease-out active:scale-95"><span class="material-symbols-rounded text-base rotate-90">unfold_more</span></button>
+                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] transition-all duration-200 ease-out active:scale-95"><span class="material-symbols-rounded text-base rotate-90">unfold_more</span></button>
                 <x-ui.buttons.tab-selector :hasA11y="true" :tabs="[
                     ['id' => 'episodes', 'label' => 'جلسه‌ها', 'icon' => 'list', 'alpine' => 'showEpisodes()', 'activeExpr' => 'tab === \'episodes\'', 'countExpr' => 'selected?.episodes.length'],
                     ['id' => 'transcript', 'label' => 'متن جلسه', 'icon' => 'subtitles', 'alpine' => 'showTranscript()', 'activeExpr' => 'tab === \'transcript\'', 'condition' => collect($item['episodes'])->contains(fn ($ep) => $ep['transcript_url'] || $ep['chapters_url'])],
@@ -57,7 +57,7 @@
                     @if(count($item['episodes']) > 0)
                     <div wire:key="media-episodes-table" class="contents">
                     @php($th = 'whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-low)] text-[var(--md-sys-color-on-surface-variant)] uppercase font-medium text-xs px-4 md:px-6 py-3 text-start')
-                    <x-ui.table cardClass="relative rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm md:min-h-[300px] md:overflow-hidden" wrapClass="w-full md:min-h-[300px] md:overflow-x-auto" tableClass="media-episode-table min-w-full w-full border-separate border-spacing-0 text-sm text-right">
+                    <x-ui.table cardClass="relative rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm md:min-h-[300px] md:overflow-hidden" wrapClass="w-full md:min-h-[300px] md:overflow-x-auto" tableClass="media-episode-table min-w-full w-full border-separate border-spacing-0 text-sm text-right">
                         <x-slot:head><tr>
                             <th scope="col" class="{{ $th }} first:rounded-tr-2xl">جلسه</th>
                             <th scope="col" class="{{ $th }}">عنوان</th>
@@ -124,8 +124,8 @@
                     <div class="relative mb-3 group">
                         <span class="material-symbols-rounded absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-[var(--md-sys-color-on-surface-variant)] group-focus-within:text-[var(--md-sys-color-primary)] transition-colors z-10">search</span>
                         <input type="text" id="media-transcript-search" x-model="transcriptQuery" aria-label="جست‌وجوی متن جلسه" placeholder="جست‌وجو در متن جلسه…" autocomplete="off" spellcheck="false"
-                               class="md3-input peer w-full h-10 leading-[40px] rounded-xl text-sm outline-none transition-all focus:ring-2 bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)]/50 pr-10 pl-4 placeholder-transparent">
-                        <x-ui.modals.close-button close="transcriptQuery = ''" size="sm" class="absolute left-1 top-1.5" x-show="transcriptQuery" x-cloak />
+                               class="md3-input md3-noring peer pr-10 pl-4 h-12 leading-[48px] rounded-xl shadow-sm text-base border-0 outline-none transition-all text-[var(--md-sys-color-on-surface)] placeholder-transparent focus:placeholder-transparent">
+                        <x-ui.modals.close-button close="transcriptQuery = ''" size="sm" class="absolute left-1 top-2.5" x-show="transcriptQuery" x-cloak />
                         <label for="media-transcript-search" class="md3-label absolute top-1/2 -translate-y-1/2 pointer-events-none peer-placeholder-shown:right-10 peer-focus:right-4 right-4 transition-all duration-200">جست‌وجو در متن جلسه…</label>
                     </div>
                     <div x-show="tracksBusy"><x-ui.loaders.skeleton.bar /><x-ui.loaders.skeleton.bar /></div>
@@ -148,12 +148,12 @@
                                     class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 hover:!bg-[var(--md-sys-color-primary)] hover:!text-[var(--md-sys-color-on-primary)] active:scale-90"><span class="material-symbols-rounded text-[18px]">chevron_left</span></button>
                         </div>
                     </div>
-                    <div wire:key="media-cues" x-show="visibleCues.length" x-cloak class="max-h-[26rem] snap-y overflow-y-auto rounded-2xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] p-1 custom-scrollbar">
+                    <div wire:key="media-cues" x-show="visibleCues.length" x-cloak class="max-h-[26rem] snap-y overflow-y-auto rounded-2xl bg-[var(--md-sys-color-surface)] p-1 custom-scrollbar shadow-sm">
                         <template x-for="cue in visibleCues" :key="cue.start + ':' + cue.end">
                             <button type="button" x-on:click="seekContext(cue.start)" x-bind:aria-current="activeCue(cue)"
                                     class="flex w-full snap-start items-start gap-3 rounded-xl px-3 py-2.5 text-right transition-colors hover:bg-[var(--md-sys-color-surface-variant)]"
                                     x-bind:class="activeCue(cue) && '!bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'">
-                                <span class="mt-1 shrink-0 rounded-lg bg-[var(--md-sys-color-surface-variant)] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[var(--md-sys-color-on-surface-variant)]" x-text="time(cue.start)"></span>
+                                <span class="mt-1 shrink-0 rounded-lg bg-[var(--md-sys-color-surface-variant)] px-2.5 py-1 text-[11px] font-bold tabular-nums text-[var(--md-sys-color-on-surface-variant)]" x-text="time(cue.start)"></span>
                                 <span class="text-[13px] leading-7" x-text="cue.text"></span>
                             </button>
                         </template>
@@ -167,11 +167,11 @@
                         <x-ui.forms.maximize-overlay icon="edit_note" title="یادداشت برای این لحظه"/>
                     </div>
                     <div class="flex flex-wrap gap-2"><x-ui.buttons.form variant="primary" x-on:click="addNote()" x-bind:disabled="noteBusy || !noteBody.trim()"><span class="material-symbols-rounded">bookmark_add</span><span x-text="noteBusy ? 'در حال ذخیره…' : 'ذخیرهٔ یادداشت'"></span></x-ui.buttons.form><x-ui.buttons.form variant="tonal" x-on:click="copyMoment()">کپی پیوند این لحظه</x-ui.buttons.form><x-ui.buttons.form variant="tonal" x-on:click="copyNotes()" x-show="currentNotes.length" x-cloak><span class="material-symbols-rounded">content_copy</span>کپی یادداشت‌ها</x-ui.buttons.form></div>
-                    <template x-for="note in currentNotes" :key="note.id"><div class="flex items-start gap-3 p-4 rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-low)]"><x-ui.buttons.form variant="ghost" x-on:click="seekContext(note.position)"><span x-text="time(note.position)"></span></x-ui.buttons.form><p class="flex-1 text-[13px] leading-6 whitespace-pre-wrap break-words" x-text="note.body"></p><x-ui.buttons.form variant="ghost" size="icon" x-on:click="deleteNote(note.id)" x-bind:disabled="noteBusy" aria-label="حذف یادداشت"><span class="material-symbols-rounded">delete</span></x-ui.buttons.form></div></template>
+                    <template x-for="note in currentNotes" :key="note.id"><div class="flex items-start gap-3 p-4 rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm"><x-ui.buttons.form variant="ghost" x-on:click="seekContext(note.position)"><span x-text="time(note.position)"></span></x-ui.buttons.form><p class="flex-1 text-[13px] leading-6 whitespace-pre-wrap break-words" x-text="note.body"></p><x-ui.buttons.form variant="ghost" size="icon" x-on:click="deleteNote(note.id)" x-bind:disabled="noteBusy" aria-label="حذف یادداشت"><span class="material-symbols-rounded">delete</span></x-ui.buttons.form></div></template>
                 </div>
                 <div wire:key="media-materials" x-show="tab === 'materials'" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3">
                     @foreach($item['materials'] as $material)
-                        <a wire:key="media-material-{{ $material['id'] }}" href="{{ $material['url'] }}" target="_blank" rel="noopener" class="flex items-center gap-3 p-4 rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm hover:shadow-md transition-all"><span class="material-symbols-rounded text-[24px] text-[var(--md-sys-color-primary)]">description</span><span><b class="block text-[13px]">{{ $material['title'] }}</b><span class="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">{{ $material['size_label'] }}</span></span><span class="material-symbols-rounded ms-auto">download</span></a>
+                        <a wire:key="media-material-{{ $material['id'] }}" href="{{ $material['url'] }}" target="_blank" rel="noopener" class="group relative overflow-hidden flex items-center gap-3 p-4 rounded-2xl bg-[var(--md-sys-color-surface)] transition-all duration-300 shadow-sm"><x-ui.card-bar/><span class="material-symbols-rounded text-[24px] text-[var(--md-sys-color-primary)]">description</span><span><b class="block text-[13px]">{{ $material['title'] }}</b><span class="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">{{ $material['size_label'] }}</span></span><span class="material-symbols-rounded ms-auto">download</span></a>
                     @endforeach
                 </div>
             </div>

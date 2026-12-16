@@ -79,7 +79,7 @@
         "standard": [
             {
                 "en": "Administrative authoring suite supporting rich content up to 10,000 characters, enterprise taxonomy (General, Event, Birthday, Anniversary, Poll), and multi-asset attachments (up to 8 images and 1 video per feed entry).",
-                "fa": "در پنل مدیریت، متن خبر را تا ۱۰٬۰۰۰ نویسه بنویسید و دستهٔ آن را انتخاب کنید. برای هر خبر می‌توانید تا ۸ تصویر و ۱ ویدیو اضافه کنید."
+                "fa": "در پنل مدیریت، متن خبر را تا ۱۰٬۰۰۰ کاراکتر بنویسید و دستهٔ آن را انتخاب کنید. برای هر خبر می‌توانید تا ۸ تصویر و ۱ ویدیو اضافه کنید."
             },
             {
                 "en": "Administrative moderation interface providing robust filtering, grouping, and export capabilities for comments, poll responses, and user reactions.",
@@ -457,7 +457,7 @@
             },
             {
                 "en": "Structured list views presenting an automated 140-character summary snippet per answer; hyperlinks within responses open in isolated tabs, and content undergoes security sanitization upon persistence.",
-                "fa": "نمای فهرستی شامل چکیده خودکار ۱۴۰ نویسهی از پاسخ‌ها؛ باز شدن پیوندهای درونی در زبانه‌های جدید و پاک‌سازی امنیتی خودکار متون هنگام ثبت."
+                "fa": "نمای فهرستی شامل چکیده خودکار ۱۴۰ کاراکتری از پاسخ‌ها؛ باز شدن پیوندهای درونی در زبانه‌های جدید و پاک‌سازی امنیتی خودکار متون هنگام ثبت."
             }
         ],
         "ux": [
@@ -1943,7 +1943,7 @@
             },
             {
                 "en": "Smart message composer: auto-expanding height, real-time character meters, Enter to send / Shift+Enter for newline, automatic text direction (RTL/LTR), emoji picker, clipboard image pasting, staging attachment chips, historical batch loading, scroll-to-bottom floating action buttons, and mobile bottom sheet drawers.",
-                "fa": "کادر پیام پیشرفته: افزایش خودکار ارتفاع، شمارنده نویسه، کلیدهای میانبر، تشخیص خودکار جهت متن (راست‌به‌چپ/چپ‌به‌راست)، انتخابگر ایموجی، امکان چسباندن (Paste) مستقیم تصاویر، بارگذاری مرحله‌ای پیوست‌ها، دکمه شناور پرش به پیام‌های جدید و پنل زیرین (Bottom Sheet) در موبایل."
+                "fa": "کادر پیام پیشرفته: افزایش خودکار ارتفاع، شمارنده کاراکتر، کلیدهای میانبر، تشخیص خودکار جهت متن (راست‌به‌چپ/چپ‌به‌راست)، انتخابگر ایموجی، امکان چسباندن (Paste) مستقیم تصاویر، بارگذاری مرحله‌ای پیوست‌ها، دکمه شناور پرش به پیام‌های جدید و پنل زیرین (Bottom Sheet) در موبایل."
             }
         ]
     },
@@ -2117,7 +2117,7 @@
             },
             {
                 "en": "Strict textual content validation: HTML elements are stripped prior to character counting to prevent superficial formatting from bypassing minimum length rules.",
-                "fa": "اعتبارسنجی دقیق طول متن: حذف کامل کدهای HTML پیش از شمارش نویسهها جهت جلوگیری از دور زدن الزامات حداقل طول شرح درخواست با تگ‌های متنی."
+                "fa": "اعتبارسنجی دقیق طول متن: حذف کامل کدهای HTML پیش از شمارش کاراکترها جهت جلوگیری از دور زدن الزامات حداقل طول شرح درخواست با تگ‌های متنی."
             },
             {
                 "en": "Terminal rejection locking: status selections lock permanently following administrative rejection, displaying the resolution statement within a distinct red border for the requester.",

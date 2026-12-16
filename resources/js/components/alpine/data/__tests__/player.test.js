@@ -114,7 +114,7 @@ beforeEach(async () => {
     localStorage.clear()
     FakeAudio.instances = []
     global.Audio = FakeAudio
-    global.BroadcastChannel = undefined
+    delete global.BroadcastChannel
     global.fetch = okFetch()
     navigator.sendBeacon = vi.fn(() => true)
     window.dispatchEvent = dispatchSpy

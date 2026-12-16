@@ -6,9 +6,9 @@ import tableToolsMixin from "../mixins/tableTools.js";
 const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 const DIGIT_REGEX = /[0-9]/g;
 
-const CLASS_DISABLED = 'opacity-30 cursor-not-allowed line-through bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)]/40 shadow-none';
-const CLASS_SELECTED = 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent shadow-[0_8px_20px_color-mix(in_srgb,var(--md-sys-color-primary)_35%,transparent)] scale-102 z-10';
-const CLASS_DEFAULT = 'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-surface-variant)] shadow-sm';
+const CLASS_DISABLED = 'opacity-30 cursor-not-allowed line-through bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)]/40 shadow-none';
+const CLASS_SELECTED = 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent scale-102 z-10';
+const CLASS_DEFAULT = 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-surface-variant)]';
 const STYLE_DEFAULT = 'border-color: color-mix(in srgb, var(--md-sys-color-outline-variant) 40%, transparent);';
 const STATE_RANK = { ok: 0, soon: 1, past: 2 };
 

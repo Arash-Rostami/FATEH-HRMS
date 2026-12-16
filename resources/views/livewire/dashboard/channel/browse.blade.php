@@ -17,7 +17,8 @@
 
         @forelse($browseList as $ch)
             <div wire:key="joinable-{{ $ch['id'] }}"
-                 class="flex items-center gap-3 px-4 py-3 mb-2 rounded-xl bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)] hover:border-[var(--md-sys-color-primary)] transition-all">
+                 class="group relative overflow-hidden flex items-center gap-3 px-4 py-3 mb-2 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] transition-all">
+                <x-ui.card-bar/>
                 <div class="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
                     <span class="material-symbols-rounded text-[20px]">campaign</span>
                 </div>

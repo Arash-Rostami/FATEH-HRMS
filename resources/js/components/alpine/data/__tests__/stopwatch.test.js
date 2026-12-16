@@ -22,6 +22,143 @@ afterEach(() => {
     vi.useRealTimers()
 })
 
+test('two instances at the same deadline only play one alarm', () => {
+    const play = vi.fn().mockResolvedValue(undefined)
+    const AudioOriginal = global.Audio
+    global.Audio = class {
+        play = play
+        pause() {}
+    }
+    const first = stopwatch('a.mp3')
+    const second = stopwatch('a.mp3')
+    try {
+        first.startAlarmLoop(123456789)
+        second.startAlarmLoop(123456789)
+        expect(play).toHaveBeenCalledTimes(1)
+    } finally {
+        first.stopAlarm()
+        second.stopAlarm()
+        global.Audio = AudioOriginal
+    }
+})
+
+test('a hidden tab waits so the visible tab wins the alarm claim', () => {
+    const play = vi.fn().mockResolvedValue(undefined)
+    const AudioOriginal = global.Audio
+    global.Audio = class {
+        play = play
+        pause() {}
+    }
+    const hidden = vi.spyOn(document, 'hidden', 'get')
+    const hiddenTab = stopwatch('a.mp3')
+    const visibleTab = stopwatch('a.mp3')
+    try {
+        hidden.mockReturnValue(true)
+        hiddenTab.startAlarmLoop(555)
+        hidden.mockReturnValue(false)
+        visibleTab.startAlarmLoop(555)
+        vi.advanceTimersByTime(2000)
+        expect(play).toHaveBeenCalledTimes(1)
+        expect(visibleTab.alarmInterval).not.toBeNull()
+        expect(hiddenTab.alarmInterval).toBeNull()
+    } finally {
+        hiddenTab.stopAlarm()
+        visibleTab.stopAlarm()
+        hidden.mockRestore()
+        global.Audio = AudioOriginal
+    }
+})
+
+test('a hidden tab that is stopped during the claim delay never rings', () => {
+    const play = vi.fn().mockResolvedValue(undefined)
+    const AudioOriginal = global.Audio
+    global.Audio = class {
+        play = play
+        pause() {}
+    }
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    const s = stopwatch('a.mp3')
+    try {
+        s.startAlarmLoop(888)
+        s.stopAlarm()
+        vi.advanceTimersByTime(2000)
+        expect(play).not.toHaveBeenCalled()
+    } finally {
+        hidden.mockRestore()
+        global.Audio = AudioOriginal
+    }
+})
+
+test('a lone hidden tab still rings after the claim delay', () => {
+    const play = vi.fn().mockResolvedValue(undefined)
+    const AudioOriginal = global.Audio
+    global.Audio = class {
+        play = play
+        pause() {}
+    }
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    const s = stopwatch('a.mp3')
+    try {
+        s.startAlarmLoop(999)
+        expect(play).not.toHaveBeenCalled()
+        vi.advanceTimersByTime(2000)
+        expect(play).toHaveBeenCalledTimes(1)
+    } finally {
+        s.stopAlarm()
+        hidden.mockRestore()
+        global.Audio = AudioOriginal
+    }
+})
+
+test('a rejected play marks the alarm as sound-blocked', async () => {
+    const AudioOriginal = global.Audio
+    global.Audio = class {
+        play = vi.fn().mockRejectedValue(new Error('blocked'))
+        pause() {}
+    }
+    const s = stopwatch('a.mp3')
+    try {
+        s.startAlarmLoop(777)
+        await vi.advanceTimersByTimeAsync(10)
+        expect(s.soundBlocked).toBe(true)
+    } finally {
+        s.stopAlarm()
+        global.Audio = AudioOriginal
+    }
+})
+
+test('a snoozed alarm gets a fresh claim and rings again', () => {
+    const play = vi.fn().mockResolvedValue(undefined)
+    const AudioOriginal = global.Audio
+    global.Audio = class {
+        play = play
+        pause() {}
+    }
+    const s = stopwatch('a.mp3')
+    try {
+        s.startAlarmLoop(1000)
+        s.stopAlarm()
+        s.startAlarmLoop(2000)
+        expect(play).toHaveBeenCalledTimes(2)
+    } finally {
+        s.stopAlarm()
+        global.Audio = AudioOriginal
+    }
+})
+
+test('keeps the original ring duration when a ten-minute timer is restored halfway through', () => {
+    const first = stopwatch('a.mp3')
+    first.setTimerPreset(600)
+    first.toggleTimer()
+    vi.setSystemTime(Date.now() + 300_000)
+    const restored = stopwatch('a.mp3')
+    restored.restoreState()
+    expect(restored.timer.seconds).toBe(300)
+    expect(restored.armedTotal).toBe(600)
+    first.destroy()
+    restored.destroy()
+})
+
 describe('stopwatch.formatSeconds', () => {
     test('formats under a minute, exact minutes, and hour+minute+second durations', () => {
         const s = stopwatch('a.mp3')
@@ -355,6 +492,27 @@ describe('stopwatch.notifyAlarm', () => {
 
         expect(created).toHaveLength(1)
         expect(created[0].opts.body).toContain('جلسه')
+    })
+
+    test('uses one renotifying tag so a snoozed alarm alerts again', () => {
+        const created = []
+        global.Notification = class {
+            constructor(title, opts) { created.push(opts) }
+            static permission = 'granted'
+        }
+        stopwatch('a.mp3').notifyAlarm()
+
+        expect(created[0].tag).toBe('timer-alarm')
+        expect(created[0].renotify).toBe(true)
+    })
+
+    test('a throwing Notification constructor does not break the alarm', () => {
+        global.Notification = class {
+            constructor() { throw new Error('denied') }
+            static permission = 'granted'
+        }
+
+        expect(() => stopwatch('a.mp3').notifyAlarm()).not.toThrow()
     })
 
     test('uses a generic body when there is no reminder title', () => {

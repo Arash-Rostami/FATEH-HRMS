@@ -17,4 +17,19 @@ return [
     'video' => 97280,
     'launchpad' => 10240,
     'launchpad_total' => 51200,
+
+    'max_files' => ['reply' => 3, 'form' => 5],
+
+    'mimes' => [
+        'photo' => 'jpg,jpeg,png',
+        'webp' => 'webp',
+        'gif' => 'gif',
+        'legacy' => 'bmp,svg',
+        'pdf' => 'pdf',
+        'word' => 'doc,docx',
+        'sheet' => 'xls,xlsx',
+        'opendoc' => 'odt,ods',
+        'archive' => 'zip,rar',
+        'video' => 'mp4,webm,mov',
+    ],
 ];

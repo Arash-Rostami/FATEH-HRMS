@@ -27,13 +27,14 @@
                  data-feed-id="{{ $feed->id }}"
                  x-show="!month || month === @js($monthKey)"
                  @click="focusFeed(@js($feed->id))"
-                 class="mb-4 break-inside-avoid cursor-pointer rounded-2xl overflow-hidden border border-[var(--md-sys-color-outline-variant)]/20 bg-[var(--md-sys-color-surface)] shadow-sm hover:shadow-md hover:border-[var(--md-sys-color-primary)]/40 hover:-translate-y-0.5 transition-all duration-300 group/mag">
+                 class="mb-4 break-inside-avoid cursor-pointer rounded-2xl overflow-hidden shadow-sm bg-[var(--md-sys-color-surface)] transition-all duration-300 group/mag group relative">
+                <x-ui.card-bar/>
                 <div class="h-1 {{ $barClass }}"></div>
                 @if(!empty($media) && $lead)
                     <div class="relative overflow-hidden">
                         <img src="{{ $lead }}" alt="" class="w-full h-auto object-cover transition-transform duration-500 group-hover/mag:scale-105" loading="lazy">
                         @if($feed->category)
-                            <span class="absolute top-2 right-2 text-[10px] font-medium px-2 py-1 rounded-full bg-[var(--md-sys-color-surface)]/90 text-[var(--md-sys-color-on-surface)] shadow-sm backdrop-blur">
+                            <span class="absolute top-2 right-2 text-[10px] font-medium px-2 py-1 rounded-lg bg-[var(--md-sys-color-surface)]/90 text-[var(--md-sys-color-on-surface)] backdrop-blur">
                                 {{ $presenter->categoryEmoji($feed) }} {{ $feed->category }}
                             </span>
                         @endif
@@ -58,7 +59,7 @@
                                 </span>
                             @endif
                             @if($flags['isPoll'])
-                                <span class="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
+                                <span class="flex items-center gap-1 px-1.5 py-0.5 rounded-xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
                                     <span class="material-symbols-rounded text-[14px]">poll</span>
                                     <span class="font-medium">نظرسنجی</span>
                                 </span>
@@ -78,15 +79,7 @@
     </div>
 
     @if($this->hasMorePages)
-        <div class="flex justify-center py-6">
-            <x-ui.buttons.load-more
-                action="loadMore"
-                text="بارگذاری بیشتر"
-                loading-text="در حال دریافت..."
-                icon="expand_more"
-                class="font-medium text-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-surface)] px-5 py-2.5 rounded-xl border border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] hover:border-[var(--md-sys-color-primary)] shadow-sm hover:shadow-md"
-            />
-        </div>
+        <x-ui.buttons.load-more page wire:key="feeds-magazine-load-more" action="loadMore" />
     @endif
 </div>
 @else

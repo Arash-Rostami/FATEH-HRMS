@@ -107,50 +107,77 @@ describe('chatBase pure-logic helpers (resources/js/scriptPattern.md: no JS test
     });
 });
 
-describe('chatBase per-message font size — hover +/- buttons, saved with the module chat settings', () => {
-    test('a message with no saved step has the default size and no inline style', () => {
+describe('chatBase conversation-wide font size — one shared step per module, driven by the header control in text mode', () => {
+    test('with no saved step every message has the default size and no inline style', () => {
         const c = chatBase('contact');
         expect(c.fontStep(5)).toBe(0);
         expect(c.fontStyle(5)).toBe('');
     });
 
-    test('bumpFont moves one step at a time and the style follows the text scale', () => {
+    test('bumpFont moves one step at a time and every message follows the shared step', () => {
         const c = chatBase('contact');
         c.bumpFont(5, 1);
-        expect(c.fontStyle(5)).toBe('font-size:1rem');
-        c.bumpFont(5, 1);
-        expect(c.fontStyle(5)).toBe('font-size:1.125rem');
+        expect(c.fontStyle(5)).toBe('font-size:0.9625rem');
+        expect(c.fontStyle(6)).toBe('font-size:0.9625rem');
+        c.bumpFont(7, 1);
+        expect(c.fontStyle(5)).toBe('font-size:1.05rem');
         c.bumpFont(5, -2);
         expect(c.fontStyle(5)).toBe('');
         c.bumpFont(5, -1);
-        expect(c.fontStyle(5)).toBe('font-size:0.75rem');
+        expect(c.fontStyle(5)).toBe('font-size:0.7875rem');
     });
 
     test('steps are clamped and fontAtMin and fontAtMax report the limits', () => {
         const c = chatBase('channel');
         for (let i = 0; i < 10; i++) c.bumpFont(1, 1);
         expect(c.fontAtMax(1)).toBe(true);
-        expect(c.fontStyle(1)).toBe('font-size:1.25rem');
+        expect(c.fontStyle(1)).toBe('font-size:1.1375rem');
         for (let i = 0; i < 10; i++) c.bumpFont(1, -1);
         expect(c.fontAtMin(1)).toBe(true);
-        expect(c.fontStyle(1)).toBe('font-size:0.75rem');
+        expect(c.fontStyle(1)).toBe('font-size:0.7875rem');
     });
 
-    test('only non-default steps are saved under the module key, restored on load, and a return to default removes the entry', async () => {
+    test('only a non-default shared step is saved under the module key, restored on load, and a return to default clears it', async () => {
         const c = chatBase('contact');
         c.bumpFont(3, 1);
-        c.bumpFont(4, -1);
         await Promise.resolve();
-        expect(JSON.parse(localStorage.getItem('chat-settings:contact')).fontSteps).toEqual({ 3: 1, 4: -1 });
+        expect(JSON.parse(localStorage.getItem('chat-settings:contact')).fontSteps).toEqual({ all: 1 });
 
         const again = chatBase('contact');
         again._loadChatSettings();
         expect(again.fontStep(3)).toBe(1);
-        expect(again.fontStep(4)).toBe(-1);
 
         again.bumpFont(3, -1);
         await Promise.resolve();
-        expect(JSON.parse(localStorage.getItem('chat-settings:contact')).fontSteps).toEqual({ 4: -1 });
+        expect(JSON.parse(localStorage.getItem('chat-settings:contact')).fontSteps).toEqual({});
+    });
+
+    test('a field persist from an open chat keeps a newer settings-written size instead of overwriting it', () => {
+        const c = chatBase('contact');
+        c._loadChatSettings();
+
+        localStorage.setItem('chat-settings:contact', JSON.stringify({ fontSteps: { all: 2 }, messageFont: 'vazirmatn', mineOpacity: 55 }));
+
+        c._persistChatFields({ isHighlighted: true });
+
+        const saved = JSON.parse(localStorage.getItem('chat-settings:contact'));
+        expect(saved.fontSteps).toEqual({ all: 2 });
+        expect(saved.messageFont).toBe('vazirmatn');
+        expect(saved.mineOpacity).toBe(55);
+        expect(saved.isHighlighted).toBe(true);
+    });
+
+    test('the chat-text-size-changed event syncs an open chat instance and ignores other scopes', () => {
+        const c = chatBase('contact');
+        const controller = new AbortController();
+        c._loadChatSettings(controller.signal);
+
+        window.dispatchEvent(new CustomEvent('chat-text-size-changed', { detail: { scope: 'contact', steps: { all: 2 } } }));
+        expect(c.fontStyle(1)).toBe('font-size:1.05rem');
+
+        window.dispatchEvent(new CustomEvent('chat-text-size-changed', { detail: { scope: 'channel', steps: { all: 3 } } }));
+        expect(c.fontStyle(1)).toBe('font-size:1.05rem');
+        controller.abort();
     });
 
     test('saving chat settings keeps the settings-card mineOpacity, load and steps apply it live, and a module without a saved value resets to 100', async () => {
@@ -158,7 +185,7 @@ describe('chatBase per-message font size — hover +/- buttons, saved with the m
         const c = chatBase('contact');
         c._loadChatSettings();
         expect(document.documentElement.style.getPropertyValue('--chat-mine')).toBe('55%');
-        c.bumpFont(3, 1);
+        c.setMessageFont('vazirmatn');
         await Promise.resolve();
         expect(JSON.parse(localStorage.getItem('chat-settings:contact')).mineOpacity).toBe(55);
 
@@ -192,13 +219,13 @@ describe('chatBase per-message font size — hover +/- buttons, saved with the m
         c._loadChatSettings();
         localStorage.setItem('chat-settings:contact', JSON.stringify({ mineOpacity: 85 }));
 
-        c.bumpFont(3, 1);
+        c.setMessageFont('vazirmatn');
         await Promise.resolve();
 
         expect(JSON.parse(localStorage.getItem('chat-settings:contact')).mineOpacity).toBe(85);
     });
 
-    test('the contact and channel modules keep separate sizes for the same message id', async () => {
+    test('the contact and channel modules keep separate shared sizes', async () => {
         const dm = chatBase('contact');
         dm.bumpFont(7, 1);
         await Promise.resolve();
@@ -208,19 +235,12 @@ describe('chatBase per-message font size — hover +/- buttons, saved with the m
         expect(ch.fontStep(7)).toBe(0);
     });
 
-    test('corrupt or out-of-range saved steps are ignored and the saved map is capped', () => {
-        localStorage.setItem('chat-settings:contact', JSON.stringify({ fontSteps: { 1: 99, 2: 'x', 3: 2 } }));
+    test('corrupt or out-of-range saved values are ignored and legacy per-message entries are dropped', () => {
+        localStorage.setItem('chat-settings:contact', JSON.stringify({ fontSteps: { 1: 99, 2: 'x', all: 2, 3: 1 } }));
         const c = chatBase('contact');
         c._loadChatSettings();
-        expect(c.fontStep(1)).toBe(0);
-        expect(c.fontStep(2)).toBe(0);
-        expect(c.fontStep(3)).toBe(2);
-
-        const big = chatBase('contact');
-        for (let i = 1; i <= 320; i++) big.bumpFont(i, 1);
-        expect(Object.keys(big.fontSteps).length).toBeLessThanOrEqual(300);
-        expect(big.fontStep(320)).toBe(1);
-        expect(big.fontStep(1)).toBe(0);
+        expect(c.fontStep(1)).toBe(2);
+        expect(Object.keys(c.fontSteps)).toEqual(['all']);
     });
 });
 
@@ -232,8 +252,8 @@ describe('chatBase message font family — one module-wide choice from the corre
         c.setMessageFont('vazirmatn');
         expect(c.fontFamilyStyle()).toBe('font-family:"vazirmatn",Yekan,IranYekan,sans-serif');
         c.bumpFont(9, 1);
-        expect(c.fontStyle(9)).toBe('font-size:1rem;font-family:"vazirmatn",Yekan,IranYekan,sans-serif');
-        expect(c.fontStyle(10)).toBe('font-family:"vazirmatn",Yekan,IranYekan,sans-serif');
+        expect(c.fontStyle(9)).toBe('font-size:0.9625rem;font-family:"vazirmatn",Yekan,IranYekan,sans-serif');
+        expect(c.fontStyle(10)).toBe('font-size:0.9625rem;font-family:"vazirmatn",Yekan,IranYekan,sans-serif');
     });
 
     test('an invalid key falls back to the default instead of reaching a style string', () => {
@@ -803,26 +823,29 @@ describe('chatBase localStorage persistence', () => {
         expect(c.backgroundPatternType).toBe('doodle');
     });
 
-    test('_persistChatSettings writes the scoped localStorage key and never throws if storage is unavailable', () => {
+    test('_persistChatFields writes only the given fields beside stored ones and never throws if storage is unavailable', () => {
         const c = chatBase('contact');
         c.isHighlighted = true;
         c.backgroundPattern = 'on';
-        c.backgroundPatternType = 'mesh';
+
+        c._persistChatFields({ isHighlighted: true, backgroundPattern: 'on' });
+
+        const saved = JSON.parse(localStorage.getItem('chat-settings:contact'));
+        expect(saved).toEqual({ isHighlighted: true, backgroundPattern: 'on' });
+    });
+
+    test('_persistChatSettings writes only the headerDeclutter field', () => {
+        const c = chatBase('contact');
         c.headerDeclutter = true;
 
         c._persistChatSettings();
 
         const saved = JSON.parse(localStorage.getItem('chat-settings:contact'));
-        expect(saved).toEqual({ isHighlighted: true, backgroundPattern: 'on', backgroundPatternType: 'mesh', headerDeclutter: true, fontSteps: {}, messageFont: 'default' });
+        expect(saved).toEqual({ headerDeclutter: true });
     });
 
     test('_loadChatSettings restores every persisted key including headerDeclutter, and tolerates a corrupt payload', () => {
-        const c = chatBase('contact');
-        c.isHighlighted = true;
-        c.backgroundPattern = 'on';
-        c.backgroundPatternType = 'doodle';
-        c.headerDeclutter = true;
-        c._persistChatSettings();
+        localStorage.setItem('chat-settings:contact', JSON.stringify({ isHighlighted: true, backgroundPattern: 'on', backgroundPatternType: 'doodle', headerDeclutter: true }));
 
         const fresh = chatBase('contact');
         fresh._loadChatSettings();

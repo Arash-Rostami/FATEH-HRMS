@@ -20,6 +20,9 @@ class Reports extends Component
 {
     use FocusOnRecord;
 
+    private const MAX_PER_PAGE = 100;
+
+    #[Locked]
     public int $perPage = 5;
     #[Locked]
     public string $view = 'list';
@@ -57,17 +60,29 @@ class Reports extends Component
         $this->dispatch('toast', message: 'فایل گزارش پیدا نشد.', type: 'error');
     }
 
-    public function focusRecord(int $id): void
+    public function reportDescription(int $id): string
     {
-        if ($this->visibleReportsQuery()->whereKey($id)->exists()) {
-            $this->activeReportId = $id;
-            $this->showModal = true;
+        return (string) $this->visibleReportsQuery()->whereKey($id)->value('description');
+    }
+
+    public function focusRecord(int $id): bool
+    {
+        $report = $this->visibleReportsQuery()->whereKey($id)->first();
+
+        if (!$report) {
+            return false;
         }
+
+        $this->activeReportId = $id;
+        $this->showModal = true;
+        $this->dispatch('open-knowledge-report', report: $report->preview());
+
+        return true;
     }
 
     public function loadMore()
     {
-        $this->perPage += 10;
+        $this->perPage = min($this->perPage + 10, self::MAX_PER_PAGE);
         $this->reportsPage = null;
         unset($this->reports, $this->hasMorePages);
     }
@@ -97,7 +112,7 @@ class Reports extends Component
     #[Computed]
     public function hasMorePages()
     {
-        return $this->loadReportsPage()->count() > $this->perPage;
+        return $this->perPage < self::MAX_PER_PAGE && $this->loadReportsPage()->count() > $this->perPage;
     }
 
     private function loadReportsPage(): Collection

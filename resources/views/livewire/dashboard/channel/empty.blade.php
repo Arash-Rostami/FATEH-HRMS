@@ -11,7 +11,7 @@
     @endphp
 
     <div class="relative z-10 w-full max-w-md mx-auto mt-6" aria-label="آمار و وضعیت گروه‌ها">
-        <div class="grid grid-cols-2 gap-2.5 p-2 rounded-2xl bg-[var(--md-sys-color-surface-container-low)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] shadow-xs">
+        <div class="grid grid-cols-2 gap-2.5 p-2 rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm">
 
             <div class="flex items-center gap-3 p-2.5 rounded-xl transition-colors hover:bg-[var(--md-sys-color-surface-container-high)]">
                 <div class="flex items-center justify-center w-9 h-9 rounded-lg bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-on-surface-variant)] shrink-0">

@@ -1,17 +1,15 @@
 import maximizeMixin from "../mixins/maximize.js";
 
 const TYPING = /^(INPUT|TEXTAREA|SELECT)$/;
-const INFO_LEAVE_MS = 380;
-const CLOSE_MS = 600;
+const CLOSE_MS = 650;
 const SWIPE_CLOSE_PX = 80;
 
 export default function thsModal() {
     return {
         ...maximizeMixin('ths-modal'),
         isClosing: false,
-        info: false,
-        infoTab: 'info',
-        infoGen: 0,
+        shown: false,
+        cardFx: true,
         dragStart: null,
         dragY: 0,
 
@@ -19,8 +17,11 @@ export default function thsModal() {
             document.getElementById('content-shell')?.setAttribute('inert', '');
             this.initMaximize();
             this.$nextTick(() => {
-                const wide = window.matchMedia?.('(min-width:640px)').matches ?? true;
-                this.$root.querySelector(wide ? '[data-ths-composer], [data-ths-close]' : '[data-ths-close]')?.focus();
+                this.shown = true;
+                this.$nextTick(() => {
+                    const wide = window.matchMedia?.('(min-width:640px)').matches ?? true;
+                    this.$root.querySelector(wide ? '[data-ths-composer], [data-ths-close]' : '[role=dialog]')?.focus();
+                });
             });
         },
 
@@ -40,7 +41,7 @@ export default function thsModal() {
         },
 
         closeModal() {
-            if (this.isClosing) return;
+            if (this.isClosing || window.attachBusy) return;
             this.isClosing = true;
             const id = this.$wire.selectedTicket?.id;
             setTimeout(() => {
@@ -53,18 +54,6 @@ export default function thsModal() {
             }, CLOSE_MS);
         },
 
-        openInfo() {
-            this.infoGen++;
-            this.info = true;
-        },
-
-        closeInfo() {
-            if (!this.info) return;
-            const gen = ++this.infoGen;
-            this.info = false;
-            setTimeout(() => { if (gen === this.infoGen) this.infoTab = 'info'; }, INFO_LEAVE_MS);
-        },
-
         confirming() {
             return !!document.querySelector('.custom-modal.active, .fancybox__container');
         },
@@ -74,7 +63,6 @@ export default function thsModal() {
             const picker = this.$root.querySelector('[data-ths-picker]');
             const pickerData = picker && window.Alpine?.$data(picker);
             if (pickerData?.open) { pickerData.open = false; return; }
-            if (this.info) { this.closeInfo(); return; }
             if (this.max) { this.toggleMaximize(); return; }
             this.closeModal();
         },
@@ -86,6 +74,7 @@ export default function thsModal() {
         },
 
         startDrag(e) {
+            this.cardFx = false;
             this.dragStart = e.clientY;
             this.dragY = 0;
             e.target.setPointerCapture?.(e.pointerId);

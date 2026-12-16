@@ -8,8 +8,6 @@ use Illuminate\Support\Js;
 
 class TaskDetailPresenter extends TaskPresenter
 {
-    private const TONES = ['primary' => 'pri', 'secondary' => 'sec', 'tertiary' => 'ter', 'error' => 'over'];
-
     private const EDGES = ['overdue' => 'bg-[var(--md-sys-color-error)]', 'due' => 'bg-[var(--md-sys-color-warning)]'];
 
     private const STALE_DAYS = 14;
@@ -20,12 +18,12 @@ class TaskDetailPresenter extends TaskPresenter
 
     private const CHECKLIST_PREVIEW = 6;
 
-    public function __construct(protected TaskBoardPresenter $board) {}
+    public function __construct(protected TaskBoardPresenter $board, protected bool $personal = true) {}
 
     public function row(array $task, bool $selectionMode, array $selectedTasks, array $departmentOptions, ?string $activeTab): array
     {
-        $m = $this->board->cardMeta($task, true, $departmentOptions);
-        $c = $this->board->cardChrome($task, $m, true, $activeTab, $task['status']);
+        $m = $this->board->cardMeta($task, $this->personal, $departmentOptions);
+        $c = $this->board->cardChrome($task, $m, $this->personal, $activeTab, $task['status']);
         $taskId = $task['id'];
         $isArchived = (bool) ($task['is_archived'] ?? false);
         $canEdit = (bool) ($task['can_change_status'] ?? false) && ! $isArchived && empty($task['is_frozen']);
@@ -43,10 +41,10 @@ class TaskDetailPresenter extends TaskPresenter
             'ticketId' => $task['ticket_id'] ?? null,
             'canEdit' => $canEdit,
             'statusCfg' => $statusCfg,
-            'statusChip' => $c['cb'].' '.$c['bd'].' '.$c['tone'][self::TONES[$statusCfg['color']] ?? 'neu'],
             'hov' => $c['hov'].' group-focus-within:opacity-100',
             'isDone' => $task['status'] === 'done',
             'mainBtn' => $mainBtn,
+            'rowClick' => $mainBtn ? ($mainBtn[1] === 'wire:click' ? '$wire.'.$mainBtn[2] : $mainBtn[2]) : null,
             'selected' => $selectionMode && in_array($taskId, $selectedTasks),
             'overdue' => $kind === 'overdue',
             'title' => superClean($task['title']),
@@ -77,15 +75,13 @@ class TaskDetailPresenter extends TaskPresenter
     {
         $m = $r['m'];
         $c = $r['c'];
-        $hasDescription = ! empty($task['description']);
-        $descText = $hasDescription ? superClean($task['description']) : '';
+        $descText = ! empty($task['description']) ? superClean($task['description']) : '';
         $creatorName = $this->creatorName($task, $c);
         $isFrozen = ! empty($task['is_frozen']);
         $repliesCount = $task['replies_count'] ?? 0;
 
         return [
             'lh' => 'mb-1.5 flex items-center gap-1 text-[10px] font-medium text-[var(--md-sys-color-on-surface-variant)]/70',
-            'hasDescription' => $hasDescription,
             'descText' => $descText,
             'descLong' => mb_strlen($descText) > self::DESCRIPTION_LIMIT,
             'creatorName' => $creatorName,

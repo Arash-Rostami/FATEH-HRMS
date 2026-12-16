@@ -12,37 +12,27 @@
             <x-ui.modals.close-button close="closeCreate()"/>
         </div>
 
-        <div class="bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)] rounded-xl p-5 space-y-4">
-            <div>
-                <label for="create-name" class="block text-[11px] font-semibold mb-1.5 text-[var(--md-sys-color-on-surface-variant)]">نام گروه</label>
-                <input id="create-name" type="text" wire:model="create.name" maxlength="100" autocomplete="off"
-                       placeholder="مثلاً اطلاعیه‌های فروش"
-                       class="md3-input peer w-full rounded-xl text-sm outline-none focus:ring-2 px-4 h-11 bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)]/50" />
-            </div>
+        <div class="bg-[var(--md-sys-color-surface-container-low)] rounded-xl p-5 space-y-4">
+            <x-ui.forms.input label="نام گروه" name="create.name" wire:model="create.name" maxlength="100" autocomplete="off" mark/>
 
-            <div>
-                <label for="create-desc" class="block text-[11px] font-semibold mb-1.5 text-[var(--md-sys-color-on-surface-variant)]">توضیحات (اختیاری)</label>
-                <textarea id="create-desc" rows="3" wire:model="create.description" maxlength="500" autocomplete="off"
-                          placeholder="مثلاً هماهنگی کارهای تیم فروش"
-                          class="md3-input peer w-full rounded-xl text-sm outline-none focus:ring-2 px-4 py-2.5 bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)]/50 resize-none"></textarea>
-            </div>
+            <x-ui.forms.textarea label="توضیحات (اختیاری)" name="create.description" :rows="3" wire:model="create.description" maxlength="500" autocomplete="off"/>
 
             <div>
                 <label class="block text-[11px] font-semibold mb-1.5 text-[var(--md-sys-color-on-surface-variant)]">نوع گروه</label>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" x-on:click="$wire.set('create.type', 'open', false)"
-                            class="flex items-center gap-2 px-3 py-2.5 rounded-xl text-[12px] font-semibold transition-all border"
+                            class="flex items-center gap-2 px-3 py-2.5 rounded-xl text-[12px] font-semibold transition-all"
                             :class="$wire.create.type === 'open'
-                                ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--md-sys-color-primary)]'
-                                : 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)]/50'">
+                                ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
+                                : 'text-[var(--md-sys-color-on-surface-variant)] bg-[var(--md-sys-color-surface-container-highest)]'">
                         <span class="material-symbols-rounded text-[18px]">campaign</span>
                         عمومی
                     </button>
                     <button type="button" x-on:click="$wire.set('create.type', 'private', false)"
-                            class="flex items-center gap-2 px-3 py-2.5 rounded-xl text-[12px] font-semibold transition-all border"
+                            class="flex items-center gap-2 px-3 py-2.5 rounded-xl text-[12px] font-semibold transition-all"
                             :class="$wire.create.type === 'private'
-                                ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--md-sys-color-primary)]'
-                                : 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)]/50'">
+                                ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
+                                : 'text-[var(--md-sys-color-on-surface-variant)] bg-[var(--md-sys-color-surface-container-highest)]'">
                         <span class="material-symbols-rounded text-[18px]">lock</span>
                         خصوصی
                     </button>

@@ -631,6 +631,60 @@ describe('contact() DOM read helpers + push notify', () => {
         expect(c.$store.menuBadges.set).toHaveBeenLastCalledWith('contacts-controller', true);
     });
 
+    test('syncPushNotify lights the contacts badge only on a rise, so a change without a rise keeps a dismissed dot dismissed, and zero clears it', () => {
+        const c = contact();
+        c.$wire = { activeUserId: null };
+        c.$store = { push: { notify: vi.fn() }, sound: { playIncoming: vi.fn() }, menuBadges: { set: vi.fn() } };
+        const el = document.createElement('div');
+        el.setAttribute('data-total-unread', '3');
+        document.body.appendChild(el);
+        const set = c.$store.menuBadges.set;
+
+        c.syncPushNotify();
+        el.setAttribute('data-total-unread', '2');
+        c.syncPushNotify();
+        el.setAttribute('data-total-unread', '2');
+        c.syncPushNotify();
+        expect(set).not.toHaveBeenCalled();
+
+        el.setAttribute('data-total-unread', '5');
+        c.syncPushNotify();
+        expect(set).toHaveBeenCalledTimes(1);
+        expect(set).toHaveBeenLastCalledWith('contacts-controller', true);
+
+        el.setAttribute('data-total-unread', '0');
+        c.syncPushNotify();
+        expect(set).toHaveBeenCalledTimes(2);
+        expect(set).toHaveBeenLastCalledWith('contacts-controller', false);
+    });
+
+    test('syncPushNotify relights the contacts badge when the newest unread id rises while the count stays flat, and stays quiet when only reading lowers the count', () => {
+        const c = contact();
+        c.$wire = { activeUserId: null };
+        c.$store = { push: { notify: vi.fn() }, sound: { playIncoming: vi.fn() }, menuBadges: { set: vi.fn() } };
+        const el = document.createElement('div');
+        el.setAttribute('data-total-unread', '2');
+        el.setAttribute('data-newest-unread', '10');
+        document.body.appendChild(el);
+        const set = c.$store.menuBadges.set;
+
+        c.syncPushNotify();
+        el.setAttribute('data-newest-unread', '11');
+        c.syncPushNotify();
+        expect(set).toHaveBeenCalledTimes(1);
+        expect(set).toHaveBeenLastCalledWith('contacts-controller', true);
+        expect(c.$store.push.notify).not.toHaveBeenCalled();
+
+        el.setAttribute('data-total-unread', '1');
+        c.syncPushNotify();
+        expect(set).toHaveBeenCalledTimes(1);
+
+        el.setAttribute('data-total-unread', '0');
+        el.setAttribute('data-newest-unread', '0');
+        c.syncPushNotify();
+        expect(set).toHaveBeenLastCalledWith('contacts-controller', false);
+    });
+
     test('syncPushNotify leaves the sound to _pollTick while a conversation IS open (the open-thread rule owns it)', () => {
         const c = contact();
         c.$wire = { activeUserId: 5 };

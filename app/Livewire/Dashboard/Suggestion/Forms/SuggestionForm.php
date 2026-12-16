@@ -42,7 +42,7 @@ class SuggestionForm extends Form
     protected function rules(): array
     {
         return [
-            'attachment' => 'nullable|file|mimes:pdf,png,jpg,jpeg,webp|max:' . config('uploads.document'),
+            'attachment' => 'nullable|file|mimes:' . uploadMimes('pdf', 'photo', 'webp') . '|max:' . config('uploads.document'),
             'feedbackTeam' => ['in:,agree,neutral,disagree'],
             'feedback.*' => ['in:agree,neutral,disagree'],
             'descriptionDepts.*' => ['nullable', 'string'],

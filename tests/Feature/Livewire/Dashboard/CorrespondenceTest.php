@@ -2419,9 +2419,9 @@ class CorrespondenceTest extends TestCase
     {
         $component = Livewire::actingAs($this->user())->test(Workspace::class)->assertSet('form.tags', []);
 
-        $component->call('addTag', '  فوری  ')->assertSet('form.tags', ['فوری']);
-        $component->call('addTag', '<b>مالی</b>')->assertSet('form.tags', ['فوری', 'مالی']);
-        $component->call('addTag', "\u{202E}فوری")->assertSet('form.tags', ['فوری', 'مالی']);
+        $component->call('addTag', '  فوری  ')->assertReturned(true)->assertSet('form.tags', ['فوری']);
+        $component->call('addTag', '<b>مالی</b>')->assertReturned(true)->assertSet('form.tags', ['فوری', 'مالی']);
+        $component->call('addTag', "\u{202E}فوری")->assertReturned(true)->assertSet('form.tags', ['فوری', 'مالی']);
         $component->call('addTag', '   ')->assertSet('form.tags', ['فوری', 'مالی']);
 
         $component->call('addTag', str_repeat('ا', 40));
@@ -2432,18 +2432,37 @@ class CorrespondenceTest extends TestCase
         }
         $this->assertCount(12, $component->get('form.tags'));
         $this->assertSame(array_values($component->get('form.tags')), $component->get('form.tags'));
+
+        $component->call('addTag', 'اضافه')->assertReturned(false)->assertHasErrors('form.tags');
+        $component->call('addTag', 'فوری')->assertReturned(true)->assertHasNoErrors();
+        $component->call('addTag', 'اضافه')->assertHasErrors('form.tags');
+        $component->call('removeTag', 'فوری')->assertHasNoErrors();
     }
 
-    public function test_a_tag_can_be_removed_by_position_and_a_bad_position_changes_nothing(): void
+    public function test_tag_suggestions_are_the_users_own_distinct_previous_tags_and_reach_the_composer(): void
+    {
+        Cache::flush();
+        $me = $this->user();
+        $this->letter($me, ['tags' => ['الف', 'ب']]);
+        $this->letter($me, ['tags' => ['ب', 'ج']]);
+        $this->letter($this->user(), ['tags' => ['بیگانه']]);
+
+        $component = Livewire::actingAs($me)->test(Workspace::class);
+
+        $this->assertEqualsCanonicalizing(['الف', 'ب', 'ج'], $component->get('tagOptions'));
+        $component->assertSeeHtml('id="correspondence-tag-suggestions"')->assertDontSeeHtml('value="بیگانه"');
+    }
+
+    public function test_a_tag_can_be_removed_by_value_and_an_unknown_value_changes_nothing(): void
     {
         $component = Livewire::actingAs($this->user())->test(Workspace::class);
         foreach (['الف', 'ب', 'ج'] as $tag) {
             $component->call('addTag', $tag);
         }
 
-        $component->call('removeTag', 1)->assertSet('form.tags', ['الف', 'ج']);
-        $component->call('removeTag', 9)->assertSet('form.tags', ['الف', 'ج']);
-        $component->call('removeTag', 0)->call('removeTag', 0)->assertSet('form.tags', []);
+        $component->call('removeTag', 'ب')->assertSet('form.tags', ['الف', 'ج']);
+        $component->call('removeTag', 'ناشناس')->assertSet('form.tags', ['الف', 'ج']);
+        $component->call('removeTag', 'الف')->call('removeTag', 'ج')->assertSet('form.tags', []);
     }
 
     public function test_tags_cannot_be_changed_by_a_read_only_viewer_or_on_an_approved_letter(): void
@@ -2455,13 +2474,13 @@ class CorrespondenceTest extends TestCase
         Livewire::actingAs($reader)->test(Workspace::class, ['letterId' => $shared->id])
             ->assertSet('readOnly', true)
             ->call('addTag', 'ب')->assertSet('form.tags', ['الف'])
-            ->call('removeTag', 0)->assertSet('form.tags', ['الف']);
+            ->call('removeTag', 'الف')->assertSet('form.tags', ['الف']);
 
         $approved = $this->letter($author, ['status' => Correspondence::STATUS_APPROVED, 'tags' => ['الف'], 'number' => 'T-' . uniqid()]);
         Livewire::withoutLazyLoading();
         Livewire::actingAs($author)->test(Workspace::class, ['letterId' => $approved->id])
             ->call('addTag', 'ب')->assertSet('form.tags', ['الف'])
-            ->call('removeTag', 0)->assertSet('form.tags', ['الف']);
+            ->call('removeTag', 'الف')->assertSet('form.tags', ['الف']);
     }
 
     public function test_the_tag_cleaner_is_public_static_and_applies_the_same_limits(): void

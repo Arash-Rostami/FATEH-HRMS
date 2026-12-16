@@ -8,6 +8,7 @@ use App\Livewire\Dashboard\Tasksheet\Presentation\TasksheetPresenter;
 use App\Models\User;
 use App\Services\ProjectTask\TaskMetrics;
 use App\Services\ProjectTask\TasksheetService;
+use App\Support\TasksheetAccessPolicy;
 use Carbon\Carbon;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
@@ -20,6 +21,8 @@ class ExportTasksheetAction
 
     public function execute(User $subject, Carbon $start, Carbon $end, ?User $viewer = null): StreamedResponse
     {
+        abort_unless($viewer === null || TasksheetAccessPolicy::canView($subject, $viewer), 403);
+
         $report = app(TasksheetService::class)->report($subject, $start, $end, $viewer);
         $presenter = new TasksheetPresenter();
 
@@ -40,7 +43,7 @@ class ExportTasksheetAction
                     $this->writeScorecard($writer, $report['scorecard'], $boldStyle);
                     $writer->addRow(Row::fromValues(['']));
 
-                    $writer->addRow(Row::fromValues([$report['narrative']]));
+                    $writer->addRow(Row::fromValues([convertToPersian($report['narrative']) ?? '']));
                     $writer->addRow(Row::fromValues(['']));
 
                     $this->writeHighlights($writer, $report['highlights'], $boldStyle);
@@ -77,7 +80,7 @@ class ExportTasksheetAction
                 $label,
                 $value ?? '—',
                 $previous ?? '—',
-                $delta !== null ? ($delta > 0 ? '+' : '') . $delta . $unit : '—',
+                $delta !== null ? convertToPersian(($delta > 0 ? '+' : '') . $delta) . $unit : '—',
             ]));
         }
 
@@ -102,8 +105,8 @@ class ExportTasksheetAction
 
         foreach ($rows as [$label, $row]) {
             $extra = array_key_exists('comments_count', $row)
-                ? ($row['comments_count'] ?? 0) . ' نظر'
-                : number_format($row['cycle_time_days'], 1) . ' روز';
+                ? convertToPersian($row['comments_count'] ?? 0) . ' نظر'
+                : convertToPersian(number_format($row['cycle_time_days'], 1)) . ' روز';
 
             $writer->addRow(Row::fromValues([$label, $row['title'] ?? '', $extra]));
         }
@@ -118,7 +121,7 @@ class ExportTasksheetAction
         }
 
         $writer->addRow(Row::fromValues(['کارهای انجام‌شده در هر هفته'], $boldStyle));
-        $writer->addRow(Row::fromValues(array_map(fn($i) => 'هفتهٔ ' . ($i + 1), array_keys($weeklyTotals)), $boldStyle));
+        $writer->addRow(Row::fromValues(array_map(fn($i) => 'هفتهٔ ' . convertToPersian($i + 1), array_keys($weeklyTotals)), $boldStyle));
         $writer->addRow(Row::fromValues($weeklyTotals));
         $writer->addRow(Row::fromValues(['']));
     }
@@ -137,7 +140,7 @@ class ExportTasksheetAction
                 $project['project_name'] ?? 'بدون نام',
                 self::ROLE_LABELS[$project['role']] ?? $project['role'],
                 $project['completed'],
-                $project['on_time_percent'] !== null ? $project['on_time_percent'] . '٪' : '—',
+                $project['on_time_percent'] !== null ? convertToPersian($project['on_time_percent']) . '٪' : '—',
                 $project['still_overdue'],
                 $project['in_progress'],
             ]));
@@ -147,7 +150,7 @@ class ExportTasksheetAction
             $writer->addRow(Row::fromValues([
                 'بدون پروژه', '—',
                 $standalone['completed'],
-                $standalone['on_time_percent'] !== null ? $standalone['on_time_percent'] . '٪' : '—',
+                $standalone['on_time_percent'] !== null ? convertToPersian($standalone['on_time_percent']) . '٪' : '—',
                 $standalone['still_overdue'],
                 $standalone['in_progress'],
             ]));
@@ -188,7 +191,7 @@ class ExportTasksheetAction
                     TaskStatus::tryFrom((string) $row['status'])?->getLabel() ?? ($row['status'] ?? '—'),
                     $row['deadline'] ? toJalali($row['deadline'], 'Y/m/d') : '—',
                     $row['completed_at'] ? toJalali($row['completed_at'], 'Y/m/d') : '—',
-                    $row['cycle_time_days'] !== null ? number_format($row['cycle_time_days'], 1) : '—',
+                    $row['cycle_time_days'] !== null ? convertToPersian(number_format($row['cycle_time_days'], 1)) : '—',
                     match ($row['on_time'] ?? null) {
                         true => 'بله',
                         false => 'خیر',

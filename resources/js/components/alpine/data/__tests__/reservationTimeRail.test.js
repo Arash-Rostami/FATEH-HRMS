@@ -333,6 +333,30 @@ describe('reservationTimeRail pending requests', () => {
 })
 
 describe('reservationTimeRail.onUp', () => {
+    test('a quick release applies the last position and leaves the next drag usable', () => {
+        const r = make([], -1, 0, 5)
+        r.$refs = { rail: { getBoundingClientRect: () => ({ left: 0, right: 600, width: 600 }) } }
+        r.$wire = { setStartTime: vi.fn(), setEndTime: vi.fn() }
+        const requestFrame = vi.fn(() => 1)
+        const cancelFrame = vi.fn()
+        vi.stubGlobal('requestAnimationFrame', requestFrame)
+        vi.stubGlobal('cancelAnimationFrame', cancelFrame)
+
+        r.onDown('start')
+        r.onMove({ clientX: 500, cancelable: false })
+        r.onMove({ clientX: 400, cancelable: false })
+        r.onUp()
+        expect(r.$wire.setStartTime).toHaveBeenLastCalledWith(SLOTS[2])
+        expect(r._raf).toBeNull()
+
+        r.onDown('end')
+        r.onMove({ clientX: 200, cancelable: false })
+        r.onUp()
+        expect(requestFrame).toHaveBeenCalledTimes(2)
+        expect(cancelFrame).toHaveBeenCalledTimes(2)
+        expect(r.$wire.setEndTime).toHaveBeenLastCalledWith(SLOTS[4])
+    })
+
     test('persists the start time via $wire when the start handle was being dragged', () => {
         const r = make([], -1, 2, 4)
         r.dragging = 'start'

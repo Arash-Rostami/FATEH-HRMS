@@ -1,4 +1,4 @@
-<div x-show="daysOpen" x-transition.opacity.scale.origin.top.duration.150ms x-on:keydown.escape.window="daysOpen = false" style="display:none;" class="absolute left-0 right-10 z-40 max-md:right-[-2rem]">
+<div x-show="daysOpen" x-layer="daysOpen" x-transition.opacity.scale.origin.top.duration.150ms x-on:keydown.escape.window="daysOpen = false" style="display:none;" class="absolute left-0 right-10 z-40 max-md:right-[-2rem]">
     <div class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-2xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] overflow-hidden">
         <div class="flex items-center gap-2 px-3 h-10 text-[12px] font-bold text-[var(--md-sys-color-on-surface)] bg-[color-mix(in_srgb,var(--md-sys-color-surface-variant)_60%,transparent)]">
             <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">calendar_month</span>

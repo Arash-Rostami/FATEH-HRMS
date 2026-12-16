@@ -279,8 +279,7 @@ class Calendar extends Component
     public function nextPeriod(): void
     {
         $j = Jalalian::fromFormat('Y-m-d', $this->navigationDate);
-        $days = $this->view === 'week' ? 7 : 1;
-        $this->navigationDate = Jalalian::fromCarbon($j->toCarbon()->addDays($days))->format('Y-m-d');
+        $this->navigationDate = Jalalian::fromCarbon($j->toCarbon()->addDay())->format('Y-m-d');
 
         $this->selectedDate = $this->navigationDate;
         $this->invalidateNavigationComputeds();
@@ -304,8 +303,7 @@ class Calendar extends Component
     public function prevPeriod(): void
     {
         $j = Jalalian::fromFormat('Y-m-d', $this->navigationDate);
-        $days = $this->view === 'week' ? 7 : 1;
-        $this->navigationDate = Jalalian::fromCarbon($j->toCarbon()->subDays($days))->format('Y-m-d');
+        $this->navigationDate = Jalalian::fromCarbon($j->toCarbon()->subDay())->format('Y-m-d');
 
         $this->selectedDate = $this->navigationDate;
         $this->invalidateNavigationComputeds();

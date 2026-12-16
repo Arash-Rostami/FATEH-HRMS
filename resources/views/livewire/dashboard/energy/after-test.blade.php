@@ -1,6 +1,6 @@
 <div wire:key="energy-after-test" class="max-w-md mx-auto px-4">
     <div
-        class="rounded-2xl border border-[var(--md-sys-color-outline-variant)]/50 bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
+        class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
         <div class="h-[3px] bg-[var(--md-sys-color-primary)]"
              style="box-shadow: 0 0 12px color-mix(in srgb, var(--md-sys-color-primary) 40%, transparent)"></div>
         <div class="p-8 flex flex-col items-center text-center gap-4">
@@ -16,7 +16,7 @@
                 </p>
             </div>
             @if($this->cooldownDays !== null)
-                <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] text-xs font-bold"
+                <div wire:key="energy-cooldown" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] text-xs font-bold"
                      title="پرسشنامهٔ بعدی: ۲۵ روز پس از ثبت">
                     <span class="material-symbols-rounded text-[16px]">hourglass_bottom</span>
                     @if($this->cooldownDays === 0)

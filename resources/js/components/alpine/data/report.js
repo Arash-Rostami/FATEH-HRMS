@@ -16,6 +16,10 @@ export default function report() {
         showModal: false,
         activeReport: null,
         view: null,
+        phone: false,
+        get effectiveView() {
+            return this.phone ? 'list' : this.view;
+        },
         activeId: null,
         showTimeline: false,
         onlySaved: false,
@@ -42,10 +46,7 @@ export default function report() {
             this.loadRecent();
 
             this._enforce = () => {
-                if (window.innerWidth < MOBILE_BREAKPOINT && this.view !== 'list') {
-                    this.view = 'list';
-                    this.$wire.call('toggleView', 'list');
-                }
+                this.phone = window.innerWidth < MOBILE_BREAKPOINT;
             };
 
             this._enforce();
@@ -145,15 +146,32 @@ export default function report() {
             this.loading = false;
         },
 
-        recordOpen(item) {
+        openReport(item) {
             if (!item || !item.id) return;
 
-            this.pushRecent({ id: item.id, payload: item });
+            const { description, ...light } = item;
+
+            this.activeReport = item;
+            this.showModal = true;
+            this.pushRecent({ id: item.id, payload: light });
+            this.loadDescription(item);
         },
 
         openRecent(item) {
-            this.activeReport = item.payload || item;
+            const { description, ...payload } = item.payload || item;
+
+            this.activeReport = payload;
             this.showModal = true;
+            this.loadDescription(payload);
+        },
+
+        async loadDescription(item) {
+            if (item.description != null) return;
+
+            try {
+                const html = await this.$wire.reportDescription(item.id);
+                if (this.activeReport?.id === item.id) this.activeReport = { ...this.activeReport, description: html };
+            } catch {}
         },
 
         setupFilterCompact() {

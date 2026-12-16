@@ -7,42 +7,28 @@
 
     <div class="flex items-center gap-2">
         @php($isToday = $this->date === now()->toDateString())
-        <button type="button" wire:click="goToday" {{ $isToday ? 'disabled' : '' }}
-            @class([
-                'flex items-center gap-1 px-2.5 h-7 rounded-lg text-[11px] font-bold border transition-all active:scale-90',
-                'text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)]/40 hover:bg-[var(--md-sys-color-surface-variant)]' => !$isToday,
-                'text-[var(--md-sys-color-on-surface-variant)] border-transparent opacity-40 cursor-not-allowed' => $isToday,
-            ])
-            title="{{ $isToday ? 'همین امروز' : 'بازگشت به امروز' }}"
-        >
-            <span class="material-symbols-rounded text-[14px]">today</span>
-            امروز
-        </button>
-
+        <x-ui.buttons.form variant="tonal" size="sm" icon="today" wire:click="goToday" :disabled="$isToday" :title="$isToday ? 'همین امروز' : 'بازگشت به امروز'">امروز</x-ui.buttons.form>
     </div>
 </div>
 
-<div class="relative group w-full">
-    <button @click="scrollPrev($el)"
-            class="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 z-20 w-9 h-9 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface)]/90 border border-[var(--md-sys-color-outline-variant)] shadow-sm text-[var(--md-sys-color-on-surface)] opacity-0 group-hover:opacity-100 transition-all active:scale-90 translate-x-1/3">
-        <span class="material-symbols-rounded text-[20px]">chevron_right</span>
-    </button>
+<div class="flex w-full items-center gap-2">
+    <x-ui.buttons.form variant="none" size="icon" icon="chevron_right" x-on:click="scrollPrev($el)" title="تاریخ‌های قبلی" aria-label="تاریخ‌های قبلی" class="max-md:hidden shrink-0 bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] hover:brightness-95 transition-all"/>
 
     <div
         @scroll-to-selected.window="$el.querySelector('[data-selected]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })"
-        class="flex gap-3 overflow-x-auto pb-4 pt-1 px-1 -mx-1 snap-x scrollbar-hide no-scrollbar w-full"
+        class="flex gap-3 overflow-x-auto pb-4 pt-1 px-1 -mx-1 snap-x scrollbar-hide no-scrollbar min-w-0 flex-1"
         dir="rtl">
         @foreach($this->availableDates as $dt)
             <button
                 wire:key="date-{{ $dt['value'] }}"
                 wire:click="setDate('{{ $dt['value'] }}')"
-                {{ $date === $dt['value'] ? 'data-selected' : '' }}
+                {{ $date === $dt['value'] ? 'data-selected aria-current=date' : '' }}
+                aria-pressed="{{ $date === $dt['value'] ? 'true' : 'false' }}"
                 @class([
-                        'relative shrink-0 w-[85px] h-[105px] flex flex-col items-center justify-center gap-1 rounded-2xl border transition-all duration-300 snap-center outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--md-sys-color-primary)]',
-                        'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent shadow-[0_8px_20px_color-mix(in_srgb,var(--md-sys-color-primary)_35%,transparent)] scale-102 relative top-2 z-10' => $date === $dt['value'],
-                        'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-surface-variant)] shadow-sm' => $date !== $dt['value'],
+                        'relative shrink-0 w-[85px] h-[105px] flex flex-col items-center justify-center gap-1 rounded-xl transition-all duration-300 snap-center outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--md-sys-color-primary)]',
+                        'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] scale-102 relative top-2 z-10' => $date === $dt['value'],
+                        'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] hover:bg-[var(--md-sys-color-surface-variant)]' => $date !== $dt['value'],
                     ])
-                style="{{ $date !== $dt['value'] ? 'border-color: color-mix(in srgb, var(--md-sys-color-outline-variant) 40%, transparent);' : '' }}"
             >
                 <span class="text-[11px] font-medium opacity-80">{{ $dt['day'] }}</span>
                 <span
@@ -51,9 +37,9 @@
 
                 @isset($this->dayFreeCounts[$dt['value']])
                     @if($this->dayFreeCounts[$dt['value']] === 0)
-                        <x-ui.badge wire:key="date-booked-{{ $dt['value'] }}" variant="danger" class="absolute bottom-1.5 left-1.5 !px-1 !py-0 !text-[9px]">تکمیل</x-ui.badge>
+                        <x-ui.badge wire:key="date-booked-{{ $dt['value'] }}" variant="danger" compact class="absolute bottom-1.5 left-1.5">تکمیل</x-ui.badge>
                     @else
-                        <x-ui.badge wire:key="date-free-{{ $dt['value'] }}" variant="info" class="absolute bottom-1.5 left-1.5 !px-1.5 !py-0 !text-[10px]">{{ convertToPersian((string) $this->dayFreeCounts[$dt['value']]) }}</x-ui.badge>
+                        <x-ui.badge wire:key="date-free-{{ $dt['value'] }}" variant="info" compact class="absolute bottom-1.5 left-1.5">{{ convertToPersian((string) $this->dayFreeCounts[$dt['value']]) }}</x-ui.badge>
                     @endif
                 @endisset
 
@@ -65,8 +51,5 @@
         @endforeach
     </div>
 
-    <button @click="scrollNext($el)"
-            class="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 z-20 w-9 h-9 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface)]/90 border border-[var(--md-sys-color-outline-variant)] shadow-sm text-[var(--md-sys-color-on-surface)] opacity-0 group-hover:opacity-100 transition-all active:scale-90 -translate-x-1/3">
-        <span class="material-symbols-rounded text-[20px]">chevron_left</span>
-    </button>
+    <x-ui.buttons.form variant="none" size="icon" icon="chevron_left" x-on:click="scrollNext($el)" title="تاریخ‌های بعدی" aria-label="تاریخ‌های بعدی" class="max-md:hidden shrink-0 bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] hover:brightness-95 transition-all"/>
 </div>

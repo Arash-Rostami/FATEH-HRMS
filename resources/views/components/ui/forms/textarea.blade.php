@@ -1,4 +1,4 @@
-@props(['label', 'name', 'disabled' => false, 'icon' => null, 'rows' => 3, 'maximizable' => false, 'mark' => false])
+@props(['label', 'name', 'disabled' => false, 'icon' => null, 'rows' => 3, 'maximizable' => false, 'mark' => false, 'hint' => null])
 
 <div
     class="relative group w-full md3-input-group"
@@ -20,7 +20,7 @@
             rows="{{ $rows }}"
             {{ $disabled ? 'disabled' : '' }}
             {!! $attributes->merge([
-                'class' => 'md3-input peer ' . ($icon ? 'pr-10' : '') . ($maximizable ? ' pl-10' : '') . (isset($actions) ? ' pb-10 resize-none' : '')
+                'class' => 'md3-input peer ' . ($icon ? 'pr-10' : '') . ($maximizable ? ' pl-10' : '') . (isset($actions) ? ' pb-10 resize-none' : '') . ($errors->has($name) ? ' md3-input-error' : '')
             ]) !!}
             placeholder=" "
         >{{ $slot }}</textarea>
@@ -37,7 +37,14 @@
         <x-ui.forms.maximize-overlay :icon="$icon ?? 'edit'" :title="$label" :disabled="$disabled"/>
     @endif
 
+    @if($hint && ! $errors->has($name))
+        <p wire:key="forms-{{ $name }}-hint" class="mt-1.5 px-1 text-[11px] leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">{{ $hint }}</p>
+    @endif
+
     @error($name)
-        <p class="mt-1 text-xs text-[var(--md-sys-color-error)] animate-pulse">{{ $message }}</p>
+        <p wire:key="forms-{{ $name }}-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in">
+            <span class="material-symbols-rounded text-[14px]">error</span>
+            {{ $message }}
+        </p>
     @enderror
 </div>

@@ -31,7 +31,7 @@
             </div>
             <div class="sb-cluster ms-auto flex items-center gap-1.5">
                 @if($totalUnread)
-                    <span class="sb-fade min-w-[20px] h-5 px-1.5 rounded-md text-[10px] font-bold flex items-center justify-center
+                    <span class="sb-fade min-w-[20px] h-5 px-1.5 rounded-lg text-[10px] font-bold flex items-center justify-center
                                  bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]"
                           aria-label="{{ $totalUnread }} پیام خوانده‌نشده">
                         {{ $totalUnread > 99 ? '⁹⁹⁺' : $totalUnread }}
@@ -80,7 +80,7 @@
             <button wire:click="setFilter('{{ $f[0] }}')" role="tab"
                     aria-controls="contact-list"
                     aria-selected="{{ $filter === $f[0] ? 'true' : 'false' }}"
-                @class([ 'px-2.5 py-1 rounded-md text-[10px] font-bold transition-all duration-200',
+                @class([ 'px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all duration-200',
                     'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]' => $filter === $f[0],
                     'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]' => $filter !== $f[0],
                 ])>{{ $f[1] }}</button>
@@ -113,7 +113,7 @@
                                  :inactive="$contact['inactive']" size="md" icon-size="text-xl"
                                  :online="$contact['is_online']" :status="$contact['presence']" :focus="$contact['focus']" :uid="$contact['id']"/>
                     @if($contact['unread'])
-                        <span class="sb-rail-dot absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-md text-[9px] font-bold items-center justify-center ring-2 ring-[var(--md-sys-color-surface)] bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">{{ $contact['unread'] > 99 ? '⁹⁹⁺' : $contact['unread'] }}</span>
+                        <span class="sb-rail-dot absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-lg text-[9px] font-bold items-center justify-center ring-2 ring-[var(--md-sys-color-surface)] bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">{{ $contact['unread'] > 99 ? '⁹⁹⁺' : $contact['unread'] }}</span>
                     @endif
                 </div>
 
@@ -132,15 +132,6 @@
                             @endif
                         </div>
 
-                        @if($contact['last_message'])
-                            <time @class([
-                                'text-[10px] shrink-0 select-none tracking-tight leading-tight',
-                                'font-bold text-[var(--md-sys-color-primary)]' => $contact['unread'],
-                                'font-normal text-[var(--md-sys-color-on-surface-variant)] opacity-70' => !$contact['unread'],
-                            ]) datetime="{{ $contact['last_message']['datetime'] }}">
-                                {{ $contact['last_message']['time'] }}
-                            </time>
-                        @endif
                     </div>
                     <div class="flex items-center justify-between gap-1 mt-px">
                         @if($contact['last_message'])
@@ -165,13 +156,24 @@
                             </p>
                         @endif
 
-                        @if($contact['unread'])
-                            <span class="flex-shrink-0 min-w-[18px] h-[18px] px-1 rounded-md text-[10px] font-bold
-                                         flex items-center justify-center
-                                         bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">
-                                {{ $contact['unread'] > 99 ? '⁹⁹⁺' : $contact['unread'] }}
-                            </span>
-                        @endif
+                        <div class="flex items-center gap-1 shrink-0">
+                            @if($contact['last_message'])
+                                <time wire:key="contact-last-time" @class([
+                                    'text-[10px] shrink-0 select-none tracking-tight leading-tight',
+                                    'font-bold text-[var(--md-sys-color-primary)]' => $contact['unread'],
+                                    'font-normal text-[var(--md-sys-color-on-surface-variant)] opacity-70' => !$contact['unread'],
+                                ]) datetime="{{ $contact['last_message']['datetime'] }}">
+                                    {{ $contact['last_message']['time'] }}
+                                </time>
+                            @endif
+                            @if($contact['unread'])
+                                <span class="flex-shrink-0 min-w-[18px] h-[18px] px-1 rounded-lg text-[10px] font-bold
+                                             flex items-center justify-center
+                                             bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">
+                                    {{ $contact['unread'] > 99 ? '⁹⁹⁺' : $contact['unread'] }}
+                                </span>
+                            @endif
+                        </div>
                     </div>
                     @if($contact['occasion'])
                         <div wire:key="contact-occasion" class="flex justify-end mt-1" x-on:click.stop>
@@ -208,8 +210,7 @@
         @endforelse
 
         @if($hasMoreContacts)
-            <x-ui.buttons.load-more action="loadMoreContacts" island="sidebar" text="نمایش بیشتر" loading-text="در حال بارگذاری…"
-                                     class="sb-fold mx-auto my-2 px-4 py-2 rounded-xl text-xs font-medium bg-[var(--md-sys-color-surface-variant)]/50 text-[var(--md-sys-color-on-surface-variant)]"/>
+            <x-ui.buttons.load-more compact action="loadMoreContacts" island="sidebar" class="sb-fold"/>
         @endif
     </div>
 </aside>

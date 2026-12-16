@@ -27,6 +27,7 @@ class FilamentPanelCustomizer
             ->unsavedChangesAlerts(fn() => self::pref('unsaved_changes_alerts', true))
             ->topbar(fn() => self::pref('topbar', true))
             ->spa(fn() => self::pref('spa_enabled', true))
+            ->spaUrlExceptions(fn() => [route('dashboard'), route('dashboard') . '*'])
             ->userMenu(position: fn() => (self::pref('user_menu_topbar', false) && self::pref('topbar', true)) ? UserMenuPosition::Topbar : UserMenuPosition::Sidebar);
     }
 

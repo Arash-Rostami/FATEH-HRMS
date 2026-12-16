@@ -281,6 +281,25 @@ describe('ThemeManager — document "livewire:navigated" listener wired by init(
     })
 })
 
+describe('ThemeManager — theme restored during the page swap', () => {
+    test('puts the saved theme back before the new page is shown', () => {
+        localStorage.setItem('user-theme', 'blue')
+        localStorage.setItem('user-mode', 'dark')
+        document.documentElement.removeAttribute('data-theme')
+        document.documentElement.classList.remove('dark')
+
+        let restore
+        document.dispatchEvent(new CustomEvent('livewire:navigating', {
+            detail: { onSwap: (callback) => { restore = callback } },
+        }))
+
+        expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
+        restore()
+        expect(document.documentElement.getAttribute('data-theme')).toBe('blue')
+        expect(document.documentElement.classList.contains('dark')).toBe(true)
+    })
+})
+
 describe('ThemeManager — document "alpine:init" listener wired by init()', () => {
     test('syncs the Alpine store on alpine:init', () => {
         const spy = vi.spyOn(ThemeManager, 'syncStore')

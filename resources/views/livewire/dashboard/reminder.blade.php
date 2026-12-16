@@ -8,11 +8,11 @@
         <button type="button" wire:click="open"
                 aria-label="یادآوری‌ها"
                 @class([
-                    'relative z-20 flex h-10 w-10 items-center justify-center transition-all duration-200 active:scale-95',
+                    'relative z-20 flex h-6 w-6 items-center justify-center rounded-lg transition-all duration-200 active:scale-95',
                     'opacity-100 text-[var(--md-sys-color-primary)]' => $this->hasActiveReminder,
-                    'max-sm:opacity-100 opacity-0 group-hover:opacity-100 text-[var(--md-sys-color-on-surface-variant)]' => ! $this->hasActiveReminder,
+                    'row-reveal text-[var(--md-sys-color-on-surface-variant)]' => ! $this->hasActiveReminder,
                 ])>
-            <span class="material-symbols-rounded text-[20px]">alarm</span>
+            <span class="material-symbols-rounded text-[14px] scale-75">alarm</span>
             @if($this->dueCount > 0)
                 <span wire:key="reminder-due-badge" class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[var(--md-sys-color-error)] animate-pulse"></span>
             @endif
@@ -21,11 +21,11 @@
         <button type="button" wire:click="open"
                 aria-label="یادآوری‌ها"
                 @class([
-                    'relative w-6 h-6 p-0 rounded-xl flex items-center justify-center transition-all duration-200 active:scale-95',
+                    'relative w-6 h-6 p-0 rounded-lg flex items-center justify-center transition-all duration-200 active:scale-95',
                     'opacity-100 pointer-events-auto text-[var(--md-sys-color-primary)]' => $this->hasActiveReminder,
-                    'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-[var(--md-sys-color-on-surface)]' => ! $this->hasActiveReminder,
+                    'row-reveal text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-[var(--md-sys-color-on-surface)]' => ! $this->hasActiveReminder,
                 ])>
-            <span class="material-symbols-rounded text-[16px]">alarm</span>
+            <span class="material-symbols-rounded text-[14px] scale-75">alarm</span>
             @if($this->dueCount > 0)
                 <span wire:key="reminder-due-badge" class="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-[var(--md-sys-color-error)] animate-pulse"></span>
             @endif
@@ -46,6 +46,7 @@
         <x-ui.modals.action
             wire:model="show"
             wire:key="reminder-modal"
+            content-class="modal-docked"
             title="یادآوری‌ها"
             action="{{ $editingId ? 'update' : 'create' }}"
             confirm-text="{{ $editingId ? 'ذخیرهٔ تغییرات' : 'ثبت یادآوری' }}"
@@ -58,7 +59,7 @@
 
                 @if($this->hostUrl())
                     <a href="{{ $this->hostUrl() }}" wire:navigate
-                       class="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--md-sys-color-primary)] hover:opacity-80 transition-opacity -mb-2">
+                       class="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--md-sys-color-primary)] hover:opacity-80 transition-opacity">
                         <span class="material-symbols-rounded text-[14px]">{{ $this->hostIcon() }}</span>
                         باز کردن مورد مرتبط
                     </a>
@@ -67,7 +68,7 @@
                 <div class="flex items-center justify-between gap-2">
                     <x-ui.buttons.tab-selector
                         :tabs="[
-                            ['id' => 'form', 'icon' => 'add_circle', 'label' => 'یادآوری جدید'],
+                            ['id' => 'form', 'icon' => 'add_circle', 'label' => 'ثبت یادآوری جدید'],
                             ['id' => 'list', 'icon' => 'list', 'label' => 'فهرست'],
                         ]"
                         :active-tab="$activeTab"

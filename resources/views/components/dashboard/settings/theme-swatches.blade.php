@@ -12,7 +12,7 @@
 
 <div x-data="{ page: 0, perPage: {{ $perPage }}, groupTitles: ['تیره', 'میانه', 'روشن'] }" class="{{ $containerClass }}">
     <button @click="$store.appTheme?.toggleMode()"
-            class="group relative w-10 h-10 rounded-full flex items-center justify-center bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)] hover:brightness-95 transition-all mx-auto shrink-0">
+            class="group relative w-10 h-10 rounded-xl flex items-center justify-center bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)] hover:brightness-95 transition-all mx-auto shrink-0">
         <span class="material-symbols-rounded text-[22px]"
               x-text="$store.appTheme?.mode === 'dark' ? 'dark_mode' : 'light_mode'"></span>
         <x-ui.modals.tooltip text="تغییر حالت شب/روز" position="right"/>
@@ -23,7 +23,7 @@
     <button
         @click="page = (page - 1 + groupTitles.length) % groupTitles.length"
         :title="['روشن','تیره','میانه'][page]"
-        class="w-6 h-6 rounded-full flex items-center justify-center mx-auto text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)] transition-all active:scale-90 shrink-0">
+        class="w-6 h-6 rounded-lg flex items-center justify-center mx-auto text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)] transition-all active:scale-90 shrink-0">
         <span class="material-symbols-rounded text-[16px]">{{ $prevIcon }}</span>
     </button>
 
@@ -36,7 +36,7 @@
               :key="color.name">
         <button @click="$store.appTheme.set(color.name); {{ $closeAction }}"
                 :title="color.title"
-                class="relative w-8 h-8 rounded-full mx-auto shadow-md transition-all duration-200 hover:scale-110 active:scale-95 flex items-center justify-center shrink-0"
+                class="relative w-8 h-8 rounded-lg mx-auto shadow-md transition-all duration-200 hover:scale-110 active:scale-95 flex items-center justify-center shrink-0"
                 :style="'background:' + color.color"
                 :class="$store.appTheme?.current === color.name
                     ? 'scale-110 ring-2 ring-white/60 ring-offset-2 ring-offset-[var(--md-sys-color-surface)] shadow-xl animate-pulse'
@@ -49,7 +49,7 @@
     <button
         @click="page = (page + 1) % groupTitles.length"
         :title="['میانه','روشن','تیره'][page]"
-        class="w-6 h-6 rounded-full flex items-center justify-center mx-auto text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)] transition-all active:scale-90 shrink-0">
+        class="w-6 h-6 rounded-lg flex items-center justify-center mx-auto text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)] transition-all active:scale-90 shrink-0">
         <span class="material-symbols-rounded text-[16px]">{{ $nextIcon }}</span>
     </button>
 </div>

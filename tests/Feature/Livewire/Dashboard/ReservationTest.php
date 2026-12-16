@@ -6,6 +6,7 @@ use App\Enums\CancelReason;
 use App\Enums\ReservationError;
 use App\Enums\ReservationStatus;
 use App\Livewire\Dashboard\Reservation\Actions\BookAction;
+use App\Livewire\Dashboard\Reservation\Actions\CancelAction;
 use App\Livewire\Dashboard\Reservation\Main;
 use App\Livewire\Dashboard\Reservation\Presentation\AvantgardePresenter;
 use App\Livewire\Dashboard\Reservation\Presentation\DailyPresenter;
@@ -1278,6 +1279,61 @@ class ReservationTest extends TestCase
             ->assertHasNoErrors();
 
         $this->assertSame(3, Reservation::where('user_id', $user->id)->where('status', ReservationStatus::CancelledUser->value)->count());
+    }
+
+    public function test_filtered_history_warns_when_cancelling_also_removes_a_hidden_occurrence(): void
+    {
+        $user = $this->actor();
+        $resource = Resource::factory()->create(['type' => 'seat', 'status' => 'active', 'metadata' => []]);
+        $this->clearPolicies('seat');
+        $this->setPolicy('seat', 'allow_partial_cancel', false);
+        $start = now()->addDay()->setHour(9);
+        $master = Reservation::factory()->create([
+            'user_id' => $user->id, 'resource_id' => $resource->id, 'status' => 'active',
+            'start_time' => $start, 'end_time' => $start->copy()->addHour(), 'parent_id' => null,
+        ]);
+        Reservation::factory()->create([
+            'user_id' => $user->id, 'resource_id' => $resource->id, 'status' => 'active',
+            'start_time' => $start->copy()->addWeek(), 'end_time' => $start->copy()->addWeek()->addHour(), 'parent_id' => $master->id,
+        ]);
+        $day = Jalalian::fromCarbon($start);
+
+        Livewire::actingAs($user)->test(Main::class)
+            ->call('toggleView', 'avantgarde')
+            ->call('switchTab', 'grid')
+            ->set('fromYear', $day->getYear())->set('fromMonth', $day->getMonth())->set('fromDay', $day->getDay())
+            ->set('toYear', $day->getYear())->set('toMonth', $day->getMonth())->set('toDay', $day->getDay())
+            ->call('applyDateSpan')
+            ->assertSet('gridReservations', fn ($rows) => $rows->count() === 1
+                && $rows->first()->series_count === 1 && filled($rows->first()->cancel_warning));
+    }
+
+    public function test_cancellation_rechecks_the_last_quota_slot_after_a_competing_cancellation(): void
+    {
+        $user = $this->actor();
+        $resource = Resource::factory()->create(['type' => 'seat', 'status' => 'active', 'metadata' => []]);
+        $this->clearPolicies('seat');
+        $this->setPolicy('seat', 'max_cancel_count', 1);
+        $start = now()->addDay()->setHour(9);
+        [$first, $second] = Reservation::factory()->count(2)->create([
+            'user_id' => $user->id, 'resource_id' => $resource->id, 'status' => 'active',
+            'start_time' => $start, 'end_time' => $start->copy()->addHour(), 'parent_id' => null,
+        ])->all();
+
+        $component = Livewire::actingAs($user)->test(Main::class);
+        $competing = true;
+        DB::listen(function ($query) use (&$competing, $second, $user): void {
+            if ($competing && str_contains($query->sql, 'COUNT(DISTINCT CONCAT(COALESCE(parent_id, id)')) {
+                $competing = false;
+                app(CancelAction::class)->execute($second, $user);
+            }
+        });
+
+        $component->call('cancel', $first->id)
+            ->assertDispatched('toast', $this->assertBlockedError(ReservationError::CancelLimitReached->value));
+
+        $this->assertSame('active', $first->fresh()->status);
+        $this->assertSame(ReservationStatus::CancelledUser->value, $second->fresh()->status);
     }
 
     public function test_admin_cancel_sets_status_to_cancelled_admin()
@@ -2605,6 +2661,33 @@ class ReservationTest extends TestCase
         $this->assertStringContainsString('limit 500', $captured[0]);
     }
 
+    public function test_load_more_disappears_at_the_history_cap_in_both_views(): void
+    {
+        $user = $this->actor();
+        $resource = Resource::factory()->create(['type' => 'seat', 'status' => 'active', 'metadata' => []]);
+        $this->clearPolicies('seat');
+        $start = now()->addDay()->setHour(9);
+        Reservation::query()->insert(array_map(fn ($offset) => [
+            'user_id' => $user->id, 'resource_id' => $resource->id, 'status' => 'active',
+            'start_time' => $start->copy()->addDays($offset), 'end_time' => $start->copy()->addDays($offset)->addHour(),
+            'is_full_day' => false,
+        ], range(0, 200)));
+
+        Livewire::actingAs($user)->test(Main::class)
+            ->set('historyLimit', 195)
+            ->assertSeeHtml('wire:key="reservation-history-load-more"')
+            ->call('loadMoreHistory')
+            ->assertDontSeeHtml('wire:key="reservation-history-load-more"')
+            ->assertSeeHtml('wire:key="reservation-history-cap-hint"')
+            ->call('toggleView', 'avantgarde')
+            ->call('switchTab', 'grid')
+            ->set('gridLimit', 190)
+            ->assertSeeHtml('wire:key="grid-load-more"')
+            ->call('loadMoreGrid')
+            ->assertDontSeeHtml('wire:key="grid-load-more"')
+            ->assertSeeHtml('wire:key="reservation-grid-cap-hint"');
+    }
+
     public function test_load_more_history_increases_history_limit()
     {
         $user = $this->actor();
@@ -2663,6 +2746,8 @@ class ReservationTest extends TestCase
     public function test_set_facet_toggles_facet_filter()
     {
         $user = $this->actor();
+        Resource::factory()->create(['type' => 'seat', 'status' => 'active', 'metadata' => ['floor' => '1']]);
+        Resource::factory()->create(['type' => 'seat', 'status' => 'active', 'metadata' => ['floor' => '2']]);
 
         Livewire::actingAs($user)
             ->test(Main::class)
@@ -2670,6 +2755,43 @@ class ReservationTest extends TestCase
             ->assertSet('facetFilters', ['floor' => '2'])
             ->call('setFacet', 'floor', '2')
             ->assertSet('facetFilters', []);
+    }
+
+    public function test_set_facet_ignores_unknown_key_and_value()
+    {
+        $user = $this->actor();
+        Resource::factory()->create(['type' => 'seat', 'status' => 'active', 'metadata' => ['floor' => '1']]);
+        Resource::factory()->create(['type' => 'seat', 'status' => 'active', 'metadata' => ['floor' => '2']]);
+
+        Livewire::actingAs($user)
+            ->test(Main::class)
+            ->call('setFacet', 'nope', '1')
+            ->call('setFacet', 'floor', 'zzz-unknown')
+            ->assertSet('facetFilters', []);
+    }
+
+    public function test_forged_limits_and_whitelisted_properties_are_repaired()
+    {
+        $user = $this->actor();
+
+        Livewire::actingAs($user)
+            ->test(Main::class)
+            ->set('resourcesLimit', 999999)
+            ->assertSet('resourcesLimit', 200)
+            ->set('historyLimit', -5)
+            ->assertSet('historyLimit', 5)
+            ->set('gridLimit', 999999)
+            ->assertSet('gridLimit', 200)
+            ->set('activeHistoryTab', 'bogus')
+            ->assertSet('activeHistoryTab', 'upcoming')
+            ->set('canvasTab', 'bogus')
+            ->assertSet('canvasTab', 'booking')
+            ->set('gridSort', 'bogus')
+            ->assertSet('gridSort', '')
+            ->set('gridSortDir', 'bogus')
+            ->assertSet('gridSortDir', 'asc')
+            ->set('gridPinned', [3, '3', 0, -1, 7])
+            ->assertSet('gridPinned', [3, 7]);
     }
 
     public function test_set_start_time_updates_property()
@@ -3198,6 +3320,8 @@ class ReservationTest extends TestCase
     public function test_reset_filters_clears_facet_filters_and_resets_resources_limit()
     {
         $user = $this->actor();
+        Resource::factory()->create(['type' => 'seat', 'status' => 'active', 'metadata' => ['floor' => '1']]);
+        Resource::factory()->create(['type' => 'seat', 'status' => 'active', 'metadata' => ['floor' => '2']]);
 
         Livewire::actingAs($user)
             ->test(Main::class)
@@ -3700,6 +3824,34 @@ class ReservationTest extends TestCase
 
         $this->assertMatchesRegularExpression('/<th(?![^>]*data-col)[^>]*>.*?view_column.*?<\/th>/s', $html);
         $this->assertStringNotContainsString('<span>اقدام</span>', $html);
+    }
+
+    public function test_command_grid_has_skeleton_and_a_phone_hidden_time_column_repeated_under_the_resource_name(): void
+    {
+        $user = $this->actor();
+        $this->clearPolicies('seat');
+        $resource = Resource::factory()->create(['type' => 'seat', 'status' => 'active', 'metadata' => [], 'name' => 'zzGridPhoneDesk']);
+        Reservation::create([
+            'user_id' => $user->id,
+            'resource_id' => $resource->id,
+            'start_time' => now()->addDays(2)->setHour(9),
+            'end_time' => now()->addDays(2)->setHour(10),
+            'is_full_day' => false,
+            'status' => 'active',
+            'parent_id' => null,
+        ]);
+
+        $html = Livewire::actingAs($user)->test(Main::class)
+            ->set('view', 'avantgarde')
+            ->call('switchTab', 'grid')
+            ->assertSee('zzGridPhoneDesk')
+            ->assertSeeHtml('wire:key="reservation-grid-skeleton"')
+            ->assertSeeHtml('<th data-col="time" class="hidden ')
+            ->assertSeeHtml('<td data-col="time" class="hidden ')
+            ->html();
+
+        $this->assertStringContainsString('md:hidden">', $html);
+        $this->assertStringNotContainsString('first:rounded-tr-2xl', $html);
     }
 
     public function test_grid_sort_orders_by_time_and_resource_keeps_pins_first_and_resets(): void

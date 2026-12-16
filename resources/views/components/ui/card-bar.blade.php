@@ -1,0 +1,2 @@
+@props(['active' => false, 'activeExpr' => null])
+<div @if($activeExpr) :class="{{ $activeExpr }} ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100 group-active:scale-x-100'" @endif class="absolute top-0 left-0 right-0 h-[3px] bg-[var(--md-sys-color-primary)] z-20 {{ $activeExpr ? '' : ($active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100 group-active:scale-x-100') }} transition-transform duration-300 origin-center shadow-[0_2px_8px_color-mix(in_srgb,var(--md-sys-color-primary)_60%,transparent)]"></div>

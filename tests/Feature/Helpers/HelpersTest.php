@@ -692,9 +692,10 @@ class HelpersTest extends TestCase
         $this->assertStringContainsString('aria-labelledby="confirmation-title"', $html);
         $this->assertSame(1, substr_count($html, 'id="confirmation-title"'));
         $this->assertStringContainsString("tone = payload.tone || ''", $html);
-        $this->assertSame(2, substr_count($html, "tone === 'danger' ? 'bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)]' : 'bg-[var(--md-sys-color-primary)]"));
+        $this->assertSame(2, substr_count($html, 'x-show="tone === \'danger\'"'));
+        $this->assertSame(2, substr_count($html, 'x-show="tone !== \'danger\'"'));
         $this->assertStringContainsString("tone === 'danger' ? 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]' : 'bg-[var(--md-sys-color-primary-container)]", $html);
-        $this->assertSame(3, preg_match_all("/:class=\"tone === 'danger' \\?/", $html));
+        $this->assertSame(1, preg_match_all("/:class=\"tone === 'danger' \\?/", $html));
         $this->assertStringContainsString("tone === 'danger' ? 'warning' : 'help'", $html);
         $this->assertStringContainsString('setTimeout(() => active = show, 50)', $html);
         $this->assertStringNotContainsString('active = true', $html);

@@ -12,6 +12,9 @@ export default function reservationTimeRail(slots, busyIdx, nowIdx, startIdx, en
 
         _rectCache: null,
         _raf: null,
+        _pendingX: null,
+        _dragOrigin: null,
+        _destroyed: false,
         _pending: 0,
         _unwatch: [],
 
@@ -23,6 +26,8 @@ export default function reservationTimeRail(slots, busyIdx, nowIdx, startIdx, en
         },
 
         destroy() {
+            this._destroyed = true;
+            this.onCancel();
             this._unwatch.forEach(u => typeof u === 'function' && u());
             this._unwatch = [];
         },
@@ -36,7 +41,7 @@ export default function reservationTimeRail(slots, busyIdx, nowIdx, startIdx, en
         },
 
         _syncFromServer() {
-            if (this.dragging || this._pending > 0 || typeof this.$wire?.get !== 'function') return;
+            if (this._destroyed || this.dragging || this._pending > 0 || typeof this.$wire?.get !== 'function') return;
 
             const s = this.slots.indexOf(this.$wire.get('startTime'));
             const e = this.slots.indexOf(this.$wire.get('endTime'));
@@ -127,11 +132,13 @@ export default function reservationTimeRail(slots, busyIdx, nowIdx, startIdx, en
         },
 
         onDown(handle) {
+            this._dragOrigin = [this.startIdx, this.endIdx];
             this.dragging = handle;
             this._rectCache = this.$refs.rail.getBoundingClientRect();
         },
 
         trackDown(e) {
+            this._dragOrigin = [this.startIdx, this.endIdx];
             this._rectCache = this.$refs.rail.getBoundingClientRect();
             const ratio = this._getRatio(this._getClientX(e));
             const i = Math.round(ratio * this._len);
@@ -160,34 +167,53 @@ export default function reservationTimeRail(slots, busyIdx, nowIdx, startIdx, en
                 e.preventDefault();
             }
 
-            const clientX = this._getClientX(e);
-
-            if (this._raf) return;
+            this._pendingX = this._getClientX(e);
+            if (this._raf !== null) return;
 
             this._raf = requestAnimationFrame(() => {
                 this._raf = null;
-
-                const ratio = this._getRatio(clientX);
-                const i = Math.round(ratio * this._len);
-
-                if (this.dragging === 'start') {
-                    const next = this._clampStart(i);
-                    if (this.startIdx !== next) this.startIdx = next;
-                } else {
-                    const next = this._clampEnd(i);
-                    if (this.endIdx !== next) this.endIdx = next;
-                }
+                this._applyPendingPosition();
             });
         },
 
-        onUp() {
+        _applyPendingPosition() {
+            const clientX = this._pendingX;
+            this._pendingX = null;
+            if (!this.dragging || !Number.isFinite(clientX)) return;
+
+            const i = Math.round(this._getRatio(clientX) * this._len);
+            if (this.dragging === 'start') {
+                this.startIdx = this._clampStart(i);
+            } else {
+                this.endIdx = this._clampEnd(i);
+            }
+        },
+
+        _clearDrag() {
+            if (this._raf !== null) cancelAnimationFrame(this._raf);
+            this._raf = null;
+            this._pendingX = null;
+            this._rectCache = null;
+            this._dragOrigin = null;
+            this.dragging = null;
+        },
+
+        onCancel() {
+            if (this._dragOrigin) {
+                [this.startIdx, this.endIdx] = this._dragOrigin;
+            }
+            this._clearDrag();
+            this._syncFromServer();
+        },
+
+        onUp(event) {
             if (!this.dragging) return;
 
-            if (this._raf) cancelAnimationFrame(this._raf);
-            this._rectCache = null;
-
+            const releaseX = event?.changedTouches?.[0]?.clientX ?? event?.clientX;
+            if (Number.isFinite(releaseX)) this._pendingX = releaseX;
+            this._applyPendingPosition();
             const which = this.dragging;
-            this.dragging = null;
+            this._clearDrag();
 
             if (this.startIdx >= this.endIdx) return;
 

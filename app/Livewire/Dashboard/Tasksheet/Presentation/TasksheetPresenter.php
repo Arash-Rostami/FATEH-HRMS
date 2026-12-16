@@ -2,12 +2,19 @@
 
 namespace App\Livewire\Dashboard\Tasksheet\Presentation;
 
+use App\Livewire\Dashboard\Project\Presentation\ProjectPresenter;
 use App\Traits\Livewire\RiskEscalationChip;
 use Carbon\Carbon;
 
 class TasksheetPresenter
 {
     use RiskEscalationChip;
+
+    public const TABLE_TH_CLASS = ProjectPresenter::TABLE_TH_CLASS;
+
+    public const TABLE_TD_CLASS = ProjectPresenter::TABLE_TD_CLASS;
+
+    public const PRESET_LABELS = ['this_month' => 'این ماه', 'last_month' => 'ماه گذشته', 'this_quarter' => 'این فصل'];
 
     private const DELTA_EPSILON = 0.05;
 
@@ -99,6 +106,21 @@ class TasksheetPresenter
         $sameYear = toJalali($start, 'Y') === toJalali($end, 'Y');
 
         return 'بازهٔ ' . toJalali($start, $sameYear ? 'j F' : 'j F Y') . ' تا ' . toJalali($end, 'j F Y');
+    }
+
+    public function toolsHint(array $report, Carbon $start, Carbon $end, string $preset, bool $baseline, ?int $scopeProjectId): string
+    {
+        $parts = [self::PRESET_LABELS[$preset] ?? $this->windowStatement($start, $end)];
+
+        if ($baseline) {
+            $parts[] = 'بازهٔ قبل';
+        }
+
+        if ($scopeProjectId !== null) {
+            $parts[] = 'پروژه: ' . superClean(collect($report['projects'])->firstWhere('project_id', $scopeProjectId)['project_name'] ?? '—');
+        }
+
+        return implode(' · ', $parts);
     }
 
     public function deltaChip(?float $current, ?float $previous, string $suffix = '%', bool $lowerIsBetter = false): ?array

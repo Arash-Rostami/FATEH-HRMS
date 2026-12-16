@@ -2,11 +2,11 @@
 
 <div class="relative" x-data="{ open: false }">
     <button @click="open = !open"
-            class="group relative flex items-center gap-3 h-[40px] px-3 rounded-[12px] bg-[var(--md-sys-color-on-primary)]/5 border border-[var(--md-sys-color-on-primary)]/10 hover:bg-[var(--md-sys-color-on-primary)]/10 active:bg-[var(--md-sys-color-on-primary)]/20 transition-all duration-300 shadow-sm outline-none"
+            class="group relative flex items-center gap-3 h-[40px] px-3 rounded-xl bg-[var(--md-sys-color-on-primary)]/5 hover:bg-[var(--md-sys-color-on-primary)]/10 active:bg-[var(--md-sys-color-on-primary)]/20 transition-all duration-300 shadow-sm outline-none"
         {{ $attributes->merge(['class' => '']) }}>
 
         <div
-            class="w-8 h-8 rounded-[8px] bg-[var(--md-sys-color-surface)] flex items-center justify-center overflow-hidden shrink-0 shadow-sm ">
+            class="w-8 h-8 rounded-lg bg-[var(--md-sys-color-surface)] flex items-center justify-center overflow-hidden shrink-0 shadow-sm ">
                 @if(auth()->check())
                     <x-ui.avatar
                         :existingImage="auth()->user()?->getProfileImageUrl() ?? auth()->user()?->getInitialsAvatarUrl()"
@@ -36,7 +36,7 @@
         <x-ui.modals.tooltip :text="$title" position="bottom"/>
     </button>
 
-    <div x-show="open" @click.outside="open = false"
+    <div x-show="open" x-transition:leave="animate-slide-down-out" @click.outside="open = false"
          class="absolute left-0 mt-2 w-56 bg-[var(--md-sys-color-surface)] rounded-2xl shadow-2xl border border-[var(--md-sys-color-outline-variant)]/20 overflow-hidden z-50 text-[var(--md-sys-color-on-surface)] animate-slide-down"
          style="display: none;">
 
@@ -48,8 +48,7 @@
 
             @unless(tenantOff('onboarding'))
             <a href="{{ url('/profile?tab=onboarding') }}"
-               target="_blank"
-               rel="noopener noreferrer"
+               wire:navigate
                @if($onboardingHighlighted) title="محتوای آنبوردینگ اختصاصی شما آماده است" @endif
                class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-[var(--md-sys-color-surface-container-high)] transition-colors group">
                         <span
@@ -60,15 +59,14 @@
             @endunless
 
             <a href="{{ url('/profile?tab=info') }}"
-               target="_blank"
-               rel="noopener noreferrer"
+               wire:navigate
                class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-[var(--md-sys-color-surface-container-high)] transition-colors group">
                         <span
                             class="material-symbols-rounded text-[20px] text-[var(--md-sys-color-primary)] group-hover:scale-110 transition-transform">person</span>
                 پروفایل کاربری
                 @if($profileCompletion < 100)
                     <span wire:key="account-profile-completion-badge"
-                          class="ms-auto text-[10px] font-bold leading-none px-1.5 py-1 rounded-full bg-[var(--md-sys-color-primary)]/10 text-[var(--md-sys-color-primary)]"
+                          class="ms-auto text-[10px] font-bold leading-none px-2 py-0.5 rounded-lg bg-[var(--md-sys-color-primary)]/10 text-[var(--md-sys-color-primary)]"
                           title="میزان تکمیل پروفایل">{{ convertToPersian($profileCompletion) }}٪</span>
                 @endif
             </a>

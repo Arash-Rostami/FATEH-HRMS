@@ -3,7 +3,7 @@
             hasOverflow: false,
             checkScroll() {
                 const el = this.$el.querySelector('[data-rail]');
-                this.hasOverflow = el.scrollWidth > el.clientWidth;
+                this.hasOverflow = !!el && el.scrollWidth > el.clientWidth;
             },
             scrollLeft() { this.$el.querySelector('[data-rail]').scrollBy({ left: -300, behavior: 'smooth' }); },
             scrollRight() { this.$el.querySelector('[data-rail]').scrollBy({ left: 300, behavior: 'smooth' }); }
@@ -35,7 +35,7 @@
 
         {{-- Cards Container --}}
         <div data-rail
-             class="grid grid-cols-2 gap-3 md:flex md:overflow-x-auto md:snap-x md:snap-mandatory md:gap-5 md:pb-4 scrollbar-hide px-1 pt-1"
+             class="grid grid-cols-1 gap-3 md:flex md:overflow-x-auto md:snap-x md:snap-mandatory md:gap-5 md:pb-4 scrollbar-hide px-1 pt-1"
              style="-webkit-overflow-scrolling: touch;"
              @scroll.debounce.100ms="checkScroll"
         >
@@ -49,7 +49,7 @@
                     $internal = $d['internal'];
                     $pickedIcon = $d['pickedIcon'];
                 @endphp
-                <div wire:key="link-{{ $link->id }}" class="relative md:snap-start w-full md:shrink-0 md:w-40 group/card">
+                <div wire:key="link-{{ $link->id }}" class="relative md:snap-start w-full md:shrink-0 md:w-40 group group/card">
                     <a data-rf="links-{{ $link->id }}"
                        href="{{ $resolved }}"
                        target="{{ $internal ? '_self' : '_blank' }}"
@@ -57,7 +57,8 @@
                        @if($link->url_description) title="{{ $link->url_description }}" @endif
                        class="block cursor-pointer focus:outline-none"
                     >
-                        <div class="relative w-full aspect-[4/3] rounded-2xl bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/20 overflow-hidden shadow-sm transition-all duration-300 group-hover/card:shadow-[0_8px_24px_color-mix(in_srgb,var(--md-sys-color-primary)_12%,transparent)] group-hover/card:-translate-y-1 group-hover/card:border-[var(--md-sys-color-primary)]/30">
+                        <div class="relative w-full aspect-[4/3] max-md:aspect-[16/7] rounded-2xl bg-[var(--md-sys-color-surface)] overflow-hidden shadow-sm transition-all duration-300 group-hover/card:-translate-y-1">
+                            <x-ui.card-bar/>
 
                             {{-- Card Content --}}
                             <div class="absolute inset-0 flex items-center justify-center bg-[var(--md-sys-color-surface-variant)]/30">
@@ -115,9 +116,9 @@
         </div>
     </section>
 @else
-    @if($search !== '' || $activeFilter !== 'all')
+    @if($search !== '')
         <div wire:key="links-internal-empty-filtered" class="mt-6">
-            <x-ui.empty icon="search_off" title="نتیجه‌ای یافت نشد" description="جستجو یا فیلتر را تغییر دهید." variant="list" />
+            <x-ui.empty icon="search_off" title="نتیجه‌ای یافت نشد" description="عبارت جستجو را تغییر دهید." variant="list" />
         </div>
     @else
         <div wire:key="links-internal-empty" class="mt-6">

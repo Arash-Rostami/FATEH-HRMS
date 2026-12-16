@@ -21,18 +21,29 @@
              :class="{ 'active': active }"
              style="display: none;"
              x-show="open"
+             x-layer="open"
+             x-on:keydown.escape.window="if (open) open = false"
              x-transition:enter="transition duration-0"
              x-transition:leave="transition duration-1000 delay-1000"
              dir="rtl">
 
-            <x-ui.modals.close-button close="open = false" tone="on-primary" size="lg"
-                class="!absolute top-10 right-10 z-[10002]"
-                x-bind:class="active ? 'opacity-100 duration-500 delay-1000' : 'opacity-0 duration-500'"/>
+            <span class="modal-slats" aria-hidden="true">@foreach(range(0, 6) as $k)<i style="--k: {{ $k }}"></i>@endforeach</span>
 
-            <div class="custom-modal-content text-right overflow-y-auto custom-scrollbar container-scrollbar max-h-[85vh]">
+            <x-ui.modals.close-button close="open = false" tone="on-primary" size="lg"
+                class="!hidden md:!flex !absolute top-10 right-10 z-[10002]"
+                x-bind:class="active ? 'opacity-100 duration-300 delay-500' : 'opacity-0 duration-300'"/>
+
+            <div class="custom-modal-content modal-docked text-right">
+
+                <div class="relative">
+                    <h3 class="modal-title">یادداشت‌های انتشار</h3>
+                    <x-ui.modals.close-button close="open = false" tone="on-primary" size="sm" class="!absolute left-0 top-0 md:!hidden"/>
+                </div>
+
+                <div class="modal-message">
 
                 {{-- Hero Header (with merged module suggestion) --}}
-                <div class="relative mt-10 rounded-2xl mb-6 overflow-hidden bg-[var(--md-sys-color-primary-container)] p-5">
+                <div class="relative rounded-2xl mb-6 overflow-hidden bg-[var(--md-sys-color-primary-container)] p-5">
                     <div class="absolute inset-0 opacity-[0.07] pointer-events-none"
                          style="background-image:radial-gradient(circle,var(--md-sys-color-on-primary-container) 1px,transparent 1px);background-size:28px 28px"></div>
                     <div class="absolute -left-12 -top-12 w-40 h-40 rounded-full blur-3xl opacity-20 pointer-events-none bg-[var(--md-sys-color-primary)]"></div>
@@ -44,10 +55,7 @@
                             <span class="material-symbols-rounded text-xl text-[var(--md-sys-color-on-primary)]"
                                   style="font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24">new_releases</span>
                         </div>
-                        <div>
-                            <h3 class="text-base font-bold text-[var(--md-sys-color-on-primary-container)]">یادداشت‌های انتشار</h3>
-                            <p class="text-[11px] text-[var(--md-sys-color-on-primary-container)]/70 mt-0.5">قابلیت‌های تازه و تغییرات هر نسخه</p>
-                        </div>
+                        <p class="text-xs font-bold text-[var(--md-sys-color-on-primary-container)]">قابلیت‌های تازه و تغییرات هر نسخه</p>
                     </div>
 
                     <div class="relative mt-4 pt-4 border-t border-[var(--md-sys-color-on-primary-container)]/15 flex items-center justify-between gap-3 flex-wrap">
@@ -56,12 +64,8 @@
                                   style="font-variation-settings:'FILL' 1">tips_and_updates</span>
                             <p class="text-[11px] text-[var(--md-sys-color-on-primary-container)]/70 leading-5">اگر پیشنهادی برای بهبود سامانه یا افزودن یک قابلیت دارید، آن را ثبت کنید.</p>
                         </div>
-                        <button type="button"
-                                @click="open = false; $dispatch('open-release-request', { type: 'recommendation' })"
-                                class="shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-md bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] text-xs font-bold hover:opacity-90 active:scale-95 transition-all duration-200 shadow-[0_4px_14px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)]">
-                            <span class="material-symbols-rounded text-sm" style="font-variation-settings:'FILL' 1">send</span>
-                            ثبت پیشنهاد
-                        </button>
+                        <x-ui.buttons.form size="sm" class="shrink-0"
+                                           @click="open = false; $dispatch('open-release-request', { type: 'recommendation' })">ثبت پیشنهاد</x-ui.buttons.form>
                     </div>
                 </div>
 
@@ -185,6 +189,8 @@
 
                 <div class="mt-8 pt-4 border-t border-[var(--md-sys-color-outline-variant)]/50 text-center text-[11px] text-[var(--md-sys-color-on-surface-variant)]/60">
                     تمام حقوق محفوظ است &copy; {{ date('Y') }}
+                </div>
+
                 </div>
 
             </div>

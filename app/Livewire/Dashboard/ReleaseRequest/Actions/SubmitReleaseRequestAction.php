@@ -82,8 +82,8 @@ class SubmitReleaseRequestAction
     private function validateAttachments(ReleaseRequestForm $form): void
     {
         Validator::make(['attachments' => $form->attachments], [
-            'attachments'   => 'array|max:5',
-            'attachments.*' => 'file|max:' . config('uploads.document') . '|mimes:jpg,jpeg,png,gif,bmp,webp,svg,pdf,doc,docx,xls,xlsx',
+            'attachments'   => 'array|max:' . config('uploads.max_files.form'),
+            'attachments.*' => 'file|max:' . config('uploads.document') . '|mimes:' . uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet'),
         ], [
             'attachments.max'     => __('resources/release_request/strings.validation.attachments.max_items'),
             'attachments.*.max'   => __('resources/release_request/strings.validation.attachments.max_size', ['mb' => convertToPersian((string) (config('uploads.document') / 1024))]),

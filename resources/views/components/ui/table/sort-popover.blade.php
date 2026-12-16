@@ -1,9 +1,9 @@
 @props(['options', 'sort', 'sortDir', 'isDefault'])
 
-<div x-data="{ open: false }" @click.away="open = false" @keydown.escape.window="open = false" class="relative">
+<div x-data="{ open: false }" :data-layer-open="open ? '1' : null" @click.away="open = false" @keydown.escape.window="open = false" class="relative">
     <button type="button" @click="open = !open" title="مرتب‌سازی" aria-label="مرتب‌سازی" :aria-expanded="open"
             :class="{ 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]': open, 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]': !open }"
-            class="inline-flex items-center justify-center p-1 rounded-lg transition-colors normal-case">
+            class="inline-flex h-8 w-8 items-center justify-center p-0 rounded-lg transition-colors normal-case">
         <span class="material-symbols-rounded text-[18px] leading-none">swap_vert</span>
         @if(!$isDefault)
             <span wire:key="table-sort-dot" class="absolute -left-1 -top-1 h-2 w-2 rounded-full bg-[var(--md-sys-color-error)]"></span>

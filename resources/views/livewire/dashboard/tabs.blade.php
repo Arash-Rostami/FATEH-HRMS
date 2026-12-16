@@ -19,11 +19,7 @@
 
         <x-dashboard.navbars.bottom
             :activeTab="$activeTab"
-            :perPage="$bottomNavPaging['perPage']"
-            :pageOne="$bottomNavPaging['pageOne']"
-            :pageTwo="$bottomNavPaging['pageTwo']"
-            :pageTwoKeys="$bottomNavPaging['pageTwoKeys']"
-            :initialPage="$bottomNavPaging['initialPage']"
+            :tabs="$this->tabs"
         />
     @endunless
 

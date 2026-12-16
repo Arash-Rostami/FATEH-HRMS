@@ -3,14 +3,12 @@
      x-on:livewire:navigating.window="document.querySelectorAll('[data-secret]').forEach((el) => el.remove())"
      x-on:pagehide.window="document.querySelectorAll('[data-secret]').forEach((el) => el.remove())">
 
-    <div wire:key="profile-agent-guide" x-data="{ open: false }">
-        <x-ui.buttons.form variant="ghost" icon="menu_book" x-on:click="open = !open" x-bind:aria-expanded="open" class="!h-8 !px-2 text-[11px] font-bold">
-            راهنمای اتصال
-            <x-ui.badge class="!px-1.5 !py-0 !text-[10px]">{{ convertToPersian((string) array_sum(array_map('count', $agentGuide))) }}</x-ui.badge>
-            <span class="material-symbols-rounded text-[16px] transition-transform duration-200" :class="open ? 'rotate-180' : ''">expand_more</span>
-        </x-ui.buttons.form>
+    <x-ui.tools-panel wire:key="profile-agent-guide" title="راهنمای اتصال" icon="menu_book">
+        <x-slot:actions>
+            <x-ui.badge compact>{{ convertToPersian((string) array_sum(array_map('count', $agentGuide))) }}</x-ui.badge>
+        </x-slot:actions>
 
-        <div x-show="open" x-collapse x-cloak class="mt-2 flex flex-col gap-2 rounded-xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-low)] p-3">
+        <div class="flex flex-col gap-2 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] p-3">
             @foreach($agentGuide as $group => $steps)
                 <div wire:key="profile-agent-guide-group-{{ $loop->index }}" class="flex items-start gap-1.5">
                     <span class="w-16 shrink-0 text-[10px] font-bold leading-6 text-[var(--md-sys-color-on-surface-variant)]">{{ $group }}</span>
@@ -35,16 +33,16 @@
                 </div>
             @endforeach
         </div>
-    </div>
+    </x-ui.tools-panel>
 
-    <div wire:key="profile-agent-connection" x-data="{ client: 'claude' }" class="p-4 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container)]/40 space-y-3">
+    <div wire:key="profile-agent-connection" x-data="{ client: 'claude' }" class="p-4 rounded-2xl bg-[var(--md-sys-color-surface)] space-y-3 shadow-sm">
         <p class="text-xs font-bold text-[var(--md-sys-color-on-surface-variant)]">تنظیمات اتصال</p>
         @php($agentFacts = array_filter($agentConnection, fn (array $row): bool => !isset($row['client'])))
         @php($agentClients = array_filter($agentConnection, fn (array $row): bool => isset($row['client'])))
 
         <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
             @foreach($agentFacts as $index => $row)
-                <div wire:key="profile-agent-connection-row-{{ $index }}" class="min-w-0 p-3 rounded-xl bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/30 space-y-2">
+                <div wire:key="profile-agent-connection-row-{{ $index }}" class="min-w-0 p-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <p class="text-xs font-bold text-[var(--md-sys-color-on-surface)] truncate">{{ $row['label'] }}</p>
                         <x-ui.buttons.copy :text="$row['value']" message="کپی شد."/>
@@ -65,7 +63,7 @@
         </div>
 
         @foreach($agentClients as $index => $row)
-            <div wire:key="profile-agent-connection-row-{{ $index }}" x-cloak x-show="client === '{{ $row['client'] }}'" class="p-3 rounded-xl bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/30 space-y-2">
+            <div wire:key="profile-agent-connection-row-{{ $index }}" x-cloak x-show="client === '{{ $row['client'] }}'" class="p-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] space-y-2">
                 <div class="flex items-center justify-between gap-2">
                     <p class="text-xs font-bold text-[var(--md-sys-color-on-surface)] truncate">{{ $row['label'] }}</p>
                     <x-ui.buttons.copy :text="$row['value']" message="کپی شد."/>
@@ -74,11 +72,11 @@
             </div>
         @endforeach
 
-        <p x-show="client === 'cursor' || client === 'stdio'" x-cloak class="text-[11px] leading-6 text-[var(--md-sys-color-on-surface-variant)] opacity-70">نمونهٔ بالا را در فایل تنظیمات برنامه بگذارید و کلید دسترسی را جای &lt;token&gt; وارد کنید. پس از ساخت کلید، نمونهٔ آماده را می‌توانید از کادر کلید کپی کنید.</p>
-        <p x-show="client !== 'cursor' && client !== 'stdio'" x-cloak class="text-[11px] leading-6 text-[var(--md-sys-color-on-surface-variant)] opacity-70">همهٔ دستور را در Bash یا Git Bash اجرا کنید. وقتی «MCP token» ظاهر شد، کلید را وارد کنید و Enter بزنید. ترمینال کلید را پنهان نگه می‌دارد. <span x-show="client === 'codex'">Codex را از همان ترمینال اجرا کنید.</span></p>
+        <p x-show="client === 'cursor' || client === 'stdio'" x-cloak class="max-md:hidden text-[11px] leading-6 text-[var(--md-sys-color-on-surface-variant)] opacity-70">نمونهٔ بالا را در فایل تنظیمات برنامه بگذارید و کلید دسترسی را جای &lt;token&gt; وارد کنید. پس از ساخت کلید، نمونهٔ آماده را می‌توانید از کادر کلید کپی کنید.</p>
+        <p x-show="client !== 'cursor' && client !== 'stdio'" x-cloak class="max-md:hidden text-[11px] leading-6 text-[var(--md-sys-color-on-surface-variant)] opacity-70">همهٔ دستور را در Bash یا Git Bash اجرا کنید. وقتی «MCP token» ظاهر شد، کلید را وارد کنید و Enter بزنید. ترمینال کلید را پنهان نگه می‌دارد. <span x-show="client === 'codex'">Codex را از همان ترمینال اجرا کنید.</span></p>
     </div>
 
-    <div class="p-4 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container)]/40 space-y-3">
+    <div class="p-4 rounded-2xl bg-[var(--md-sys-color-surface)] space-y-3 shadow-sm">
         <p class="text-xs font-bold text-[var(--md-sys-color-on-surface-variant)]">ساخت کلید دسترسی</p>
 
         @if($agentModules === [])
@@ -109,25 +107,25 @@
             }">
                 <div class="space-y-3">
                 <p class="text-xs font-bold text-[var(--md-sys-color-on-surface-variant)]">سطح دسترسی<span class="text-[var(--md-sys-color-error)]"> *</span></p>
-                <x-ui.buttons.tab-selector class="!mb-0" :tabs="[
+                <x-ui.buttons.tab-selector class="!mb-3" :tabs="[
                     ['id' => 'read', 'icon' => 'visibility', 'label' => 'فقط خواندن', 'alpine' => '$wire.applyAgentPreset(\'read\', chosen().length ? chosen() : null)', 'activeExpr' => '$wire.agentForm.abilities.length > 0 && !$wire.agentForm.abilities.some(a => a.endsWith(\':write\'))'],
                     ['id' => 'write', 'icon' => 'edit', 'label' => 'خواندن و نوشتن', 'alpine' => '$wire.applyAgentPreset(\'write\', chosen().length ? chosen() : null)', 'activeExpr' => '$wire.agentForm.abilities.some(a => a.endsWith(\':write\'))', 'condition' => $agentCanWrite],
                 ]"/>
-                <p class="text-[11px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">با «فقط خواندن»، دستیار فقط اطلاعات بخش‌های انتخاب‌شده را می‌خواند: {{ $agentReadSummary }}.@if($agentWriteSummary !== '') با «خواندن و نوشتن»، علاوه بر آن می‌تواند {{ $agentWriteSummary }}.@endif @if(in_array('announce', array_column($agentModules, 'key'), true)) اعلانات همیشه فقط‌خواندنی هستند.@endif</p>
+                <p class="max-md:hidden text-[11px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">با «فقط خواندن»، دستیار فقط اطلاعات بخش‌های انتخاب‌شده را می‌خواند: {{ $agentReadSummary }}.@if($agentWriteSummary !== '') با «خواندن و نوشتن»، علاوه بر آن می‌تواند {{ $agentWriteSummary }}.@endif @if(in_array('announce', array_column($agentModules, 'key'), true)) اعلانات همیشه فقط‌خواندنی هستند.@endif</p>
                 </div>
                 @if(count($agentModules) > 1)
                     <div class="space-y-2">
                         <p class="text-xs font-bold text-[var(--md-sys-color-on-surface-variant)]">بخش‌های مجاز</p>
-                        <p class="text-[11px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">دستیار فقط در بخش‌هایی که انتخاب می‌کنید دسترسی دارد.</p>
+                        <p class="max-md:hidden text-[11px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">دستیار فقط در بخش‌هایی که انتخاب می‌کنید دسترسی دارد.</p>
                         <div class="flex flex-wrap gap-2">
                             @foreach($agentModules as $module)
-                                <label wire:key="profile-agent-module-{{ $module['key'] }}" class="flex items-center gap-2 px-3 py-2 rounded-xl cursor-pointer transition-all hover:brightness-95 select-none bg-[var(--md-sys-color-surface-variant)]" x-bind:class="locked('{{ $module['key'] }}') ? '!cursor-not-allowed opacity-50 hover:!brightness-100' : ''">
+                                <label wire:key="profile-agent-module-{{ $module['key'] }}" class="flex items-center gap-2 px-3 py-2 rounded-xl cursor-pointer transition-all hover:brightness-95 select-none bg-[var(--md-sys-color-surface-container-highest)]" x-bind:class="locked('{{ $module['key'] }}') ? '!cursor-not-allowed opacity-50 hover:!brightness-100' : ''">
                                     <x-ui.forms.checkbox x-bind:checked="chosen().includes('{{ $module['key'] }}')" x-bind:disabled="locked('{{ $module['key'] }}')" x-on:change="toggle('{{ $module['key'] }}')"/>
                                     <span class="text-sm text-[var(--md-sys-color-on-surface)]">{{ $module['label'] }}</span>
                                     @if($module['writable'])
-                                        <x-ui.badge variant="info" class="!px-1.5 !py-0.5 !text-[10px]" x-cloak x-show="$wire.agentForm.abilities.some(a => a.endsWith(':write'))">+ نوشتن</x-ui.badge>
+                                        <x-ui.badge compact variant="info" x-cloak x-show="$wire.agentForm.abilities.some(a => a.endsWith(':write'))">+ نوشتن</x-ui.badge>
                                     @else
-                                        <x-ui.badge class="!px-1.5 !py-0.5 !text-[10px]">فقط خواندن</x-ui.badge>
+                                        <x-ui.badge compact>فقط خواندن</x-ui.badge>
                                     @endif
                                 </label>
                             @endforeach
@@ -143,7 +141,10 @@
                     </div>
                 </div>
                 @if($errors->has('agentForm.abilities') || $errors->has('agentForm.abilities.*'))
-                    <p wire:key="profile-agent-abilities-error" class="mt-1 text-xs text-[var(--md-sys-color-error)] animate-alert-soft">{{ $errors->first('agentForm.abilities') ?: $errors->first('agentForm.abilities.*') }}</p>
+                    <p wire:key="profile-agent-abilities-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in">
+                        <span class="material-symbols-rounded text-[14px]">error</span>
+                        {{ $errors->first('agentForm.abilities') ?: $errors->first('agentForm.abilities.*') }}
+                    </p>
                 @endif
             </div>
 
@@ -164,15 +165,15 @@
     </div>
 
     @if($newToken)
-        <div wire:key="profile-agent-new-token" data-secret class="p-4 rounded-2xl border-2 border-[var(--md-sys-color-error)]/30 bg-[var(--md-sys-color-error-container)]/30 space-y-3">
+        <div wire:key="profile-agent-new-token" data-secret class="p-4 rounded-2xl bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)] space-y-3 shadow-sm">
             <p class="text-xs font-bold text-[var(--md-sys-color-on-error-container)]">کلید دسترسی شما</p>
             <p class="text-[11px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">این کلید فقط همین بار نمایش داده می‌شود. پیش از بستن این بخش، آن را کپی کنید و در جای امن نگه دارید.</p>
-            <div class="p-3 rounded-xl bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/30 flex items-center justify-between gap-2">
+            <div class="p-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] flex items-center justify-between gap-2">
                 <pre dir="ltr" class="min-w-0 font-mono text-[11px] text-left text-[var(--md-sys-color-on-surface)] whitespace-pre-wrap break-all select-all">{{ $newToken }}</pre>
                 <x-ui.buttons.copy :text="$newToken" message="کلید کپی شد."/>
             </div>
             @foreach($agentSecretRows as $row)
-                <div wire:key="profile-agent-secret-row-{{ $loop->index }}" class="p-3 rounded-xl bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/30 space-y-2">
+                <div wire:key="profile-agent-secret-row-{{ $loop->index }}" class="p-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <p class="text-xs font-bold text-[var(--md-sys-color-on-surface)] truncate">{{ $row['label'] }}</p>
                         <x-ui.buttons.copy :text="$row['value']" message="کپی شد."/>
@@ -180,14 +181,14 @@
                     <pre dir="ltr" class="font-mono text-[11px] text-left text-[var(--md-sys-color-on-surface-variant)] whitespace-pre-wrap break-all select-all">{{ $row['value'] }}</pre>
                 </div>
             @endforeach
-            <p class="text-[11px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">برای اتصال از خط فرمان، کلید را وقتی ترمینال درخواست کرد وارد کنید.</p>
+            <p class="max-md:hidden text-[11px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">برای اتصال از خط فرمان، کلید را وقتی ترمینال درخواست کرد وارد کنید.</p>
             <x-ui.buttons.form variant="tonal" icon="visibility_off" loading="dismissAgentToken" wire:click="dismissAgentToken">
                 پنهان کردن کلید
             </x-ui.buttons.form>
         </div>
     @endif
 
-    <div class="p-4 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container)]/40 space-y-3">
+    <div class="p-4 rounded-2xl bg-[var(--md-sys-color-surface)] space-y-3 shadow-sm">
         <div class="flex items-center justify-between gap-2">
             <p class="text-xs font-bold text-[var(--md-sys-color-on-surface-variant)]">کلیدهای دسترسی شما</p>
             @if($agentTokens !== [])
@@ -206,7 +207,7 @@
 
         <div class="space-y-2" @if($agentPolling) wire:poll.15s.visible @endif>
             @forelse($agentTokens as $token)
-                <div wire:key="profile-agent-token-{{ $token['id'] }}" class="p-3 rounded-xl bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div wire:key="profile-agent-token-{{ $token['id'] }}" class="p-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                     <div class="min-w-0 space-y-1.5">
                         <p class="text-xs font-bold text-[var(--md-sys-color-on-surface)] truncate">{{ $token['name'] }}</p>
                         <div class="flex flex-wrap gap-1.5">

@@ -1,7 +1,6 @@
 @php
     $quota = $this->quota;
     $generatingElsewhere = $this->hasGenerating;
-    $accept = config('ai.report.upload.accept');
     [
         'exhausted' => $exhausted, 'inactive' => $inactive, 'refining' => $refining,
         'blockLabel' => $blockLabel, 'sectionRefine' => $sectionRefine, 'busy' => $busy,
@@ -14,21 +13,21 @@
      data-open="{{ $report === null ? '1' : '0' }}" data-can-submit="{{ $canSubmit ? '1' : '0' }}"
      data-action="{{ $refining ? 'refine' : 'generate' }}" data-max="{{ (int) config('ai.report.prompt.max') }}"
      x-on:ai-report-open.window="open = true; $nextTick(() => $el.querySelector('textarea')?.focus())"
-     x-on:livewire-upload-start="uploading = true" x-on:livewire-upload-finish="uploading = false"
-     x-on:livewire-upload-error="uploading = false" x-on:livewire-upload-cancel="uploading = false"
-     class="flex flex-col gap-3 p-4 rounded-2xl bg-[color-mix(in_srgb,var(--md-sys-color-surface)_92%,transparent)] border border-[var(--md-sys-color-outline-variant)]/40 print:hidden">
+     x-on:attach-dead="open = true"
+     x-on:attach-busy="uploading = $event.detail.busy"
+     class="flex flex-col gap-3 p-4 rounded-2xl bg-[var(--md-sys-color-surface)] print:hidden shadow-sm">
     <x-ui.quota-meter wire:key="ai-report-quota-usage" class="print:hidden"
         label="سهمیهٔ امروز" aria="سهمیهٔ امروز" bar-key="ai-report-quota-bar" warn-key="ai-report-quota-left"
         :used="$quota['used']" :cap="$quota['cap']" :pct="$quotaPct" :tone="$quotaTone"
         :warn="! $exhausted && $quotaPct >= 80 ? 'فقط '.convertToPersian((string) $quotaLeft).' بار دیگر امروز می‌توانید گزارش بسازید یا اصلاح کنید.' : null" />
     <div wire:key="ai-report-rules" x-data="{ open: false }" class="print:hidden">
-        <x-ui.buttons.form variant="ghost" icon="rule" x-on:click="open = !open" x-bind:aria-expanded="open" class="!h-8 !px-2 text-[11px] font-bold">
+        <x-ui.buttons.form variant="ghost" icon="rule" x-on:click="open = !open" x-bind:aria-expanded="open" size="sm">
             محدودیت‌ها و نکته‌های مهم
             <x-ui.badge class="!px-1.5 !py-0 !text-[10px]">{{ convertToPersian((string) count($rules)) }}</x-ui.badge>
             <span class="material-symbols-rounded text-[16px] transition-transform duration-200" :class="open ? 'rotate-180' : ''">expand_more</span>
         </x-ui.buttons.form>
 
-        <div x-show="open" x-collapse x-cloak class="mt-2 flex flex-col gap-2 rounded-xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-low)] p-3">
+        <div x-show="open" x-collapse x-cloak class="mt-2 flex flex-col gap-2 rounded-xl bg-[var(--md-sys-color-surface-container-low)] p-3">
             @foreach($rules as $group => $text)
                 <div wire:key="ai-report-rule-{{ $loop->index }}" class="flex items-start gap-1.5">
                     <span class="w-16 shrink-0 text-[10px] font-bold text-[var(--md-sys-color-on-surface-variant)]">{{ $group }}</span>
@@ -39,11 +38,10 @@
     </div>
     <div class="flex items-center justify-between print:hidden">
         <span wire:key="ai-report-composer-title" class="text-xs font-bold text-[var(--md-sys-color-on-surface)]">{{ $refining ? 'اصلاح گزارش' : 'ساخت گزارش' }}</span>
-        <button type="button" wire:key="ai-report-composer-toggle" @click="toggle()" :aria-expanded="open"
-                aria-label="باز و بسته کردن فرم درخواست" title="باز یا بسته‌کردن فرم درخواست"
-                class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors">
+        <x-ui.buttons.form variant="ghost" size="sm-icon" wire:key="ai-report-composer-toggle" @click="toggle()" x-bind:aria-expanded="open"
+                aria-label="باز و بسته کردن فرم درخواست" title="باز یا بسته‌کردن فرم درخواست">
             <span class="material-symbols-rounded text-lg" x-text="open ? 'expand_less' : 'expand_more'">expand_more</span>
-        </button>
+        </x-ui.buttons.form>
     </div>
     <div x-show="open" class="flex flex-col gap-3">
     @if($inactive)
@@ -72,9 +70,9 @@
             @endforeach
         </x-ui.forms.select>
     </div>
-    <p class="text-[10.5px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">نوع گزارش، قالب آن را مشخص می‌کند. برای متن کوتاه‌تر یا مفصل‌تر، «میزان توضیحات» را تغییر دهید. گروه مخاطب، شیوهٔ نوشتن را مشخص می‌کند. برای دادن دسترسی به همکاران، از «اشتراک‌گذاری با همکاران» استفاده کنید.</p>
+    <p class="max-md:hidden text-[10.5px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">نوع گزارش، قالب آن را مشخص می‌کند. برای متن کوتاه‌تر یا مفصل‌تر، «میزان توضیحات» را تغییر دهید. گروه مخاطب، شیوهٔ نوشتن را مشخص می‌کند. برای دادن دسترسی به همکاران، از «اشتراک‌گذاری با همکاران» استفاده کنید.</p>
     @if($sectionRefine)
-        <p wire:key="ai-report-section-refine-hint" class="text-[10.5px] text-[var(--md-sys-color-on-surface-variant)]">در اصلاح یک بخش، نوع و میزان توضیحات گزارش تغییر نمی‌کند؛ فقط گروه مخاطب و درخواست شما برای همان بخش در نظر گرفته می‌شود.</p>
+        <p wire:key="ai-report-section-refine-hint" class="max-md:hidden text-[10.5px] text-[var(--md-sys-color-on-surface-variant)]">در اصلاح یک بخش، نوع و میزان توضیحات گزارش تغییر نمی‌کند؛ فقط گروه مخاطب و درخواست شما برای همان بخش در نظر گرفته می‌شود.</p>
     @endif
     @php($originalPrompt =$refining ? $presenter->originalPrompt($report) : null)
     @if($originalPrompt !== null)
@@ -85,10 +83,10 @@
                          x-on:input="count($event)"
                          x-on:keydown.ctrl.enter.prevent="submit()"
                          x-on:keydown.meta.enter.prevent="submit()"/>
-    <p wire:key="ai-report-prompt-hint" class="text-[10.5px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">موضوع، بازهٔ زمانی و نتیجهٔ موردنظر را بنویسید. مثلاً «فروش مهر را از فایل پیوست خلاصه کن و با شهریور مقایسه کن». اطلاعات لازم را در متن یا پیوست بیاورید. طول درخواست باید {{ $limits['prompt_min'] }} تا {{ $limits['prompt_max'] }} نویسه باشد.</p>
-    <p wire:key="ai-report-prompt-count" class="text-[10.5px] text-[var(--md-sys-color-on-surface-variant)]"><span class="tabular-nums" x-text="faCount()">{{ convertToPersian(mb_strlen((string) ($this->form->prompt ?? ''))) }}</span> / {{ $limits['prompt_max'] }} نویسه</p>
+    <p wire:key="ai-report-prompt-hint" class="max-md:hidden text-[10.5px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">موضوع، بازهٔ زمانی و نتیجهٔ موردنظر را بنویسید. مثلاً «فروش مهر را از فایل پیوست خلاصه کن و با شهریور مقایسه کن». اطلاعات لازم را در متن یا پیوست بیاورید. طول درخواست باید {{ $limits['prompt_min'] }} تا {{ $limits['prompt_max'] }} کاراکتر باشد.</p>
+    <p wire:key="ai-report-prompt-count" class="text-[10.5px] text-[var(--md-sys-color-on-surface-variant)]"><span class="tabular-nums" x-text="faCount()">{{ convertToPersian(mb_strlen((string) ($this->form->prompt ?? ''))) }}</span> / {{ $limits['prompt_max'] }} کاراکتر</p>
     @if($refining)
-        <p wire:key="ai-report-refine-hint" class="text-[10.5px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">فقط تغییر دلخواه را بنویسید. مثلاً «جمع‌بندی را کوتاه‌تر کن». اگر اصلاح به فایل قبلی نیاز دارد، آن را دوباره پیوست کنید. هر اصلاح با هوش مصنوعی یک نوبت از سهمیهٔ امروز مصرف می‌کند.</p>
+        <p wire:key="ai-report-refine-hint" class="max-md:hidden text-[10.5px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">فقط تغییر دلخواه را بنویسید. مثلاً «جمع‌بندی را کوتاه‌تر کن». اگر اصلاح به فایل قبلی نیاز دارد، آن را دوباره پیوست کنید. هر اصلاح با هوش مصنوعی یک نوبت از سهمیهٔ امروز مصرف می‌کند.</p>
     @endif
     @if($blockLabel !== null)
         <div wire:key="ai-report-block-chip" class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">
@@ -96,52 +94,39 @@
                 <span class="material-symbols-rounded text-[14px]">crop</span>
                 <span class="truncate">فقط «{{ $blockLabel }}» اصلاح می‌شود</span>
             </span>
-            <button type="button" wire:click="clearBlock" title="بازگشت به اصلاح کل گزارش" aria-label="بازگشت به اصلاح کل گزارش"
-                    class="flex items-center justify-center w-6 h-6 rounded-md hover:bg-[var(--md-sys-color-tertiary)]/20 transition-colors">
+            <x-ui.buttons.form variant="ghost" size="sm-icon" wire:click="clearBlock" title="بازگشت به اصلاح کل گزارش" aria-label="بازگشت به اصلاح کل گزارش" >
                 <span class="material-symbols-rounded text-[15px]">close</span>
-            </button>
+            </x-ui.buttons.form>
         </div>
     @endif
 
-    <x-ui.notice-card icon="shield">
+    <x-ui.notice-card icon="shield" class="max-md:hidden">
         <p class="text-[11.5px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">متن درخواست و فایل‌ها برای ساخت گزارش به سرویس هوش مصنوعی خارج از سامانه فرستاده می‌شوند. اطلاعات محرمانه را در متن ننویسید و در فایل‌ها هم قرار ندهید.</p>
     </x-ui.notice-card>
 
-    <div class="flex flex-col gap-2">
-        <div class="flex flex-wrap items-center gap-2">
-            <label for="ai-report-files" tabindex="0" role="button"
-                   x-on:keydown.enter.prevent="$el.control?.click()" x-on:keydown.space.prevent="$el.control?.click()"
-                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] text-[11.5px] font-bold hover:bg-[var(--md-sys-color-surface-container-highest)] transition-colors cursor-pointer">
-                <span class="material-symbols-rounded text-[16px]">attach_file</span>
-                افزودن فایل (PDF، تصویر، Word، Excel، CSV، متن و Markdown)
-            </label>
-            <span class="text-[10.5px] text-[var(--md-sys-color-on-surface-variant)]">تا {{ $limits['files'] }} فایل با حجم کل {{ $limits['total_mb'] }} مگابایت. هر PDF یا تصویر تا {{ $limits['inline_mb'] }} مگابایت و مجموع آن‌ها تا {{ $limits['inline_total_mb'] }} مگابایت. هر فایل دیگر تا {{ $limits['per_file_mb'] }} مگابایت.</span>
+    @php($fileErrors = collect($errors->get('form.files*'))->flatten()->all())
+    <div wire:key="ai-report-attach-accordion" x-data="{ open: {{ count($this->form->files) || $fileErrors ? 'true' : 'false' }}, dead: false }" x-on:attach-busy="if ($event.detail.busy) open = true; else dead = false" x-on:attach-dead="open = true; dead = true" class="rounded-2xl bg-[var(--md-sys-color-surface)] w-full overflow-hidden shadow-sm">
+        <button type="button" @click="if (!dead) open = !open" :aria-expanded="open" class="w-full flex items-center justify-between gap-2 px-4 py-3 text-right hover:bg-[var(--md-sys-color-surface-variant)]/30 transition-colors">
+            <span class="flex flex-col gap-0.5">
+                <span class="flex items-center gap-2 text-sm font-bold text-[var(--md-sys-color-on-surface)]"><span class="material-symbols-rounded text-[18px] text-[var(--md-sys-color-primary)]">attach_file</span>پیوست فایل (اختیاری)@if(count($this->form->files)) <span class="text-xs font-medium text-[var(--md-sys-color-on-surface-variant)]">· {{ convertToPersian((string) count($this->form->files)) }} فایل</span>@endif</span>
+                <span class="text-xs text-[var(--md-sys-color-on-surface-variant)]">PDF، تصویر، Word، Excel، CSV، متن و Markdown</span>
+            </span>
+            <span class="material-symbols-rounded text-[18px] text-[var(--md-sys-color-on-surface-variant)] transition-transform duration-200" :class="open ? 'rotate-180' : ''">expand_more</span>
+        </button>
+        @if($fileErrors)<span wire:key="ai-report-attach-open" x-init="open = true" class="hidden"></span>@endif
+        <div x-show="open" x-collapse x-cloak style="display:none" class="flex flex-col gap-3 px-4 pb-4 pt-3 border-t border-[var(--md-sys-color-outline-variant)]/60">
+            <x-ui.forms.attach wire:model="form.files" input-id="ai-report-files"
+                               :accept="config('ai.report.upload.mimes')"
+                               :max-kb="config('ai.report.upload.per_file_kb')"
+                               :total-kb="config('ai.report.upload.total_kb')"
+                               :max-files="config('ai.report.upload.max_files')"
+                               mimes="PDF، تصویر، Word، Excel، CSV، متن و Markdown"
+                               :guide="['هر PDF یا تصویر تا ' . $limits['inline_mb'] . ' مگابایت و مجموع آن‌ها تا ' . $limits['inline_total_mb'] . ' مگابایت']"
+                               :files="$this->form->files"
+                               :error="$fileErrors"
+                               remove="removeUpload('form.files', '{key}')"
+                               clear="$set('form.files', [])" />
         </div>
-        <input type="file" id="ai-report-files" wire:model="form.files" multiple class="hidden"
-               accept="{{ $accept }}"/>
-        @error('form.files') <p wire:key="ai-report-error-files" class="text-xs text-[var(--md-sys-color-error)] animate-pulse">{{ $message }}</p> @enderror
-        @error('form.files.*') <p wire:key="ai-report-error-files-item" class="text-xs text-[var(--md-sys-color-error)] animate-pulse">{{ $message }}</p> @enderror
-
-        @if(count($this->form->files))
-            <div wire:key="ai-report-staged-strip" class="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-[color-mix(in_srgb,var(--md-sys-color-surface-variant)_50%,transparent)] border border-[var(--md-sys-color-outline-variant)]/30">
-                @foreach($this->form->files as $i => $file)
-                    <div wire:key="ai-report-staged-{{ $i }}"
-                         class="flex items-center gap-1.5 ps-1 pe-2 py-1 rounded-lg max-w-[180px] bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/40">
-                        @if(str_starts_with($file->getMimeType() ?? '', 'image/'))
-                            <img wire:key="ai-report-staged-thumb-{{ $i }}" src="{{ $file->temporaryUrl() }}" class="w-5 h-5 rounded-md object-cover flex-shrink-0" alt="">
-                        @else
-                            <span wire:key="ai-report-staged-icon-{{ $i }}" class="material-symbols-rounded text-[13px] flex-shrink-0 text-[var(--md-sys-color-on-surface-variant)]">description</span>
-                        @endif
-                        <span class="text-[10px] font-medium truncate text-[var(--md-sys-color-on-surface)]">{{ $file->getClientOriginalName() }}</span>
-                        <button type="button" wire:key="ai-report-staged-remove-{{ $i }}" wire:click="removeUpload('form.files', '{{ $file->getFilename() }}')"
-                                aria-label="حذف {{ $file->getClientOriginalName() }}"
-                                class="flex-shrink-0 text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-error)] transition-colors">
-                            <span class="material-symbols-rounded text-[14px]">close</span>
-                        </button>
-                    </div>
-                @endforeach
-            </div>
-        @endif
     </div>
 
     <div class="flex flex-wrap items-center justify-end gap-2">

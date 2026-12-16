@@ -143,17 +143,23 @@ class Media extends Model
                 ->where(fn ($date) => $date->whereNull('playable.report_date')->orWhere('playable.report_date', '<=', today()->toDateString()))));
     }
 
+    public function scopeWithinNewWindow(Builder $query): Builder
+    {
+        $since = now()->subDays((int) config('media.new_days', 30));
+
+        return $query->where(fn (Builder $inner) => $inner->where('media.report_date', '>=', $since->toDateString())
+            ->orWhere(fn (Builder $created) => $created->whereNull('media.report_date')->where('media.created_at', '>=', $since)));
+    }
+
     public function scopeNewFor(Builder $query, int $userId): Builder
     {
         $user = (int) auth()->id() === $userId ? auth()->user() : User::query()->find($userId);
-        $since = now()->subDays((int) config('media.new_days', 30));
         $played = fn ($sub) => $sub->from('knowledge_progress')->selectRaw('1')->where('knowledge_progress.user_id', $userId);
 
         return $query->library($user)
             ->where('media.user_id', '!=', $userId)
             ->playable()
-            ->where(fn (Builder $inner) => $inner->where('media.report_date', '>=', $since->toDateString())
-                ->orWhere(fn (Builder $created) => $created->whereNull('media.report_date')->where('media.created_at', '>=', $since)))
+            ->withinNewWindow()
             ->whereNotExists(fn ($sub) => $played($sub)->whereColumn('knowledge_progress.media_id', 'media.id'))
             ->whereNotExists(fn ($sub) => $played($sub)
                 ->join('media as episodes', 'episodes.id', '=', 'knowledge_progress.media_id')

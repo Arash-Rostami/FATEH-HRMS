@@ -50,7 +50,7 @@ export const clearVisits = () => {
 }
 
 export default function initNavTracker() {
-    const onPage = () => recordVisit(visitIdForPath(location.pathname))
+    const onPage = () => recordVisit(visitIdForPath(location.pathname) ?? (location.pathname.replace(/\/+$/, '') === '/dashboard' ? visitIdForTab(new URLSearchParams(location.search).get('tab')) : null))
     const onTab = (e) => recordVisit(visitIdForTab(e.detail?.tab))
 
     document.addEventListener('livewire:navigated', onPage)

@@ -1,6 +1,6 @@
 @props(['title' => null, 'description' => null, 'actions' => null])
 
-<div {{ $attributes->merge(['class' => 'glass-panel overflow-hidden rounded-2xl p-6 transition-all hover:shadow-[0_8px_30px_rgba(0,0,0,0.12)]']) }}>
+<div {{ $attributes->merge(['class' => 'overflow-hidden rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-6 transition-all']) }}>
     @if($title)
         <div class="mb-6 flex items-center justify-between border-b border-[var(--md-sys-color-outline-variant)] pb-4">
             <div>

@@ -221,7 +221,7 @@
 }
 
 .animate-slide-down {
-    animation: slideDownFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) both !important;
+    animation: slideDownFade 0.6s cubic-bezier(0.32, 0, 0.15, 1) both !important;
 }
 
 @keyframes slideDownFadeOut {
@@ -236,7 +236,73 @@
 }
 
 .animate-slide-down-out {
-    animation: slideDownFadeOut 0.6s cubic-bezier(0.7, 0, 0.84, 0) forwards !important;
+    animation: slideDownFadeOut 0.45s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+}
+
+@keyframes mfxFade {
+    from { opacity: 0; }
+    65%, to { opacity: 1; }
+}
+
+@keyframes mfxUnfold {
+    from { opacity: 0; transform: scaleY(0.06); }
+    40% { opacity: 1; }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes mfxWay {
+    from { opacity: 0; transform: translateX(120%); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes mfxZoomIn {
+    from { opacity: 0; transform: scale3d(0.6, 0.6, 1); }
+    55% { opacity: 1; }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes mfxFadeOut {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+@keyframes mfxFoldOut {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: scaleY(0.06); }
+}
+
+@keyframes mfxWayOut {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateX(120%); }
+}
+
+@keyframes mfxZoomOut {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: scale3d(0.85, 0.85, 1); }
+}
+
+html[data-dialog-fx=unfold] .dialog-fx.animate-slide-down { animation: mfxFade 1.3s cubic-bezier(0.32, 0, 0.15, 1) both !important; }
+html[data-dialog-fx=unfold] .dialog-fx.animate-slide-down-out { animation: mfxFadeOut 0.6s cubic-bezier(0.4, 0, 0.2, 1) both !important; }
+html[data-dialog-fx=unfold] .dialog-fx.animate-slide-down .dialog-card { will-change: transform, opacity; animation: mfxUnfold 1.3s cubic-bezier(0.32, 0, 0.15, 1) both; }
+html[data-dialog-fx=unfold] .dialog-fx.animate-slide-down-out .dialog-card { will-change: transform, opacity; animation: mfxFoldOut 0.6s cubic-bezier(0.4, 0, 0.2, 1) both; }
+
+html[data-dialog-fx=makeway] .dialog-fx.animate-slide-down { animation: mfxFade 1s cubic-bezier(0.32, 0, 0.15, 1) both !important; }
+html[data-dialog-fx=makeway] .dialog-fx.animate-slide-down-out { animation: mfxFadeOut 0.6s cubic-bezier(0.4, 0, 0.2, 1) both !important; }
+html[data-dialog-fx=makeway] .dialog-fx.animate-slide-down .dialog-card { will-change: transform, opacity; animation: mfxWay 0.9s cubic-bezier(0.32, 0, 0.15, 1) 0.1s both; }
+html[data-dialog-fx=makeway] .dialog-fx.animate-slide-down-out .dialog-card { will-change: transform, opacity; animation: mfxWayOut 0.6s cubic-bezier(0.4, 0, 0.2, 1) both; }
+
+html[data-dialog-fx=zoom] .dialog-fx.animate-slide-down { animation: mfxFade 1.2s cubic-bezier(0.32, 0, 0.15, 1) both !important; }
+html[data-dialog-fx=zoom] .dialog-fx.animate-slide-down-out { animation: mfxFadeOut 0.5s cubic-bezier(0.4, 0, 0.2, 1) both !important; }
+html[data-dialog-fx=zoom] .dialog-fx.animate-slide-down .dialog-card { will-change: transform, opacity; animation: mfxZoomIn 1.2s cubic-bezier(0.32, 0, 0.15, 1) both; }
+html[data-dialog-fx=zoom] .dialog-fx.animate-slide-down-out .dialog-card { will-change: transform, opacity; animation: mfxZoomOut 0.5s cubic-bezier(0.4, 0, 0.2, 1) both; }
+
+html[data-modal-simple] .dialog-fx.animate-slide-down { animation: mfxFade 0.2s ease-in-out both !important; }
+html[data-modal-simple] .dialog-fx.animate-slide-down-out { animation: mfxFadeOut 0.2s ease-in-out both !important; }
+html[data-modal-simple] .dialog-fx .dialog-card { animation: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+    html[data-dialog-fx] .dialog-fx.dialog-fx.dialog-fx,
+    html[data-dialog-fx] .dialog-fx.dialog-fx.dialog-fx .dialog-card { animation-duration: 0.01s !important; animation-delay: 0s !important; }
 }
 
 @keyframes slideLeftFade {
@@ -812,6 +878,12 @@
 
 .animate-pulse-slow {
     animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .animate-fade-pulse {
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
 }
 
 
@@ -1680,6 +1752,38 @@
 @media (prefers-reduced-motion: reduce) {
     .animate-ticker,
     .animate-\[eq_1s_ease-in-out_infinite\] {
+        animation: none !important;
+    }
+}
+
+.text-glide.is-long > span {
+    animation: text-loop 60s linear infinite;
+}
+
+[dir="ltr"] .text-glide.is-long > span {
+    animation-name: text-loop-ltr;
+}
+
+@keyframes text-loop {
+    from {
+        transform: translateX(-100cqw);
+    }
+    to {
+        transform: translateX(100%);
+    }
+}
+
+@keyframes text-loop-ltr {
+    from {
+        transform: translateX(100cqw);
+    }
+    to {
+        transform: translateX(-100%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .text-glide > span {
         animation: none !important;
     }
 }

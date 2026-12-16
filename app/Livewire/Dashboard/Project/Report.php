@@ -30,7 +30,7 @@ class Report extends Component
     public ?string $reportSchemeFilter = null;
     public array $reportSort = ['field' => 'deadline', 'dir' => 'asc'];
     #[Locked]
-    public int $reportLimit = 25;
+    public int $reportLimit = 20;
 
     public function mount(?int $activeProjectId = null): void
     {
@@ -134,14 +134,14 @@ class Report extends Component
 
     public function updatedReportSearch(): void
     {
-        $this->reportLimit = 25;
+        $this->reportLimit = 20;
         unset($this->reportData, $this->reportStatusCounts, $this->reportSchemeProgress, $this->reportAttachments);
     }
 
     public function setReportStatusFilter(string $status): void
     {
         $this->reportStatusFilter = $status;
-        $this->reportLimit = 25;
+        $this->reportLimit = 20;
         unset($this->reportData, $this->reportSchemeProgress, $this->reportAttachments);
     }
 
@@ -155,7 +155,7 @@ class Report extends Component
             'scheme' => $this->reportSchemeFilter = $value === null ? null : (string) $value,
             default => null,
         };
-        $this->reportLimit = 25;
+        $this->reportLimit = 20;
         unset($this->reportData, $this->reportStatusCounts, $this->reportSchemeProgress, $this->reportFilterOptions, $this->reportAttachments);
     }
 
@@ -166,7 +166,7 @@ class Report extends Component
         } else {
             $this->reportSort = ['field' => $field, 'dir' => 'asc'];
         }
-        $this->reportLimit = 25;
+        $this->reportLimit = 20;
         unset($this->reportData);
     }
 
@@ -179,7 +179,7 @@ class Report extends Component
         $this->reportDepartmentFilter = null;
         $this->reportSchemeFilter = null;
         $this->reportSort = ['field' => 'deadline', 'dir' => 'asc'];
-        $this->reportLimit = 25;
+        $this->reportLimit = 20;
         unset($this->reportData, $this->reportStatusCounts, $this->reportSchemeProgress, $this->reportFilterOptions, $this->reportAttachments);
     }
 
@@ -190,7 +190,7 @@ class Report extends Component
 
     public function loadMoreReport(): void
     {
-        $this->reportLimit += 25;
+        $this->reportLimit += 20;
         unset($this->reportData);
     }
 

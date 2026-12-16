@@ -109,6 +109,23 @@ describe('initNavTracker', () => {
         expect(readVisits()).toEqual(['tab:calendar'])
     })
 
+    test('the dashboard URL records its ?tab= visit, and home or a missing tab records nothing', () => {
+        history.pushState({}, '', '/dashboard?tab=reports')
+        stop = initNavTracker()
+        expect(readVisits()).toEqual(['tab:reports'])
+        history.pushState({}, '', '/dashboard/?tab=home')
+        document.dispatchEvent(new Event('livewire:navigated'))
+        history.pushState({}, '', '/dashboard')
+        document.dispatchEvent(new Event('livewire:navigated'))
+        expect(readVisits()).toEqual(['tab:reports'])
+    })
+
+    test('a ?tab= on another page is not read as a tab visit', () => {
+        history.pushState({}, '', '/profile?tab=documents')
+        stop = initNavTracker()
+        expect(readVisits()).toEqual(['route:/profile'])
+    })
+
     test('the returned disposer stops all recording', () => {
         stop = initNavTracker()
         stop()

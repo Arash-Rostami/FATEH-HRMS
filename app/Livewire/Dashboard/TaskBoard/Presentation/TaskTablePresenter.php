@@ -2,13 +2,11 @@
 
 namespace App\Livewire\Dashboard\TaskBoard\Presentation;
 
+use App\Livewire\Dashboard\Project\Presentation\ProjectPresenter;
+
 class TaskTablePresenter extends TaskPresenter
 {
     public function __construct(private TaskBoardPresenter $board) {}
-
-    private const TH_CLASS = 'whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-right font-bold';
-
-    private const TD_CLASS = 'border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 text-right align-middle';
 
     public function view(
         array $columns,
@@ -47,8 +45,8 @@ class TaskTablePresenter extends TaskPresenter
             'meterPct' => $this->percent($meterUsed, $total),
             'meterTone' => $meter['bar'],
             'meterIcon' => $meter['tabIcon'],
-            'thClass' => self::TH_CLASS,
-            'tdClass' => self::TD_CLASS,
+            'thClass' => ProjectPresenter::TABLE_TH_CLASS,
+            'tdClass' => ProjectPresenter::TABLE_TD_CLASS,
             'allSelected' => $selectionMode
                 && $tableTasks !== []
                 && array_diff(array_column($tableTasks, 'id'), $selectedTasks) === [],

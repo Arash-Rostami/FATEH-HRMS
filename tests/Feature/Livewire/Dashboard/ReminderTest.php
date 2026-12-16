@@ -258,7 +258,7 @@ class ReminderTest extends TestCase
         $this->assertNotContains($unrelated->id, $ids);
     }
 
-    public function test_reminders_paginates_at_ten_and_load_more_appends_the_rest(): void
+    public function test_reminders_paginates_at_five_and_load_more_appends_the_rest(): void
     {
         $user = $this->activeUser();
         foreach (range(1, 12) as $i) {
@@ -267,16 +267,22 @@ class ReminderTest extends TestCase
 
         $component = Livewire::actingAs($user)->test(Main::class);
 
-        $this->assertCount(10, $component->instance()->reminders);
+        $this->assertCount(5, $component->instance()->reminders);
         $this->assertTrue($component->instance()->reminders->hasMorePages());
 
-        $component->call('loadMore');
+        $component->call('loadMore')->call('loadMore');
 
         $this->assertCount(12, $component->instance()->reminders);
         $this->assertFalse($component->instance()->reminders->hasMorePages());
+
+        foreach (range(1, 24) as $ignored) {
+            $component->call('loadMore');
+        }
+
+        $component->assertSet('perPage', 100);
     }
 
-    public function test_set_filter_resets_per_page_to_ten(): void
+    public function test_set_filter_resets_per_page_to_five(): void
     {
         $user = $this->activeUser();
         foreach (range(1, 12) as $i) {
@@ -286,13 +292,13 @@ class ReminderTest extends TestCase
         $component = Livewire::actingAs($user)->test(Main::class);
         $component->call('loadMore');
 
-        $this->assertSame(20, $component->get('perPage'));
-        $this->assertCount(12, $component->instance()->reminders);
-
-        $component->call('setFilter', 'active');
-
         $this->assertSame(10, $component->get('perPage'));
         $this->assertCount(10, $component->instance()->reminders);
+
+        $component->set('filter', 'active');
+
+        $this->assertSame(5, $component->get('perPage'));
+        $this->assertCount(5, $component->instance()->reminders);
     }
 
     public function test_create_persists_a_reminder_with_null_morph_fields_when_unscoped(): void
@@ -549,7 +555,7 @@ class ReminderTest extends TestCase
         $completedAndSnoozed = $this->makeReminder($user, ['title' => 'Completed', 'snoozed_until' => now()->addDay(), 'completed_at' => now()]);
 
         $ids = Livewire::actingAs($user)->test(Main::class)
-            ->call('setFilter', 'snoozed')
+            ->set('filter', 'snoozed')
             ->instance()->reminders->pluck('id')->all();
 
         $this->assertSame([$snoozedSoon->id, $snoozedLater->id], $ids);
@@ -639,6 +645,16 @@ class ReminderTest extends TestCase
         $this->assertFalse(Livewire::actingAs($user)->test(Main::class, ['for' => $task])->instance()->hasActiveReminder);
     }
 
+    public function test_changing_the_filter_select_resets_the_visible_row_count(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'remote']);
+
+        Livewire::actingAs($user)->test(Main::class)
+            ->set('perPage', 30)
+            ->set('filter', 'overdue')
+            ->assertSet('perPage', 5);
+    }
+
     public function test_set_filter_narrows_reminders_to_overdue_today_or_this_week(): void
     {
         Carbon::setTestNow('2026-01-15 12:00:00');
@@ -653,13 +669,13 @@ class ReminderTest extends TestCase
 
         $component = Livewire::actingAs($user)->test(Main::class);
 
-        $overdueIds = $component->call('setFilter', 'overdue')->instance()->reminders->pluck('id')->all();
+        $overdueIds = $component->set('filter', 'overdue')->instance()->reminders->pluck('id')->all();
         $this->assertSame([$overdue->id], $overdueIds);
 
-        $todayIds = $component->call('setFilter', 'today')->instance()->reminders->pluck('id')->all();
+        $todayIds = $component->set('filter', 'today')->instance()->reminders->pluck('id')->all();
         $this->assertSame([$today->id], $todayIds);
 
-        $weekIds = $component->call('setFilter', 'week')->instance()->reminders->pluck('id')->all();
+        $weekIds = $component->set('filter', 'week')->instance()->reminders->pluck('id')->all();
         $this->assertContains($overdue->id, $weekIds);
         $this->assertContains($today->id, $weekIds);
         $this->assertContains($midWeek->id, $weekIds);
@@ -674,7 +690,7 @@ class ReminderTest extends TestCase
         $completedNew = $this->makeReminder($user, ['title' => 'Completed new', 'completed_at' => now()->subHour()]);
 
         $ids = Livewire::actingAs($user)->test(Main::class)
-            ->call('setFilter', 'completed')
+            ->set('filter', 'completed')
             ->instance()->reminders->pluck('id')->all();
 
         $this->assertSame([$completedNew->id, $completedOld->id], $ids);

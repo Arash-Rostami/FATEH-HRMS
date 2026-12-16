@@ -27,4 +27,5 @@ export function initModulePrefetch() {
     }
     document.addEventListener('pointerover', handler, { passive: true })
     document.addEventListener('focusin', handler, { passive: true })
+    document.addEventListener('touchstart', handler, { passive: true })
 }

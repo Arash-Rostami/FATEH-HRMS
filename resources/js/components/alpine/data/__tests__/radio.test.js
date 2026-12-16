@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest'
-import radio from '../radio.js'
+import radio, { usableStream } from '../radio.js'
 
 class MockAudio {
     constructor() {
@@ -14,8 +14,26 @@ class MockAudio {
         (this._listeners[type] || []).forEach((fn) => fn())
     }
     play() { return Promise.resolve() }
-    pause() {}
+    pause() { this._fire('pause') }
+    removeAttribute(name) { if (name === 'src') this.src = '' }
     load() {}
+}
+
+class HangingAudio extends MockAudio {
+    constructor() {
+        super()
+        this._pendingReject = null
+    }
+    play() {
+        return new Promise((_, reject) => { this._pendingReject = reject })
+    }
+    load() {
+        if (this._pendingReject) {
+            const reject = this._pendingReject
+            this._pendingReject = null
+            reject(Object.assign(new Error('interrupted'), { name: 'AbortError' }))
+        }
+    }
 }
 
 beforeEach(() => {
@@ -31,6 +49,33 @@ afterEach(() => {
 function okResponse(data) {
     return Promise.resolve({ ok: true, json: () => Promise.resolve(data) })
 }
+
+test.each([[NaN, 1], [5, 1], [-1, 0]])('normalizes stored and synced volume %s to %s', (value, expected) => {
+    localStorage.setItem('r_state', JSON.stringify({ volume: value }))
+    const c = radio('r')
+    c.$watch = vi.fn()
+    c.init()
+    expect(c.volume).toBe(expected)
+    c.volume = 0.5
+    c._syncApply({ volume: value })
+    expect(c.volume).toBe(expected)
+    c.destroy()
+})
+
+test('permits only HTTPS station URLs on an HTTPS page', () => {
+    expect(usableStream('http://example.test/radio', 'https:')).toBe(false)
+    expect(usableStream('https://example.test/radio', 'https:')).toBe(true)
+    expect(usableStream('http://example.test/radio', 'http:')).toBe(true)
+})
+
+test('a queued audio pause can finish after destroy releases the component reference', () => {
+    const c = radio('r')
+    c.setupAudio()
+    const audio = c.audio
+    vi.spyOn(audio, 'pause').mockImplementation(() => {})
+    c.destroy()
+    expect(() => audio._fire('pause')).not.toThrow()
+})
 
 describe('radio getters — statusClass / currentStationName / currentGenreLabel', () => {
     test('statusClass maps a known status string and falls back to the "آماده" class for an unknown one', () => {
@@ -261,10 +306,8 @@ describe('radio.autoSkipOnFailure', () => {
         expect(c.currentStationUrl).toBe('u3')
 
         c.audio._fire('error')
-        expect(c.currentStationUrl).toBe('u1')
-
-        c.audio._fire('error')
         expect(c.status).toBe('هیچ ایستگاهی آمادهٔ پخش نیست')
+        expect(c.currentStationUrl).toBe('u3')
         expect(c._autoSkipAttempts).toBe(0)
     })
 
@@ -419,6 +462,8 @@ describe('radio.fetchStations — filtering, dedup, truncation', () => {
         expect(c.currentStationUrl).toBe('u-new')
         expect(c.audio.src).toBe('u-new')
         expect(playSpy).toHaveBeenCalled()
+
+        c.audio._fire('playing')
         expect(c.playing).toBe(true)
     })
 
@@ -717,5 +762,553 @@ describe('radio.init / destroy', () => {
 
         window.dispatchEvent(new Event('radio'))
         expect(c.open).toBe(false)
+    })
+})
+
+describe('radio resume-on-load + stall-timeout skip (2026-12-10)', () => {
+    test('a saved playing flag of false never resumes on init (no audio element created)', () => {
+        localStorage.setItem('r_state', JSON.stringify({ genre: 'jazz', stationUrl: 'u1', playing: false }))
+        const c = radio('r')
+        c.$watch = vi.fn()
+
+        c.init()
+
+        expect(c.audio).toBeNull()
+        expect(c._playIntent).toBe(false)
+        c.destroy()
+    })
+
+    test('the playing flag persists in saveState', () => {
+        const c = radio('r')
+        c._isLeader = true
+        c.currentStationUrl = 'u1'
+        c.playing = true
+        c.saveState()
+        expect(JSON.parse(localStorage.getItem('r_state')).playing).toBe(true)
+
+        c.playing = false
+        c.saveState()
+        expect(JSON.parse(localStorage.getItem('r_state')).playing).toBe(false)
+    })
+
+    test('a completing station fetch during a silent armed resume never wipes the persisted resume flag', async () => {
+        localStorage.setItem('r_state', JSON.stringify({ genre: 'jazz', stationUrl: 'u1', stationName: 'A', resume: true }))
+        global.fetch = vi.fn(() => okResponse([{ name: 'A', url_resolved: 'u1', stationuuid: 's1', codec: 'mp3', lastcheckok: 1, bitrate: 128 }]))
+        const flush = () => new Promise((r) => setTimeout(r, 0))
+
+        const c = radio('r')
+        c.$watch = vi.fn()
+        c.init()
+        expect(c._resumeGesture).not.toBeNull()
+
+        await flush(); await flush()
+        expect(c.stations.length).toBe(1)
+        const saved = JSON.parse(localStorage.getItem('r_state'))
+        expect(saved.resume).toBe(true)
+        expect(saved.playing).toBe(false)
+
+        c.destroy()
+    })
+
+    test('a pre-snapshot follower state write preserves the persisted playing flag (never pauses the leader)', () => {
+        localStorage.setItem('r_state', JSON.stringify({ playing: true, stationUrl: 'u1' }))
+        const c = radio('r')
+        c._isLeader = false
+        c._channel = { postMessage: () => {}, close() {} }
+
+        c.minimize()
+
+        expect(c.minimized).toBe(true)
+        expect(JSON.parse(localStorage.getItem('r_state')).playing).toBe(true)
+    })
+
+    test('a saved playing state stays silent on load and resumes the saved station on the first user click', () => {
+        localStorage.setItem('r_state', JSON.stringify({ genre: 'jazz', stationUrl: 'u1', stationName: 'Jazz24', playing: true }))
+        global.fetch = vi.fn(() => new Promise(() => {}))
+
+        const c = radio('r')
+        c.$watch = vi.fn()
+        c.init()
+
+        expect(c.minimized).toBe(true)
+        expect(c.playing).toBe(false)
+        expect(c._playIntent).toBe(false)
+        expect(c.status).toBe('متوقف')
+        expect(c._resumeGesture).not.toBeNull()
+
+        window.dispatchEvent(new MouseEvent('pointerup'))
+        expect(c._playIntent).toBe(true)
+        expect(c.audio.src).toBe('u1')
+
+        c.destroy()
+    })
+
+    test('an autoplay-blocked play stays paused and re-arms the one-shot gesture retry, with no listener left after destroy', async () => {
+        class BlockedAudio extends MockAudio {
+            play() { return Promise.reject(Object.assign(new Error('blocked'), { name: 'NotAllowedError' })) }
+        }
+        global.Audio = BlockedAudio
+        const c = radio('r')
+        c.currentStationUrl = 'u1'
+        c.setupAudio()
+
+        c.togglePlay()
+        await Promise.resolve(); await Promise.resolve(); await Promise.resolve()
+
+        expect(c.playing).toBe(false)
+        expect(c._playIntent).toBe(false)
+        expect(c.status).toBe('متوقف')
+        expect(c._resumeGesture).not.toBeNull()
+
+        window.dispatchEvent(new MouseEvent('pointerup'))
+        await Promise.resolve(); await Promise.resolve(); await Promise.resolve()
+        expect(c._playIntent).toBe(false)
+        expect(c._resumeGesture).not.toBeNull()
+
+        c.destroy()
+        expect(c._resumeGesture).toBeNull()
+    })
+
+    test('closeModal disarms the armed resume gesture so a closed radio cannot come back on a stray click', () => {
+        localStorage.setItem('r_state', JSON.stringify({ stationUrl: 'u1', playing: true }))
+        global.fetch = vi.fn(() => new Promise(() => {}))
+
+        const c = radio('r')
+        c.$watch = vi.fn()
+        c.init()
+        expect(c._resumeGesture).not.toBeNull()
+
+        c.closeModal()
+        expect(c._resumeGesture).toBeNull()
+        expect(c.currentStationUrl).toBe('')
+
+        window.dispatchEvent(new MouseEvent('pointerup'))
+        expect(c._playIntent).toBe(false)
+        expect(c.playing).toBe(false)
+    })
+
+    test('a stalled stream (no error event, no playing) skips to the next station after the timeout, and success clears the timer', () => {
+        vi.useFakeTimers()
+        const c = radio('r')
+        c.stations = [
+            { name: 'A', url_resolved: 'u1' },
+            { name: 'B', url_resolved: 'u2' },
+        ]
+        c.currentStationUrl = 'u1'
+        c.setupAudio()
+
+        c.togglePlay()
+        expect(c.currentStationUrl).toBe('u1')
+
+        vi.advanceTimersByTime(6000)
+        expect(c.currentStationUrl).toBe('u2')
+        expect(c.status).toBe('پخش انجام نشد')
+        expect(c._playIntent).toBe(true)
+
+        c.audio._fire('playing')
+        expect(c.playing).toBe(true)
+        expect(c._stallTimer).toBeNull()
+
+        vi.advanceTimersByTime(60000)
+        expect(c.currentStationUrl).toBe('u2')
+
+        c.destroy()
+        vi.useRealTimers()
+    })
+
+    test('the stall chain gives up after exactly one pass through the list', () => {
+        vi.useFakeTimers()
+        const c = radio('r')
+        c.stations = [
+            { name: 'A', url_resolved: 'u1' },
+            { name: 'B', url_resolved: 'u2' },
+        ]
+        c.currentStationUrl = 'u1'
+        c.setupAudio()
+
+        c.togglePlay()
+        vi.advanceTimersByTime(6000)
+        expect(c.currentStationUrl).toBe('u2')
+        vi.advanceTimersByTime(6000)
+        expect(c.status).toBe('هیچ ایستگاهی آمادهٔ پخش نیست')
+        expect(c.currentStationUrl).toBe('u2')
+        expect(c._stallTimer).toBeNull()
+
+        c.destroy()
+        vi.useRealTimers()
+    })
+
+    test('closeModal clears a pending stall timer and the play intent so no skip fires afterwards', () => {
+        vi.useFakeTimers()
+        const c = radio('r')
+        c.stations = [
+            { name: 'A', url_resolved: 'u1' },
+            { name: 'B', url_resolved: 'u2' },
+        ]
+        c.currentStationUrl = 'u1'
+        c.setupAudio()
+        c.togglePlay()
+
+        c.closeModal()
+        expect(c._stallTimer).toBeNull()
+        expect(c._playIntent).toBe(false)
+
+        vi.advanceTimersByTime(60000)
+        expect(c.currentStationUrl).toBe('')
+
+        c.destroy()
+        vi.useRealTimers()
+    })
+
+    test('a stale pending play() rejection (aborted by the next load) cannot clear the NEW station\'s stall timer', async () => {
+        vi.useFakeTimers()
+        global.Audio = HangingAudio
+        const c = radio('r')
+        c.stations = [
+            { name: 'A', url_resolved: 'u1' },
+            { name: 'B', url_resolved: 'u2' },
+        ]
+        c.currentStationUrl = 'u1'
+        c.setupAudio()
+
+        c.togglePlay()
+        vi.advanceTimersByTime(6000)
+        expect(c.currentStationUrl).toBe('u2')
+        await Promise.resolve()
+
+        vi.advanceTimersByTime(6000)
+        expect(c.status).toBe('هیچ ایستگاهی آمادهٔ پخش نیست')
+        expect(c._stallTimer).toBeNull()
+
+        c.destroy()
+        vi.useRealTimers()
+    })
+
+    test('destroy() pauses without wiping the persisted playing flag (teardown pause is not a user pause)', () => {
+        const c = radio('r')
+        c.$watch = vi.fn()
+        c.init()
+        c.currentStationUrl = 'u1'
+        c.playing = true
+        c.setupAudio()
+        c.saveState()
+        expect(JSON.parse(localStorage.getItem('r_state')).playing).toBe(true)
+
+        c.destroy()
+        expect(JSON.parse(localStorage.getItem('r_state')).playing).toBe(true)
+    })
+})
+
+describe('radio cross-tab sync (2026-12-10)', () => {
+    const pendingFetch = () => { global.fetch = vi.fn(() => new Promise(() => {})) }
+
+    const fakeChannel = (sent = []) => ({ postMessage: (m) => sent.push(m), close() {} })
+
+    test('a follower never creates an audio element: setupAudio is gated on leadership', () => {
+        const c = radio('r')
+        c._channel = fakeChannel()
+        c._isLeader = false
+        c.currentStationUrl = 'u1'
+        c.setupAudio()
+        expect(c.audio).toBeNull()
+
+        c._isLeader = true
+        c.setupAudio()
+        expect(c.audio).toBeInstanceOf(MockAudio)
+    })
+
+    test('a follower togglePlay sends an explicit play/pause command and mirrors optimistically', () => {
+        const sent = []
+        const c = radio('r')
+        c._isLeader = false
+        c._channel = fakeChannel(sent)
+
+        c.togglePlay()
+        expect(sent).toEqual([{ t: 'cmd', c: 'play', p: null }])
+        expect(c.playing).toBe(true)
+        expect(c.status).toBe('در حال پخش')
+
+        c.togglePlay()
+        expect(sent[1]).toEqual({ t: 'cmd', c: 'pause', p: null })
+        expect(c.playing).toBe(false)
+    })
+
+    test('follower next/prev become commands resolved by the leader, never locally', () => {
+        const sent = []
+        const c = radio('r')
+        c._isLeader = false
+        c._channel = fakeChannel(sent)
+        c.nextStation()
+        c.prevStation()
+        expect(sent.map((m) => m.c)).toEqual(['next', 'prev'])
+    })
+
+    test('a leader snapshot mirrors fully onto a follower without creating audio', () => {
+        const c = radio('r')
+        c._isLeader = false
+        c._channel = fakeChannel()
+
+        c._onMessage({ t: 'snap', s: { stationUrl: 'u9', stationName: 'X', playing: true, minimized: true, volume: 0.4, genre: 'pop' } })
+
+        expect(c._sawLeader).toBe(true)
+        expect(c.currentStationUrl).toBe('u9')
+        expect(c.stationName).toBe('X')
+        expect(c.playing).toBe(true)
+        expect(c.minimized).toBe(true)
+        expect(c.volume).toBe(0.4)
+        expect(c.currentGenre).toBe('pop')
+        expect(c.stations).toEqual([])
+        expect(c.audio).toBeNull()
+    })
+
+    test('the leader executes play/pause/next/genre commands', () => {
+        const c = radio('r')
+        c._isLeader = true
+        c.currentStationUrl = 'u1'
+        c.setupAudio()
+        c.stations = [{ name: 'A', url_resolved: 'u1' }, { name: 'B', url_resolved: 'u2' }]
+        c.currentGenre = 'jazz'
+
+        c._onMessage({ t: 'cmd', c: 'play' })
+        expect(c._playIntent).toBe(true)
+
+        c.audio._fire('playing')
+        expect(c.playing).toBe(true)
+
+        c._onMessage({ t: 'cmd', c: 'next' })
+        expect(c.currentStationUrl).toBe('u2')
+
+        c._onMessage({ t: 'cmd', c: 'genre', p: 'pop' })
+        expect(c.currentGenre).toBe('pop')
+
+        c._onMessage({ t: 'cmd', c: 'pause' })
+        expect(c.playing).toBe(false)
+    })
+
+    test('only the leader broadcasts snapshots from saveState', () => {
+        const sent = []
+        const lead = radio('r')
+        lead._isLeader = true
+        lead._channel = fakeChannel(sent)
+        lead.currentStationUrl = 'u1'
+        lead.playing = true
+        lead.saveState()
+        expect(sent.length).toBe(1)
+        expect(sent[0].t).toBe('snap')
+        expect(sent[0].s.playing).toBe(true)
+
+        const follower = radio('r')
+        follower._isLeader = false
+        follower._channel = fakeChannel(sent)
+        follower.saveState()
+        expect(sent.length).toBe(1)
+    })
+
+    test('an incoming playing:true never auto-starts the leader (live play flows only through commands); playing:false pauses it', () => {
+        const c = radio('r')
+        c._isLeader = true
+        c.currentStationUrl = 'u1'
+        c.setupAudio()
+
+        c._syncApply({ playing: true })
+        expect(c.playing).toBe(false)
+        expect(c._playIntent).toBe(false)
+
+        c.audio._fire('playing')
+        expect(c.playing).toBe(true)
+
+        c._syncApply({ playing: false })
+        expect(c.playing).toBe(false)
+        expect(c._playIntent).toBe(false)
+    })
+
+    test('a storage null (close in another tab) resets this tab without resurrecting the key', () => {
+        const c = radio('r')
+        c.$watch = vi.fn()
+        c.init()
+        c.playing = true
+        c.currentStationUrl = 'u1'
+        c.open = true
+
+        c._storageListener({ key: 'r_state', newValue: null })
+
+        expect(c.playing).toBe(false)
+        expect(c.currentStationUrl).toBe('')
+        expect(c.open).toBe(false)
+        expect(c._resumeGesture).toBeNull()
+        expect(localStorage.getItem('r_state')).toBeNull()
+
+        c.destroy()
+    })
+
+    test('promotion continues playback only after another leader was observed; the initial grant stays silent', () => {
+        pendingFetch()
+        localStorage.setItem('r_state', JSON.stringify({ stationUrl: 'u1', stationName: 'A', playing: true }))
+
+        const c = radio('r')
+        c._sawLeader = false
+        c._onLeader()
+        expect(c.playing).toBe(false)
+        expect(c._playIntent).toBe(false)
+        expect(c.currentStationUrl).toBe('u1')
+
+        c._sawLeader = true
+        c._onLeader()
+        expect(c.playing).toBe(false)
+        expect(c._playIntent).toBe(true)
+
+        c.destroy()
+    })
+
+    test('with Web Locks the tab queues as a follower until granted, and destroy aborts the request', () => {
+        pendingFetch()
+        const requests = []
+        Object.defineProperty(navigator, 'locks', {
+            configurable: true,
+            value: { request: (name, opts, cb) => { requests.push({ name, opts, cb }); return Promise.resolve() } },
+        })
+
+        const c = radio('r')
+        c.$watch = vi.fn()
+        c.init()
+        expect(c._isLeader).toBe(false)
+        expect(requests.length).toBe(1)
+        expect(requests[0].name).toBe('radio-leader:r')
+
+        requests[0].cb()
+        expect(c._isLeader).toBe(true)
+
+        c.destroy()
+        expect(requests[0].opts.signal.aborted).toBe(true)
+
+        delete navigator.locks
+    })
+
+    test('without the Web Locks API the tool leads alone (single-tab semantics preserved)', () => {
+        const c = radio('r')
+        c.$watch = vi.fn()
+        c.init()
+        expect(c._isLeader).toBe(true)
+        c.destroy()
+    })
+
+    test('a media start clears the play intent, timer and audio source so the radio cannot come back over the media', () => {
+        const c = radio('r')
+        c.$watch = vi.fn()
+        c.init()
+        c.currentStationUrl = 'u1'
+        c.setupAudio()
+        c._playIntent = true
+        c.playing = true
+
+        window.dispatchEvent(new CustomEvent('media:state', { detail: { playing: true } }))
+
+        expect(c._playIntent).toBe(false)
+        expect(c._stallTimer).toBeNull()
+        expect(c.audio.src).toBe('')
+        expect(c.playing).toBe(false)
+
+        c.destroy()
+    })
+
+    test('a media start also cancels a still-connecting radio (pending intent, not yet playing)', () => {
+        const c = radio('r')
+        c.$watch = vi.fn()
+        c.init()
+        c.currentStationUrl = 'u1'
+        c.setupAudio()
+        c._playIntent = true
+
+        window.dispatchEvent(new CustomEvent('media:state', { detail: { playing: true } }))
+
+        expect(c._playIntent).toBe(false)
+        expect(c.audio.src).toBe('')
+
+        c.destroy()
+    })
+
+    test('restore() refills an empty station list so the dock-opened picker is never blank after a takeover', () => {
+        global.fetch = vi.fn(() => okResponse([{ name: 'A', url_resolved: 'u1', stationuuid: 's1', codec: 'mp3', lastcheckok: 1, bitrate: 128 }]))
+        const c = radio('r')
+
+        c.restore()
+
+        expect(c.open).toBe(true)
+        expect(c.minimized).toBe(false)
+        expect(global.fetch).toHaveBeenCalled()
+    })
+
+    test('the give-up branch pauses the pending stream so a late response cannot start playback', () => {
+        vi.useFakeTimers()
+        global.Audio = HangingAudio
+        const c = radio('r')
+        c.stations = [{ name: 'A', url_resolved: 'u1' }]
+        c.currentStationUrl = 'u1'
+        c.setupAudio()
+        const pauseSpy = vi.spyOn(c.audio, 'pause')
+
+        c.togglePlay()
+        vi.advanceTimersByTime(6000)
+
+        expect(c.status).toBe('هیچ ایستگاهی آمادهٔ پخش نیست')
+        expect(pauseSpy).toHaveBeenCalled()
+        expect(c._playIntent).toBe(false)
+        expect(c._stallTimer).toBeNull()
+
+        c.destroy()
+        vi.useRealTimers()
+    })
+
+    test('the resume gesture ignores taps that land on the radio UI itself (the control owns the interaction)', () => {
+        const sent = []
+        const c = radio('r')
+        c._isLeader = false
+        c._channel = fakeChannel(sent)
+        c._armResumeOnGesture()
+
+        const root = document.createElement('div')
+        root.setAttribute('x-data', "radio('r')")
+        document.body.appendChild(root)
+        root.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }))
+        document.body.removeChild(root)
+
+        expect(sent).toEqual([])
+        expect(c._resumeGesture).not.toBeNull()
+
+        window.dispatchEvent(new MouseEvent('pointerup'))
+        expect(sent.map((m) => m.c)).toEqual(['play'])
+    })
+
+    test('promotion continues only genuine on-air playback; a silent pending resume transfers as an armed gesture', () => {
+        pendingFetch()
+        localStorage.setItem('r_state', JSON.stringify({ stationUrl: 'u1', stationName: 'A', playing: false, resume: true }))
+        const c = radio('r')
+        c._sawLeader = true
+
+        c._onLeader()
+
+        expect(c._playIntent).toBe(false)
+        expect(c.audio).toBeNull()
+        expect(c._resumeGesture).not.toBeNull()
+        expect(c.minimized).toBe(true)
+
+        c.destroy()
+    })
+
+    test('closing during an in-flight station lookup cancels the late response (no resurrection)', async () => {
+        let resolveFetch
+        global.fetch = vi.fn(() => new Promise((r) => { resolveFetch = r }))
+        const c = radio('r')
+        c.$nextTick = (fn) => fn()
+
+        const pending = c.fetchStations(false)
+        c.closeModal()
+        resolveFetch({ ok: true, json: () => Promise.resolve([{ name: 'A', url_resolved: 'u1', stationuuid: 's1', codec: 'mp3', lastcheckok: 1, bitrate: 128 }]) })
+        await pending
+        await new Promise((r) => setTimeout(r, 0))
+
+        expect(c.currentStationUrl).toBe('')
+        expect(c.stations).toEqual([])
+        expect(localStorage.getItem('r_state')).toBeNull()
     })
 })

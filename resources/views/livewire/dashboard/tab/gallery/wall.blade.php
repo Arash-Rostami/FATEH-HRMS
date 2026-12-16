@@ -19,18 +19,19 @@
             <div wire:key="wall-{{ $photo->id }}"
                  data-photo-id="{{ $photo->id }}"
                  x-show="(!month || month === @js($monthKey)) && (!onlySaved || $store.pinned.isPinned({{ $photo->id }}, 'gallery'))"
-                 class="mb-4 break-inside-avoid relative group/wall rounded-2xl overflow-hidden border border-[var(--md-sys-color-outline-variant)]/20 shadow-sm bg-[var(--md-sys-color-surface)] ring-1 ring-transparent hover:ring-[var(--md-sys-color-primary)]/30 transition-all duration-300">
+                 class="mb-4 break-inside-avoid relative group group/wall rounded-2xl overflow-hidden shadow-sm bg-[var(--md-sys-color-surface)] transition-all duration-300">
+                <x-ui.card-bar/>
                 @if($lead)
                     <a href="{{ $lead }}" data-fancybox="gallery-wall-{{ $photo->id }}" class="block relative overflow-hidden">
                         <img src="{{ $lead }}" alt="{{ $photo->title }}" class="w-full h-auto object-cover transition-transform duration-500 group-hover/wall:scale-105" loading="lazy">
                         @if($extraCount > 1)
-                            <span class="absolute top-2 left-2 z-10 flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[var(--md-sys-color-surface)]/90 text-[var(--md-sys-color-on-surface-variant)] text-[10px] font-bold shadow-sm backdrop-blur">
+                            <span class="absolute top-2 left-2 z-10 flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-[var(--md-sys-color-surface)]/90 text-[var(--md-sys-color-on-surface-variant)] text-[10px] font-bold backdrop-blur">
                                 <span class="material-symbols-rounded text-[12px]">photo_library</span>
                                 <span>+{{ convertToPersian($extraCount - 1) }}</span>
                             </span>
                         @endif
                         @if($photo->department)
-                            <span class="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full bg-[var(--md-sys-color-surface)]/90 text-[var(--md-sys-color-on-surface-variant)] text-[10px] font-medium shadow-sm backdrop-blur opacity-0 group-hover/wall:opacity-100 transition-opacity duration-300">{{ $photo->department?->name }}</span>
+                            <span class="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-lg bg-[var(--md-sys-color-surface)]/90 text-[var(--md-sys-color-on-surface-variant)] text-[10px] font-medium backdrop-blur opacity-0 group-hover/wall:opacity-100 transition-opacity duration-300">{{ $photo->department?->name }}</span>
                         @endif
                     </a>
                     @foreach($rest as $url)
@@ -53,16 +54,7 @@
     </div>
 
     @if($this->hasMorePages)
-        <div wire:key="gallery-wall-load-more" class="flex justify-center py-6">
-            <x-ui.buttons.load-more
-                x-show="!onlySaved || !$store.pinned.isEmpty('gallery')"
-                action="loadMore"
-                text="بارگذاری بیشتر"
-                loading-text="در حال دریافت..."
-                icon="expand_more"
-                class="font-medium text-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-surface)] px-5 py-2.5 rounded-xl border border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] hover:border-[var(--md-sys-color-primary)] shadow-sm hover:shadow-md"
-            />
-        </div>
+        <x-ui.buttons.load-more page wire:key="gallery-wall-load-more" x-show="!onlySaved || !$store.pinned.isEmpty('gallery')" action="loadMore" />
     @endif
 </div>
 @else

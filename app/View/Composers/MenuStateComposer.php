@@ -11,6 +11,8 @@ class MenuStateComposer
 
     public function compose(View $view): void
     {
-        $view->with('menuState', $this->state->get());
+        $state = $this->state->snapshot();
+
+        $view->with(['menuState' => $state['map'], 'menuRevs' => $state['revs']]);
     }
 }

@@ -2122,16 +2122,23 @@ class AiReportTest extends TestCase
         $report = $this->report($owner, ['title' => 'Shared']);
 
         Livewire::actingAs($owner)->test(Main::class, ['report' => $report])
+            ->call('openShare')
+            ->assertSet('shareOpen', true)
             ->set('shareRecipients', [])
             ->call('share')
-            ->assertDispatched('close-modal', name: 'ai-report-share');
+            ->assertSet('shareOpen', false)
+            ->call('openShare')
+            ->set('shareOpen', false)
+            ->assertSet('shareOpen', false)
+            ->assertHasNoErrors();
 
         $inactive = $this->report($owner, ['active' => false]);
 
         Livewire::actingAs($owner)->test(Main::class, ['report' => $inactive])
+            ->call('openShare')
             ->call('share')
             ->assertDispatched('toast', $this->toastType('warning'))
-            ->assertNotDispatched('close-modal');
+            ->assertSet('shareOpen', true);
     }
 
     public function test_a_table_with_more_columns_than_the_cap_is_rejected_naming_the_cap(): void
@@ -2189,9 +2196,10 @@ class AiReportTest extends TestCase
         $component = Livewire::actingAs($owner)->test(Main::class, ['report' => $report]);
         AiReport::query()->whereKey($report->id)->update(['active' => false]);
 
-        $component->set('shareRecipients', [(int) $recipient->id])
+        $component->call('openShare')
+            ->set('shareRecipients', [(int) $recipient->id])
             ->call('share')
-            ->assertNotDispatched('close-modal');
+            ->assertSet('shareOpen', true);
 
         $this->assertEmpty($report->fresh()->recipients ?? []);
     }
@@ -4035,6 +4043,23 @@ JSON, true);
         $this->assertFalse($indicator->isActive());
     }
 
+    public function test_unseen_rev_ignores_seen_state_and_moves_when_a_new_report_is_shared(): void
+    {
+        $owner = $this->user();
+        $recipient = $this->user();
+        $first = $this->report($owner, ['recipients' => [$recipient->id]]);
+        $indicator = new UnseenAiReports;
+
+        $this->actingAs($recipient);
+        $before = $indicator->rev();
+        $first->markSeenBy($recipient->id);
+        $this->assertSame($before, $indicator->rev());
+
+        $second = $this->report($owner, ['recipients' => [$recipient->id]]);
+        $this->assertNotSame($before, $indicator->rev());
+        $this->assertSame((string) $second->id, (string) $indicator->rev());
+    }
+
     public function test_deleting_or_deactivating_a_shared_report_refreshes_the_menu_state(): void
     {
         $owner = $this->user();
@@ -4627,20 +4652,20 @@ JSON, true);
         foreach (['مسئول', 'اقدام', 'مهلت', 'وضعیت'] as $header) {
             $this->assertStringContainsString('>' . $header . '</th>', $html);
         }
-        $this->assertSame(3, substr_count($html, 'ring-1 ring-inset'));
+        $this->assertSame(3, substr_count($html, 'rounded-lg px-2.5 py-1 text-xs font-medium'));
         $this->assertSame(1, substr_count($html, 'bg-green-50 '));
         $this->assertSame(1, substr_count($html, 'bg-yellow-50 '));
         $this->assertSame(1, substr_count($html, 'bg-[var(--md-sys-color-error-container)]'));
         $this->assertSame(3, substr_count($html, 'px-3 py-1.5 align-middle text-start whitespace-nowrap'));
         $this->assertSame(1, substr_count($html, 'px-3 py-1.5 align-middle text-start break-words max-w-[12rem] text-[var(--md-sys-color-on-surface)]'));
         $this->assertMatchesRegularExpression('/<bdi[^>]*>نامعلوم<\/bdi>/u', $html);
-        $this->assertDoesNotMatchRegularExpression('/ring-inset[^>]*>\s*<bdi>نامعلوم/u', $html);
-        $this->assertMatchesRegularExpression('/ring-inset[^>]*>\s*<bdi>با تأخیر<\/bdi>/u', $html);
+        $this->assertDoesNotMatchRegularExpression('/text-xs font-medium[^>]*>\s*<bdi>نامعلوم/u', $html);
+        $this->assertMatchesRegularExpression('/text-xs font-medium[^>]*>\s*<bdi>با تأخیر<\/bdi>/u', $html);
 
         $en = $this->renderReport(BlockCatalog::validate($this->b2Spec([['type' => 'action_items', 'rows' => [['Ann', 'Ship', 'Mon', 'Done']]]], 'en')), 'ltr');
         $this->assertStringContainsString('>Owner</th>', $en);
         $this->assertStringContainsString('>Status</th>', $en);
-        $this->assertSame(1, substr_count($en, 'ring-1 ring-inset'));
+        $this->assertSame(1, substr_count($en, 'rounded-lg px-2.5 py-1 text-xs font-medium'));
     }
 
     public function test_progress_renders_the_server_percent_bar_and_old_specs_render_unchanged(): void
@@ -6009,7 +6034,7 @@ JSON, true);
         $component->call('switchTab', 'table')->assertSet('activeTab', 'table');
 
         $html = $component->html();
-        $this->assertStringContainsString('گزارش ساز هوشمند (جدول گزارش‌ها)', $html);
+        $this->assertStringContainsString('>گزارش‌ساز</h2>', $html);
         $this->assertStringContainsString('$wire.switchTab(&#039;report&#039;)', $html);
         $this->assertStringContainsString('ابزارهای بیشتر', $html);
         $this->assertSame(1, substr_count($html, 'href="' . route('knowledge') . '"'));

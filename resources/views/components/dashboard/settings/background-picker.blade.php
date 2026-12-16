@@ -69,10 +69,10 @@
                     <button type="button" @click="$store.background.setTone(t.id)"
                             :title="t.name" :aria-label="t.name" :aria-pressed="$store.background.tone === t.id"
                             :style="'--tone:' + t.light + ';--tone-k:' + t.k + ';--tone-dl:' + t.dl"
-                            class="tone-swatch {{ $compact ? 'w-6 h-6' : 'w-7 h-7' }} rounded-lg border transition-all duration-200 active:scale-95"
+                            class="tone-swatch {{ $compact ? 'w-6 h-6' : 'w-7 h-7' }} rounded-lg transition-all duration-200 active:scale-95"
                             :class="$store.background.tone === t.id
-                                ? 'ring-2 ring-[var(--md-sys-color-primary)] ring-offset-2 ring-offset-[var(--md-sys-color-surface)] border-transparent'
-                                : 'border-[var(--md-sys-color-outline-variant)]'"></button>
+                                ? 'ring-2 ring-[var(--md-sys-color-primary)] ring-offset-2 ring-offset-[var(--md-sys-color-surface)]'
+                                : 'ring-1 ring-inset ring-[var(--md-sys-color-outline-variant)]'"></button>
                 </template>
             </div>
             <div class="pl-1 pb-1">

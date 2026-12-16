@@ -33,32 +33,10 @@
                 <th scope="col" data-col="deadline" class="{{ $thClass }} hidden md:table-cell"><x-ui.table.sort-label column="deadline" :sort="$sort" :sortDir="$sortDir">مهلت</x-ui.table.sort-label></th>
                 <th scope="col" data-col="checklist" class="{{ $thClass }} hidden lg:table-cell">چک‌لیست</th>
                 <th scope="col" data-col="people" class="{{ $thClass }} hidden md:table-cell">افراد</th>
-                <th scope="col" class="{{ $thClass }} text-center last:rounded-tl-2xl">
+                <th scope="col" class="{{ $thClass }} !text-center last:rounded-tl-2xl">
                     <x-ui.table.tools :maximize="false" :collapse="false" wire:key="taskboard-table-tools">
                         <x-slot:extra>
-                        <span wire:key="taskboard-table-archive" class="relative inline-flex">
-                            <button type="button" wire:click="toggleShowArchived" wire:loading.attr="disabled" wire:target="toggleShowArchived,toggleShowAllDone"
-                                    @class([
-                                        $presenter->columnButtonBase(),
-                                        'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]' => $showArchived,
-                                        $presenter->columnButtonIcon() => !$showArchived,
-                                    ])
-                                    title="{{ $showArchived ? 'نمایش انجام‌شده‌ها' : 'نمایش آرشیو' }}" aria-label="{{ $showArchived ? 'نمایش انجام‌شده‌ها' : 'نمایش آرشیو' }}">
-                                <span class="material-symbols-rounded text-[16px]">{{ $showArchived ? 'unarchive' : 'archive' }}</span>
-                            </button>
-                            <span class="absolute -top-1 -left-1 flex h-4 w-4 min-w-[16px] items-center justify-center rounded-sm bg-[var(--md-sys-color-tertiary)] px-1 text-[9px] font-bold leading-none text-[var(--md-sys-color-on-tertiary)] shadow ring-2 ring-[var(--md-sys-color-surface)]">{{ convertToPersian($archivedCount > 99 ? '99+' : $archivedCount) }}</span>
-                        </span>
-                        @if(!$showArchived)
-                            <button type="button" wire:key="taskboard-table-history" wire:click="toggleShowAllDone" wire:loading.attr="disabled" wire:target="toggleShowArchived,toggleShowAllDone"
-                                    @class([
-                                        $presenter->columnButtonBase(),
-                                        'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]' => $showAllDone,
-                                        $presenter->columnButtonIcon() => !$showAllDone,
-                                    ])
-                                    title="{{ ($showAllDone || $search !== '') ? 'نمایش ۴۵ روز اخیر' : 'نمایش همهٔ موارد قدیمی‌تر' }}" aria-label="{{ ($showAllDone || $search !== '') ? 'نمایش ۴۵ روز اخیر' : 'نمایش تمام موارد قدیمی‌تر' }}">
-                                <span class="material-symbols-rounded text-[16px]">{{ ($showAllDone || $search !== '') ? 'history_toggle_off' : 'history' }}</span>
-                            </button>
-                        @endif
+                        @include('livewire.dashboard.taskboard.done-tools', ['kp' => 'taskboard-table'])
                         </x-slot:extra>
                         <x-ui.table.density-toggle/>
                         <x-ui.table.sort-popover :options="['created' => 'تاریخ ایجاد', 'updated' => 'آخرین به‌روزرسانی', 'deadline' => 'مهلت', 'priority' => 'اولویت', 'title' => 'عنوان']"
@@ -71,7 +49,7 @@
 
         @forelse($tableTasks as $task)
             @php
-                ['m' => $m, 'c' => $c, 'taskId' => $taskId, 'isArchived' => $isArchived, 'ticketId' => $ticketId, 'canEdit' => $canEdit, 'statusCfg' => $statusCfg, 'statusChip' => $statusChip, 'hov' => $hov,'isDone' => $isDone, 'mainBtn' => $mainBtn, 'selected' => $selected, 'overdue' => $overdue] = $r = $detailPresenter->row($task, $selectionMode, $selectedTasks, $departmentOptions, $activeTab ?? null);
+                ['m' => $m, 'c' => $c, 'taskId' => $taskId, 'isArchived' => $isArchived, 'ticketId' => $ticketId, 'canEdit' => $canEdit, 'statusCfg' => $statusCfg, 'hov' => $hov,'isDone' => $isDone, 'mainBtn' => $mainBtn, 'selected' => $selected, 'overdue' => $overdue] = $r = $detailPresenter->row($task, $selectionMode, $selectedTasks, $departmentOptions, $activeTab ?? null);
             @endphp
             <tr wire:key="taskboard-table-row-{{ $taskId }}"
                 data-rf="task-{{ $taskId }}"
@@ -144,7 +122,7 @@
                 <td data-col="status" class="{{ $tdClass }}" x-on:click.stop>
                     @include('livewire.dashboard.taskboard.status-cell', ['kp' => 'taskboard-table'])
                     @if($m['stateChip'])
-                        <span wire:key="taskboard-table-state" title="نتیجهٔ کار: {{ $m['stateChip']['label'] }}" class="mt-1 {{ $c['cb'] }} {{ $c['bd'] }} {{ $m['stateChip']['class'] }}">
+                        <span wire:key="taskboard-table-state" title="نتیجهٔ کار: {{ $m['stateChip']['label'] }}" class="mt-1 {{ $c['cb'] }} {{ $m['stateChip']['class'] }}">
                             <span class="material-symbols-rounded text-[12px]">{{ $m['stateChip']['icon'] }}</span>
                             <span>{{ $m['stateChip']['label'] }}</span>
                         </span>
@@ -155,7 +133,7 @@
                         <button wire:key="taskboard-table-priority" type="button"
                                 title="{{ $m['canCyclePriority'] ? 'تغییر اولویت' : $chip['label'] }}"
                                 x-on:click="{{ $m['canCyclePriority'] ? '$wire.cyclePriority(' . $taskId . ')' : 'event.preventDefault()' }}"
-                                class="{{ $c['cb'] }} {{ $c['bd'] }} {{ $chip['class'] }} {{ $m['canCyclePriority'] ? 'hover:brightness-110 active:scale-95 transition cursor-pointer' : 'cursor-default' }}">
+                                class="{{ $c['cb'] }} {{ $chip['class'] }} {{ $m['canCyclePriority'] ? 'hover:brightness-110 active:scale-95 transition cursor-pointer' : 'cursor-default' }}">
                             <span class="material-symbols-rounded text-[12px] {{ $chip['isUrgent'] ? 'font-fill' : '' }}">flag</span>
                             <span class="{{ $chip['isUrgent'] ? 'animate-alert-soft' : '' }}">{{ $chip['label'] }}</span>
                         </button>
@@ -208,7 +186,7 @@
                         @endif
                     </div>
                 </td>
-                <td class="{{ $tdClass }} align-middle text-center" x-on:click.stop>
+                <td class="{{ $tdClass }} align-middle !text-center" x-on:click.stop>
                     <div class="inline-flex flex-wrap items-center justify-center gap-1 max-md:w-28">
                         @include('livewire.dashboard.taskboard.row-rail', ['kp' => 'taskboard-table'])
                     </div>
@@ -239,11 +217,7 @@
                         <div wire:key="taskboard-table-empty-window" class="contents">
                             <x-ui.empty icon="history" title="وظیفهٔ انجام‌شده‌ای در ۴۵ روز اخیر نیست" description="برای دیدن وظایف انجام‌شدهٔ قدیمی‌تر، دکمهٔ زیر را بزنید" variant="list">
                                 <x-slot:slot>
-                                    <button type="button" wire:click="toggleShowAllDone"
-                                            class="ripple-effect px-3 py-1.5 rounded-lg bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] text-xs font-bold transition-all duration-200 active:scale-95 inline-flex items-center gap-1">
-                                        <span class="material-symbols-rounded text-[14px]">history</span>
-                                        نمایش موارد قدیمی‌تر
-                                    </button>
+                                    @include('livewire.dashboard.taskboard.empty-action', ['kp' => 'taskboard-table-older', 'action' => $presenter->showOlderAction()])
                                 </x-slot:slot>
                             </x-ui.empty>
                         </div>
@@ -264,15 +238,7 @@
     </x-ui.table>
 
     @if($tableTotal > count($tableTasks))
-        <div wire:key="taskboard-table-load-more" class="flex justify-center pb-6 w-full mt-4">
-            <x-ui.buttons.load-more
-                action="loadMoreTable"
-                text="بارگذاری بیشتر"
-                loading-text="در حال دریافت..."
-                icon="expand_more"
-                class="font-medium text-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-surface)] px-5 py-2.5 rounded-xl border border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] hover:border-[var(--md-sys-color-primary)] shadow-sm hover:shadow-md"
-            />
-        </div>
+        <x-ui.buttons.load-more page wire:key="taskboard-table-load-more" action="loadMoreTable" />
     @endif
 </div>
 

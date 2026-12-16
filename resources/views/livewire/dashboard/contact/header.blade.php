@@ -49,7 +49,7 @@
                         <span class="h-3 w-px flex-shrink-0 bg-[var(--md-sys-color-outline-variant)] opacity-60"></span>
 
                         @if($department)
-                            <span class="flex-shrink-0 rounded-md bg-[var(--md-sys-color-secondary-container)]/70 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--md-sys-color-on-secondary-container)]"
+                            <span class="flex-shrink-0 rounded-lg bg-[var(--md-sys-color-secondary-container)]/70 px-2 py-0.5 text-[10px] font-semibold text-[var(--md-sys-color-on-secondary-container)]"
                                   title="{{ $department->tooltipLabel() }}">
                                 {{ $department->displayLabel() }}
                             </span>
@@ -69,7 +69,7 @@
                             x-on:mouseleave="infoOpen = false"
                             :aria-expanded="infoOpen"
                             aria-label="اطلاعات سازمانی مخاطب"
-                            class="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[var(--md-sys-color-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] lg:hidden">
+                            class="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-lg text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[var(--md-sys-color-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] lg:hidden">
                         <span class="material-symbols-rounded text-[15px] leading-none">badge</span>
                     </button>
                 @endif
@@ -133,7 +133,7 @@
                         @if($department)
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-[var(--md-sys-color-on-surface-variant)]">واحد</span>
-                                <span class="rounded-md bg-[var(--md-sys-color-secondary-container)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--md-sys-color-on-secondary-container)]">
+                                <span class="rounded-lg bg-[var(--md-sys-color-secondary-container)] px-2 py-0.5 text-[10px] font-semibold text-[var(--md-sys-color-on-secondary-container)]">
                                     {{ $department->displayLabel() }}
                                 </span>
                             </div>
@@ -156,7 +156,7 @@
                         :aria-pressed="$store.sound.isMuted({{ $contactIdJs }}, 'contact')"
                         :aria-label="$store.sound.isMuted({{ $contactIdJs }}, 'contact') ? 'باصدا کردن' : 'بی‌صدا کردن'"
                         :title="$store.sound.isMuted({{ $contactIdJs }}, 'contact') ? 'باصدا کردن' : 'بی‌صدا کردن'"
-                        class="h-8 w-8 items-center justify-center rounded-xl transition-all duration-150 active:scale-95"
+                        class="h-8 w-8 items-center justify-center rounded-lg transition-all duration-150 active:scale-95"
                         :class="[$store.sound.isMuted({{ $contactIdJs }}, 'contact')
                             ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-sm'
                             : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] hover:text-[var(--md-sys-color-on-surface)]',

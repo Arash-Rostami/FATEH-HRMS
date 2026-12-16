@@ -74,15 +74,6 @@ export function launchpadPage() {
         destroy() {
             this.destroyTableTools();
         },
-
-        limit(event) {
-            const input = event.target;
-            if (input.files && input.files.length > Number(input.dataset.max)) {
-                input.value = '';
-                event.stopPropagation();
-                this.$dispatch('toast', { message: input.dataset.over, type: 'warning' });
-            }
-        },
     };
 }
 

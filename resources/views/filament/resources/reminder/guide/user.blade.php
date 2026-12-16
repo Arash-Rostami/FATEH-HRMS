@@ -66,7 +66,7 @@
                     <span class="material-symbols-rounded text-[22px]">add_circle</span>
                 </span>
                 <div class="flex-1 flex flex-col gap-1.5">
-                    <p class="text-[13px] font-black text-[var(--md-sys-color-on-surface)]">زبانهٔ «یادآوری جدید»</p>
+                    <p class="text-[13px] font-black text-[var(--md-sys-color-on-surface)]">زبانهٔ «ثبت یادآوری جدید»</p>
                     <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">عنوان (با پیشنهاد خودکار از عناوین پیشین کاربر)، یادداشت، تاریخ و ساعت سررسید، تکرار و چهار کانال اعلان.</p>
                 </div>
             </div>

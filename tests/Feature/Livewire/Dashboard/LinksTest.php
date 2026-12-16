@@ -59,7 +59,10 @@ class LinksTest extends TestCase
         Livewire::withoutLazyLoading();
         Livewire::actingAs($user)
             ->test(Links::class)
-            ->assertHasNoErrors();
+            ->assertHasNoErrors()
+            ->assertSeeHtml('links-recent-panel')
+            ->assertSee('اخیراً باز شده')
+            ->assertSee('clearRecent()', false);
     }
 
     public function test_external_links_source_returns_only_external_links_ordered_by_sequence()
@@ -336,57 +339,32 @@ class LinksTest extends TestCase
         $this->assertSame([$match->id], $ids);
     }
 
-    public function test_set_filter_internal_hides_external_section()
+    public function test_search_narrows_both_internal_and_external_lists()
     {
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
-        Link::factory()->create(['link' => 'external', 'sequence' => 1]);
-        Link::factory()->create(['link' => 'internal', 'sequence' => 1]);
+        $needle = 'Needle ' . uniqid();
+        $ext = Link::factory()->create(['link' => 'external', 'sequence' => 1, 'url_title' => $needle . ' ext']);
+        $int = Link::factory()->create(['link' => 'internal', 'sequence' => 1, 'url_title' => $needle . ' int']);
+        $otherExt = Link::factory()->create(['link' => 'external', 'sequence' => 2, 'url_title' => 'Unrelated ext']);
+        $otherInt = Link::factory()->create(['link' => 'internal', 'sequence' => 2, 'url_title' => 'Unrelated int']);
 
         Livewire::withoutLazyLoading();
-        $component = Livewire::actingAs($user)->test(Links::class)
-            ->call('setFilter', 'internal')
-            ->assertSet('activeFilter', 'internal');
+        $component = Livewire::actingAs($user)->test(Links::class)->set('search', $needle);
 
-        $this->assertCount(0, $component->instance()->externalLinks);
-        $this->assertGreaterThan(0, $component->instance()->internalLinks->count());
+        $this->assertSame([$ext->id], $component->instance()->externalLinks->pluck('id')->all());
+        $this->assertSame([$int->id], $component->instance()->internalLinks->pluck('id')->all());
     }
 
-    public function test_set_filter_external_hides_internal_section()
-    {
-        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
-        Link::factory()->create(['link' => 'external', 'sequence' => 1]);
-        Link::factory()->create(['link' => 'internal', 'sequence' => 1]);
-
-        Livewire::withoutLazyLoading();
-        $component = Livewire::actingAs($user)->test(Links::class)
-            ->call('setFilter', 'external')
-            ->assertSet('activeFilter', 'external');
-
-        $this->assertCount(0, $component->instance()->internalLinks);
-        $this->assertGreaterThan(0, $component->instance()->externalLinks->count());
-    }
-
-    public function test_set_filter_rejects_unknown_value()
+    public function test_switch_tab_sets_mobile_section_and_ignores_unknown_value()
     {
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
 
         Livewire::withoutLazyLoading();
         Livewire::actingAs($user)->test(Links::class)
-            ->call('setFilter', 'bogus')
-            ->assertSet('activeFilter', 'all');
-    }
-
-    public function test_reset_filters_clears_search_and_active_filter()
-    {
-        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
-
-        Livewire::withoutLazyLoading();
-        Livewire::actingAs($user)->test(Links::class)
-            ->set('search', 'something')
-            ->call('setFilter', 'internal')
-            ->call('resetFilters')
-            ->assertSet('search', '')
-            ->assertSet('activeFilter', 'all');
+            ->call('switchTab', 'external')
+            ->assertSet('mobileSection', 'external')
+            ->call('switchTab', 'bogus')
+            ->assertSet('mobileSection', 'external');
     }
 
     public function test_updated_search_clears_open_focus()
@@ -525,6 +503,17 @@ class LinksTest extends TestCase
         $this->assertTrue($dInt['internal']);
     }
 
+    public function test_placeholder_skeleton_uses_the_launch_grid_only_while_links_launch_is_on(): void
+    {
+        session(['links_view_mode' => 'launch']);
+
+        $this->assertStringContainsString('xl:grid-cols-10', view('livewire.dashboard.tab.links.placeholder')->render());
+
+        config(['app.off' => ['links:launch']]);
+
+        $this->assertStringNotContainsString('xl:grid-cols-10', view('livewire.dashboard.tab.links.placeholder')->render());
+    }
+
     public function test_search_input_targets_the_links_island_and_no_x_ref_sits_inside_it(): void
     {
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
@@ -535,6 +524,8 @@ class LinksTest extends TestCase
 
         $this->assertSame(1, substr_count($html, 'wire:island="links"'));
         $this->assertStringContainsString('data-rail', $html);
+        $this->assertStringContainsString('placeholder="جستجو در عنوان یا توضیح لینک..."', $html);
+        $this->assertStringNotContainsString('setFilter', $html);
         $this->assertStringNotContainsString('x-ref="container"', $html);
     }
 }

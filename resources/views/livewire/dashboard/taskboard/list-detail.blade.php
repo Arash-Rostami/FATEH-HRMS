@@ -9,7 +9,7 @@
                 <span>{{ $rowCfg['title'] }}</span>
             </span>
             @if($priorityChip)
-                <span x-show="$store.colVisibility.isHidden('priority', '{{ $detailScope ?? 'taskboard-list' }}')" class="{{ $c['cb'] }} {{ $c['bd'] }} {{ $priorityChip['class'] }}">
+                <span x-show="$store.colVisibility.isHidden('priority', '{{ $detailScope ?? 'taskboard-list' }}')" class="{{ $c['cb'] }} {{ $priorityChip['class'] }}">
                     <span class="material-symbols-rounded text-[12px] {{ $priorityChip['isUrgent'] ? 'font-fill' : '' }}">flag</span>
                     <span>{{ $priorityChip['label'] }}</span>
                 </span>
@@ -164,7 +164,7 @@
             <div class="{{ $lh }}"><span class="material-symbols-rounded text-[12px]">info</span>وضعیت ویژه</div>
             <div class="flex flex-wrap items-center gap-1.5">
                 @if($m['stateChip'])
-                    <span wire:key="taskboard-list-detail-state" title="نتیجهٔ کار: {{ $m['stateChip']['label'] }}" class="{{ $c['cb'] }} {{ $c['bd'] }} {{ $m['stateChip']['class'] }}">
+                    <span wire:key="taskboard-list-detail-state" title="نتیجهٔ کار: {{ $m['stateChip']['label'] }}" class="{{ $c['cb'] }} {{ $m['stateChip']['class'] }}">
                         <span class="material-symbols-rounded text-[12px]">{{ $m['stateChip']['icon'] }}</span>
                         <span>{{ $m['stateChip']['label'] }}</span>
                     </span>
@@ -198,7 +198,7 @@
                 @foreach($d['labels'] as $label)
                     <button wire:key="taskboard-list-detail-label-{{ $label['hash'] }}" type="button" title="{{ $label['text'] }}"
                             wire:click="{{ $m['labelFilterMethod'] }}({{ $label['js'] }})"
-                            class="{{ $c['cb'] }} {{ $c['bd'] }} hover:brightness-110 active:scale-95 transition"
+                            class="{{ $c['cb'] }} hover:brightness-110 active:scale-95 transition"
                             style="background: var(--tool-{{ $label['tone'] }}-bg); color: var(--tool-{{ $label['tone'] }}-text);">
                         <span class="material-symbols-rounded text-[12px]">sell</span>
                         <span class="max-w-[140px] truncate" dir="auto">{{ $label['text'] }}</span>

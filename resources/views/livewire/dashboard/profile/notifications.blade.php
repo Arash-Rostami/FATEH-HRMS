@@ -23,31 +23,31 @@
             icon="done_all"
             title="علامت‌گذاری همه به‌عنوان خوانده‌شده"
         >
-            <span class="hidden md:inline">علامت‌گذاری همه به‌عنوان خوانده‌شده</span>
+            <span class="hidden md:inline">خواندن همه</span>
         </x-ui.buttons.form>
     </div>
 
     <x-ui.table>
         <x-slot:head>
             <tr>
-                <th class="px-4 py-3 text-right">عنوان و متن</th>
-                <th class="px-4 py-3 text-right">تاریخ</th>
-                <th class="px-4 py-3 text-right">وضعیت</th>
-                <th class="px-4 py-3 text-right">اقدام</th>
+                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-start font-bold">عنوان و متن</th>
+                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-start font-bold">تاریخ</th>
+                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-start font-bold">وضعیت</th>
+                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-start font-bold">اقدام</th>
             </tr>
         </x-slot:head>
 
         @forelse($this->notifications as $n)
             <tr wire:key="profile-notif-{{ $n->id }}"
-                class="border-t border-[var(--md-sys-color-outline-variant)]/60 {{ $n->read_at ? '' : 'bg-[var(--md-sys-color-primary)]/5' }}">
-                <td class="px-4 py-3">
+                class="transition-colors duration-200 hover:bg-[var(--md-sys-color-surface-container-low)] {{ $n->read_at ? '' : 'bg-[var(--md-sys-color-primary)]/5' }}">
+                <td class="border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 text-start align-middle">
                     <p class="font-bold text-sm text-[var(--md-sys-color-on-surface)]">{{ $n->data['title'] ?? '' }}</p>
                     <p class="text-xs text-[var(--md-sys-color-on-surface-variant)] mt-0.5">{{ superClean($n->data['body'] ?? '', 150) }}</p>
                 </td>
-                <td class="px-4 py-3 text-xs text-[var(--md-sys-color-on-surface-variant)] whitespace-nowrap" dir="ltr">
+                <td class="border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 text-start align-middle text-xs text-[var(--md-sys-color-on-surface-variant)] whitespace-nowrap" dir="ltr">
                     {{ toJalaliRelative($n->created_at) }}
                 </td>
-                <td class="px-4 py-3">
+                <td class="border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 text-start align-middle">
                     @if($n->read_at)
                         <span wire:key="profile-notif-status-read" class="inline-flex items-center gap-1.5 text-xs text-[var(--md-sys-color-on-surface-variant)]">
                             <span class="w-1.5 h-1.5 rounded-full bg-[var(--md-sys-color-outline)]"></span>
@@ -60,7 +60,7 @@
                         </span>
                     @endif
                 </td>
-                <td class="px-4 py-3">
+                <td class="border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 text-start align-middle">
                     @if(!$n->read_at)
                         <x-ui.buttons.form
                             wire:key="profile-notif-mark-read"
@@ -86,10 +86,7 @@
     </x-ui.table>
 
     @if($this->notifications->hasMorePages())
-        <div class="flex justify-center">
-            <x-ui.buttons.load-more action="loadMore" text="نمایش بیشتر" loading-text="در حال بارگذاری…"
-                                     class="mx-auto my-2 px-4 py-2 rounded-xl text-xs font-medium bg-[var(--md-sys-color-surface-variant)]/50 text-[var(--md-sys-color-on-surface-variant)]"/>
-        </div>
+        <x-ui.buttons.load-more page wire:key="profile-notifications-load-more" action="loadMore" />
     @endif
 
     </div>

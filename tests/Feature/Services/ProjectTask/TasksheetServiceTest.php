@@ -397,7 +397,7 @@ class TasksheetServiceTest extends TestCase
 
         $this->assertTrue($result['success']);
         $this->assertTrue($manager->is($result['manager']), 'the manager rank must beat the supervisor rank');
-        $this->assertSame('پیوند گزارش در اعلان‌های مدیر سازمانی ثبت شد.', $result['message']);
+        $this->assertSame('پیوند گزارش در اعلان‌های مدیر دپارتمان ثبت شد.', $result['message']);
         $this->assertCount(1, $this->tasksheetNotificationsFor($manager->id));
     }
 
@@ -409,13 +409,13 @@ class TasksheetServiceTest extends TestCase
         $result = $service->shareWithManager($subjectWithoutDept);
         $this->assertFalse($result['success']);
         $this->assertNull($result['manager']);
-        $this->assertSame('مدیر سازمانی پیدا نشد. گیرنده را خودتان انتخاب کنید.', $result['message']);
+        $this->assertSame('مدیر دپارتمان پیدا نشد. گیرنده را خودتان انتخاب کنید.', $result['message']);
 
         $loneSubject = $this->userInDept('ZZU', 'contractor');
         $result = $service->shareWithManager($loneSubject);
         $this->assertFalse($result['success']);
         $this->assertNull($result['manager']);
-        $this->assertSame('مدیر سازمانی پیدا نشد. گیرنده را خودتان انتخاب کنید.', $result['message']);
+        $this->assertSame('مدیر دپارتمان پیدا نشد. گیرنده را خودتان انتخاب کنید.', $result['message']);
     }
 
     public function test_share_rejects_the_subject_as_their_own_recipient(): void

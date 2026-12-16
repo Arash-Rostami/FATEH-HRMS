@@ -1,5 +1,5 @@
 <div class="@container w-full">
-    <div class="sc-grid grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-4">
+    <div class="sc-grid grid grid-cols-1 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-4">
         @forelse($this->gridUsers as $user)
             @php
                 $d = $statusPresenter->gridData($user, $skillId);
@@ -20,6 +20,7 @@
                 $extCopy = $d['extCopy'];
                 $chatUrl = $d['chatUrl'];
                 $aboutPayload = $d['aboutPayload'];
+                $lastSeen = $user->lastSeenLabel();
             @endphp
 
             <x-ui.decor.status
@@ -29,7 +30,7 @@
                 style="--i: {{ $loop->index }}"
                 x-bind:class="{ 'sc-open': openId === {{ $user->id }} }"
                 title="{{ $p->sublabel() }}{{ $focusUntil ? ' · '.$focusUntil : '' }}"
-                class="sc-card group relative flex flex-col items-center w-full aspect-square p-3 pt-4
+                class="sc-card group relative flex flex-col items-center w-full aspect-square max-md:aspect-auto max-md:min-h-[8.5rem] max-md:[&.sc-open]:min-h-[18rem] max-md:justify-center p-3 pt-4
                        border shadow-sm rounded-2xl overflow-hidden
                        transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]
                        {{ $p->cardClasses() }}">
@@ -49,22 +50,20 @@
 
                 @include('livewire.dashboard.tab.status.service-badges', ['badges' => $serviceBadges])
 
-                <div class="flex flex-col items-center w-full gap-1.5 z-10">
+                <div dir="rtl" class="flex flex-col items-center w-full gap-1.5 z-10 max-md:flex-row max-md:gap-4">
                     <div class="{{ $obscured ? 'grayscale-[50%]' : '' }} transition-all duration-300 group-hover:grayscale-0">
-                        <x-dashboard.user-avatar :user="$user" size="lg" class="{{ $p->imageClasses() }}"/>
+                        <x-dashboard.user-avatar :user="$user" size="xl" class="{{ $p->imageClasses() }}"/>
                     </div>
 
-                    <div class="w-full text-center space-y-0.5 {{ $obscured ? 'blur-[2px] opacity-60' : '' }} transition-all duration-300 group-hover:blur-none group-hover:opacity-100">
+                    <div class="w-full min-w-0 text-center max-md:text-start space-y-0.5 {{ $obscured ? 'blur-[2px] opacity-60' : '' }} transition-all duration-300 group-hover:blur-none group-hover:opacity-100">
                         <p class="text-[12px] font-bold text-[var(--md-sys-color-on-surface)] truncate leading-tight"
                            title="{{ $user->name }}">
                             {{ $user->name }}
                         </p>
-                        <p class="text-[10px] text-[var(--md-sys-color-on-surface-variant)] truncate font-medium leading-tight"
-                           title="{{ $orgTitle ?: ($user->profile?->displayPosition ?? 'کارشناس') }}">
-                            {{ $user->profile?->displayPosition ?? 'کارشناس' }}
-                        </p>
-                        <p dir="rtl" class="text-[9px] text-[var(--md-sys-color-on-surface-variant)]/70 truncate pt-0.5">
-                            {{ $user->lastSeenLabel() }}
+                        <p dir="rtl" class="flex items-center justify-center max-md:justify-start gap-1 min-w-0 text-[10px] text-[var(--md-sys-color-on-surface-variant)] font-medium leading-tight"
+                           title="{{ $orgTitle ?: ($user->profile?->displayPosition ?? 'کارشناس') }} · {{ $lastSeen }}">
+                            <span class="truncate">{{ $user->profile?->displayPosition ?? 'کارشناس' }}</span>
+                            <span class="opacity-60 shrink-0 text-[9px]">· {{ $lastSeen }}</span>
                         </p>
                         <x-ui.presence-tag wire:key="status-card-unreachable" :status="$p"/>
                     </div>
@@ -74,12 +73,14 @@
                     type="button"
                     x-on:click.stop="toggleCard({{ $user->id }})"
                     :aria-expanded="openId === {{ $user->id }} ? 'true' : 'false'"
+                    aria-controls="status-card-details-{{ $user->id }}"
                     aria-label="جزئیات {{ $user->name }}"
                     class="sc-more">
-                    <span class="sc-plus"><span class="material-symbols-rounded">expand_less</span></span>
+                    <span class="sc-plus rounded-sm"><span class="material-symbols-rounded">expand_less</span></span>
                 </button>
 
                 <div
+                    id="status-card-details-{{ $user->id }}"
                     x-show="openId === {{ $user->id }}"
                     dir="rtl"
                     x-cloak
@@ -89,8 +90,8 @@
                     x-on:click.stop
                     class="sc-sheet {{ $p->ringClass() }}">
 
-                    <div class="flex justify-end">
-                        <x-ui.modals.close-button size="sm" close="openId = null" class="!w-5 !h-5 !rounded-md [&>span:last-child]:!text-[13px]"/>
+                    <div class="sticky top-0 z-10 flex justify-end bg-[var(--md-sys-color-surface)]">
+                        <x-ui.modals.close-button size="sm" close="openId = null" label="بستن جزئیات" class="!w-5 !h-5 [&>span:last-child]:!text-[13px]"/>
                     </div>
 
                     @if($focusUntil)
@@ -117,7 +118,7 @@
                     @if($skillTier)
                         <div wire:key="status-card-skill" class="sc-r">
                             <span class="sc-k">مهارت</span>
-                            <span class="sc-v flex items-center gap-1 px-1.5 py-0.5 rounded-md {{ $skillTier->badgeClasses() }}">
+                            <span class="sc-v flex items-center gap-1 px-1.5 py-0.5 rounded-lg {{ $skillTier->badgeClasses() }}">
                                 <span class="material-symbols-rounded">{{ $skillTier->icon() }}</span>
                                 <span class="truncate">{{ $skillTier->label() }}</span>
                             </span>
@@ -213,14 +214,6 @@
     </div>
 
     @if($this->hasMoreUsers)
-        <div wire:key="status-load-more" class="flex justify-center py-6">
-            <x-ui.buttons.load-more
-                action="loadMore"
-                text="بارگذاری بیشتر"
-                loading-text="در حال دریافت..."
-                icon="expand_more"
-                class="font-medium text-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-surface)] px-5 py-2.5 rounded-xl border border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] hover:border-[var(--md-sys-color-primary)] shadow-sm hover:shadow-md"
-            />
-        </div>
+        <x-ui.buttons.load-more page wire:key="status-load-more" action="loadMore" />
     @endif
 </div>

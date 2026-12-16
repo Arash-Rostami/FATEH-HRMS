@@ -14,7 +14,11 @@
                 $authUser     = $c['authUser'];
             @endphp
 
-            <div wire:loading.class="ai-halo" wire:target="suggestReply" class="shrink-0 mx-1 mt-1 mb-3 bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/50 rounded-xl overflow-hidden transition-all duration-200 focus-within:border-[var(--md-sys-color-primary)]/60 focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)]">
+            <div
+                x-data="{ value: @entangle('newComments.' . ($feed?->id ?? 'null')).live, ...feedComposer({{ $feed?->id ?? 'null' }}) }"
+                x-effect="growOn(value, $refs.commentInput)"
+                @feed-emoji.window="$event.detail.id == feedId && insertEmoji($event.detail.emoji)"
+                wire:loading.class="ai-halo" wire:target="suggestReply" class="shrink-0 mx-1 mt-1 mb-3 bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/50 rounded-xl overflow-hidden transition-all duration-200 focus-within:border-[var(--md-sys-color-primary)]/60 focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)]">
                 @if($c['aiMeter'])
                     <x-ui.quota-meter wire:key="feed-ai-quota-usage" class="px-3 py-1.5 border-b border-[var(--md-sys-color-outline-variant)]/30"
                                       :icon="null" label="سهمیهٔ پیشنهاد امروز" aria="سهمیهٔ پیشنهاد امروز" :used="$c['aiMeter']['used']" :cap="$c['aiMeter']['cap']"
@@ -38,12 +42,7 @@
 
                 {{-- Row 2: Textarea + Send --}}
                 <div class="flex items-end">
-                    <div
-                        class="flex-1 relative"
-                        x-data="{ value: @entangle('newComments.' . ($feed?->id ?? 'null')).live, ...feedComposer({{ $feed?->id ?? 'null' }}) }"
-                        x-effect="growOn(value, $refs.commentInput)"
-                        @keydown.escape.window="showEmoji = false"
-                    >
+                    <div class="flex-1 relative">
                         <textarea
                             x-ref="commentInput"
                             wire:model="newComments.{{ $feed?->id ?? 'null' }}"
@@ -51,56 +50,15 @@
                             @input="autoGrow($el)"
                             placeholder="نظر خود را بنویسید…"
                             rows="1"
-                            class="w-full bg-transparent border-none outline-none resize-none pl-8 pr-16 py-2.5 text-[13px] leading-relaxed text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--md-sys-color-on-surface-variant)]/50 overflow-hidden"
+                            class="w-full bg-transparent border-none outline-none resize-none pl-8 pr-3 py-2.5 text-base md:text-[13px] leading-relaxed text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--md-sys-color-on-surface-variant)]/50 overflow-hidden"
                         ></textarea>
 
                         @if(feedAiOn())
-                            <x-ui.loaders.ai-shimmer wire:loading wire:target="suggestReply({{ $feed?->id ?? 'null' }})" class="rounded-lg"/>
+                            <x-ui.loaders.ai-shimmer wire:loading wire:target="suggestReply({{ $feed?->id ?? 'null' }})" class="rounded-xl"/>
                         @endif
 
-                        <button
-                            type="button"
-                            @click="toggleBold()"
-                            title="پررنگ (B)"
-                            class="absolute bottom-0 right-8 w-6 h-6 flex items-center justify-center rounded-md text-[13px] font-bold text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] active:scale-90 transition-all duration-100"
-                        >
-                            <span class="leading-none select-none">B</span>
-                        </button>
-
-                        <button
-                            type="button"
-                            x-ref="emojiBtn"
-                            @click="toggleEmoji()"
-                            :class="showEmoji ? 'bg-[var(--md-sys-color-surface-variant)]' : ''"
-                            class="absolute bottom-0 right-1.5 w-6 h-6 flex items-center justify-center rounded-md text-[14px] hover:bg-[var(--md-sys-color-surface-variant)] active:scale-90 transition-all duration-100"
-                        >
-                            <span class="leading-none select-none">😊</span>
-                        </button>
-
-                        <template x-teleport="body">
-                            <div
-                                x-show="showEmoji"
-                                :style="panelStyle"
-                                @click.outside="showEmoji = false"
-                                style="display:none"
-                                class="p-2 bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/40 rounded-xl shadow-xl shadow-black/15"
-                            >
-                                <div class="grid grid-cols-8 gap-0.5">
-                                    <template x-for="emoji in emojis" :key="emoji">
-                                        <button
-                                            type="button"
-                                            @click="insertEmoji(emoji)"
-                                            class="w-7 h-7 flex items-center justify-center rounded-md text-lg hover:bg-[var(--md-sys-color-surface-variant)] hover:scale-110 active:scale-90 transition-all duration-100"
-                                        >
-                                            <span class="leading-none select-none" x-text="emoji"></span>
-                                        </button>
-                                    </template>
-                                </div>
-                            </div>
-                        </template>
-
                         <x-ui.forms.maximize-trigger class="top-2.5 left-0"/>
-                        <x-ui.forms.maximize-overlay title="نظر شما"/>
+                        <x-ui.forms.maximize-overlay title="نظر شما" submit="onEnter({ shiftKey: false }); fullscreen = false"/>
                     </div>
 
                     <div class="self-stretch w-px bg-[var(--md-sys-color-outline-variant)]/30 my-1.5"></div>
@@ -111,7 +69,7 @@
                         wire:loading.attr="disabled"
                         wire:target="addComment"
                         title="ارسال نظر"
-                        class="shrink-0 mx-2 mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] hover:brightness-110 active:scale-90 transition-all duration-150 rotate-180"
+                        class="shrink-0 mx-2 mb-2 flex h-10 w-10 md:h-8 md:w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] hover:brightness-110 active:scale-90 transition-all duration-150 rotate-180"
                     >
                         <span class="material-symbols-rounded text-[18px]">send</span>
                     </button>
@@ -122,28 +80,38 @@
                 @enderror
 
                 <div class="flex flex-wrap items-center gap-2 px-3 py-1.5 bg-[var(--md-sys-color-surface-variant)]/30 border-t border-[var(--md-sys-color-outline-variant)]/20 text-[10px] text-[var(--md-sys-color-on-surface-variant)]/70 select-none">
-                    <span class="inline-flex items-center gap-1">
+                    <button
+                        type="button"
+                        @click="toggleBold()"
+                        title="پررنگ (B)"
+                        class="flex h-10 w-10 md:h-8 md:w-8 items-center justify-center rounded-xl text-[13px] font-bold text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] active:scale-90 transition-all duration-100"
+                    >
+                        <span class="leading-none select-none">B</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        @click.prevent="$store.activityReactionPicker.open('fc{{ $feed?->id ?? 0 }}', $el, emojis)"
+                        class="flex h-10 w-10 md:h-8 md:w-8 items-center justify-center rounded-xl text-[14px] hover:bg-[var(--md-sys-color-surface-variant)] active:scale-90 transition-all duration-100"
+                    >
+                        <span class="leading-none select-none">😊</span>
+                    </button>
+
+                    <span class="hidden md:inline-flex items-center gap-1">
                         <kbd class="px-1 py-0.5 rounded bg-[var(--md-sys-color-surface-container-high)] border border-[var(--md-sys-color-outline-variant)]/40 font-sans font-semibold">Enter</kbd>
                         <span>ارسال</span>
                     </span>
-                    <span class="opacity-40">·</span>
-                    <span class="inline-flex items-center gap-1">
+                    <span class="hidden md:inline opacity-40">·</span>
+                    <span class="hidden md:inline-flex items-center gap-1">
                         <kbd class="px-1 py-0.5 rounded bg-[var(--md-sys-color-surface-container-high)] border border-[var(--md-sys-color-outline-variant)]/40 font-sans font-semibold">Shift</kbd>
                         <span>+</span>
                         <kbd class="px-1 py-0.5 rounded bg-[var(--md-sys-color-surface-container-high)] border border-[var(--md-sys-color-outline-variant)]/40 font-sans font-semibold">Enter</kbd>
                         <span>خط جدید</span>
                     </span>
-                    <span class="opacity-40">·</span>
-                    <span class="inline-flex items-center gap-1">
-                        <span class="font-bold">**</span>
-                        <span>متن</span>
-                        <span class="font-bold">**</span>
-                        <span>پررنگ</span>
-                    </span>
                 </div>
             </div>
         @else
-            <div wire:key="feed-comments-login" class="mt-1 mx-1 mb-3 p-3 bg-[var(--md-sys-color-surface-container-low)] rounded-2xl border-2 border-dashed border-[var(--md-sys-color-primary)]/30 text-center">
+            <div wire:key="feed-comments-login" class="mt-1 mx-1 mb-3 p-3 bg-[var(--md-sys-color-surface-container-highest)] rounded-xl text-center">
                 <span class="material-symbols-rounded text-lg text-[var(--md-sys-color-primary)]/50 block mb-1">login</span>
                 <p class="text-[10px] text-[var(--md-sys-color-on-surface-variant)]">برای ثبت نظر وارد شوید</p>
             </div>
@@ -172,7 +140,7 @@
 
                     {{-- Bubble + Actions --}}
                     <div class="flex-1 min-w-0">
-                        <div class="relative bg-[var(--md-sys-color-surface-container-high)] rounded-2xl rounded-tr-none px-4 py-3 shadow-sm border border-[var(--md-sys-color-outline-variant)]/30 transition-all duration-200 group-hover:border-[var(--md-sys-color-primary)]/20 group-hover:shadow-md">
+                        <div class="relative bg-[var(--md-sys-color-surface-container-highest)] rounded-2xl rounded-tr-none px-4 py-3 shadow-sm transition-all duration-200">
                             {{-- Header --}}
                             <div class="flex justify-between items-baseline mb-1.5 gap-2">
                                 <span class="font-bold text-[12px] text-[var(--md-sys-color-primary)] truncate">
@@ -198,14 +166,14 @@
                                         <button
                                             wire:click="updateComment"
                                             title="ذخیره (Ctrl+Enter)"
-                                            class="px-3.5 py-1.5 bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] rounded-lg text-[11px] font-bold shadow-sm"
+                                            class="px-3.5 py-1.5 bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] rounded-xl text-[11px] font-bold shadow-sm"
                                         >
                                             ذخیره
                                         </button>
                                         <button
                                             wire:click="$set('editingCommentId', null)"
                                             title="لغو (Esc)"
-                                            class="px-3.5 py-1.5 text-[var(--md-sys-color-primary)] text-[11px] font-medium hover:bg-[var(--md-sys-color-primary-container)] rounded-lg transition-colors"
+                                            class="px-3.5 py-1.5 text-[var(--md-sys-color-primary)] text-[11px] font-medium hover:bg-[var(--md-sys-color-primary-container)] rounded-xl transition-colors"
                                         >
                                             لغو
                                         </button>
@@ -221,7 +189,7 @@
                             <div class="mt-2.5 flex items-center justify-end gap-1 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100 transition-all duration-200 lg:translate-y-0.5 lg:group-hover:translate-y-0 lg:focus-within:translate-y-0">
                                 <button
                                     @click="toggleReply({{ $comment->id }})"
-                                    class="flex items-center gap-1 px-2.5 py-1 text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)] rounded-full transition-colors text-[11px] font-semibold"
+                                    class="flex items-center gap-1 px-2.5 py-3 md:py-1 text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)] rounded-xl transition-colors text-[11px] font-semibold"
                                 >
                                     <span class="material-symbols-rounded !text-[13px]">reply</span>
                                     <span>پاسخ</span>
@@ -239,7 +207,7 @@
                                     <button
                                         wire:click="startEditing({{ $comment->id }})"
                                         title="ویرایش نظر" aria-label="ویرایش نظر"
-                                        class="p-1.5 text-[var(--md-sys-color-secondary)] hover:bg-[var(--md-sys-color-secondary-container)] rounded-full transition-colors"
+                                        class="p-3.5 md:p-1.5 text-[var(--md-sys-color-secondary)] hover:bg-[var(--md-sys-color-secondary-container)] rounded-xl transition-colors"
                                     >
                                         <span class="material-symbols-rounded !text-[13px]">edit</span>
                                     </button>
@@ -247,7 +215,7 @@
                                     <button
                                         @click="{{ confirmDialog('delete-comment-confirmed', 'حذف نظر', 'نظر برای همیشه حذف می‌شود. پاسخ‌های آن باقی می‌مانند.', $comment->id, 'js', 'danger') }}"
                                         title="حذف نظر" aria-label="حذف نظر"
-                                        class="p-1.5 text-[var(--md-sys-color-error)] hover:bg-[var(--md-sys-color-error-container)] rounded-full transition-colors"
+                                        class="p-3.5 md:p-1.5 text-[var(--md-sys-color-error)] hover:bg-[var(--md-sys-color-error-container)] rounded-xl transition-colors"
                                     >
                                         <span class="material-symbols-rounded !text-[13px]">delete</span>
                                     </button>
@@ -257,7 +225,7 @@
 
                         {{-- Reply Input --}}
                         <div x-show="replyingTo === {{ $comment?->id ?? 'null' }}" x-collapse @keydown.escape.stop="closeReply()" class="mt-2" style="display:none">
-                            <div class="relative flex items-center gap-2 bg-[var(--md-sys-color-primary-container)]/40 border border-[var(--md-sys-color-primary)]/30 rounded-xl px-3.5 py-2.5">
+                            <div class="relative flex items-center gap-2 bg-[var(--md-sys-color-primary-container)]/40 rounded-xl px-3.5 py-2.5">
                                 @if(feedAiOn() && !$meta['isOwner'])
                                     <x-ui.loaders.ai-shimmer wire:loading wire:target="suggestReply({{ $feed?->id ?? 'null' }}, {{ $comment->id }})" class="rounded-xl"/>
                                 @endif
@@ -271,14 +239,14 @@
                                     x-effect="growOn($wire.get('replyComments.{{ $comment?->id ?? 'null' }}'), $el)"
                                     placeholder="پاسخ به {{ superClean($meta['user']?->name ?? 'کاربر') }}..."
                                     style="field-sizing: content; max-height: 8rem"
-                                    class="flex-1 min-w-0 resize-none bg-transparent border-none text-[13px] leading-relaxed focus:ring-0 outline-none placeholder:text-[var(--md-sys-color-primary)]/50 text-[var(--md-sys-color-on-surface)]"
+                                    class="flex-1 min-w-0 resize-none bg-transparent border-none text-base md:text-[13px] leading-relaxed focus:ring-0 outline-none placeholder:text-[var(--md-sys-color-primary)]/50 text-[var(--md-sys-color-on-surface)]"
                                 ></textarea>
 
                                 <button
                                     @click="sendReply({{ $feed?->id ?? 'null' }}, {{ $comment?->id ?? 'null' }})"
                                     :disabled="sendingReply === {{ $comment?->id ?? 'null' }}"
                                     title="ارسال پاسخ"
-                                    class="disabled:opacity-50 w-7 h-7 rounded-full bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] flex items-center justify-center shrink-0 hover:brightness-110 active:scale-90 transition-all shadow-sm"
+                                    class="disabled:opacity-50 w-10 h-10 md:w-7 md:h-7 rounded-xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] flex items-center justify-center shrink-0 hover:brightness-110 active:scale-90 transition-all shadow-sm"
                                 >
                                     <span class="material-symbols-rounded text-sm rotate-180">send</span>
                                 </button>

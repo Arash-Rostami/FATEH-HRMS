@@ -35,7 +35,7 @@ class AssignTicketAction
             $locked->update(['assigned_to' => $assigneeId]);
             $locked->addReply($actor, self::REPLY_PREFIX . $assigneeName);
 
-            return $locked->fresh();
+            return $locked;
         });
     }
 

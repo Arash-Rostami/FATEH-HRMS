@@ -2,7 +2,7 @@
 
 Static, framework-light rule classes. Every screen, action, bulk path, report, calendar, badge and the admin panel asks THESE, never a hand-rolled check. Authorization lives here; lifecycle lives in model hooks (`Task::booted`, `TaskDetail`, `Project::booted`); metrics live in `App\Services\ProjectTask\TaskMetrics`.
 
-Files: `TaskAccessPolicy`, `ProjectAccessPolicy`, `TicketAccessPolicy`, `SuggestionAccessPolicy` (unchanged, review-stage gate), `AiReportAccessPolicy` (§3b), `CorrespondenceAccessPolicy` (§3d), `LockPolicy` + `TopPositionPolicy` (§3e), `ChannelAccessPolicy` (§3f), `LaunchpadAccessPolicy` (§3g), `FileNamer` (§5).
+Files: `TaskAccessPolicy`, `ProjectAccessPolicy`, `TicketAccessPolicy`, `SuggestionAccessPolicy` (unchanged, review-stage gate), `AiReportAccessPolicy` (§3b), `CorrespondenceAccessPolicy` (§3d), `LockPolicy` + `TopPositionPolicy` (§3e), `ChannelAccessPolicy` (§3f), `LaunchpadAccessPolicy` (§3g), `TasksheetAccessPolicy` (§3h), `FileNamer` (§5).
 
 Moved out (2026-11-10): `CorrespondencePdf` + `CorrespondenceFonts` -> `app/Services/Correspondence/` (`servicePattern.md` §4d); `ProjectCharter` -> `app/Services/ProjectTask/` (`servicePattern.md` §4e); `FaultTolerantGlobalSearchProvider` -> `app/Services/Search/` (`filamentPattern.md` rule 65); `FilamentPanelCustomizer` -> `app/Providers/Filament/` (`providersPattern.md`).
 
@@ -52,6 +52,10 @@ Cycle lock (`Task::isCycleLocked()`): the CURRENT step task of an ACTIVE cycle c
 ## 3g. `LaunchpadAccessPolicy` (final, all static, user nullable -> false; 2026-11-17)
 
 `canView` (active user + row not trashed; the owner and elevated roles always, an audience member only while `status()` is `live`/`soon`; any active user while it is `live`/`soon` when the row is public, `settings['public'] === true`, see `launchpadPattern.md` §7), `canCreateIn` (`isVisibleOnBoard()` user; elevated, or the given department is their own), `canManage` (owner or elevated — the replace and delete levers), `workspaceBlock` (null only for a viewable row that is not `inactive`/`scheduled`/`expired`), `token(Launchpad, User)` / `tokenUser(int, string)` (the `{uid}-{exp}-{sig}` HMAC-SHA256 path token the outside-auth file route accepts — anchored-regex parse, `hash_equals`, TTL `launchpad.token_ttl_minutes`; why a path token and not a session route: `app/Livewire/Dashboard/Launchpad/launchpadPattern.md` §3). `Main`, the create/delete Actions, the hero-deck slide and `LaunchpadFileController` all ask here; the file route re-checks `canView` on every request (no cache, instant revocation). See `app/Livewire/Dashboard/Launchpad/launchpadPattern.md`.
+
+## 3h. `TasksheetAccessPolicy` (final, all static; 2026-12-15)
+
+`seesInactive(?User)` (admin or developer: may open an inactive subject, so `Main::mount()` 404s every other viewer for an inactive subject) and `canView(User $subject, ?User $viewer)` (self, then admin/developer, then the subject's managers from `TasksheetShareService::managersFor`; a null viewer is denied). Called by `Main::mount()` (403, skipped for the signed read-only share link) and re-checked inside `ExportTasksheetAction::execute()` whenever a viewer is passed (`Main` always passes `auth()->user()`; the null-viewer call is the internal/test path).
 
 ## 5. `FileNamer` (2026-10-14) — the one upload-naming standard
 

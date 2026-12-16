@@ -24,7 +24,7 @@
     />
 </div>
 
-<div class="bg-[var(--md-sys-color-surface)] rounded-2xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] p-2 flex flex-col gap-2 shadow-sm overflow-y-auto max-h-[calc(100vh-15rem)]">
+<div class="bg-[var(--md-sys-color-surface)] rounded-2xl p-2 flex flex-col gap-2 shadow-sm overflow-y-auto max-h-[calc(100vh-15rem)]">
 @if($this->reports->isEmpty())
     <div wire:key="ai-report-empty-list-{{ $listTab }}" class="contents">
         @if($listTab === 'inactive')
@@ -41,8 +41,8 @@
             @php($row = $presenter->listRow($rowReport, (int) auth()->id()))
             <button type="button" wire:key="ai-report-list-{{ $row['id'] }}" wire:click="open({{ $row['id'] }})"
                     x-on:click="window.innerWidth < 1024 && $el.closest('[dir=rtl]')?.scrollTo({ top: 0, behavior: 'smooth' })"
-                    class="group relative w-full text-start flex flex-col gap-1 p-3 rounded-xl border border-transparent transition-all hover:shadow-md hover:border-[var(--md-sys-color-outline-variant)] animate-slide-up-fade {{ $report !== null && $report->id === $row['id'] ? 'bg-[var(--md-sys-color-primary-container)]' : 'bg-[var(--md-sys-color-surface)] hover:bg-[var(--md-sys-color-surface-container-high)]' }}">
-                <span class="absolute right-0 top-1/2 -translate-y-1/2 h-8 w-[4px] rounded-xl bg-[var(--md-sys-color-primary)] opacity-0 group-hover:opacity-100 transition-opacity"></span>
+                    class="group relative overflow-hidden w-full text-start flex flex-col gap-1 p-3 rounded-xl border border-transparent transition-all duration-300 hover:border-[var(--md-sys-color-primary)]/30 animate-slide-up-fade {{ $report !== null && $report->id === $row['id'] ? 'bg-[var(--md-sys-color-primary-container)]' : 'bg-[var(--md-sys-color-surface)] hover:bg-[var(--md-sys-color-surface-container-high)]' }}">
+                <x-ui.card-bar :active="$report !== null && $report->id === $row['id']"/>
                 <span class="flex items-center justify-between gap-2 min-w-0">
                     <span class="flex items-center gap-1.5 min-w-0">
                         <span class="material-symbols-rounded text-[15px] text-[var(--md-sys-color-on-surface-variant)]">{{ $row['chip']['icon'] }}</span>
@@ -63,8 +63,7 @@
     </div>
 
     @if($showLoadMore)
-        <x-ui.buttons.load-more wire:key="ai-report-list-load-more" action="loadMoreReports" text="نمایش بیشتر" loading-text="در حال بارگذاری…"
-                                class="mx-auto my-1 px-4 py-2 rounded-xl text-xs font-medium bg-[var(--md-sys-color-surface-variant)]/50 text-[var(--md-sys-color-on-surface-variant)]"/>
+        <x-ui.buttons.load-more page wire:key="ai-report-list-load-more" action="loadMoreReports" />
     @endif
 @endif
 </div>

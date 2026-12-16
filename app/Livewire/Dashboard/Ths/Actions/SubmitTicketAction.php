@@ -35,14 +35,18 @@ class SubmitTicketAction
             throw ValidationException::withMessages(['ticket.subject' => 'درخواستی با همین موضوع چند لحظه پیش ثبت شد.']);
         }
 
+        $stored = [];
+
         try {
+            $stored = $this->storeFiles($files);
+
             return Ticket::create([
                 'request_type' => $requestType,
                 'request_area' => $requestArea,
                 'priority' => $priority,
                 'request_subject' => $subject,
                 'description' => $description,
-                'requester_files' => $this->storeFiles($files) ?: null,
+                'requester_files' => $stored ?: null,
                 'requester_id' => $user->id,
                 'extra' => [
                     'department' => $user->profile?->department_id ?? 'N/A',
@@ -51,6 +55,7 @@ class SubmitTicketAction
             ]);
         } catch (Throwable $e) {
             Cache::forget($key);
+            static::deleteStoredFiles(array_column($stored, 'file'));
 
             throw $e;
         }

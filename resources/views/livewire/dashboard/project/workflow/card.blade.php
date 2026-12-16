@@ -8,12 +8,13 @@
     $task = $workflowPresenter->populatedTask($currentStep, $batchedTasks);
 @endphp
 
-<div wire:key="workflow-card-{{ $wf->id }}" class="group/wf relative flex flex-col rounded-2xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] bg-[var(--md-sys-color-surface)] p-4 sm:p-5 space-y-4 shadow-[0_8px_24px_color-mix(in_srgb,var(--md-sys-color-primary)_4%,transparent)] transition-all duration-300 ease-out hover:border-[color-mix(in_srgb,var(--md-sys-color-primary)_30%,transparent)] hover:shadow-[0_12px_32px_color-mix(in_srgb,var(--md-sys-color-primary)_8%,transparent)]">
+<div wire:key="workflow-card-{{ $wf->id }}" class="group group/wf relative overflow-hidden flex flex-col rounded-2xl bg-[var(--md-sys-color-surface)] p-4 sm:p-5 space-y-4 transition-all duration-300 ease-out shadow-sm">
+    <x-ui.card-bar/>
 
     <!-- Header -->
     <div class="flex items-start justify-between gap-3">
         <div class="flex items-start gap-3 min-w-0">
-            <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] text-[var(--md-sys-color-primary)] shrink-0 shadow-sm transition-transform duration-300 group-hover/wf:scale-105">
+            <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] text-[var(--md-sys-color-primary)] shrink-0 transition-transform duration-300 group-hover/wf:scale-105">
                 <span class="material-symbols-rounded text-[20px]">{{ $isDraft ? 'edit_document' : 'account_tree' }}</span>
             </div>
             <div class="min-w-0 pt-0.5">
@@ -22,13 +23,13 @@
                     <x-ui.decor.status-pill :title="$isDraft ? 'پیش‌نویس' : 'در حال اجرا'" :color="$isDraft ? 'secondary' : 'primary'"/>
 
                     @if(!$isDraft)
-                        <span wire:key="workflow-card-step-count-{{ $wf->id }}" class="inline-flex items-center justify-center h-[22px] px-2 rounded-md border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)] bg-[var(--md-sys-color-surface-container)] text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] tabular-nums shadow-sm">
-                            مرحله {{ convertToPersian($stepNumber) }} از {{ convertToPersian($totalSteps) }}{{ ($estimatedEnd = $workflowPresenter->estimatedEnd($wf, $templateAverages ?? [])) ? ' · ' . $estimatedEnd : '' }}
+                        <span wire:key="workflow-card-step-count-{{ $wf->id }}" class="inline-flex items-center justify-center px-2.5 py-1 rounded-lg text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] tabular-nums bg-[var(--md-sys-color-surface-container-highest)]">
+                            {{ $workflowPresenter->stepCaption($wf, $templateAverages ?? []) }}
                         </span>
                     @endif
 
                     @if(!$isDraft && $workflowPresenter->isStuck($wf))
-                        <span wire:key="workflow-card-stuck-{{ $wf->id }}" class="inline-flex items-center gap-1 h-[22px] px-2 rounded-md border border-[color-mix(in_srgb,var(--md-sys-color-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-error)_12%,transparent)] text-[11px] font-bold text-[var(--md-sys-color-error)] shadow-sm animate-alert-soft">
+                        <span wire:key="workflow-card-stuck-{{ $wf->id }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[color-mix(in_srgb,var(--md-sys-color-error)_12%,transparent)] text-[11px] font-bold text-[var(--md-sys-color-error)] animate-alert-soft">
                             <span class="material-symbols-rounded text-[13px]">warning</span> معطل مانده
                         </span>
                     @endif
@@ -37,29 +38,23 @@
         </div>
 
         @if($isOwner)
-            <div wire:key="workflow-card-owner-actions-{{ $wf->id }}" class="flex items-center gap-1 shrink-0 bg-[var(--md-sys-color-surface-container-lowest)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] rounded-[14px] p-1 opacity-100 sm:opacity-50 group-hover/wf:opacity-100 transition-opacity duration-200">
+            <div wire:key="workflow-card-owner-actions-{{ $wf->id }}" class="flex items-center gap-1 shrink-0 opacity-100 sm:opacity-50 group-hover/wf:opacity-100 transition-opacity duration-200">
                 @if($isDraft)
                     <div wire:key="workflow-card-draft-actions-{{ $wf->id }}" class="contents">
-                        <button type="button" wire:click="openEditWorkflow({{ $wf->id }})" title="ویرایش" class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-surface)_8%,transparent)] hover:text-[var(--md-sys-color-on-surface)] active:scale-[0.95] transition-all duration-200">
-                            <span class="material-symbols-rounded text-[18px]">edit</span>
-                        </button>
-                        <x-ui.buttons.form wire:click="startWorkflow({{ $wf->id }})" size="icon" variant="tonal" icon="play_arrow" title="شروع چرخه" class="w-8 h-8 rounded-lg !p-0 !min-w-0" />
+                        <x-ui.buttons.form wire:click="openEditWorkflow({{ $wf->id }})" size="sm-icon" variant="tonal" icon="edit" title="ویرایش" aria-label="ویرایش"/>
+                        <x-ui.buttons.form wire:click="startWorkflow({{ $wf->id }})" size="sm-icon" variant="tonal" icon="play_arrow" title="شروع چرخه" aria-label="شروع چرخه"/>
                     </div>
                 @endif
-                <x-ui.buttons.form wire:key="workflow-card-copy-{{ $wf->id }}" wire:click="runAgain({{ $wf->id }}, true)" size="icon" variant="ghost" icon="content_copy" loading="runAgain" title="تکثیر چرخه (پیش‌نویس تازه)" class="w-8 h-8 rounded-lg !p-0 !min-w-0" />
-                <button type="button" wire:click="saveAsTemplate({{ $wf->id }})" title="ذخیره به‌عنوان الگو" class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-surface)_8%,transparent)] hover:text-[var(--md-sys-color-primary)] active:scale-[0.95] transition-all duration-200">
-                    <span class="material-symbols-rounded text-[18px]">bookmark_add</span>
-                </button>
-                <button type="button" x-on:click="{{ confirmDialog('cancelWorkflow', 'لغو چرخه', 'اجرای این چرخه متوقف شود؟ وظیفهٔ ناتمام مرحلهٔ فعلی به حالت «توقف» می‌رود.', $wf->id, 'dispatch', 'danger') }}" title="لغو چرخه" class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-error)_12%,transparent)] hover:text-[var(--md-sys-color-error)] active:scale-[0.95] transition-all duration-200">
-                    <span class="material-symbols-rounded text-[18px]">cancel</span>
-                </button>
+                <x-ui.buttons.form wire:key="workflow-card-copy-{{ $wf->id }}" wire:click="runAgain({{ $wf->id }}, true)" size="sm-icon" variant="tonal" icon="content_copy" loading="runAgain" title="تکثیر چرخه (پیش‌نویس تازه)" aria-label="تکثیر چرخه"/>
+                <x-ui.buttons.form wire:click="saveAsTemplate({{ $wf->id }})" size="sm-icon" variant="tonal" icon="bookmark_add" title="ذخیره به‌عنوان الگو" aria-label="ذخیره به‌عنوان الگو"/>
+                <x-ui.buttons.form x-on:click="{{ confirmDialog('cancelWorkflow', 'لغو چرخه', 'اجرای این چرخه متوقف شود؟ وظیفهٔ ناتمام مرحلهٔ فعلی به حالت «توقف» می‌رود', $wf->id, 'dispatch', 'danger') }}" size="sm-icon" variant="tonal" icon="cancel" title="لغو چرخه" aria-label="لغو چرخه"/>
             </div>
         @endif
     </div>
 
     <!-- Body -->
     @if($isDraft)
-        <div wire:key="workflow-card-draft-body-{{ $wf->id }}" class="flex flex-col items-center justify-center py-6 px-4 rounded-xl border border-dashed border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_60%,transparent)] bg-[var(--md-sys-color-surface-container-lowest)] text-center animate-toast-in">
+        <div wire:key="workflow-card-draft-body-{{ $wf->id }}" class="flex flex-col items-center justify-center py-6 px-4 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] text-center animate-toast-in">
             <span class="material-symbols-rounded text-[28px] text-[var(--md-sys-color-on-surface-variant)] opacity-40 mb-2">linear_scale</span>
             <p class="text-[13px] font-medium text-[var(--md-sys-color-on-surface-variant)]">
                 {{ convertToPersian($totalSteps) }} مرحله تعریف‌شده است.<br>چرخه هنوز اجرا نشده است. برای شروع مرحلهٔ اول، دکمهٔ <strong class="text-[var(--md-sys-color-primary)]">شروع</strong> را بزنید.
@@ -69,15 +64,15 @@
         <div wire:key="workflow-card-active-body-{{ $wf->id }}" class="flex flex-col space-y-4 pt-3 border-t border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]">
 
             <!-- Current Step Info Card -->
-            <div class="relative flex items-center gap-3.5 rounded-xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] bg-[var(--md-sys-color-surface-container-lowest)] p-3">
-                <div class="flex items-center justify-center w-9 h-9 rounded-xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)] bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] text-[14px] font-black shrink-0 shadow-sm">
+            <div class="relative flex items-center gap-3.5 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] p-3">
+                <div class="flex items-center justify-center w-9 h-9 rounded-xl bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] text-[14px] font-black shrink-0">
                     {{ convertToPersian($stepNumber) }}
                 </div>
                 <div class="flex-1 min-w-0">
                     <p class="text-[13px] font-bold text-[var(--md-sys-color-on-surface)] truncate">{{ $currentStep['label'] }}</p>
                     <p class="flex items-center gap-1.5 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] mt-0.5 truncate">
                         <span class="material-symbols-rounded text-[14px] opacity-70">group</span>
-                        مسئولان: {{ collect($currentStep['assignee_user_ids'] ?? [])->map(fn($id) => $memberNames[$id] ?? ((int) $id === (int) auth()->id() ? 'شما' : '—'))->implode('، ') ?: '—' }}
+                        مسئولان: {{ $workflowPresenter->assigneeNames($currentStep, $memberNames, (int) auth()->id()) }}
                     </p>
                 </div>
             </div>
@@ -86,7 +81,7 @@
             @if($isPopulated)
                 <div wire:key="workflow-step-render-populated-{{ $wf->id }}" class="animate-toast-in">
                     @if($task && !$task->trashed())
-                        <div wire:key="workflow-populated-task-live-{{ $wf->id }}" class="relative overflow-hidden rounded-xl border border-[color-mix(in_srgb,var(--md-sys-color-primary)_20%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-primary)_4%,transparent)] p-3.5 shadow-sm transition-colors duration-300 hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_6%,transparent)]">
+                        <div wire:key="workflow-populated-task-live-{{ $wf->id }}" class="relative overflow-hidden rounded-xl bg-[var(--md-sys-color-surface-container-highest)] p-3.5 transition-colors duration-300">
                             <div class="absolute inset-y-0 right-0 w-[3px] bg-[var(--md-sys-color-primary)]"></div>
 
                             <div class="flex items-start justify-between gap-3">
@@ -110,20 +105,18 @@
                                     باز کردن وظیفه <span class="material-symbols-rounded text-[16px]">arrow_forward</span>
                                 </a>
                                 @if($isOwner)
-                                    <button type="button" x-on:click="{{ confirmDialog('forceAdvance', 'عبور از مرحلهٔ فعلی', 'بدون تکمیل کار این مرحله ادامه می‌دهید؟ وظیفهٔ ناتمام آن متوقف می‌شود؛ اگر آخرین مرحله باشد، چرخه پایان می‌یابد.', [$wf->id, $wf->current_step], 'dispatch', 'danger') }}" class="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--md-sys-color-error)] opacity-80 hover:opacity-100 hover:underline active:scale-[0.97] transition-all">
-                                        عبور از مرحلهٔ فعلی <span class="material-symbols-rounded text-[14px]">fast_forward</span>
-                                    </button>
+                                    <x-ui.buttons.form variant="danger" size="sm" icon="fast_forward" x-on:click="{{ confirmDialog('forceAdvance', 'عبور از مرحلهٔ فعلی', 'بدون تکمیل کار این مرحله ادامه می‌دهید؟ وظیفهٔ ناتمام آن متوقف می‌شود؛ اگر آخرین مرحله باشد، چرخه پایان می‌یابد', [$wf->id, $wf->current_step], 'dispatch', 'danger') }}">عبور از مرحلهٔ فعلی</x-ui.buttons.form>
                                 @endif
                             </div>
                         </div>
                     @else
-                        <div wire:key="workflow-populated-task-deleted-{{ $wf->id }}" class="flex items-center justify-between gap-2 rounded-xl border border-[color-mix(in_srgb,var(--md-sys-color-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-error)_5%,transparent)] p-3 shadow-sm">
+                        <div wire:key="workflow-populated-task-deleted-{{ $wf->id }}" class="flex items-center justify-between gap-2 rounded-xl bg-[color-mix(in_srgb,var(--md-sys-color-error)_5%,transparent)] p-3">
                             <span class="flex items-center gap-1.5 text-[12px] font-medium text-[var(--md-sys-color-error)]">
                                 <span class="material-symbols-rounded text-[16px]">delete_forever</span>
                                 وظیفهٔ این مرحله حذف شده است.
                             </span>
                             @if($isOwner)
-                                <button type="button" x-on:click="{{ confirmDialog('forceAdvance', 'عبور از مرحلهٔ فعلی', 'بدون تکمیل کار این مرحله ادامه می‌دهید؟ وظیفهٔ ناتمام آن متوقف می‌شود؛ اگر آخرین مرحله باشد، چرخه پایان می‌یابد.', [$wf->id, $wf->current_step], 'dispatch', 'danger') }}" class="text-[11px] font-bold text-[var(--md-sys-color-error)] underline underline-offset-2 hover:text-[color-mix(in_srgb,var(--md-sys-color-error)_80%,black)] transition-colors">عبور از مرحلهٔ فعلی</button>
+                                <x-ui.buttons.form variant="tonal" size="sm" x-on:click="{{ confirmDialog('forceAdvance', 'عبور از مرحلهٔ فعلی', 'بدون تکمیل کار این مرحله ادامه می‌دهید؟ وظیفهٔ ناتمام آن متوقف می‌شود؛ اگر آخرین مرحله باشد، چرخه پایان می‌یابد', [$wf->id, $wf->current_step], 'dispatch', 'danger') }}">عبور از مرحلهٔ فعلی</x-ui.buttons.form>
                             @endif
                         </div>
                     @endif
@@ -135,8 +128,8 @@
                     <div wire:key="workflow-step-render-approval-{{ $wf->id }}" class="flex flex-col gap-3 animate-toast-in">
                         <x-ui.forms.input label="دلیل تأیید یا رد (اختیاری)" name="stepNotes.{{ $wf->id }}" wire:model="stepNotes.{{ $wf->id }}"/>
                         <div class="flex items-center gap-2">
-                            <x-ui.buttons.form wire:click="advanceStep({{ $wf->id }}, {{ $wf->current_step }}, true)" icon="check_circle" class="flex-1 justify-center shadow-sm hover:shadow-md transition-shadow">تأیید و ادامه</x-ui.buttons.form>
-                            <x-ui.buttons.form x-on:click="{{ confirmDialog('advanceStep', 'رد و بازگشت', 'این مرحله رد و بازگردانده شود؟', [$wf->id, $wf->current_step, false], 'dispatch', 'danger') }}" variant="danger" icon="undo" class="flex-1 justify-center shadow-sm hover:shadow-md transition-shadow">رد و بازگشت</x-ui.buttons.form>
+                            <x-ui.buttons.form wire:click="advanceStep({{ $wf->id }}, {{ $wf->current_step }}, true)" icon="check_circle" class="flex-1 justify-center">تأیید و ادامه</x-ui.buttons.form>
+                            <x-ui.buttons.form x-on:click="{{ confirmDialog('advanceStep', 'رد و بازگشت', 'این مرحله رد و بازگردانده شود؟', [$wf->id, $wf->current_step, false], 'dispatch', 'danger') }}" variant="danger" icon="undo" class="flex-1 justify-center">رد و بازگشت</x-ui.buttons.form>
                         </div>
                     </div>
                 @endif
@@ -146,7 +139,7 @@
                 @if($canAct)
                     <div wire:key="workflow-step-render-action-{{ $wf->id }}" class="flex flex-col gap-3 animate-toast-in">
                         <x-ui.forms.input label="گزارش اقدام (اختیاری)" name="stepNotes.{{ $wf->id }}" wire:model="stepNotes.{{ $wf->id }}"/>
-                        <x-ui.buttons.form wire:click="advanceStep({{ $wf->id }}, {{ $wf->current_step }}, true)" icon="task_alt" class="w-full justify-center shadow-sm hover:shadow-md transition-shadow">تکمیل و ادامه</x-ui.buttons.form>
+                        <x-ui.buttons.form wire:click="advanceStep({{ $wf->id }}, {{ $wf->current_step }}, true)" icon="task_alt" class="w-full justify-center">تکمیل و ادامه</x-ui.buttons.form>
                     </div>
                 @endif
             @endif
@@ -155,27 +148,24 @@
             @if($canAct)
                 <div wire:key="workflow-reassign-trigger-{{ $wf->id }}" class="pt-1">
                     @if($reassigningWorkflowId === $wf->id)
-                        <div wire:key="workflow-reassign-open-{{ $wf->id }}" class="rounded-xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)] bg-[var(--md-sys-color-surface-container-lowest)] p-3 space-y-2.5 animate-toast-in shadow-sm">
-                            <div class="bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] rounded-lg p-1 min-h-[40px]">
-                                <x-dashboard.member-picker wire:key="workflow-reassign-picker-{{ $wf->id }}" model="reassignSelection.{{ $wf->id }}" :candidates="$memberCandidates" :dept-options="$this->deptOptions" bulk rounded="rounded-md" size="sm"/>
+                        <div wire:key="workflow-reassign-open-{{ $wf->id }}" class="rounded-xl bg-[var(--md-sys-color-surface-container-highest)] p-3 space-y-2.5 animate-toast-in">
+                            <div class="bg-[var(--md-sys-color-surface)] rounded-xl p-1 min-h-[40px]">
+                                <x-dashboard.member-picker wire:key="workflow-reassign-picker-{{ $wf->id }}" model="reassignSelection.{{ $wf->id }}" :candidates="$memberCandidates" :dept-options="$this->deptOptions" bulk rounded="rounded-xl" size="sm"/>
                             </div>
                             <div class="flex items-center gap-2 pt-1">
-                                <x-ui.buttons.form wire:click="closeReassign" variant="ghost" class="flex-1 justify-center bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)]">انصراف</x-ui.buttons.form>
-                                <x-ui.buttons.form wire:click="reassignStep({{ $wf->id }})" variant="tonal" icon="check" class="flex-1 justify-center">ثبت مسئولان مرحله</x-ui.buttons.form>
+                                <x-ui.buttons.form wire:click="closeReassign" variant="tonal" class="flex-1 justify-center">انصراف</x-ui.buttons.form>
+                                <x-ui.buttons.form wire:click="reassignStep({{ $wf->id }})" variant="tonal" icon="task_alt" class="flex-1 justify-center">ثبت مسئولان مرحله</x-ui.buttons.form>
                             </div>
                         </div>
                     @else
-                        <button type="button" wire:key="workflow-reassign-closed-{{ $wf->id }}" wire:click="openReassign({{ $wf->id }})" class="group/reassign inline-flex items-center gap-1.5 text-[12px] font-bold text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-primary)] active:scale-[0.97] transition-all duration-200">
-                            <span class="material-symbols-rounded text-[16px] group-hover/reassign:-rotate-12 transition-transform duration-300">manage_accounts</span>
-                            تغییر مسئولان مرحله
-                        </button>
+                        <x-ui.buttons.form wire:key="workflow-reassign-closed-{{ $wf->id }}" wire:click="openReassign({{ $wf->id }})" variant="tonal" size="sm" icon="manage_accounts">تغییر مسئولان مرحله</x-ui.buttons.form>
                     @endif
                 </div>
             @endif
 
             <!-- Log History -->
             @if(!empty($wf->step_log))
-                <div wire:key="workflow-log-{{ $wf->id }}" x-data="{ open: false }" class="rounded-xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] bg-[var(--md-sys-color-surface-container-lowest)] overflow-hidden mt-2">
+                <div wire:key="workflow-log-{{ $wf->id }}" x-data="{ open: false }" class="rounded-xl bg-[var(--md-sys-color-surface-container-highest)] overflow-hidden mt-2">
                     <button type="button" @click="open = !open" :aria-expanded="open" class="w-full flex items-center justify-between cursor-pointer p-3 select-none hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_4%,transparent)] transition-colors">
                         <span class="flex items-center gap-1.5 text-[12px] font-bold text-[var(--md-sys-color-on-surface)]">
                             <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-on-surface-variant)]">history</span>
@@ -194,13 +184,13 @@
 
                                 <div class="flex items-center gap-2.5 text-[10px]">
                                     @if(($entry['approved'] ?? true) === false)
-                                        <span class="inline-flex items-center h-4 px-1.5 rounded-sm bg-[color-mix(in_srgb,var(--md-sys-color-error)_12%,transparent)] text-[var(--md-sys-color-error)] font-bold">رد شد</span>
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-lg bg-[color-mix(in_srgb,var(--md-sys-color-error)_12%,transparent)] text-[var(--md-sys-color-error)] font-bold">رد شد</span>
                                     @endif
                                     @if($entry['forced'] ?? false)
-                                        <span class="inline-flex items-center h-4 px-1.5 rounded-sm bg-[color-mix(in_srgb,var(--md-sys-color-warning)_15%,transparent)] text-[var(--md-sys-color-warning)] font-bold">با تصمیم مدیر</span>
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-lg bg-[color-mix(in_srgb,var(--md-sys-color-warning)_15%,transparent)] text-[var(--md-sys-color-warning)] font-bold">با تصمیم مدیر</span>
                                     @endif
                                     @if(!empty($entry['event']))
-                                        <span class="inline-flex items-center h-4 px-1.5 rounded-sm bg-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_25%,transparent)] text-[var(--md-sys-color-on-surface-variant)] font-bold">{{ ['reassigned' => 'تغییر مسئولان', 'task_detached' => 'جداشدن وظیفه', 'project_deleted' => 'لغو با حذف پروژه', 'restored' => 'بازیابی'][$entry['event']] ?? $entry['event'] }}</span>
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-lg bg-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_25%,transparent)] text-[var(--md-sys-color-on-surface-variant)] font-bold">{{ ['reassigned' => 'تغییر مسئولان', 'task_detached' => 'جداشدن وظیفه', 'project_deleted' => 'لغو با حذف پروژه', 'restored' => 'بازیابی'][$entry['event']] ?? $entry['event'] }}</span>
                                     @endif
                                     <span class="opacity-70 flex items-center gap-1 font-medium">
                                         <span class="material-symbols-rounded text-[12px]">schedule</span>

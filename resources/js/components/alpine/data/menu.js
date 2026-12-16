@@ -1,14 +1,21 @@
+import { prefetchModule } from '../module-runtime.js';
 import fancyboxMixin from '../mixins/fancybox.js';
 import highlightMatchMixin from '../mixins/highlightMatch.js';
 import persistentStateMixin from '../mixins/persistentState.js';
+import newTabMixin from '../mixins/newTab.js';
+import { OLD_PINS_KEY, PIN_LIMIT, PINS_EVENT, PINS_KEY, eligiblePinCount, readPins, writePins } from './shortcut.js';
 
-const withSearchKey = (i) => ({...i, _searchKey: `${i.title || ''} ${i.sub || ''} ${i.module || ''}`.toLowerCase()});
+const PIN_KEYS = {taskboard: 'tasks', project: 'projects', announce: 'post', faq: 'faqs', channel: 'channels'};
+
+const pinKeyOf = (i) => (i.href === '-' || i.adminOnly || i.pin === null ? null : i.pin ?? PIN_KEYS[i.module] ?? i.module ?? null);
+
+const withSearchKey = (i) => ({...i, pin: pinKeyOf(i), _searchKey: `${i.title || ''} ${i.sub || ''} ${i.module || ''}`.toLowerCase()});
 
 const BASE_ITEMS = [
     {id: 'admin-controller', href: '/admin', icon: 'admin_panel_settings', title: 'پنل مدیریت', sub: 'تنظیمات سیستمی', adminOnly: true, group: 'اصلی'},
-    {id: 'dashboard-controller', href: '/dashboard', icon: 'home', title: 'داشبورد', sub: 'نمای کلی', group: 'اصلی'},
+    {id: 'dashboard-controller', href: '/dashboard', icon: 'home', title: 'خانه', sub: 'صفحهٔ اصلی', pin: 'home', group: 'اصلی'},
     {id: 'profile-controller', href: '/profile?tab=info', icon: 'person', title: 'پروفایل', sub: 'حساب و اطلاعات', module: 'profile', group: 'پروفایل'},
-    {id: 'onboarding-controller', href: '/profile?tab=onboarding', icon: 'apartment', title: 'آنبوردینگ', sub: 'آشنایی با شرکت', module: 'profile', group: 'پروفایل'},
+    {id: 'onboarding-controller', href: '/profile?tab=onboarding', icon: 'apartment', title: 'آنبوردینگ', sub: 'آشنایی با شرکت', module: 'profile', pin: null, group: 'پروفایل'},
     {id: 'tasks-controller', href: '/tasks', icon: 'dashboard', title: 'برد وظایف', sub: 'فردی/تیمی', module: 'taskboard', group: 'فضای کاری'},
     {id: 'projects-controller', href: '/projects', icon: 'workspaces', title: 'پروژه‌ها', sub: 'فضای کاری تیمی', module: 'project', group: 'فضای کاری'},
     {id: 'tasksheet-controller', href: '/tasksheet', icon: 'assignment_turned_in', title: 'تسک‌شیت', sub: 'گزارش عملکرد شخصی', module: 'tasksheet', group: 'فضای کاری'},
@@ -18,23 +25,23 @@ const BASE_ITEMS = [
     {id: 'dms-controller', href: '/dms', icon: 'folder_open', title: 'مدیریت اسناد', sub: 'سرویس', module: 'dms', group: 'دانش سازمانی'},
     {id: 'launchpad-controller', href: '/launchpad', icon: 'rocket_launch', title: 'پیشخوان برنامه‌ها', sub: 'برنامه‌های تعاملی', module: 'launchpad', group: 'خدمات', ai: true},
     {id: 'library-controller', href: '/knowledge?tab=reports', icon: 'menu_book', title: 'کتابخانه (گزارشات)', sub: 'گزارش‌های رسمی واحدها', module: 'knowledge', group: 'دانش سازمانی'},
-    {id: 'media-controller', href: '/knowledge?tab=media', icon: 'video_library', title: 'رسانه', sub: 'صوت و ویدیوی آموزشی', module: 'knowledge', offKey: 'knowledge:media', group: 'دانش سازمانی'},
+    {id: 'media-controller', href: '/knowledge?tab=media', icon: 'video_library', title: 'رسانه', sub: 'صوت و ویدیوی آموزشی', module: 'knowledge', pin: null, offKey: 'knowledge:media', group: 'دانش سازمانی'},
     {id: 'ths-controller', href: '/ths', icon: 'support_agent', title: 'تیکتینگ', sub: 'ثبت و پیگیری', module: 'ths', group: 'خدمات', aiView: 'ths:ai'},
-    {id: 'suggestion-controller', href: '/suggestion', icon: 'lightbulb', title: 'پیشنهادات', sub: 'کانون نقاط نظر سازمانی', group: 'سازمان'},
+    {id: 'suggestion-controller', href: '/suggestion', icon: 'lightbulb', title: 'پیشنهادات', sub: 'کانون نقاط نظر سازمانی', pin: 'suggestion', group: 'سازمان'},
     {id: 'reservation-seat', href: '/reservation?tab=seat', icon: 'chair_alt', title: 'رزرو میز', sub: 'جایگاه اداری', resourceType: 'seat', module: 'reservation', group: 'رزرواسیون'},
     {id: 'reservation-spot', href: '/reservation?tab=spot', icon: 'local_parking', title: 'رزرو پارکینگ', sub: 'جای پارک', resourceType: 'spot', module: 'reservation', group: 'رزرواسیون'},
     {id: 'reservation-car', href: '/reservation?tab=car', icon: 'directions_car', title: 'رزرو خودرو', sub: 'ماشین شرکت', resourceType: 'car', module: 'reservation', group: 'رزرواسیون'},
     {id: 'reservation-appointment', href: '/reservation?tab=meeting', icon: 'event_available', title: 'رزرو ملاقات', sub: 'جلسه کاری', resourceType: 'meeting', module: 'reservation', group: 'رزرواسیون'},
-    {id: 'contacts-controller', href: '/contacts', icon: 'perm_contact_calendar', title: 'مخاطبین (پیام‌رسان)', sub: 'پیام‌رسان داخلی', module: 'contact', group: 'ارتباطات', aiView: 'contact:ai'},
+    {id: 'contacts-controller', href: '/contacts', icon: 'perm_contact_calendar', title: 'پیام‌رسان', sub: 'پیام‌رسان داخلی', module: 'contact', group: 'ارتباطات', aiView: 'contact:ai'},
     {id: 'channels', href: '/channels', icon: 'campaign', title: 'گروه‌ها', sub: 'گروه‌های موضوعی', module: 'channel', group: 'ارتباطات', aiView: 'channel:ai'},
-    {id: 'ads-controller', href: '/ads', icon: 'work', title: 'فرصت‌های شغلی', sub: 'استخدامی', group: 'سازمان'},
-    {id: 'authority-controller', href: '/authority', icon: 'verified_user', title: 'اختیارات', sub: 'واحدهای سازمانی', group: 'سازمان'},
+    {id: 'ads-controller', href: '/ads', icon: 'work', title: 'فرصت‌های شغلی', sub: 'استخدامی', pin: 'ads', group: 'سازمان'},
+    {id: 'authority-controller', href: '/authority', icon: 'verified_user', title: 'اختیارات', sub: 'واحدهای سازمانی', pin: 'authority', group: 'سازمان'},
     {id: 'energy-controller', href: '/energy', icon: 'energy', title: 'پرسشنامه انرژی', sub: 'ارزیابی فردی', module: 'energy', group: 'سازمان'},
     {id: 'calculator-controller', href: '-', icon: 'computer', title: 'ماشین‌حساب', sub: 'محاسبه و مرور نتیجه‌ها', action: 'calculate', group: 'ابزارها'},
     {id: 'stopwatch-controller', href: '-', icon: 'timer', title: 'زمان‌سنج', sub: 'شمارش معکوس با زنگ', action: 'stopwatch', group: 'ابزارها'},
     {id: 'radio-controller', href: '-', icon: 'radio', title: 'رادیو', sub: 'موسیقی آنلاین', action: 'radio', group: 'ابزارها'},
-    {id: 'documents-controller', href: '/profile?tab=documents', icon: 'folder_open', title: 'مدارک و اسناد', sub: 'آپلود و دانلود', module: 'profile', group: 'پروفایل'},
-    {id: 'credentials-controller', href: '/profile?tab=credentials', icon: 'verified_user', title: 'دسترس', sub: 'مجوزها و رمزها', module: 'profile', group: 'پروفایل'},
+    {id: 'documents-controller', href: '/profile?tab=documents', icon: 'folder_open', title: 'مدارک و اسناد', sub: 'آپلود و دانلود', module: 'profile', pin: null, group: 'پروفایل'},
+    {id: 'credentials-controller', href: '/profile?tab=credentials', icon: 'verified_user', title: 'دسترس', sub: 'مجوزها و رمزها', module: 'profile', pin: null, group: 'پروفایل'},
     {id: 'analytics-controller', href: '/analytics', icon: 'analytics', title: 'تحلیل‌های سازمانی', sub: 'آمار منابع انسانی', module: 'analytics', group: 'سازمان'},
     {id: 'post-tab', href: '/dashboard?tab=post', icon: 'announcement', title: 'اعلانات', sub: 'اطلاعیه‌های سازمان', module: 'announce', group: 'ارتباطات'},
     {id: 'feed-tab', href: '/dashboard?tab=feed', icon: 'newspaper', title: 'اخبار', sub: 'خبرهای سازمان', module: 'feed', group: 'ارتباطات'},
@@ -71,7 +78,6 @@ const RECENT_MAX = 8;
 const LAST_ITEM_KEY = 'menu-last-item-id';
 const VIEW_MODE_KEY = 'menu-view-mode';
 const SORT_ALPHA_KEY = 'menu-sort-alpha';
-const DECLUTTER_KEY = 'menu-declutter';
 const MQ_LARGE = '(min-width: 640px)';
 const SWIPE_THRESHOLD = 50;
 const WHEEL_THRESHOLD = 20;
@@ -92,13 +98,18 @@ export default function menu(options = {}) {
     let filterSource = null, filterQuery = null, filterCache = null;
     let pagesFor = null, pagesCache = null;
     let hintsTabs = null, hintsQuery = null, hintsCache = NO_HINTS;
-    let mql = null, mediaListener = null, declutterListener = null, declutterToggleListener = null;
+    let desktopMql = null, desktopListener = null;
+    let mql = null, mediaListener = null, declutterToggleListener = null, sheetListener = null, pinsListener = null;
+    const shortcutKeys = new Set(options.shortcutKeys || []);
 
     return {
         ...fancyboxMixin(),
         ...highlightMatchMixin(),
         ...persistentStateMixin(),
+        ...newTabMixin(),
         menuOpen: false,
+        railTabs: [],
+        railActive: '',
         items: [],
         homeTabs: [],
         current: 0,
@@ -110,7 +121,6 @@ export default function menu(options = {}) {
         pinEditMode: false,
         viewMode: 'grid',
         sortAlpha: false,
-        declutter: false,
         isDark: false,
         touchStartX: 0,
         touchEndX: 0,
@@ -119,6 +129,7 @@ export default function menu(options = {}) {
         wheelAt: 0,
 
         _pinsVersion: 0,
+        pins: [],
 
         get hasAiItems() {
             return this.items.some((item) => item.ai);
@@ -129,15 +140,15 @@ export default function menu(options = {}) {
         },
 
         get sortedItems() {
-            const pins = this.$store.pinned.sets.menu;
+            const pins = this.pins;
             const alpha = this.sortAlpha;
-            if (!alpha && !pins?.size) return this.items;
+            if (!alpha && !pins.length) return this.items;
 
             const key = (alpha ? '1|' : '0|') + this._pinsVersion;
             if (sortedKey === key) return sortedCache;
 
             const top = [], rest = [];
-            for (const item of this.items) (pins?.has(item.id) ? top : rest).push(item);
+            for (const item of this.items) (pins.includes(item.pin) ? top : rest).push(item);
             if (alpha) {
                 top.sort(byTitle);
                 rest.sort(byTitle);
@@ -188,14 +199,14 @@ export default function menu(options = {}) {
                 return recentCache;
             }
 
-            const q = this.search.trim().toLowerCase();
+            const q = foldSearch(this.search);
             if (!q) return null;
 
             const source = this.sortedItems;
             if (filterSource !== source || filterQuery !== q) {
                 filterSource = source;
                 filterQuery = q;
-                filterCache = source.filter((item) => item._searchKey.includes(q));
+                filterCache = source.filter((item) => foldSearch(item._searchKey).includes(q));
             }
             return filterCache;
         },
@@ -279,10 +290,8 @@ export default function menu(options = {}) {
         },
 
         toggleDeclutter() {
-            this.declutter = !this.declutter;
-            document.documentElement.classList.toggle('declutter', this.declutter);
-            this._saveState(DECLUTTER_KEY, this.declutter);
-            window.dispatchEvent(new CustomEvent('declutter', {detail: {on: this.declutter}}));
+            const focus = this.$store.focus;
+            focus.setDeclutter(!focus.declutter);
         },
 
         togglePinEdit() {
@@ -291,7 +300,7 @@ export default function menu(options = {}) {
         },
 
         isPinned(item) {
-            return item?.id ? this.$store.pinned.isPinned(item.id, 'menu') : false;
+            return !!item?.pin && this.pins.includes(item.pin);
         },
 
         togglePin(item, event) {
@@ -299,11 +308,15 @@ export default function menu(options = {}) {
                 event.preventDefault();
                 event.stopPropagation();
             }
-            if (!item?.id) return;
+            if (!item?.pin) return;
 
             const wasPinned = this.isPinned(item);
-            this.$store.pinned.togglePin(item.id, 'menu');
-            this._pinsVersion++;
+            const list = readPins();
+            if (!wasPinned && eligiblePinCount(list, (key) => shortcutKeys.has(key)) >= PIN_LIMIT) {
+                this.$dispatch('toast', {message: 'لیست پر است', type: 'warning'});
+                return;
+            }
+            writePins(wasPinned ? list.filter((key) => key !== item.pin) : [...list, item.pin]);
             this.focusIndex = null;
 
             if (!wasPinned && this.search.trim() === '' && !this.showRecentOnly) {
@@ -335,9 +348,39 @@ export default function menu(options = {}) {
                 event.preventDefault();
                 if (item.action) this.$dispatch(item.action);
             }
+            if (event.ctrlKey || event.metaKey || event.shiftKey) {
+                setTimeout(() => this.recordRecent(item), 0);
+                return;
+            }
             this.recordRecent(item);
-            if (event.ctrlKey || event.metaKey) return;
             this.closeMenu();
+        },
+
+        openInPlace(item, event) {
+            this.handleItemClick(item, event);
+            if (event.defaultPrevented || item.href === '-' || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            event.preventDefault();
+            document.documentElement.classList.remove('overflow-hidden');
+            let url = null;
+            try { url = new URL(item.href, location.origin); } catch (e) {}
+            if (url !== null && /^https?:$/.test(url.protocol) && url.origin !== location.origin) {
+                this.openNewTab(item.href);
+            } else if (url === null || url.origin !== location.origin || !window.Livewire || url.pathname.startsWith('/admin')) {
+                window.location.href = item.href;
+            } else if (url.pathname === '/dashboard' && location.pathname === '/dashboard' && url.searchParams.get('tab')) {
+                window.dispatchEvent(new CustomEvent('switch-tab', {detail: {tab: url.searchParams.get('tab')}}));
+            } else {
+                prefetchModule(item.module);
+                window.Livewire.navigate(item.href);
+            }
+        },
+
+        activate(item, event = null) {
+            if (this.wantsNewTab(event) && !item.disabled && item.href !== '-') {
+                if (this.openNewTab(item.href, event)) this.recordRecent(item);
+                return;
+            }
+            this.openInPlace(item, {...SYNTHETIC_EVENT, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }});
         },
 
         _focusPageEdge(last) {
@@ -377,14 +420,16 @@ export default function menu(options = {}) {
             this.focusIndex = items[Math.min(Math.max(target, 0), len - 1)].id;
         },
 
-        openFocused() {
+        openFocused(event = null) {
             const item = this.currentFocusableItems.find((i) => i.id === this.focusIndex);
-            if (item) this.handleItemClick(item, SYNTHETIC_EVENT);
+            if (item) this.activate(item, event);
         },
 
-        openTopResult() {
+        openTopResult(event = null) {
+            const tab = window.innerWidth < 1024 && this.search.trim() !== '' ? this.railTabs.find(t => this.railMatches(t)) : null;
+            if (tab) return this.openRailTab(tab.key);
             const item = this.currentFocusableItems[0];
-            if (item) this.handleItemClick(item, SYNTHETIC_EVENT);
+            if (item) this.activate(item, event);
         },
 
         handleWheel(e) {
@@ -418,7 +463,14 @@ export default function menu(options = {}) {
             if (key === 'Escape') { e.preventDefault(); return this.closeMenu(); }
 
             const input = this.searchEl;
-            const inSearch = document.activeElement === input;
+            const inSearch = document.activeElement === input || document.activeElement?.id === 'sheet_search';
+
+            if (key.startsWith('Arrow')) e.stopImmediatePropagation?.();
+
+            if (window.innerWidth < 1024) {
+                if (key === 'Enter' && inSearch) { e.preventDefault(); this.openTopResult(e); }
+                return;
+            }
 
             if (key === '/' && !inSearch) {
                 e.preventDefault();
@@ -428,8 +480,8 @@ export default function menu(options = {}) {
 
             if (key === 'Enter') {
                 e.preventDefault();
-                if (inSearch) this.openTopResult();
-                else this.openFocused();
+                if (inSearch) this.openTopResult(e);
+                else this.openFocused(e);
                 return;
             }
 
@@ -448,9 +500,27 @@ export default function menu(options = {}) {
             }
         },
 
+        loadRailTabs() {
+            const el = document.querySelector('[data-rail-tabs]');
+            try { this.railTabs = el ? JSON.parse(el.dataset.railTabs) : []; } catch (e) { this.railTabs = []; }
+            this.railActive = el?.dataset.railActive ?? '';
+        },
+
+        openRailTab(key) {
+            this.closeMenu();
+            if (location.pathname !== '/dashboard' && window.Livewire) return window.Livewire.navigate('/dashboard?tab=' + encodeURIComponent(key));
+            window.dispatchEvent(new CustomEvent('switch-tab', {detail: {tab: key}}));
+        },
+
+        railMatches(tab) {
+            const q = this.search.trim();
+            return q === '' || foldSearch(tab.label).includes(foldSearch(q));
+        },
+
         toggleMenu() {
             this.menuOpen = !this.menuOpen;
             if (this.menuOpen) {
+                this.loadRailTabs();
                 this.perPage = perPageFor(mql.matches);
                 this.current = this._pageForItem(this._loadState(LAST_ITEM_KEY, null));
             }
@@ -486,25 +556,40 @@ export default function menu(options = {}) {
             const off = new Set(options.off || []);
             const menuState = options.menuState || {};
 
+            const wide = window.innerWidth >= 1024;
+            const reservationRows = BASE_ITEMS.filter((base) => base.module === 'reservation' && !disabledTypes.has(base.resourceType));
+            const reservationPinId = options.reservationDefault ? reservationRows.find((base) => base.resourceType === options.reservationDefault)?.id : undefined;
+
             const items = [];
             for (const base of BASE_ITEMS) {
                 if ((!base.adminOnly || canAdmin) && !off.has(base.module) && !off.has(base.id.split('-')[0]) && (!base.requires || options[base.requires] === true) && !(base.resourceType && disabledTypes.has(base.resourceType)) && !(base.offKey && off.has(base.offKey))) {
                     const {id} = base;
                     const ai = base.aiView ? !!(options.aiViews && options.aiViews[base.aiView.split(':')[0]]) && !off.has(base.aiView) : base.ai;
+                    const pin = base.module === 'reservation' && id !== reservationPinId ? null : base.pin;
                     const item = Object.freeze({
                         ...base,
+                        pin,
                         ai,
                         aiIcon: ai === true,
                         agent: (options.agentModules || []).includes(base.module),
                         get hasNotification() {
-                            return globalThis.Alpine?.store('menuBadges')?.on(id, menuState[id]) ?? !!menuState[id];
+                            return globalThis.Alpine?.store('menuBadges')?.on(id, menuState[id], options.menuRevs?.[id]) ??!!menuState[id];
                         },
                     });
                     items.push(item);
                     itemMap.set(id, item);
                 }
             }
-            this.items = Object.freeze(items);
+            const home = itemMap.get('dashboard-controller');
+            const fitHome = (isWide) => {
+                if (!home) return;
+                if (isWide) itemMap.delete(home.id);
+                else itemMap.set(home.id, home);
+                this.items = Object.freeze(isWide ? items.filter((item) => item !== home) : items);
+                sortedKey = '';
+                recentFor = null;
+            };
+            fitHome(wide);
 
             this.homeTabs = Object.freeze(HOME_TABS
                 .filter((tab) => !tabIsOff(tab, off))
@@ -516,11 +601,34 @@ export default function menu(options = {}) {
             this.viewMode = VIEW_MODES.has(savedView) ? savedView : 'grid';
 
             this.sortAlpha = !!this._loadState(SORT_ALPHA_KEY, false);
-            this.declutter = !!this._loadState(DECLUTTER_KEY, false);
-            declutterListener = (e) => { this.declutter = !!e?.detail?.on; };
-            window.addEventListener('declutter', declutterListener);
+
+            const oldPins = this._loadState(OLD_PINS_KEY, null);
+            if (oldPins !== null) {
+                const legacy = Array.isArray(oldPins) ? oldPins : [];
+                const pinOf = (id) => BASE_ITEMS.find((base) => base.id === id)?.pin;
+                const merged = [...readPins()];
+                for (const key of legacy.map(pinOf)) {
+                    if (key && shortcutKeys.has(key) && !merged.includes(key) && eligiblePinCount(merged, (k) => shortcutKeys.has(k)) < PIN_LIMIT) merged.push(key);
+                }
+                if (writePins(merged)) {
+                    const left = legacy.filter((id) => !merged.includes(pinOf(id)));
+                    if (left.length) this._saveState(OLD_PINS_KEY, left);
+                    else this._clearState(OLD_PINS_KEY);
+                }
+            }
+            this.pins = readPins();
+            pinsListener = (e) => {
+                if (e.key && e.key !== PINS_KEY) return;
+                this.pins = readPins();
+                this._pinsVersion++;
+            };
+            window.addEventListener(PINS_EVENT, pinsListener);
+            window.addEventListener('storage', pinsListener);
+
             declutterToggleListener = () => this.toggleDeclutter();
             window.addEventListener('declutter-toggle', declutterToggleListener);
+            sheetListener = () => { if (!this.menuOpen) this.toggleMenu(); };
+            window.addEventListener('menu-sheet', sheetListener);
 
             if (window.ThemeManager?.getUserMode) {
                 this.isDark = window.ThemeManager.getUserMode() === 'dark';
@@ -532,6 +640,13 @@ export default function menu(options = {}) {
             this.perPage = perPageFor(mql.matches);
             mediaListener = (e) => this.updatePerPage(e);
             mql.addEventListener('change', mediaListener);
+
+            desktopMql = window.matchMedia('(min-width: 1024px)');
+            desktopListener = (e) => {
+                fitHome(e.matches);
+                if (this.menuOpen) this.closeMenu();
+            };
+            desktopMql.addEventListener('change', desktopListener);
 
             this.current = this._pageForItem(this._loadState(LAST_ITEM_KEY, null));
 
@@ -551,9 +666,15 @@ export default function menu(options = {}) {
         },
 
         destroy() {
-            if (declutterListener) window.removeEventListener('declutter', declutterListener);
             if (declutterToggleListener) window.removeEventListener('declutter-toggle', declutterToggleListener);
+            if (sheetListener) window.removeEventListener('menu-sheet', sheetListener);
+            if (pinsListener) {
+                window.removeEventListener(PINS_EVENT, pinsListener);
+                window.removeEventListener('storage', pinsListener);
+            }
             if (mql && mediaListener) mql.removeEventListener('change', mediaListener);
+            if (desktopMql && desktopListener) desktopMql.removeEventListener('change', desktopListener);
+            document.documentElement.classList.remove('overflow-hidden');
         },
     };
 }

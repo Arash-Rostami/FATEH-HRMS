@@ -1,4 +1,4 @@
-<div class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden print:hidden">
+<div class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden print:hidden">
     <button type="button" wire:click="toggleActivity" class="w-full flex items-center gap-2 px-4 py-3 text-sm font-bold text-[var(--md-sys-color-on-surface)] hover:bg-[var(--md-sys-color-surface-container-low)] transition-colors">
         <span class="material-symbols-rounded text-[18px] transition-transform duration-200 {{ $activityOpen ? 'rotate-90' : '' }}">chevron_left</span>
         <span class="flex-1 flex items-center gap-2">
@@ -23,7 +23,7 @@
                         <div class="flex-1 min-w-0">
                             <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
                                 <span class="text-xs font-bold text-[var(--md-sys-color-on-surface)]" dir="auto">{{ $item['actor_name'] }}</span>
-                                <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]">{{ $item['label'] }}</span>
+                                <span class="text-[10px] px-2 py-0.5 rounded-lg bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]">{{ $item['label'] }}</span>
                                 @if($item['task_title'])
                                     <span class="text-[10px] text-[var(--md-sys-color-on-surface-variant)] opacity-70">·</span>
                                     @if($item['masked'])
@@ -32,7 +32,7 @@
                                         <a href="{{ route('tasks', ['open' => $item['task_id']]) }}" wire:navigate class="text-[10px] text-[var(--md-sys-color-primary)] hover:underline" dir="auto">{{ superClean($item['task_title']) }}</a>
                                     @endif
                                     @if($item['task_trashed'])
-                                        <x-ui.badge variant="danger" class="!px-1.5 !py-0.5 !text-[9px]">حذف‌شده</x-ui.badge>
+                                        <x-ui.badge variant="danger" compact>حذف‌شده</x-ui.badge>
                                     @endif
                                 @endif
                             </div>
@@ -51,8 +51,7 @@
 
             @if($feed['has_more'])
                 <div wire:key="tasksheet-activity-more" class="flex justify-center print:hidden">
-                    <x-ui.buttons.load-more action="loadMoreActivity" text="بارگذاری بیشتر" loading-text="در حال بارگذاری…" icon="expand_more"
-                        class="rounded-xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] px-5 py-2.5 text-xs font-medium text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition"/>
+                    <x-ui.buttons.load-more compact action="loadMoreActivity" />
                 </div>
             @endif
         </div>

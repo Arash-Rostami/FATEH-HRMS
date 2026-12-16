@@ -15,9 +15,40 @@ class HrAnalyticsService
 {
     use DepartmentAxis;
 
+    public function chartSnapshot(): array
+    {
+        $data = [];
+        $oldest = null;
+        $complete = true;
+
+        foreach (range('A', 'Q') as $chart) {
+            $entry = $this->chartEntry($chart);
+            $data['hr_' . strtolower($chart)] = $entry['data'];
+            $timestamp = $entry['generatedAt'];
+
+            if ($timestamp === null) {
+                $complete = false;
+            } elseif ($oldest === null || $timestamp < $oldest) {
+                $oldest = $timestamp;
+            }
+        }
+
+        return ['data' => $data, 'generatedAt' => $complete ? $oldest : null];
+    }
+
+    private function chartEntry(string $chart): array
+    {
+        $entry = ModelCacheVersion::rememberGlobal('hr:hr_' . strtolower($chart), fn () => [
+            'data' => $this->{"rawHr{$chart}Data"}(),
+            'generatedAt' => now()->timestamp,
+        ]);
+
+        return isset($entry['generatedAt']) ? $entry : ['data' => $entry, 'generatedAt' => null];
+    }
+
     public function getHrAData(): array
     {
-        return ModelCacheVersion::rememberGlobal('hr:hr_a', fn () => $this->rawHrAData());
+        return $this->chartEntry('A')['data'];
     }
 
     private function rawHrAData(): array
@@ -87,7 +118,7 @@ class HrAnalyticsService
 
     public function getHrBData(): array
     {
-        return ModelCacheVersion::rememberGlobal('hr:hr_b', fn () => $this->rawHrBData());
+        return $this->chartEntry('B')['data'];
     }
 
     private function rawHrBData(): array
@@ -157,7 +188,7 @@ class HrAnalyticsService
 
     public function getHrCData(): array
     {
-        return ModelCacheVersion::rememberGlobal('hr:hr_c', fn () => $this->rawHrCData());
+        return $this->chartEntry('C')['data'];
     }
 
     private function rawHrCData(): array
@@ -219,7 +250,7 @@ class HrAnalyticsService
 
     public function getHrDData(): array
     {
-        return ModelCacheVersion::rememberGlobal('hr:hr_d', fn () => $this->rawHrDData());
+        return $this->chartEntry('D')['data'];
     }
 
     private function rawHrDData(): array
@@ -276,7 +307,7 @@ class HrAnalyticsService
 
     public function getHrEData(): array
     {
-        return ModelCacheVersion::rememberGlobal('hr:hr_e', fn () => $this->rawHrEData());
+        return $this->chartEntry('E')['data'];
     }
 
     private function rawHrEData(): array
@@ -335,7 +366,7 @@ class HrAnalyticsService
 
     public function getHrFData(): array
     {
-        return ModelCacheVersion::rememberGlobal('hr:hr_f', fn () => $this->rawHrFData());
+        return $this->chartEntry('F')['data'];
     }
 
     private function rawHrFData(): array
@@ -401,7 +432,7 @@ class HrAnalyticsService
 
     public function getHrGData(): array
     {
-        return ModelCacheVersion::rememberGlobal('hr:hr_g', fn () => $this->rawHrGData());
+        return $this->chartEntry('G')['data'];
     }
 
     private function rawHrGData(): array
@@ -446,7 +477,7 @@ class HrAnalyticsService
 
     public function getHrHData(): array
     {
-        return ModelCacheVersion::rememberGlobal('hr:hr_h', fn () => $this->rawHrHData());
+        return $this->chartEntry('H')['data'];
     }
 
     private function rawHrHData(): array
@@ -523,7 +554,7 @@ class HrAnalyticsService
 
     public function getHrIData(): array
     {
-        return ModelCacheVersion::rememberGlobal('hr:hr_i', fn () => $this->rawHrIData());
+        return $this->chartEntry('I')['data'];
     }
 
     private function rawHrIData(): array
@@ -551,7 +582,7 @@ class HrAnalyticsService
 
     public function getHrJData(): array
     {
-        return ModelCacheVersion::rememberGlobal('hr:hr_j', fn () => $this->rawHrJData());
+        return $this->chartEntry('J')['data'];
     }
 
     private function rawHrJData(): array
@@ -578,7 +609,7 @@ class HrAnalyticsService
 
     public function getHrKData(): array
     {
-        return ModelCacheVersion::rememberGlobal('hr:hr_k', fn () => $this->rawHrKData());
+        return $this->chartEntry('K')['data'];
     }
 
     private function rawHrKData(): array
@@ -635,7 +666,7 @@ class HrAnalyticsService
 
     public function getHrLData(): array
     {
-        return ModelCacheVersion::rememberGlobal('hr:hr_l', fn () => $this->rawHrLData());
+        return $this->chartEntry('L')['data'];
     }
 
     private function rawHrLData(): array
@@ -663,7 +694,7 @@ class HrAnalyticsService
 
     public function getHrMData(): array
     {
-        return ModelCacheVersion::rememberGlobal('hr:hr_m', fn () => $this->rawHrMData());
+        return $this->chartEntry('M')['data'];
     }
 
     private function rawHrMData(): array
@@ -705,7 +736,7 @@ class HrAnalyticsService
 
     public function getHrNData(): array
     {
-        return ModelCacheVersion::rememberGlobal('hr:hr_n', fn () => $this->rawHrNData());
+        return $this->chartEntry('N')['data'];
     }
 
     private function rawHrNData(): array
@@ -761,7 +792,7 @@ class HrAnalyticsService
 
     public function getHrOData(): array
     {
-        return ModelCacheVersion::rememberGlobal('hr:hr_o', fn () => $this->rawHrOData());
+        return $this->chartEntry('O')['data'];
     }
 
     private function rawHrOData(): array
@@ -803,7 +834,7 @@ class HrAnalyticsService
 
     public function getHrPData(): array
     {
-        return ModelCacheVersion::rememberGlobal('hr:hr_p', fn () => $this->rawHrPData());
+        return $this->chartEntry('P')['data'];
     }
 
     private function rawHrPData(): array
@@ -839,7 +870,7 @@ class HrAnalyticsService
 
     public function getHrQData(): array
     {
-        return ModelCacheVersion::rememberGlobal('hr:hr_q', fn () => $this->rawHrQData());
+        return $this->chartEntry('Q')['data'];
     }
 
     private function rawHrQData(): array

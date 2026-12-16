@@ -37,6 +37,8 @@ use App\Support\CorrespondenceAccessPolicy;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use App\Services\Cache\ModelCacheVersion;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -269,20 +271,27 @@ class Workspace extends Component
         $this->form->moveParty($index, $by);
     }
 
-    public function addTag(string $value): void
+    public function addTag(string $value): bool
     {
+        $this->resetErrorBag('form.tags');
         if ($this->tagsLocked()) {
-            return;
+            return false;
         }
-        $this->form->addTag($value);
+        if ($this->form->addTag($value)) {
+            return true;
+        }
+        $this->addError('form.tags', 'حداکثر تعداد برچسب پر است');
+
+        return false;
     }
 
-    public function removeTag(int $index): void
+    public function removeTag(string $value): void
     {
         if ($this->tagsLocked()) {
             return;
         }
-        $this->form->removeTag($index);
+        $this->resetErrorBag('form.tags');
+        $this->form->removeTag($value);
     }
 
     public function addRouteParty(): void
@@ -685,6 +694,25 @@ class Workspace extends Component
     public function letterheads(): Collection
     {
         return Letterhead::query()->where('active', true)->orderBy('name')->get(['id', 'name', 'kind', 'size']);
+    }
+
+    #[Computed]
+    public function tagOptions(): array
+    {
+        $userId = (int) auth()->id();
+
+        return ModelCacheVersion::remember(Correspondence::class, "tag_options:u{$userId}", now()->addSeconds(ModelCacheVersion::defaultSeconds()), fn () => Correspondence::query()
+            ->where('user_id', $userId)
+            ->whereNotNull('tags')
+            ->latest('id')
+            ->limit(60)
+            ->pluck('tags')
+            ->flatten()
+            ->filter(fn ($tag) => is_string($tag) && $tag !== '')
+            ->unique()
+            ->take(50)
+            ->values()
+            ->all());
     }
 
     #[Computed]

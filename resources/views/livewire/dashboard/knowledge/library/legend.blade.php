@@ -22,10 +22,10 @@
             ['icon' => 'link', 'title' => 'پیوند یک لحظه', 'text' => '«کپی پیوند این لحظه» را بزنید و پیوند را برای همکار بفرستید. اگر به همان جلسه دسترسی داشته باشد، با زدن پخش از زمان مشخص‌شده شروع می‌کند.'],
         ],
     ];
-    $notes = ['رسانهٔ دلخواه را با «نشان کردن» ذخیره کنید و بعد از «فقط نشان‌شده‌ها» پیدایش کنید. نشان‌های شخصی در همین مرورگر می‌مانند.', 'در «رسانه»، فایل‌ها و مجموعه‌های منتشرشده‌ای را می‌بینید که به آن‌ها دسترسی دارید. برای رفتن به «کتابخانه (گزارشات)»، کنار عنوان صفحه «کتابخانه» را بزنید.', 'اگر مرورگر قالب فایل را پخش نکند، از دکمهٔ دانلود همان جلسه استفاده کنید.'];
+    $notes = ['رسانهٔ دلخواه را با «نشان کردن» ذخیره کنید و بعد از «فقط نشان‌شده‌ها» پیدایش کنید. نشان‌های شخصی در همین مرورگر می‌مانند.', 'در «رسانه»، فایل‌ها و مجموعه‌های منتشرشده‌ای را می‌بینید که به آن‌ها دسترسی دارید. برای رفتن به «کتابخانه (گزارشات)»، در رایانه «کتابخانه» را کنار عنوان بزنید و در گوشی آن را از منوی ابزارها باز کنید.', 'اگر مرورگر قالب فایل را پخش نکند، از دکمهٔ دانلود همان جلسه استفاده کنید.'];
 @endphp
 <div>
-    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
         @foreach($tabs as $tab)
             <button type="button" data-tab="{{ $tab['id'] }}" x-on:click="setLegendTab($el.dataset.tab)" :aria-selected="legendTab === $el.dataset.tab" class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-bold text-[var(--md-sys-color-on-surface-variant)] aria-selected:bg-[var(--md-sys-color-primary)] aria-selected:text-[var(--md-sys-color-on-primary)]"><span class="material-symbols-rounded text-lg">{{ $tab['icon'] }}</span>{{ $tab['label'] }}</button>
         @endforeach
@@ -33,7 +33,7 @@
     @foreach($sections as $id => $rows)
         <div data-tab="{{ $id }}" x-show="legendTab === $el.dataset.tab" class="space-y-2">
             @foreach($rows as $row)
-                <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3"><span class="material-symbols-rounded h-8 w-8 rounded-lg flex items-center justify-center shrink-0 bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">{{ $row['icon'] }}</span><div><h3 class="text-[12px] font-bold mb-0.5">{{ $row['title'] }}</h3><p class="text-[12px] leading-6">{{ $row['text'] }}</p></div></div>
+                <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3"><span class="material-symbols-rounded h-8 w-8 rounded-lg flex items-center justify-center shrink-0 bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">{{ $row['icon'] }}</span><div><h3 class="text-[12px] font-bold mb-0.5">{{ $row['title'] }}</h3><p class="text-[12px] leading-6">{{ $row['text'] }}</p></div></div>
             @endforeach
         </div>
     @endforeach

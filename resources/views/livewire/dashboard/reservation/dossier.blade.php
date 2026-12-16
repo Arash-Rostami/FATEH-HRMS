@@ -7,7 +7,7 @@
 
     @if($this->resources->isEmpty())
         <div wire:key="reservation-avantgarde-empty" class="contents">
-            <x-ui.empty icon="search_off" title="هیچ موردی یافت نشد" description="در این تاریخ و با این فیلترها، موردی برای رزرو پیدا نشد. تاریخ یا فیلترها را عوض کنید." variant="list" watermark="event_busy" />
+            <x-ui.empty icon="search_off" title="نتیجه‌ای یافت نشد" description="برای دیدن گزینه‌های رزرو، تاریخ یا فیلترها را تغییر دهید." variant="list" watermark="event_busy" />
         </div>
     @else
         <div wire:key="reservation-dossier-branch" class="contents">
@@ -31,7 +31,7 @@
                     x-effect="if ($wire.open == {{ $resource->id }}) $el.focus({ preventScroll: true })"
                     :class="deckDepth({{ $resource->id }}) === 0 ? 'col-span-full' : ''"
                     :style="`order: ${deckDepth({{ $resource->id }})};`"
-                    class="group rounded-2xl border border-[var(--md-sys-color-outline-variant)]/50 shadow-[var(--md-sys-elevation-1)] bg-[var(--md-sys-color-surface)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] cursor-pointer"
+                    class="group rounded-2xl bg-[var(--md-sys-color-surface)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] cursor-pointer shadow-sm"
                 >
                     <div x-show="deckDepth({{ $resource->id }}) === 0" x-cloak class="relative flex flex-col">
                         <div class="relative h-56 lg:h-80 overflow-hidden rounded-t-2xl flex flex-col">
@@ -42,7 +42,7 @@
                                         data-type="image"
                                         data-fancybox="reservation-dossier-{{ $resource->id }}"
                                         data-caption="{{ $resource->name }}"
-                                        class="absolute top-3 left-3 w-10 h-10 rounded-xl bg-black/30 hover:bg-black/50 border border-white/10 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-20 shadow-xl"
+                                        class="absolute top-3 left-3 w-10 h-10 rounded-xl bg-black/30 hover:bg-black/50 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-20"
                                         title="بزرگنمایی"
                                     >
                                         <span class="material-symbols-rounded text-[22px]">zoom_in</span>
@@ -55,7 +55,7 @@
                                         <span class="material-symbols-rounded !text-6xl text-[var(--md-sys-color-primary)] opacity-50">{{ $resource->icon }}</span>
                                     </div>
                                 @endif
-                                <div class="absolute bottom-2.5 right-3 z-10 inline-flex items-center gap-2 px-2 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white shadow-lg">
+                                <div class="absolute bottom-2.5 right-3 z-10 inline-flex items-center gap-2 px-2 py-1.5 bg-black/40 rounded-lg text-white">
                                     <span class="material-symbols-rounded text-[18px] shrink-0">{{ $resource->icon }}</span>
                                     <span class="font-black text-[13px] whitespace-nowrap">{{ $resource->name }}</span>
                                 </div>
@@ -63,6 +63,7 @@
                                 <div class="contents" x-on:click.stop>
                                     <x-ui.buttons.rail-arrows
                                         position="plate"
+                                        :phone="true"
                                         prev="deckCycleAndOpen(-1)"
                                         next="deckCycleAndOpen(1)"
                                         prev-show="deckOrder.length > 1"
@@ -125,14 +126,14 @@
                                         loadingText="در حال ثبت..."
                                         icon="add_circle"
                                         iconSize="text-[18px]"
-                                        class="w-full h-11 rounded-xl font-black text-[12px] shadow-md shadow-[var(--md-sys-color-primary)]/20"
+                                        class="w-full h-11 rounded-xl font-black text-[12px]"
                                     />
                                 </span>
                             </div>
                         </div>
                     </div>
 
-                    <div x-show="deckDepth({{ $resource->id }}) !== 0" x-cloak class="flex flex-col items-center justify-center gap-1.5 px-3 py-4 bg-[var(--md-sys-color-surface-container-high)] text-center rounded-2xl">
+                    <div x-show="deckDepth({{ $resource->id }}) !== 0" x-cloak class="flex flex-col items-center justify-center gap-1.5 px-3 py-4 bg-[var(--md-sys-color-surface)] text-center rounded-2xl shadow-sm">
                         <x-ui.hover-popover class="!block w-full" alignment="top-full right-0 mt-2 origin-top-right" width="w-56" surface="default">
                             <x-slot:trigger>
                                 <div class="flex flex-col items-center justify-center gap-1.5">
@@ -166,15 +167,7 @@
         </div>
 
         @if($this->totalResources > count($this->resources))
-            <div wire:key="reservation-avantgarde-load-more" class="mt-8 flex justify-center relative z-1">
-                <x-ui.buttons.load-more
-                    action="loadMoreResources"
-                    text="نمایش موارد بیشتر"
-                    loadingText="در حال بارگذاری..."
-                    icon="expand_more"
-                    class="px-6 py-2.5 rounded-xl bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] text-sm font-semibold shadow-sm"
-                />
-            </div>
+            <x-ui.buttons.load-more page wrapper-class="relative z-1" wire:key="reservation-avantgarde-load-more" action="loadMoreResources" />
         @endif
         </div>
     @endif

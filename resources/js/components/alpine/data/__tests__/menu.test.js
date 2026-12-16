@@ -1,5 +1,17 @@
-import { describe, expect, test, vi, beforeEach } from 'vitest'
-import menu from '../menu.js'
+import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest'
+import menuFactory from '../menu.js'
+
+const created = []
+
+const menu = (options) => {
+    const m = menuFactory(options)
+    created.push(m)
+    return m
+}
+
+afterEach(() => {
+    created.splice(0).forEach((m) => { try { m.destroy() } catch {} })
+})
 
 function item(id, overrides = {}) {
     return { id, title: id, sub: '', group: overrides.group ?? 'g', hasNotification: false, _searchKey: id.toLowerCase(), ...overrides }
@@ -19,23 +31,23 @@ describe('menu.sortedItems', () => {
 
     test('pinned items float to the front, preserving original order among the rest', () => {
         const m = menu()
-        m.$store = { pinned: withPins(['c']) }
-        m.items = [item('a'), item('b'), item('c')]
+        m.pins = ['tasks']
+        m.items = [item('a'), item('b'), item('c', { pin: 'tasks' })]
         expect(m.sortedItems.map((i) => i.id)).toEqual(['c', 'a', 'b'])
     })
 
     test('sortAlpha sorts non-pinned items by Persian locale title, pins still win first', () => {
         const m = menu()
-        m.$store = { pinned: withPins(['z']) }
+        m.pins = ['zz']
         m.sortAlpha = true
-        m.items = [item('b', { title: 'ب' }), item('a', { title: 'آ' }), item('z', { title: 'ز' })]
+        m.items = [item('b', { title: 'ب' }), item('a', { title: 'آ' }), item('z', { title: 'ز', pin: 'zz' })]
         expect(m.sortedItems.map((i) => i.id)).toEqual(['z', 'a', 'b'])
     })
 
     test('the sorted result is cached until sortAlpha or the pins version changes', () => {
         const m = menu()
-        m.$store = { pinned: withPins(['a']) }
-        m.items = [item('a'), item('b')]
+        m.pins = ['x']
+        m.items = [item('a', { pin: 'x' }), item('b')]
         const first = m.sortedItems
         expect(m.sortedItems).toBe(first)
 
@@ -100,9 +112,9 @@ describe('menu._filteredItems / allVisibleItems / activePages', () => {
         m.init()
         m.$store = { pinned: withPins([]) }
         m.showRecentOnly = true
-        m.recentIds = ['channels', 'missing', 'dashboard-controller']
+        m.recentIds = ['channels', 'missing', 'tasks-controller']
 
-        expect(m.allVisibleItems.map((i) => i.id)).toEqual(['channels', 'dashboard-controller'])
+        expect(m.allVisibleItems.map((i) => i.id)).toEqual(['channels', 'tasks-controller'])
         expect(m.activePages).toEqual([m.allVisibleItems])
     })
 
@@ -265,36 +277,73 @@ describe('menu.recordRecent', () => {
 })
 
 describe('menu.togglePin', () => {
-    test('delegates to the pinned store and bumps _pinsVersion', () => {
+    const stored = () => JSON.parse(localStorage.getItem('qa.pinned'))
+
+    beforeEach(() => localStorage.clear())
+
+    test('writes the pin key into qa.pinned and fires the qa-pinned event', () => {
         const m = menu()
-        const pinned = withPins([])
-        m.$store = { pinned }
-        const before = m._pinsVersion
+        const seen = vi.fn()
+        window.addEventListener('qa-pinned', seen)
 
+        m.togglePin(item('a', { pin: 'tasks' }))
+
+        window.removeEventListener('qa-pinned', seen)
+        expect(stored()).toEqual(['tasks'])
+        expect(seen).toHaveBeenCalledTimes(1)
+    })
+
+    test('removes the key when the item is already pinned', () => {
+        const m = menu()
+        m.pins = ['tasks', 'post']
+        localStorage.setItem('qa.pinned', JSON.stringify(['tasks', 'post']))
+        m.togglePin(item('a', { pin: 'tasks' }))
+        expect(stored()).toEqual(['post'])
+    })
+
+    test('the ninth pin shows the full-list toast and adds nothing', () => {
+        const full = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+        const m = menu({ shortcutKeys: full })
+        localStorage.setItem('qa.pinned', JSON.stringify(full))
+        m.$dispatch = vi.fn()
+        m.togglePin(item('z', { pin: 'zz' }))
+        expect(m.$dispatch).toHaveBeenCalledWith('toast', { message: 'لیست پر است', type: 'warning' })
+        expect(stored()).toEqual(full)
+    })
+
+    test('stored pins outside the shortcut list do not use a slot', () => {
+        const keys = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
+        const m = menu({ shortcutKeys: keys })
+        localStorage.setItem('qa.pinned', JSON.stringify(['ghost', ...keys]))
+        m.$dispatch = vi.fn()
+        m.togglePin(item('z', { pin: 'zz' }))
+        expect(m.$dispatch).not.toHaveBeenCalled()
+        expect(stored()).toEqual(['ghost', ...keys, 'zz'])
+    })
+
+    test('an item without a pin key never writes', () => {
+        const m = menu()
         m.togglePin(item('a'))
-
-        expect(pinned.togglePin).toHaveBeenCalledWith('a', 'menu')
-        expect(m._pinsVersion).toBe(before + 1)
+        expect(localStorage.getItem('qa.pinned')).toBeNull()
     })
 
     test('resets to the first page when newly pinning while not searching/recent-only', () => {
         const m = menu()
-        m.$store = { pinned: withPins([]) }
         m.current = 2
-        m.togglePin(item('a'))
+        m.togglePin(item('a', { pin: 'tasks' }))
         expect(m.current).toBe(0)
     })
 
     test('does not reset the page when unpinning, or while a search/recent filter is active', () => {
         const m = menu()
-        m.$store = { pinned: withPins(['a']) }
+        m.pins = ['tasks']
+        localStorage.setItem('qa.pinned', JSON.stringify(['tasks']))
         m.current = 2
-        m.togglePin(item('a'))
+        m.togglePin(item('a', { pin: 'tasks' }))
         expect(m.current).toBe(2)
 
         m.search = 'x'
-        m.$store = { pinned: withPins([]) }
-        m.togglePin(item('b'))
+        m.togglePin(item('b', { pin: 'post' }))
         expect(m.current).toBe(2)
     })
 
@@ -516,6 +565,151 @@ describe('menu launchpad entry', () => {
     })
 })
 
+describe('menu secondary tiles and the old pin migration', () => {
+    beforeEach(() => localStorage.clear())
+
+    test('secondary tiles carry no pin key while the main tiles keep the shared one', () => {
+        withBootedMenu({ reservationDefault: 'seat' }, (m) => {
+            const pinOf = (id) => m.items.find((i) => i.id === id)?.pin
+            const secondary = ['onboarding-controller', 'documents-controller', 'credentials-controller', 'reservation-spot', 'reservation-car', 'reservation-appointment', 'media-controller']
+            secondary.forEach((id) => expect(pinOf(id) ?? null).toBeNull())
+            expect(pinOf('profile-controller')).toBe('profile')
+            expect(pinOf('reservation-seat')).toBe('reservation')
+            expect(pinOf('library-controller')).toBe('knowledge')
+        })
+    })
+
+    test('only the row matching the default owns the pin, and none does when the default is not an enabled row', () => {
+        const owner = (options) => {
+            let id = null
+            const merged = { reservationDefault: 'seat', ...options }
+            withBootedMenu(merged, (m) => {
+                const rows = m.items.filter((i) => i.module === 'reservation')
+                expect(rows.filter((i) => i.pin === 'reservation').length).toBeLessThanOrEqual(1)
+                id = rows.find((i) => i.pin === 'reservation')?.id ?? null
+            })
+            return id
+        }
+
+        expect(owner({})).toBe('reservation-seat')
+        expect(owner({ disabledReservationTypes: ['seat'] })).toBeNull()
+        expect(owner({ disabledReservationTypes: ['spot'] })).toBe('reservation-seat')
+        expect(owner({ reservationDefault: 'bogus' })).toBeNull()
+        expect(owner({ disabledReservationTypes: ['seat', 'spot', 'car', 'meeting'] })).toBeNull()
+        expect(owner({ off: ['reservation'] })).toBeNull()
+        expect(owner({ reservationDefault: null })).toBeNull()
+        expect(owner({ reservationDefault: '' })).toBeNull()
+    })
+
+    test('a failed write keeps the old pinned-menu-items key for the next boot', () => {
+        localStorage.setItem('pinned-menu-items', JSON.stringify(['tasks-controller']))
+        const save = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota') })
+        withBootedMenu({}, () => {})
+        save.mockRestore()
+        expect(localStorage.getItem('pinned-menu-items')).not.toBeNull()
+    })
+
+    test('migrating the old pinned ids moves the main ones and keeps only the unmigrated legacy ids', () => {
+        localStorage.setItem('pinned-menu-items', JSON.stringify(['onboarding-controller', 'profile-controller', 'media-controller', 'tasks-controller']))
+        withBootedMenu({ shortcutKeys: ['profile', 'tasks'] }, (m) => {
+            expect(JSON.parse(localStorage.getItem('qa.pinned'))).toEqual(['profile', 'tasks'])
+            expect(JSON.parse(localStorage.getItem('pinned-menu-items'))).toEqual(['onboarding-controller', 'media-controller'])
+            expect(m.pins).toEqual(['profile', 'tasks'])
+        })
+    })
+
+    test('legacy ids whose key is not in shortcutKeys are skipped and stay in the old key', () => {
+        localStorage.setItem('pinned-menu-items', JSON.stringify(['profile-controller', 'tasks-controller']))
+        withBootedMenu({ shortcutKeys: ['tasks'] }, (m) => {
+            expect(m.pins).toEqual(['tasks'])
+            expect(JSON.parse(localStorage.getItem('qa.pinned'))).toEqual(['tasks'])
+            expect(JSON.parse(localStorage.getItem('pinned-menu-items'))).toEqual(['profile-controller'])
+        })
+    })
+
+    test('without shortcutKeys nothing is imported and the whole legacy list is kept', () => {
+        localStorage.setItem('pinned-menu-items', JSON.stringify(['profile-controller', 'tasks-controller']))
+        withBootedMenu({}, (m) => {
+            expect(m.pins).toEqual([])
+            expect(JSON.parse(localStorage.getItem('pinned-menu-items'))).toEqual(['profile-controller', 'tasks-controller'])
+        })
+    })
+
+    test('the old key is deleted once every legacy id migrated', () => {
+        localStorage.setItem('pinned-menu-items', JSON.stringify(['profile-controller', 'tasks-controller']))
+        withBootedMenu({ shortcutKeys: ['profile', 'tasks'] }, (m) => {
+            expect(localStorage.getItem('pinned-menu-items')).toBeNull()
+            expect(m.pins).toEqual(['profile', 'tasks'])
+        })
+    })
+
+    test('legacy ids beyond the pin limit stay in the old key and saved pins are never truncated', () => {
+        const stored = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10']
+        localStorage.setItem('qa.pinned', JSON.stringify(stored))
+        localStorage.setItem('pinned-menu-items', JSON.stringify(['tasks-controller']))
+        withBootedMenu({ shortcutKeys: [...stored, 'tasks'] }, (m) => {
+            expect(m.pins).toEqual(stored)
+            expect(JSON.parse(localStorage.getItem('qa.pinned'))).toEqual(stored)
+            expect(JSON.parse(localStorage.getItem('pinned-menu-items'))).toEqual(['tasks-controller'])
+        })
+    })
+
+    test('saved pins that no shortcut shows do not block a legacy import', () => {
+        const ghosts = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8']
+        localStorage.setItem('qa.pinned', JSON.stringify(ghosts))
+        localStorage.setItem('pinned-menu-items', JSON.stringify(['tasks-controller']))
+        withBootedMenu({ shortcutKeys: ['tasks'] }, (m) => {
+            expect(m.pins).toEqual([...ghosts, 'tasks'])
+            expect(localStorage.getItem('pinned-menu-items')).toBeNull()
+        })
+    })
+
+    test('the reservationDefault type owns the reservation pin row and no row is pinned otherwise', () => {
+        const owner = (options) => {
+            let id = null
+            withBootedMenu(options, (m) => { id = m.items.find((i) => i.pin === 'reservation')?.id ?? null })
+            return id
+        }
+        expect(owner({ reservationDefault: 'car' })).toBe('reservation-car')
+        expect(owner({ reservationDefault: 'meeting' })).toBe('reservation-appointment')
+        expect(owner({ reservationDefault: 'car', disabledReservationTypes: ['car'] })).toBeNull()
+        expect(owner({ reservationDefault: 'bogus' })).toBeNull()
+    })
+
+    test('the desktop sheet skips the home tile and phones keep it', () => {
+        const ids = () => { let list = []; withBootedMenu({}, (m) => { list = m.items.map((i) => i.id) }); return list }
+        window.innerWidth = 1400
+        expect(ids()).not.toContain('dashboard-controller')
+        window.innerWidth = 500
+        expect(ids()).toContain('dashboard-controller')
+        window.innerWidth = 1024
+    })
+
+    test('the home tile follows the width: restored after a wide-to-narrow resize, dropped again when wide', () => {
+        const listeners = {}
+        const m = menu()
+        m.$watch = vi.fn()
+        m.initFancybox = vi.fn()
+        vi.stubGlobal('matchMedia', (query) => ({ matches: true, addEventListener: (_, fn) => { listeners[query] = fn }, removeEventListener: vi.fn() }))
+        window.innerWidth = 1400
+        m.init()
+        const has = () => m.items.some((i) => i.id === 'dashboard-controller')
+        expect(has()).toBe(false)
+
+        listeners['(min-width: 1024px)']({ matches: false })
+        expect(has()).toBe(true)
+        expect(m.allVisibleItems.map((i) => i.id)).toContain('dashboard-controller')
+
+        listeners['(min-width: 1024px)']({ matches: true })
+        expect(has()).toBe(false)
+        expect(m.allVisibleItems.map((i) => i.id)).not.toContain('dashboard-controller')
+
+        m.destroy()
+        vi.unstubAllGlobals()
+        window.innerWidth = 1024
+    })
+})
+
 describe('menu.handleItemClick', () => {
     test('a disabled item prevents default and records nothing', () => {
         const m = menu()
@@ -543,6 +737,36 @@ describe('menu.handleItemClick', () => {
         m._saveState = vi.fn()
         m.closeMenu = vi.fn()
         m.handleItemClick(item('a'), { preventDefault() {}, ctrlKey: true })
+        expect(m.closeMenu).not.toHaveBeenCalled()
+    })
+
+    test('a ctrl click records the item only after the click finished, so the link is never re-rendered mid-click', () => {
+        vi.useFakeTimers()
+        const m = menu()
+        m._saveState = vi.fn()
+        m.handleItemClick(item('a'), { preventDefault() {}, ctrlKey: true })
+        expect(m.recentIds).toEqual([])
+        vi.runAllTimers()
+        expect(m.recentIds).toEqual(['a'])
+        vi.useRealTimers()
+    })
+
+    test('a held ctrl+enter (key repeat) opens one tab, not a stream of them', () => {
+        const m = menu()
+        m._saveState = vi.fn()
+        const open = vi.fn()
+        vi.stubGlobal('open', open)
+        m.activate(item('a'), { ctrlKey: true })
+        m.activate(item('a'), { ctrlKey: true, repeat: true })
+        expect(open).toHaveBeenCalledTimes(1)
+        vi.unstubAllGlobals()
+    })
+
+    test('a shift click records the item but leaves the menu open', () => {
+        const m = menu()
+        m._saveState = vi.fn()
+        m.closeMenu = vi.fn()
+        m.handleItemClick(item('a'), { preventDefault() {}, shiftKey: true })
         expect(m.closeMenu).not.toHaveBeenCalled()
     })
 
@@ -635,6 +859,17 @@ describe('menu.openFocused / openTopResult', () => {
         m.openFocused()
 
         expect(m.handleItemClick).toHaveBeenCalledWith(m.items[1], expect.any(Object))
+    })
+
+    test('below 1024px openTopResult prefers the first matching rail tab shown above the modules', () => {
+        const m = menu()
+        m.railTabs = [{ key: 'home', label: 'خانه' }]
+        m.search = 'خانه'
+        m.openRailTab = vi.fn()
+        window.innerWidth = 500
+        m.openTopResult()
+        window.innerWidth = 1024
+        expect(m.openRailTab).toHaveBeenCalledWith('home')
     })
 
     test('openTopResult clicks the first focusable item regardless of focusIndex', () => {
@@ -733,6 +968,29 @@ describe('menu.handleWheel', () => {
 })
 
 describe('menu.handleGlobalKeydown', () => {
+    test('below 1024px it leaves native Enter and arrows alone and only submits from the sheet search', () => {
+        const m = menu()
+        m.menuOpen = true
+        m.openTopResult = vi.fn()
+        m.openFocused = vi.fn()
+        m.$refs = {}
+        window.innerWidth = 500
+        const search = document.createElement('input')
+        search.id = 'sheet_search'
+        document.body.appendChild(search)
+        const button = vi.fn()
+        m.handleGlobalKeydown({ key: 'Enter', preventDefault: button })
+        expect(button).not.toHaveBeenCalled()
+        expect(m.openFocused).not.toHaveBeenCalled()
+        search.focus()
+        const submit = vi.fn()
+        m.handleGlobalKeydown({ key: 'Enter', preventDefault: submit })
+        expect(submit).toHaveBeenCalled()
+        expect(m.openTopResult).toHaveBeenCalled()
+        search.remove()
+        window.innerWidth = 1024
+    })
+
     test('is a no-op while the menu is closed', () => {
         const m = menu()
         m.closeMenu = vi.fn()
@@ -808,12 +1066,24 @@ describe('menu.handleGlobalKeydown', () => {
         const left = { key: 'ArrowLeft', stopImmediatePropagation: vi.fn() }
         m.handleGlobalKeydown(left)
         expect(m.moveFocus).toHaveBeenCalledWith(1)
-        expect(left.stopImmediatePropagation).toHaveBeenCalledOnce()
+        expect(left.stopImmediatePropagation).toHaveBeenCalled()
 
         const right = { key: 'ArrowRight', stopImmediatePropagation: vi.fn() }
         m.handleGlobalKeydown(right)
         expect(m.moveFocus).toHaveBeenCalledWith(-1)
-        expect(right.stopImmediatePropagation).toHaveBeenCalledOnce()
+        expect(right.stopImmediatePropagation).toHaveBeenCalled()
+    })
+
+    test('below 1024px an arrow key is stopped from reaching the tab switcher but never moves focus', () => {
+        const m = menu()
+        m.menuOpen = true
+        Object.defineProperty(m, 'searchEl', { get: () => null })
+        m.moveFocus = vi.fn()
+        window.innerWidth = 500
+        const arrow = { key: 'ArrowLeft', stopImmediatePropagation: vi.fn() }
+        m.handleGlobalKeydown(arrow)
+        expect(arrow.stopImmediatePropagation).toHaveBeenCalled()
+        expect(m.moveFocus).not.toHaveBeenCalled()
     })
 })
 
@@ -883,50 +1153,27 @@ describe('menu.toggleRecentOnly / toggleMenu / prev / next / updatePerPage', () 
 })
 
 describe('menu.isPinned', () => {
-    test('delegates to the pinned store for a valid item, and is false for one without an id', () => {
+    test('checks the item pin key against the pins list, and is false for one without a key', () => {
         const m = menu()
-        m.$store = { pinned: withPins(['a']) }
-        expect(m.isPinned(item('a'))).toBe(true)
-        expect(m.isPinned(item('b'))).toBe(false)
+        m.pins = ['tasks']
+        expect(m.isPinned(item('a', { pin: 'tasks' }))).toBe(true)
+        expect(m.isPinned(item('b', { pin: 'post' }))).toBe(false)
+        expect(m.isPinned(item('c'))).toBe(false)
         expect(m.isPinned(null)).toBe(false)
         expect(m.isPinned({})).toBe(false)
     })
 })
 
 describe('menu.toggleDeclutter', () => {
-    test('flips the declutter state and persists it via _saveState', () => {
+    test('flips the focus store declutter flag through setDeclutter, the only writer', () => {
         const m = menu()
-        m._saveState = vi.fn()
+        const focus = { declutter: false, setDeclutter: vi.fn() }
+        m.$store = { focus }
         m.toggleDeclutter()
-        expect(m.declutter).toBe(true)
-        expect(m._saveState).toHaveBeenCalledWith('menu-declutter', true)
+        expect(focus.setDeclutter).toHaveBeenLastCalledWith(true)
+        focus.declutter = true
         m.toggleDeclutter()
-        expect(m.declutter).toBe(false)
-        expect(m._saveState).toHaveBeenCalledWith('menu-declutter', false)
-    })
-
-    test('toggles the declutter class on the document root', () => {
-        const m = menu()
-        m._saveState = vi.fn()
-        document.documentElement.classList.remove('declutter')
-        m.toggleDeclutter()
-        expect(document.documentElement.classList.contains('declutter')).toBe(true)
-        m.toggleDeclutter()
-        expect(document.documentElement.classList.contains('declutter')).toBe(false)
-    })
-
-    test('dispatches a declutter window event with detail.on matching the new state', () => {
-        const m = menu()
-        m._saveState = vi.fn()
-        const events = []
-        const listener = (e) => events.push(e)
-        window.addEventListener('declutter', listener)
-        m.toggleDeclutter()
-        m.toggleDeclutter()
-        window.removeEventListener('declutter', listener)
-        expect(events).toHaveLength(2)
-        expect(events[0].detail.on).toBe(true)
-        expect(events[1].detail.on).toBe(false)
+        expect(focus.setDeclutter).toHaveBeenLastCalledWith(false)
     })
 })
 
@@ -940,18 +1187,6 @@ describe('menu declutter event sync', () => {
         return m
     }
 
-    test('toggle state follows an external declutter event until destroyed', () => {
-        const m = booted()
-        window.dispatchEvent(new CustomEvent('declutter', { detail: { on: true } }))
-        expect(m.declutter).toBe(true)
-        window.dispatchEvent(new CustomEvent('declutter', { detail: { on: false } }))
-        expect(m.declutter).toBe(false)
-        m.destroy()
-        window.dispatchEvent(new CustomEvent('declutter', { detail: { on: true } }))
-        expect(m.declutter).toBe(false)
-        vi.unstubAllGlobals()
-    })
-
     test('a declutter-toggle event from another page flips the state until destroyed', () => {
         const m = booted()
         m.toggleDeclutter = vi.fn()
@@ -961,5 +1196,166 @@ describe('menu declutter event sync', () => {
         window.dispatchEvent(new CustomEvent('declutter-toggle'))
         expect(m.toggleDeclutter).toHaveBeenCalledTimes(1)
         vi.unstubAllGlobals()
+    })
+})
+
+describe('menu rail tabs for the mobile sheet', () => {
+    afterEach(() => {
+        document.body.innerHTML = ''
+    })
+
+    function railAside(tabs, active = 'home') {
+        const el = document.createElement('aside')
+        el.dataset.railTabs = JSON.stringify(tabs)
+        el.dataset.railActive = active
+        document.body.appendChild(el)
+    }
+
+    test('loadRailTabs reads the tab list and the active tab from the rail data attributes', () => {
+        railAside([{ key: 'home', label: 'خانه', icon: 'home', badge: false }], 'feed')
+        const m = menu()
+        m.loadRailTabs()
+        expect(m.railTabs).toHaveLength(1)
+        expect(m.railActive).toBe('feed')
+    })
+
+    test('loadRailTabs falls back to an empty list when the rail is absent or its data is invalid', () => {
+        const m = menu()
+        m.loadRailTabs()
+        expect(m.railTabs).toEqual([])
+        const el = document.createElement('aside')
+        el.dataset.railTabs = '{bad'
+        document.body.appendChild(el)
+        m.loadRailTabs()
+        expect(m.railTabs).toEqual([])
+    })
+
+    test('railMatches filters tabs by the shared search text', () => {
+        const m = menu()
+        m.search = ''
+        expect(m.railMatches({ label: 'تقویم' })).toBe(true)
+        m.search = 'تق'
+        expect(m.railMatches({ label: 'تقویم' })).toBe(true)
+        expect(m.railMatches({ label: 'گالری' })).toBe(false)
+    })
+
+    test('openRailTab closes the menu and fires the switch-tab window event with the key', () => {
+        const m = menu()
+        m.menuOpen = true
+        const seen = vi.fn()
+        window.addEventListener('switch-tab', seen)
+        m.openRailTab('calendar')
+        window.removeEventListener('switch-tab', seen)
+        expect(m.menuOpen).toBe(false)
+        expect(seen.mock.calls[0][0].detail).toEqual({ tab: 'calendar' })
+    })
+})
+
+describe('menu.openInPlace — modules open in the same page from the sheet', () => {
+    const base = { id: 'm', title: 'M', href: '/m', _searchKey: 'm' }
+
+    function setup() {
+        const m = menu()
+        m.handleItemClick = vi.fn()
+        return m
+    }
+
+    test('navigates with Livewire for a same-origin href and cancels the anchor default', () => {
+        const m = setup()
+        window.Livewire = { navigate: vi.fn() }
+        const event = { defaultPrevented: false, preventDefault: vi.fn() }
+        m.openInPlace(base, event)
+        expect(event.preventDefault).toHaveBeenCalled()
+        expect(window.Livewire.navigate).toHaveBeenCalledWith('/m')
+        delete window.Livewire
+    })
+
+    test('ctrl/meta + keyboard activation opens a new tab and keeps the menu', () => {
+        const m = setup()
+        const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+        m.activate(base, { ctrlKey: true })
+        expect(open).toHaveBeenCalledWith(base.href, '_blank', 'noopener')
+        m.activate(base, { metaKey: true })
+        expect(open).toHaveBeenCalledTimes(2)
+        open.mockRestore()
+    })
+
+    test('leaves a ctrl/meta click or an already-prevented click to the browser', () => {
+        const m = setup()
+        window.Livewire = { navigate: vi.fn() }
+        m.openInPlace(base, { ctrlKey: true, defaultPrevented: false, preventDefault: vi.fn() })
+        m.openInPlace(base, { defaultPrevented: true, preventDefault: vi.fn() })
+        expect(window.Livewire.navigate).not.toHaveBeenCalled()
+        delete window.Livewire
+    })
+})
+
+describe('menu.openInPlace external links', () => {
+    test('another-origin http(s) links open in a new tab without navigating this page', () => {
+        const m = menu()
+        m.handleItemClick = vi.fn()
+        window.Livewire = { navigate: vi.fn() }
+        window.open = vi.fn()
+        const event = { defaultPrevented: false, preventDefault: vi.fn() }
+        m.openInPlace({ id: 'x', href: 'https://example.org/page' }, event)
+        expect(window.open).toHaveBeenCalledWith('https://example.org/page', '_blank', 'noopener')
+        expect(window.Livewire.navigate).not.toHaveBeenCalled()
+        expect(event.preventDefault).toHaveBeenCalled()
+        delete window.Livewire
+    })
+})
+
+describe('menu.openInPlace routing and keyboard activation', () => {
+    const run = (href, path = '/tasks', search = '') => {
+        const m = menu()
+        m.handleItemClick = vi.fn()
+        window.Livewire = { navigate: vi.fn() }
+        const seen = vi.fn()
+        window.addEventListener('switch-tab', seen)
+        window.history.pushState({}, '', path + search)
+        m.openInPlace({ href }, { defaultPrevented: false, preventDefault: vi.fn() })
+        window.removeEventListener('switch-tab', seen)
+        const navigate = window.Livewire.navigate
+        delete window.Livewire
+        return { navigate, seen }
+    }
+
+    test('a same-path ?tab= link switches the tab instead of navigating', () => {
+        const { navigate, seen } = run('/dashboard?tab=feed', '/dashboard')
+        expect(navigate).not.toHaveBeenCalled()
+        expect(seen.mock.calls[0][0].detail).toEqual({ tab: 'feed' })
+    })
+
+    test('a same-path ?tab= link outside the dashboard navigates instead of switching a tab nobody listens to', () => {
+        const { navigate, seen } = run('/profile?tab=documents', '/profile')
+        expect(seen).not.toHaveBeenCalled()
+        expect(navigate).toHaveBeenCalledWith('/profile?tab=documents')
+    })
+
+    test('a normal same-origin path uses Livewire.navigate', () => {
+        const { navigate } = run('/tasks')
+        expect(navigate).toHaveBeenCalledWith('/tasks')
+    })
+
+    test('activate always navigates in place, on phones and on desktop', () => {
+        const m = menu()
+        m.openInPlace = vi.fn()
+        window.innerWidth = 500
+        m.activate({ href: '/a' })
+        window.innerWidth = 1400
+        m.activate({ href: '/a' })
+        window.innerWidth = 1024
+        expect(m.openInPlace).toHaveBeenCalledTimes(2)
+    })
+
+    test('a ctrl or middle-style click is left to the browser and never goes through Livewire', () => {
+        const m = menu()
+        m.handleItemClick = vi.fn()
+        window.Livewire = { navigate: vi.fn() }
+        const event = { metaKey: true, defaultPrevented: false, preventDefault: vi.fn() }
+        m.openInPlace({ href: '/tasks' }, event)
+        expect(event.preventDefault).not.toHaveBeenCalled()
+        expect(window.Livewire.navigate).not.toHaveBeenCalled()
+        delete window.Livewire
     })
 })

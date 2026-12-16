@@ -3,7 +3,7 @@
     $chips = $listTab === 'templates' ? [] : $this->recentTemplates;
 @endphp
 
-<div x-data="correspondenceList()" x-on:confirmation-confirmed.window="{{ confirmDialogListener(['shareBatch' => false]) }}" class="print:hidden flex flex-col gap-3">
+<div x-data="correspondenceList()" x-on:attach-busy.window="busy = Math.max(0, busy + ($event.detail.busy ? 1 : -1))" x-bind:inert="busy > 0" x-on:confirmation-confirmed.window="{{ confirmDialogListener(['shareBatch' => false]) }}" class="print:hidden flex flex-col gap-3">
     <div wire:key="correspondence-list-tabs" class="w-fit max-w-full mx-auto md:mx-0">
         <x-ui.buttons.tab-selector :active-tab="$listTab" class="!mb-0" :tabs="$listTabs"/>
     </div>
@@ -30,7 +30,7 @@
             @endphp
             @forelse($found as $item)
                 <div wire:key="correspondence-template-{{ $item['id'] }}" class="contents">
-                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] px-3 py-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 bg-[var(--md-sys-color-surface-container-highest)]">
                     <div class="min-w-0">
                         <p class="text-sm font-bold truncate"><bdi>{{ $item['name'] ?? (($item['template_name'] ?? '') !== '' ? $item['template_name'] : ($item['subject'] ?? '')) }}</bdi></p>
                         <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]"><bdi>{{ $item['type'] ?? '' }}</bdi>@if(($item['scope_label'] ?? '') !== '') · {{ $item['scope_label'] }}@endif @if(($item['used'] ?? '') !== '') · <bdi>{{ $item['used'] }}</bdi>@endif</p>
@@ -64,7 +64,8 @@
     </x-ui.modals.dialog>
 
     @forelse($rows as $row)
-        <button type="button" wire:key="correspondence-row-{{ $row['id'] }}" wire:click="open({{ (int) $row['id'] }})" class="w-full text-start rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm px-3 py-2.5 flex flex-col gap-1 {{ $letterId === $row['id'] ? 'border-[var(--md-sys-color-primary)]' : '' }}">
+        <button type="button" wire:key="correspondence-row-{{ $row['id'] }}" wire:click="open({{ (int) $row['id'] }})" class="group relative overflow-hidden w-full text-start rounded-xl shadow-sm px-3 py-2.5 flex flex-col gap-1 {{ $letterId === $row['id'] ? 'border-[var(--md-sys-color-primary)]' : '' }} bg-[var(--md-sys-color-surface-container-highest)]">
+            <x-ui.card-bar :active="$letterId === $row['id']"/>
             <span class="flex items-center gap-2 min-w-0">
                 <span class="h-2.5 w-2.5 rounded-full shrink-0 {{ $row['dot'] }}"></span>
                 <span class="font-bold text-sm truncate {{ $row['overdue'] ? 'text-[var(--md-sys-color-error)]' : 'text-[var(--md-sys-color-on-surface)]' }}"><bdi>{{ $row['template_name'] !== '' ? $row['template_name'] : $row['subject'] }}</bdi></span>
@@ -95,7 +96,6 @@
     @endforelse
 
     @if($this->hasMore)
-        <x-ui.buttons.load-more wire:key="correspondence-list-load-more" action="loadMore" text="نمایش بیشتر" loading-text="در حال بارگذاری…"
-                                class="mx-auto my-1 px-4 py-2 rounded-xl text-xs font-medium bg-[var(--md-sys-color-surface-variant)]/50 text-[var(--md-sys-color-on-surface-variant)]"/>
+        <x-ui.buttons.load-more page wire:key="correspondence-list-load-more" action="loadMore" />
     @endif
 </div>

@@ -17,7 +17,7 @@ class DocumentForm extends Form
     public function rulesForStandardUpload(string $key): array
     {
         return [
-            "files.{$key}" => 'required|file|mimes:pdf,jpg,jpeg,png|max:' . config('uploads.document'),
+            "files.{$key}" => 'required|file|mimes:' . uploadMimes('pdf', 'photo', 'webp') . '|max:' . config('uploads.document'),
         ];
     }
 
@@ -25,7 +25,7 @@ class DocumentForm extends Form
     {
         return [
             'customType' => 'required|string|max:100',
-            'customFile' => 'required|file|mimes:pdf,jpg,jpeg,png|max:' . config('uploads.document'),
+            'customFile' => 'required|file|mimes:' . uploadMimes('pdf', 'photo', 'webp') . '|max:' . config('uploads.document'),
         ];
     }
 
@@ -34,19 +34,31 @@ class DocumentForm extends Form
         return [
             "files.{$key}.required" => 'لطفاً یک فایل انتخاب کنید.',
             "files.{$key}.file"     => 'یک فایل معتبر بارگذاری کنید.',
-            "files.{$key}.mimes"    => 'فرمت فایل باید PDF، JPG، JPEG یا PNG باشد.',
-            "files.{$key}.max"      => 'حجم فایل نباید بیشتر از ۱۰ مگابایت باشد.',
+            "files.{$key}.mimes"    => $this->mimesMessage(),
+            "files.{$key}.max"      => $this->maxMessage(),
         ];
+    }
+
+    private function mimesMessage(): string
+    {
+        $types = collect(explode(',', uploadMimes('pdf', 'photo', 'webp')))->map(fn (string $e): string => strtoupper($e));
+
+        return 'فرمت فایل باید ' . $types->slice(0, -1)->implode('، ') . ' یا ' . $types->last() . ' باشد.';
+    }
+
+    private function maxMessage(): string
+    {
+        return 'حجم فایل نباید بیشتر از ' . convertToPersian((string) round(config('uploads.document') / 1024, 1)) . ' مگابایت باشد.';
     }
 
     public function messagesForCustomUpload(): array
     {
         return [
             'customType.required' => 'برای مدرک عنوان بنویسید.',
-            'customType.max'      => 'عنوان مدرک را در حداکثر ۱۰۰ نویسه بنویسید.',
+            'customType.max'      => 'عنوان مدرک را در حداکثر ۱۰۰ کاراکتر بنویسید.',
             'customFile.required' => 'فایل مدرک را انتخاب کنید.',
-            'customFile.mimes'    => 'فرمت فایل باید PDF، JPG، JPEG یا PNG باشد.',
-            'customFile.max'      => 'حجم فایل نباید بیشتر از ۱۰ مگابایت باشد.',
+            'customFile.mimes'    => $this->mimesMessage(),
+            'customFile.max'      => $this->maxMessage(),
         ];
     }
 

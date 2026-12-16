@@ -33,6 +33,7 @@ describe('status init', () => {
         const plain = document.createElement('div');
 
         const s = status('levels');
+        s.$watch = vi.fn();
         s.$root = document.createElement('div');
         plain.appendChild(s.$root);
         scrollable.appendChild(plain);
@@ -46,6 +47,7 @@ describe('status init', () => {
 
     test('falls back to the document scrolling element when no ancestor scrolls', () => {
         const s = status('levels');
+        s.$watch = vi.fn();
         s.$root = document.createElement('div');
         document.body.appendChild(s.$root);
 
@@ -55,6 +57,76 @@ describe('status init', () => {
         document.body.removeChild(s.$root);
     });
 });
+
+describe('status phone view', () => {
+    test('a phone viewport forces the grid through the toggleView action instead of setting the locked property', () => {
+        window.matchMedia = vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+        const s = status('levels')
+        s.$watch = vi.fn()
+        s.$root = document.createElement('div')
+        s.$wire = { toggleView: vi.fn(), set: vi.fn() }
+        s.view = 'chart'
+
+        s.init()
+
+        expect(s.view).toBe('grid')
+        expect(s.$wire.toggleView).toHaveBeenCalledWith('grid', false)
+        expect(s.$wire.set).not.toHaveBeenCalled()
+        delete window.matchMedia
+    })
+
+    test('widening the viewport restores the chart only when the phone forced it away', () => {
+        let fire
+        const mql = { matches: true, addEventListener: (_, fn) => { fire = fn }, removeEventListener: vi.fn() }
+        window.matchMedia = vi.fn(() => mql)
+        const s = status('levels')
+        s.$watch = vi.fn()
+        s.$root = document.createElement('div')
+        s.$wire = { toggleView: vi.fn() }
+        s.view = 'chart'
+
+        s.init()
+        expect(s.view).toBe('grid')
+
+        mql.matches = false
+        fire()
+        expect(s.view).toBe('chart')
+        expect(s.$wire.toggleView).toHaveBeenLastCalledWith('chart', false)
+
+        const plain = status('levels')
+        plain.$watch = vi.fn()
+        plain.$root = document.createElement('div')
+        plain.$wire = { toggleView: vi.fn() }
+        plain.view = 'grid'
+        plain.init()
+        fire()
+        expect(plain.view).toBe('grid')
+        expect(plain.$wire.toggleView).not.toHaveBeenCalled()
+        delete window.matchMedia
+    })
+
+    test('a manual view change on a non-phone viewport clears the remembered chart wish', () => {
+        let fire
+        let onView
+        const mql = { matches: true, addEventListener: (_, fn) => { fire = fn }, removeEventListener: vi.fn() }
+        window.matchMedia = vi.fn(() => mql)
+        const s = status('levels')
+        s.$watch = vi.fn((key, cb) => { if (key === 'view') onView = cb })
+        s.$root = document.createElement('div')
+        s.$wire = { toggleView: vi.fn() }
+        s.view = 'chart'
+
+        s.init()
+        expect(s.view).toBe('grid')
+
+        mql.matches = false
+        onView()
+        fire()
+        expect(s.view).toBe('grid')
+        expect(s.$wire.toggleView).toHaveBeenCalledTimes(1)
+        delete window.matchMedia
+    })
+})
 
 describe('status card/dept state', () => {
     test('toggleDept flips each code independently', () => {

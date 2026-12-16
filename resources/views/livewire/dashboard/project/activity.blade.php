@@ -1,9 +1,62 @@
+@use('Illuminate\Support\Js')
 
 <div class="flex flex-col gap-4" wire:key="activity-{{ $activeProjectId }}" x-on:project-activity-refresh.window="$wire.refreshActivity()">
+    @php($allEntryPairs = $presenter->activityPairs($this->activityFeed['rows']))
+
+    @if($this->canPost || count($this->activityFeed['rows']))
+    <x-ui.tools-panel wire:key="project-activity-tools" class="!overflow-visible [&>div:first-child]:inset-x-4" :hint="$this->canPost ? 'برای جست‌وجو، فیلتر و نظر جدید، باز کنید' : 'برای جست‌وجو و فیلتر، باز کنید'" x-init="toolsOpen = activitySearch !== '' || activityPinnedOnly || activityTypeFilter !== ''" x-on:attach-busy="toolsOpen = true" x-on:attach-dead="toolsOpen = true">
+    @if(count($this->activityFeed['rows']))
+        <div wire:key="project-activity-toolbar" class="flex flex-wrap items-center gap-2 max-md:justify-center">
+            <div class="relative group flex-1 min-w-[200px] max-md:basis-full" x-data="{ fullscreen: false, get value() { return activitySearch }, set value(v) { activitySearch = v } }">
+                <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-[var(--md-sys-color-on-surface-variant)] group-focus-within:text-[var(--md-sys-color-primary)] transition-colors">
+                    <span class="material-symbols-rounded text-[20px]">search</span>
+                </div>
+
+                <x-ui.forms.maximize-trigger class="inset-y-0 left-10"/>
+
+                <input type="text" x-model="activitySearch" placeholder="جست‌وجو در فعالیت‌ها…" autocomplete="off" spellcheck="false"
+                       class="md3-input md3-noring w-full pr-10 pl-20 h-10 leading-[40px] rounded-xl shadow-sm text-sm outline-none transition-all text-[var(--md-sys-color-on-surface)] border-0"/>
+
+                <button type="button" title="حذف" x-show="activitySearch !== ''" x-cloak @click="activitySearch = ''"
+                        class="absolute inset-y-0 left-0 pl-3 flex items-center text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] transition-colors">
+                    <span class="material-symbols-rounded text-[18px]">close</span>
+                </button>
+
+                <x-ui.forms.maximize-overlay icon="search" title="جست‌وجو در فعالیت‌ها" single/>
+            </div>
+            <x-ui.buttons.form variant="tonal" size="icon" icon="bookmark" title="فقط نشان‌شده‌ها" aria-label="فقط نشان‌شده‌ها" @click="activityPinnedOnly = !activityPinnedOnly"
+                    x-bind:class="activityPinnedOnly ? '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' : ''"/>
+            <div class="inline-flex items-center gap-1">
+                @foreach([
+                    'comment' => ['نظر', 'chat_bubble'],
+                    'status_change' => ['تغییر وضعیت', 'sync_alt'],
+                    'assignment' => ['ارجاع', 'person_add'],
+                    'archive' => ['آرشیو', 'archive'],
+                    'attachment' => ['پیوست', 'attach_file'],
+                ] as $type => [$label, $icon])
+                    <x-ui.buttons.form variant="tonal" size="icon" :icon="$icon" title="{{ $label }}" aria-label="{{ $label }}"
+                            @click="activityTypeFilter = activityTypeFilter === '{{ $type }}' ? '' : '{{ $type }}'"
+                            x-bind:class="activityTypeFilter === '{{ $type }}' ? '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' : ''"/>
+                @endforeach
+            </div>
+            <x-ui.buttons.form variant="tonal" size="icon" icon="download" title="خروجی متنی" aria-label="خروجی متنی" @click="exportActivity({{ Js::from($allEntryPairs) }})"/>
+        </div>
+    @endif
     @if($this->canPost)
     <form wire:key="project-activity-composer" wire:submit.prevent="postComment"
-          class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm p-4 flex flex-col gap-3"
-          x-data="projectComposer(@entangle('activityComposer.body').live, @js($this->mentionCandidates->pluck('name')))">
+          class="flex flex-col gap-3"
+          x-data="projectComposer(@entangle('activityComposer.body').live, @js($this->mentionCandidates->pluck('name')))"
+          x-on:attach-busy="uploading = $event.detail.busy">
+        <x-ui.forms.attach wire:model="activityComposer.files"
+                           :accept="uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'opendoc')"
+                           :max-kb="config('uploads.document')"
+                           :max-files="config('uploads.max_files.reply')"
+                           mimes="PDF، Word، Excel و تصویر"
+                           :files="$activityComposer->files"
+                           :error="collect($errors->get('activityComposer.files*'))->flatten()->all()"
+                           remove="removeActivityAttachment"
+                           clear="$set('activityComposer.files', [])" />
+
         <div class="flex items-center gap-2.5">
             @auth
                 <x-dashboard.user-avatar :user="auth()->user()" size="md" :badge="false"/>
@@ -12,7 +65,7 @@
             <div class="relative flex-1 min-w-0">
                 <textarea x-ref="composer" rows="2" @input="onInput($event)" :value="value" @keydown.escape.window="open = false"
                           placeholder="تصمیم، تأیید یا دلیل تغییر را ثبت کنید… (@ برای اشاره)"
-                          class="w-full rounded-xl border border-[var(--md-sys-color-outline-variant)]/60 bg-[var(--md-sys-color-surface-container-lowest)] px-3 py-2 text-sm leading-6 text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--md-sys-color-on-surface-variant)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-primary)]/30 focus:border-[var(--md-sys-color-primary)] transition-colors"></textarea>
+                          class="md3-fill w-full rounded-xl border-0 px-3 py-2 text-sm leading-6 text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--md-sys-color-on-surface-variant)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-primary)]/30 transition-colors"></textarea>
 
                 <x-ui.forms.maximize-trigger class="top-2 left-2"/>
                 <x-ui.forms.maximize-overlay icon="chat" title="نظر جدید"/>
@@ -39,20 +92,11 @@
                 </div>
             </div>
 
-            <x-ui.buttons.form type="submit" wire:loading.attr="disabled" wire:target="postComment"
-                    class="shrink-0 w-10 h-10 p-0 rounded-xl gap-0 shadow-sm">
-                <span class="material-symbols-rounded text-lg rotate-180">send</span>
-            </x-ui.buttons.form>
+            <x-ui.buttons.form type="submit" size="icon" icon="send" title="ارسال" aria-label="ارسال"
+                    x-bind:disabled="uploading" wire:loading.attr="disabled" wire:target="postComment" class="shrink-0 [&_span]:rotate-180"/>
         </div>
 
-        <div class="flex items-center justify-between gap-2 pt-1">
-            <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/50 cursor-pointer transition-colors">
-                <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-primary)]">attach_file</span>
-                <span>پیوست فایل</span>
-                <input type="file" multiple wire:model="activityComposer.files" class="hidden"
-                       accept=".jpeg,.jpg,.png,.gif,.bmp,.webp,.svg,.pdf,.doc,.docx,.xls,.xlsx,.odt,.ods"/>
-            </label>
-
+        <div class="flex items-center justify-end gap-2 pt-1">
             <div class="flex min-w-0 items-center gap-2">
                 <p class="min-w-0 text-[11px] text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-1" x-show="willNotify.length > 0" x-cloak>
                     <span class="material-symbols-rounded text-[13px] text-[var(--tool-amethyst-color)]">notifications</span>
@@ -63,91 +107,19 @@
             </div>
         </div>
 
-        @if(count($activityComposer->files))
-            <div wire:key="project-activity-staged-files" class="flex flex-wrap items-center gap-1.5 -mt-1">
-                @foreach($activityComposer->files as $i => $file)
-                    <div wire:key="staged-activity-file-{{ $i }}"
-                         class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg max-w-[180px] bg-[var(--tool-gold-bg)] text-[var(--tool-gold-text)] border border-[color-mix(in_srgb,var(--tool-gold-color)_25%,transparent)]">
-                        @if(str_starts_with($file->getMimeType() ?? '', 'image/'))
-                            <img src="{{ $file->temporaryUrl() }}" class="w-4 h-4 rounded object-cover flex-shrink-0" alt="">
-                        @else
-                            <span class="material-symbols-rounded text-[12px] flex-shrink-0">attach_file</span>
-                        @endif
-                        <span class="text-[10px] font-bold truncate">{{ $file->getClientOriginalName() }}</span>
-                        <button type="button" wire:click="removeActivityAttachment({{ $i }})" aria-label="حذف فایل"
-                                class="flex-shrink-0 w-4 h-4 rounded-full flex items-center justify-center hover:bg-[var(--md-sys-color-error-container)] hover:text-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-surface-variant)] transition-colors">
-                            <span class="material-symbols-rounded text-[11px]">close</span>
-                        </button>
-                    </div>
-                @endforeach
-            </div>
-        @endif
-        @error('activityComposer.files') <p class="text-xs text-[var(--md-sys-color-error)] -mt-1">{{ $message }}</p> @enderror
         @error('activityComposer.body')  <p class="text-xs text-[var(--md-sys-color-error)] -mt-1">{{ $message }}</p> @enderror
     </form>
-    @else
+    @endif
+    </x-ui.tools-panel>
+    @endif
+    @unless($this->canPost)
         <p wire:key="project-activity-composer-hint" class="flex items-center gap-1.5 px-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
             <span class="material-symbols-rounded text-[16px]">info</span>
             برای گفتگو از چت تیم و برای بحث دربارهٔ وظیفه از گفتگوی همان وظیفه استفاده کنید.
         </p>
-    @endif
+    @endunless
 
-    @php($allEntryPairs = $presenter->activityPairs($this->activityFeed['rows']))
-
-    @if(count($this->activityFeed['rows']))
-        <div wire:key="project-activity-toolbar" class="flex flex-wrap items-center gap-2">
-            <div class="relative group flex-1 min-w-[200px]" x-data="{ fullscreen: false, get value() { return activitySearch }, set value(v) { activitySearch = v } }">
-                <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-[var(--md-sys-color-on-surface-variant)] group-focus-within:text-[var(--md-sys-color-primary)] transition-colors">
-                    <span class="material-symbols-rounded text-[20px]">search</span>
-                </div>
-
-                <x-ui.forms.maximize-trigger class="inset-y-0 left-10"/>
-
-                <input type="text" x-model="activitySearch" placeholder="جستجو در فعالیت‌ها…" autocomplete="off" spellcheck="false"
-                       class="md3-input w-full pr-10 pl-20 h-9 rounded-xl text-xs outline-none transition-all focus:ring-2 bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)]"/>
-
-                <button type="button" title="حذف" x-show="activitySearch !== ''" x-cloak @click="activitySearch = ''"
-                        class="absolute inset-y-0 left-0 pl-3 flex items-center text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] transition-colors">
-                    <span class="material-symbols-rounded text-[18px]">close</span>
-                </button>
-
-                <x-ui.forms.maximize-overlay icon="search" title="جستجو در فعالیت‌ها"/>
-            </div>
-            <button type="button" @click="activityPinnedOnly = !activityPinnedOnly"
-                    :class="activityPinnedOnly
-                        ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent'
-                        : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)]'"
-                    class="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-medium border transition-colors">
-                <span class="material-symbols-rounded text-[14px]" :class="activityPinnedOnly ? 'font-fill' : ''">bookmark</span>
-                <span>فقط نشان‌شده‌ها</span>
-            </button>
-            <div class="inline-flex items-center gap-1">
-                @foreach([
-                    'comment' => ['نظر', 'chat_bubble'],
-                    'status_change' => ['تغییر وضعیت', 'sync_alt'],
-                    'assignment' => ['ارجاع', 'person_add'],
-                    'archive' => ['آرشیو', 'archive'],
-                    'attachment' => ['پیوست', 'attach_file'],
-                ] as $type => [$label, $icon])
-                    <button type="button" title="{{ $label }}"
-                            @click="activityTypeFilter = activityTypeFilter === '{{ $type }}' ? '' : '{{ $type }}'"
-                            :class="activityTypeFilter === '{{ $type }}'
-                                ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent'
-                                : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)]'"
-                            class="inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-colors">
-                        <span class="material-symbols-rounded text-[14px]">{{ $icon }}</span>
-                    </button>
-                @endforeach
-            </div>
-            <button type="button" @click="exportActivity(@js($allEntryPairs))"
-                    class="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-medium bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] border border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-surface-variant)] transition-colors">
-                <span class="material-symbols-rounded text-[14px]">download</span>
-                <span>خروجی متنی</span>
-            </button>
-        </div>
-    @endif
-
-    <div class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
+    <div class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
         <div id="activity-viewport" role="log" aria-live="polite" class="relative flex flex-col gap-4 p-4">
             @if(count($this->activityFeed['rows']))
                 <div wire:key="project-activity-rail" class="absolute top-4 bottom-4 right-[13px] w-px bg-[var(--md-sys-color-outline-variant)] opacity-30"></div>
@@ -157,9 +129,9 @@
                 @php($groupPairs = $presenter->activityPairs($group['entries']))
                 <div class="flex items-center gap-3 py-1.5" x-show="anyActivityVisible(@js($groupPairs))" wire:key="activity-date-{{ $group['date'] }}">
                     <div class="flex-1 h-px bg-[linear-gradient(to_left,transparent,color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent))]"></div>
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold tracking-wider bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)]">
+                    <x-ui.badge class="gap-1 !px-2 !py-0.5 !text-[10px] !font-bold tracking-wider">
                         {{ $group['label'] }}
-                    </span>
+                    </x-ui.badge>
                     <div class="flex-1 h-px bg-[linear-gradient(to_right,transparent,color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent))]"></div>
                 </div>
 
@@ -170,11 +142,11 @@
                 @if($cluster)
                     <div wire:key="activity-cluster-summary" class="relative animate-bubble-in"
                          x-show="activitySearch === '' && !activityPinnedOnly && activityTypeFilter === ''">
-                        <span class="absolute top-3 right-[13px] w-[11px] h-[11px] rounded-full border-2 border-[var(--md-sys-color-surface)] z-10 bg-[var(--md-sys-color-outline-variant)]"></span>
+                        <span class="absolute top-3.5 right-[15px] w-[7px] h-[7px] rounded-full z-10 bg-[var(--md-sys-color-outline-variant)]"></span>
                         <div class="mr-7 flex flex-col items-center gap-1">
                             <div class="flex max-w-full items-center gap-1">
                                 <button type="button" x-on:click="Livewire.dispatch('project-open-task', { taskId: {{ (int) $block['task_id'] }} })"
-                                        class="inline-flex min-w-0 items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-bold border bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)] hover:brightness-110 transition">
+                                        class="inline-flex min-w-0 items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] hover:brightness-110 transition">
                                     <span class="material-symbols-rounded text-[13px]">chat_bubble_outline</span>
                                     <span dir="auto" class="truncate">{{ convertToPersian($block['count']) }} پیام در وظیفه «{{ $block['task_title'] }}» · آخرین: {{ $block['latest_author'] }}: {{ $block['latest_snippet'] }}</span>
                                 </button>
@@ -191,7 +163,7 @@
                     <div class="relative animate-bubble-in" data-rf="activity-{{ $entry['id'] }}" wire:key="activity-entry-{{ $entry['id'] }}"
                          x-show="matchesActivityFilter(@js($entry['id']), @js(strip_tags($entry['body_html'] ?? $entry['body'] ?? '')), @js($entry['type'])){{ $cluster ? " && (open || activitySearch !== '' || activityPinnedOnly || activityTypeFilter !== '')" : '' }}">
                         <span @class([
-                            'absolute top-3 right-[13px] w-[11px] h-[11px] rounded-full border-2 border-[var(--md-sys-color-surface)] z-10',
+                            'absolute top-3.5 right-[15px] w-[7px] h-[7px] rounded-full z-10',
                             'bg-[var(--md-sys-color-primary)]'                  => $entry['type'] === 'comment' && !($entry['mentions_you'] ?? false),
                             'bg-[var(--md-sys-color-error)] animate-pulse-ring'  => $entry['type'] === 'comment' &&  ($entry['mentions_you'] ?? false),
                             'bg-[var(--md-sys-color-outline-variant)]'          => $entry['type'] !== 'comment',
@@ -199,10 +171,11 @@
 
                         @if($entry['type'] === 'comment')
                             <div wire:key="project-activity-comment" @class([
-                                'relative mr-7 px-3.5 py-3 rounded-2xl border bg-[var(--md-sys-color-surface)] transition-colors group',
-                                'border-[var(--md-sys-color-outline-variant)]/50 hover:border-[var(--md-sys-color-outline-variant)]/80' => !($entry['mentions_you'] ?? false),
-                                'border-[var(--md-sys-color-error)]/40 bg-[var(--md-sys-color-error-container)]/15 ring-1 ring-inset ring-[var(--md-sys-color-error)]/25' => $entry['mentions_you'] ?? false,
+                                'relative mr-7 px-3.5 py-3 rounded-2xl transition-colors group [&>div:first-child]:rounded-t-2xl',
+                                'bg-[var(--md-sys-color-surface-container-highest)]' => !($entry['mentions_you'] ?? false),
+                                'bg-[var(--md-sys-color-error-container)]/15' => $entry['mentions_you'] ?? false,
                             ])>
+                                <x-ui.card-bar/>
                                 <div class="flex items-start gap-3">
                                     <x-ui.avatar :existingImage="$entry['avatar_url'] ?? null" :alt="$entry['user_name'] ?? ''" size="md" :online="$entry['online'] ?? null" :uid="$entry['user_id'] ?: null"/>
 
@@ -213,10 +186,10 @@
                                             <span class="text-[10px] text-[var(--md-sys-color-on-surface-variant)] opacity-70" title="{{ toJalali($entry['created_at']) }}">{{ toJalaliRelative($entry['created_at']) }}</span>
 
                                             @if($entry['mentions_you'] ?? false)
-                                                <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)] border border-[color-mix(in_srgb,var(--md-sys-color-error)_25%,transparent)]">
+                                                <x-ui.badge variant="danger" class="gap-0.5 !px-2 !py-0.5 !text-[10px] !font-bold">
                                                     <span class="material-symbols-rounded text-[11px]">alternate_email</span>
                                                     شما را خطاب قرار داد
-                                                </span>
+                                                </x-ui.badge>
                                             @endif
 
                                             @if($entry['is_edited'] ?? false)
@@ -228,14 +201,8 @@
                                             <div wire:key="activity-comment-edit" class="space-y-1.5 mt-1">
                                                 <x-ui.forms.textarea label="ویرایش نظر" name="editingReplyBody" wire:model.defer="editingReplyBody" :rows="2"/>
                                                 <div class="flex items-center justify-end gap-1.5">
-                                                    <button type="button" wire:click="cancelEditComment"
-                                                            class="px-3.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all duration-150 hover:brightness-90 active:scale-95 bg-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_25%,transparent)] text-[var(--md-sys-color-on-surface-variant)]">
-                                                        انصراف
-                                                    </button>
-                                                    <button type="button" wire:click="saveEditedComment" wire:loading.attr="disabled" wire:target="saveEditedComment"
-                                                            class="px-3.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all duration-150 hover:shadow-[0_2px_8px_color-mix(in_srgb,var(--md-sys-color-primary)_35%,transparent)] hover:brightness-110 active:scale-95 disabled:opacity-40 bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]">
-                                                        ذخیره
-                                                    </button>
+                                                    <x-ui.buttons.form variant="tonal" size="sm" wire:click="cancelEditComment">انصراف</x-ui.buttons.form>
+                                                    <x-ui.buttons.form size="sm" wire:click="saveEditedComment" loading="saveEditedComment">ذخیره</x-ui.buttons.form>
                                                 </div>
                                             </div>
                                         @else
@@ -247,13 +214,13 @@
                                                     @foreach($entry['files'] as $file)
                                                         @if($file['is_image'] ?? false)
                                                             <a href="{{ $file['url'] }}" data-fancybox="activity-{{ $entry['id'] }}" data-caption="{{ $file['name'] }}"
-                                                               class="block w-24 h-24 rounded-lg overflow-hidden border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]">
+                                                               class="block w-24 h-24 rounded-lg overflow-hidden bg-[var(--md-sys-color-surface-container-highest)]">
                                                                 <img src="{{ $file['url'] }}" alt="{{ $file['name'] }}" loading="lazy"
                                                                      class="w-full h-full object-cover">
                                                             </a>
                                                         @else
                                                             <a href="{{ $file['url'] }}" target="_blank" rel="noopener noreferrer"
-                                                               class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[10px] font-bold border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)] bg-[var(--tool-gold-bg)] text-[var(--tool-gold-text)] hover:brightness-110 active:scale-95 transition">
+                                                               class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[var(--tool-gold-bg)] text-[var(--tool-gold-text)] hover:brightness-110 active:scale-95 transition">
                                                                 <span class="material-symbols-rounded text-[12px]">attach_file</span>
                                                                 <span dir="auto">{{ $file['name'] ?? 'فایل' }}</span>
                                                                 <span class="opacity-70">({{ $file['size_label'] }})</span>
@@ -266,24 +233,20 @@
                                             @php($grouped = $presenter->reactionGroups($entry['reactions'] ?? null))
                                             <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
                                                 @foreach($grouped as $emoji => $reactors)
+                                                    @php($mine = $reactors->contains(fn($r) => (int) $r['user_id'] === auth()->id()))
                                                     <button type="button" wire:click="toggleReaction({{ $entry['id'] }}, '{{ $emoji }}')"
                                                             title="{{ $reactors->pluck('user_name')->implode('، ') }}"
                                                             @class([
-                                                                'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[11px] font-bold border transition-all active:scale-95',
-                                                                'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[color-mix(in_srgb,var(--md-sys-color-primary)_35%,transparent)] hover:brightness-110' => $reactors->contains(fn($r) => (int) $r['user_id'] === auth()->id()),
-                                                                'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)] hover:bg-[var(--md-sys-color-surface-variant)]/60' => !$reactors->contains(fn($r) => (int) $r['user_id'] === auth()->id()),
+                                                                'inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all active:scale-95',
+                                                                'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] hover:brightness-110' => $mine,
+                                                                'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60' => !$mine,
                                                             ])>
                                                         <span class="text-[13px] leading-none">{{ $emoji }}</span>
                                                         <span>{{ convertToPersian($reactors->count()) }}</span>
                                                     </button>
                                                 @endforeach
 
-                                                <button type="button"
-                                                        @click="$store.activityReactionPicker.open({{ $entry['id'] }}, $event.currentTarget)"
-                                                        class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60 hover:text-[var(--md-sys-color-primary)] active:scale-95 transition"
-                                                        title="افزودن ریاکشن">
-                                                    <span class="material-symbols-rounded text-[15px]">add_reaction</span>
-                                                </button>
+                                                <x-ui.buttons.form variant="tonal" size="sm-icon" icon="add_reaction" title="افزودن ریاکشن" aria-label="افزودن ریاکشن" @click="$store.activityReactionPicker.open({{ $entry['id'] }}, $event.currentTarget)"/>
                                             </div>
 
                                             <template x-teleport="body">
@@ -310,62 +273,35 @@
                                             </template>
 
                                             <div class="flex items-center gap-0.5 mt-1.5 -mb-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150">
-                                                <button type="button"
-                                                        @click="$store.pinned.togglePin(@js($entry['id']), @js('activity'))"
-                                                        :class="$store.pinned.isPinned(@js($entry['id']), @js('activity'))
-                                                            ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
-                                                            : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60 hover:text-[var(--md-sys-color-on-surface)]'"
-                                                        class="flex items-center justify-center w-7 h-7 rounded-lg active:scale-90 transition"
-                                                        :aria-pressed="$store.pinned.isPinned(@js($entry['id']), @js('activity')) ? 'true' : 'false'"
-                                                        :aria-label="$store.pinned.isPinned(@js($entry['id']), @js('activity')) ? 'برداشتن نشان' : 'نشان کردن'"
-                                                        :title="$store.pinned.isPinned(@js($entry['id']), @js('activity')) ? 'برداشتن نشان' : 'نشان کردن'">
-                                                    <span class="material-symbols-rounded text-[15px]"
-                                                          :class="$store.pinned.isPinned(@js($entry['id']), @js('activity')) ? 'font-fill' : ''">bookmark</span>
-                                                </button>
+                                                @php($pinned = '$store.pinned.isPinned(' . (int) $entry['id'] . ", 'activity')")
+                                                <x-ui.buttons.form variant="tonal" size="sm-icon" icon="bookmark"
+                                                        @click="$store.pinned.togglePin({{ (int) $entry['id'] }}, 'activity')"
+                                                        x-bind:class="{{ $pinned }} ? '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' : ''"
+                                                        x-bind:aria-pressed="{{ $pinned }} ? 'true' : 'false'"
+                                                        x-bind:aria-label="{{ $pinned }} ? 'برداشتن نشان' : 'نشان کردن'"
+                                                        x-bind:title="{{ $pinned }} ? 'برداشتن نشان' : 'نشان کردن'"/>
 
-                                                <button type="button"
-                                                        @click="copyText(@js(strip_tags($entry['body_html'] ?? '')), @js('متن نظر کپی شد.'))"
-                                                        class="flex items-center justify-center w-7 h-7 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60 hover:text-[var(--md-sys-color-on-surface)] active:scale-90 transition"
-                                                        title="کپی متن">
-                                                    <span class="material-symbols-rounded text-[15px]">content_copy</span>
-                                                </button>
+                                                <x-ui.buttons.form variant="tonal" size="sm-icon" icon="content_copy" title="کپی متن" aria-label="کپی متن"
+                                                        @click="copyText({{ Js::from(strip_tags($entry['body_html'] ?? '')) }}, 'متن نظر کپی شد')"/>
 
-                                                <button type="button"
-                                                        @click="copyText(@js(route('projects', ['open' => $activeProjectId, 'tab' => 'activity', 'focus_entry' => $entry['id']])), @js('لینک نظر کپی شد.'))"
-                                                        class="flex items-center justify-center w-7 h-7 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60 hover:text-[var(--md-sys-color-on-surface)] active:scale-90 transition"
-                                                        title="کپی لینک">
-                                                    <span class="material-symbols-rounded text-[15px]">link</span>
-                                                </button>
+                                                <x-ui.buttons.form variant="tonal" size="sm-icon" icon="link" title="کپی لینک" aria-label="کپی لینک"
+                                                        @click="copyText({{ Js::from(route('projects', ['open' => $activeProjectId, 'tab' => 'activity', 'focus_entry' => $entry['id']])) }}, 'لینک نظر کپی شد')"/>
 
                                                 @if($entry['can_modify'])
-                                                    <button type="button"
-                                                            wire:click="startEditComment({{ $entry['id'] }}, @js($entry['body']))"
-                                                            class="flex items-center justify-center w-7 h-7 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60 hover:text-[var(--md-sys-color-on-surface)] active:scale-90 transition"
-                                                            title="ویرایش">
-                                                        <span class="material-symbols-rounded text-[15px]">edit</span>
-                                                    </button>
-                                                    <button type="button"
-                                                            @click="confirmDeleteComment({{ $entry['id'] }})"
-                                                            class="flex items-center justify-center w-7 h-7 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-error-container)] hover:text-[var(--md-sys-color-error)] active:scale-90 transition"
-                                                            title="حذف">
-                                                        <span class="material-symbols-rounded text-[15px]">delete</span>
-                                                    </button>
+                                                    <x-ui.buttons.form variant="tonal" size="sm-icon" icon="edit" title="ویرایش" aria-label="ویرایش"
+                                                            wire:click="startEditComment({{ $entry['id'] }}, {{ Js::from($entry['body']) }})"/>
+                                                    <x-ui.buttons.form variant="tonal" size="sm-icon" icon="delete" title="حذف" aria-label="حذف"
+                                                            @click="confirmDeleteComment({{ $entry['id'] }})"/>
                                                 @endif
                                             </div>
 
                                             @if($entry['can_modify'])
                                                 <div x-show="activityDeletingId === {{ $entry['id'] }}" x-cloak
-                                                     class="flex items-center gap-2 mt-2 px-3.5 py-2.5 rounded-lg bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-error)_12%,transparent)] ring-1 ring-[color-mix(in_srgb,var(--md-sys-color-error)_15%,transparent)]">
+                                                     class="flex items-center gap-2 mt-2 px-3.5 py-2.5 rounded-lg bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]">
                                                     <span class="material-symbols-rounded text-[15px] opacity-80">delete_forever</span>
                                                     <span class="text-xs font-semibold flex-1">حذف این نظر؟</span>
-                                                    <button type="button" @click="cancelDeleteComment()"
-                                                            class="px-3.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all duration-150 hover:brightness-90 active:scale-95 bg-[color-mix(in_srgb,var(--md-sys-color-on-error-container)_10%,transparent)]">
-                                                        انصراف
-                                                    </button>
-                                                    <button type="button" wire:click="deleteComment({{ $entry['id'] }})" wire:loading.attr="disabled" wire:target="deleteComment"
-                                                            class="px-3.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all duration-150 hover:brightness-110 hover:shadow-[0_2px_8px_color-mix(in_srgb,var(--md-sys-color-error)_35%,transparent)] active:scale-95 bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)]">
-                                                        حذف
-                                                    </button>
+                                                    <x-ui.buttons.form variant="tonal" size="sm" @click="cancelDeleteComment()">انصراف</x-ui.buttons.form>
+                                                    <x-ui.buttons.form variant="danger" size="sm" wire:click="deleteComment({{ $entry['id'] }})" loading="deleteComment">حذف</x-ui.buttons.form>
                                                 </div>
                                             @endif
                                         </div>
@@ -375,7 +311,7 @@
                             </div>
                         @else
                             <div wire:key="project-activity-event" class="flex flex-col items-center gap-1">
-                                <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-bold border bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)] hover:brightness-110 transition">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] hover:brightness-110 transition">
                                     <span class="material-symbols-rounded text-[13px]">{{ $entry['icon'] }}</span>
                                     <span dir="auto">{{ $entry['body'] }}</span>
                                     @if($entry['task_progress'] !== null)
@@ -405,11 +341,10 @@
 
     @if($this->activityFeed['hasMore'])
         <div wire:key="project-activity-load-older" class="flex justify-center pb-2 w-full">
-            <button type="button" x-on:click="loadOlderActivity()" :disabled="_loadingOlderActivity"
-                    class="group flex items-center justify-center gap-2 transition-all outline-none font-medium text-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-surface)] px-5 py-2.5 rounded-xl border border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] hover:border-[var(--md-sys-color-primary)] shadow-sm hover:shadow-md disabled:opacity-50">
+            <x-ui.buttons.form variant="tonal" x-on:click="loadOlderActivity()" x-bind:disabled="_loadingOlderActivity">
                 <span x-show="!_loadingOlderActivity">نمایش فعالیت‌های قدیمی‌تر</span>
-                <span x-show="_loadingOlderActivity" x-cloak>در حال بارگذاری…</span>
-            </button>
+                <span x-show="_loadingOlderActivity" x-cloak>در حال بارگذاری...</span>
+            </x-ui.buttons.form>
         </div>
     @endif
 </div>

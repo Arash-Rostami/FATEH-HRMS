@@ -1,24 +1,14 @@
 <div
     data-rf="feeds-{{ $feed->id }}"
-    class="flex flex-col h-full max-md:h-auto bg-[var(--md-sys-color-surface)] rounded-2xl overflow-hidden shadow-sm border border-[var(--md-sys-color-outline-variant)]/20 relative group transition-all duration-300"
-    :class="{
-        'shadow-[0_8px_24px_color-mix(in_srgb,var(--md-sys-color-primary)_12%,transparent)] ring-1 ring-[var(--md-sys-color-primary)]/30': activeId == {{ $feed->id }}
-    }"
+    class="flex flex-col h-full max-md:h-auto bg-[var(--md-sys-color-surface)] rounded-2xl overflow-hidden shadow-sm relative group transition-all duration-300"
 >
-    <div
-        x-show="activeId == {{ $feed->id }}"
-        x-transition:enter="transition ease-out duration-300"
-        x-transition:enter-start="opacity-0 scale-x-0"
-        x-transition:enter-end="opacity-100 scale-x-100"
-        class="absolute top-0 left-0 right-0 h-[3px] bg-[var(--md-sys-color-primary)] z-20"
-        style="box-shadow: 0 2px 8px color-mix(in srgb, var(--md-sys-color-primary) 60%, transparent);"
-    ></div>
+    <x-ui.card-bar active-expr="activeId == {{ $feed->id }}"/>
 
     @include('livewire.dashboard.tab.feeds.header', ['feed' => $feed])
 
     <div class="flex-1 overflow-y-auto max-md:overflow-y-visible scrollbar-hover-reveal p-5 md:p-6 space-y-5 pb-6">
         @if(!empty($feed?->media_paths))
-            <div class="rounded-xl overflow-hidden border border-[var(--md-sys-color-outline-variant)]/10 bg-[var(--md-sys-color-surface-variant)] shadow-sm">
+            <div class="rounded-xl overflow-hidden bg-[var(--md-sys-color-surface-variant)] shadow-sm">
                 @include('livewire.dashboard.tab.feeds.media', ['media' => $feed->media_urls])
             </div>
         @endif
@@ -34,7 +24,7 @@
                     @endif
                 </div>
                 @if(mb_strlen($feedContent) > 280)
-                    <button type="button" @click="expanded = !expanded" class="text-[var(--md-sys-color-primary)] text-xs font-medium mt-2 inline-flex items-center gap-1 select-none rounded-lg px-2.5 py-1 -mx-2.5 transition-colors duration-200 hover:bg-[var(--md-sys-color-primary-container)]/50 hover:text-[var(--md-sys-color-on-primary-container)]">
+                    <button type="button" @click="expanded = !expanded" class="text-[var(--md-sys-color-primary)] text-xs font-medium mt-2 inline-flex items-center gap-1 select-none rounded-xl px-2.5 py-1 -mx-2.5 transition-colors duration-200 hover:bg-[var(--md-sys-color-primary-container)]/50 hover:text-[var(--md-sys-color-on-primary-container)]">
                         <span class="material-symbols-rounded text-[14px] transition-transform duration-300" :class="expanded ? 'rotate-180' : ''">expand_more</span>
                         <span x-text="expanded ? 'بستن' : 'مشاهده بیشتر'"></span>
                     </button>
@@ -54,7 +44,7 @@
                         @guest disabled @endguest
                         wire:click="vote({{ $feed->id }}, {{ $index }})"
                         wire:key="poll-opt-{{ $feed->id }}-{{ $index }}"
-                        class="relative w-full overflow-hidden rounded-xl border px-3 py-2.5 text-right transition-all duration-200 disabled:opacity-100 disabled:cursor-default {{ $state['isMine'] ? 'border-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-primary-container)]/30' : 'border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-variant)]/40' }} {{ auth()->check() ? 'cursor-pointer hover:border-[var(--md-sys-color-primary)]/40 active:scale-[0.99]' : '' }}"
+                        class="relative w-full overflow-hidden rounded-xl px-3 py-2.5 text-right transition-all duration-200 disabled:opacity-100 disabled:cursor-default {{ $state['isMine'] ? 'bg-[var(--md-sys-color-primary-container)]' : 'bg-[var(--md-sys-color-surface-container-highest)]' }} {{ auth()->check() ? 'cursor-pointer hover:brightness-95 active:scale-[0.99]' : '' }}"
                     >
                         <span class="absolute inset-y-0 right-0 bg-[var(--md-sys-color-primary)]/15 transition-all duration-500" style="width: {{ $state['pct'] }}%"></span>
                         <span class="relative flex items-center justify-between gap-2">
@@ -75,7 +65,7 @@
                     <span class="flex items-center gap-1.5">
                         <span class="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">{{ convertToPersian($poll['total']) }} رأی</span>
                         @if($poll['isMultiple'])
-                            <span class="text-[10px] font-medium rounded px-1.5 py-0.5 bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">چندانتخابی</span>
+                            <span class="text-[10px] font-medium rounded-lg px-2 py-0.5 bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">چندانتخابی</span>
                         @endif
                     </span>
                     @auth
@@ -98,7 +88,7 @@
             >
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-rounded text-xl">forum</span>
-                    <span>نظرات ({{ $feed->comments_count ?? 0 }})</span>
+                    <span>نظرات ({{ convertToPersian($feed->comments_count ?? 0) ?? '۰' }})</span>
                 </div>
                 <span
                     class="material-symbols-rounded transition-transform duration-200"
@@ -116,23 +106,45 @@
     </div>
 
     @if($flags['showReactions'])
-    <div class="px-3 md:px-4 py-2.5 border-t border-[var(--md-sys-color-outline-variant)]/20 bg-[color-mix(in_srgb,var(--md-sys-color-surface)_92%,transparent)] rounded-b-lg overflow-visible">
-        @if($feed?->reactions?->isNotEmpty())
-            <div class="flex flex-wrap gap-2 mb-2">
-                @foreach($feed->reactions->groupBy('emoji') as $emoji => $reactions)
-                    <button
-                        wire:click="toggleReaction({{ $feed->id }}, '{{ $emoji }}')"
-                        title="کسانی که ریاکشن دادند: {{ $reactions->pluck('user.name')->filter()->implode('، ') ?: '—' }}"
-                        class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--md-sys-color-surface-variant)]/50 border border-[var(--md-sys-color-outline-variant)]/20 text-xs transition-all cursor-help hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)]"
-                    >
-                        <span>{!! superClean($emoji) !!}</span>
-                        <span class="font-bold">{{ $reactions?->count() ?? 0 }}</span>
-                    </button>
-                @endforeach
-            </div>
-        @endif
+    <div class="px-3 md:px-4 py-2.5 border-t border-[var(--md-sys-color-outline-variant)]/20 bg-[color-mix(in_srgb,var(--md-sys-color-surface)_92%,transparent)] overflow-visible">
+        @php($mineEmoji = $presenter->reactionState($feed)['selectedEmoji'])
+        <div class="flex flex-wrap items-center gap-1">
+            @foreach($feed->reactions->groupBy('emoji') as $emoji => $reactions)
+                @php($names = $reactions->pluck('user.name')->filter()->implode('، '))
+                <x-ui.hover-popover wire:key="feed-reaction-{{ $feed->id }}-{{ $emoji }}" width="w-64" surface="default">
+                    <x-slot:trigger>
+                        <button type="button"
+                                wire:click="toggleReaction({{ $feed->id }}, '{{ $emoji }}')"
+                                x-on:click.stop
+                                aria-label="واکنش {{ $emoji }}: {{ $names }}"
+                                x-bind:title="window.matchMedia('(hover: hover) and (pointer: fine)').matches ? null : @js($names)"
+                                @class([
+                                    'relative inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[11px] font-bold transition-all active:scale-95',
+                                    'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] hover:brightness-110' => $emoji === $mineEmoji,
+                                    'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60' => $emoji !== $mineEmoji,
+                                ])>
+                            <span class="text-[13px] leading-none">{!! superClean($emoji) !!}</span>
+                            <span>{{ convertToPersian($reactions->count()) }}</span>
+                        </button>
+                    </x-slot:trigger>
+                    <x-slot:body>
+                        <div class="p-2.5 flex flex-col gap-1.5 max-h-[280px] overflow-y-auto">
+                            <p class="px-1 pb-0.5 text-[10px] font-bold text-[var(--md-sys-color-on-surface-variant)]">واکنش نشان داده شده توسط</p>
+                            @foreach($reactions->pluck('user')->filter() as $u)
+                                <div class="flex items-center gap-2">
+                                    <span class="w-4 h-4 rounded-md overflow-hidden ring-2 ring-[var(--md-sys-color-surface)] flex-shrink-0">
+                                        <x-ui.avatar :existingImage="$presenter->avatarUrl($u)" :alt="$u->name" icon="person" icon-size="text-[8px]" />
+                                    </span>
+                                    <span class="text-[11px] font-medium text-[var(--md-sys-color-on-surface)] truncate flex-1 min-w-0">{{ $u->name }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </x-slot:body>
+                </x-ui.hover-popover>
+            @endforeach
 
-        @include('livewire.dashboard.tab.feeds.actions', ['feed' => $feed])
+            @include('livewire.dashboard.tab.feeds.actions', ['feed' => $feed])
+        </div>
     </div>
     @endif
 </div>

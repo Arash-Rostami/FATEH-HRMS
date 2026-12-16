@@ -5,13 +5,12 @@
         <span class="text-xs font-semibold">این پیام از گفتگو برای همه حذف شود؟</span>
     </div>
     <div class="flex items-center gap-2 justify-end">
-        <button x-on:click.prevent="cancelDelete"
-                class="px-3.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all duration-150 hover:brightness-90 active:scale-95 bg-[color-mix(in_srgb,var(--md-sys-color-on-error-container)_10%,transparent)]">
+        <x-ui.buttons.form variant="none" size="sm" x-on:click.prevent="cancelDelete"
+                class="rounded-lg px-3.5 bg-[color-mix(in_srgb,var(--md-sys-color-on-error-container)_10%,transparent)]">
             انصراف
-        </button>
-        <x-ui.buttons.form x-on:click.prevent="deleteMessage" wire:loading.attr="disabled" wire:target="deleteMessage"
-                loading="deleteMessage"
-                class="px-3.5 py-1.5 h-auto rounded-lg text-[11px] font-semibold transition-all duration-150 hover:brightness-110 hover:shadow-[0_2px_8px_color-mix(in_srgb,var(--md-sys-color-error)_35%,transparent)] bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)]">
+        </x-ui.buttons.form>
+        <x-ui.buttons.form variant="danger" size="sm" x-on:click.prevent="deleteMessage" wire:loading.attr="disabled" wire:target="deleteMessage"
+                loading="deleteMessage" class="rounded-lg px-3.5">
             حذف
         </x-ui.buttons.form>
     </div>

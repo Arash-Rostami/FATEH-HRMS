@@ -1,5 +1,5 @@
 <div x-data="calculator()" x-ref="calculatorModal" dir="rtl" x-cloak>
-    <x-ui.modals.backdrop x-show="open" :minimizable="true">
+    <x-ui.modals.backdrop label="ماشین‌حساب" x-show="open" x-layer.mobile="open" x-layer-close="minimize()" :minimizable="true">
         <x-slot:icon>
             <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary-container)]">
                 <span class="material-symbols-rounded text-[18px] text-[var(--md-sys-color-on-primary-container)]">calculate</span>
@@ -12,23 +12,14 @@
         </x-slot:heading>
 
         <div class="px-5 pt-5">
-            <div class="flex flex-col rounded-xl overflow-hidden"
-                 style="background:var(--md-sys-color-surface-variant);border:1px solid var(--md-sys-color-outline-variant);">
+            <div class="flex flex-col rounded-xl overflow-hidden bg-[var(--md-sys-color-surface-container-highest)]">
 
                 <div x-show="history.length > 0">
                     <div class="flex items-center justify-between px-4 pt-2 pb-1">
                         <span class="text-[10px]" style="color:var(--md-sys-color-outline);">محاسبات اخیر</span>
                         <div class="flex items-center gap-2">
-                            <button @click="copyLedger()"
-                                    class="flex items-center gap-1 text-[10px] transition-opacity hover:opacity-60"
-                                    style="color:var(--md-sys-color-primary);">
-                                <span class="material-symbols-rounded" style="font-size:12px;">content_copy</span>
-                                کپی محاسبات
-                            </button>
-                            <button @click="history = []; saveState()"
-                                    class="text-[10px] transition-opacity hover:opacity-60"
-                                    style="color:var(--md-sys-color-error);">پاک کردن محاسبات
-                            </button>
+                            <x-ui.buttons.form variant="ghost" size="sm" icon="content_copy" x-on:click="copyLedger()">کپی محاسبات</x-ui.buttons.form>
+                            <x-ui.buttons.form variant="ghost" size="sm" class="!text-[var(--md-sys-color-error)]" x-on:click="history = []; saveState()">پاک کردن محاسبات</x-ui.buttons.form>
                         </div>
                     </div>
                     <div class="px-4 pb-2 flex flex-col-reverse gap-1 overflow-y-auto"
@@ -48,16 +39,12 @@
                 </div>
 
                 <div class="px-4 pb-3 pt-1 flex items-center gap-2"
-                     :class="history.length > 0 ? 'border-t border-dashed' : ''"
-                     style="border-color:var(--md-sys-color-outline-variant);">
+                     :class="history.length > 0 ? 'bg-[var(--md-sys-color-surface-variant)]/50' : ''">
                     <input type="text" x-bind:value="display === 'Error!' ? 'محاسبه انجام نشد' : formattedDisplay" aria-label="نتیجهٔ محاسبه" x-ref="display" @click="copyToClipboard()" readonly
                            class="bg-transparent text-2xl font-mono text-right outline-none w-full cursor-pointer"
                            style="color:var(--md-sys-color-on-surface);font-feature-settings:'tnum';" dir="ltr">
-                    <button @click="backspace()" x-show="display" title="حذف آخرین نویسه"
-                            class="flex items-center justify-center shrink-0 w-8 h-8 rounded-lg transition-colors hover:opacity-70"
-                            style="color:var(--md-sys-color-outline);">
-                        <span class="material-symbols-rounded text-[20px]">backspace</span>
-                    </button>
+                    <x-ui.buttons.form variant="ghost" size="sm-icon" icon="backspace" x-on:click="backspace()" x-show="display"
+                                       title="حذف آخرین کاراکتر" aria-label="حذف آخرین کاراکتر"/>
                 </div>
             </div>
         </div>
@@ -72,27 +59,25 @@
                 ];
             @endphp
 
-            <div class="grid grid-cols-4 gap-2">
+            <div class="grid grid-cols-4 gap-2" data-calc-keypad>
                 @foreach($buttons as $btn)
                     @php
                         $isOp    = in_array($btn['l'], ['÷','×','+','−']);
                         $isClear = $btn['l'] === 'C';
                         $style   = $isOp
-                            ? 'background:var(--md-sys-color-tertiary-container);color:var(--md-sys-color-on-tertiary-container);border:1px solid transparent;'
+                            ? 'background:var(--md-sys-color-tertiary-container);color:var(--md-sys-color-on-tertiary-container);'
                             : ($isClear
-                                ? 'background:color-mix(in srgb,var(--md-sys-color-error) 12%,transparent);color:var(--md-sys-color-error);border:1px solid var(--md-sys-color-outline-variant);'
-                                : 'background:var(--md-sys-color-surface-variant);color:var(--md-sys-color-on-surface);border:1px solid var(--md-sys-color-outline-variant);');
+                                ? 'background:color-mix(in srgb,var(--md-sys-color-error) 12%,transparent);color:var(--md-sys-color-error);'
+                                : 'background:var(--md-sys-color-surface-container-highest);color:var(--md-sys-color-on-surface);');
                     @endphp
                     <button @click="{{ $btn['a'] }}"
                             class="flex items-center justify-center rounded-xl text-sm font-semibold transition-all duration-150 hover:-translate-y-px active:scale-95"
                             style="height:48px;{{ $style }}">{{ $btn['l'] }}</button>
                 @endforeach
 
-                <button @click="calculate()"
-                        class="col-span-4 flex items-center justify-center rounded-xl text-base font-bold transition-all duration-150 hover:-translate-y-px active:scale-95"
-                        style="height:52px;background:linear-gradient(135deg,var(--md-sys-color-primary),color-mix(in srgb,var(--md-sys-color-primary) 80%,#000 20%));color:var(--md-sys-color-on-primary);">
+                <x-ui.buttons.form x-on:click="calculate()" class="col-span-4 !h-[52px] !w-full text-base font-bold" title="محاسبه" aria-label="محاسبه">
                     =
-                </button>
+                </x-ui.buttons.form>
             </div>
         </div>
     </x-ui.modals.backdrop>
@@ -108,7 +93,7 @@
             close-fn="closeModal()">
 
             <x-slot:icon>
-                <div class="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-container-high)] ring-1 ring-inset ring-[var(--md-sys-color-outline-variant)]">
+                <div class="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-container-highest)]">
                     <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-on-surface-variant)]">calculate</span>
                 </div>
             </x-slot:icon>

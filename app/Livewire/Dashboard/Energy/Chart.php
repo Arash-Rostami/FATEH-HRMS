@@ -108,11 +108,11 @@ class Chart extends Component
                     'overall' => $test->overall_score,
                     'choices' => collect($test->answers ?? [])
                         ->mapWithKeys(function (array $flags, string $cat) use ($bank) {
-                            $options = $bank[$cat] ?? [];
-                            $chosen = collect($flags)->search(true, true);
+                            $chosen = array_filter($flags, fn ($value) => $value === true);
 
-                            return [$cat => is_int($chosen) ? ($options[$chosen] ?? null) : null];
+                            return [$cat => array_values(array_intersect_key($bank[$cat] ?? [], $chosen))];
                         })
+                        ->filter()
                         ->all(),
                 ];
             })

@@ -24,14 +24,14 @@ class FilamentMenuServiceTest extends TestCase
         $this->assertTrue($actions[0]->isDisabled());
     }
 
-    public function test_dashboard_action_wires_name_label_icon_url_and_new_tab(): void
+    public function test_dashboard_action_wires_name_label_icon_url_and_same_tab(): void
     {
         $action = FilamentMenuService::dashboard();
 
         $this->assertSame('dashboard', $action->getName());
         $this->assertSame('پنل کاربر', $action->getLabel());
         $this->assertSame('heroicon-o-squares-2x2', $action->getIcon());
-        $this->assertTrue($action->shouldOpenUrlInNewTab());
+        $this->assertFalse($action->shouldOpenUrlInNewTab());
         $this->assertSame(route('dashboard'), $action->getUrl());
     }
 

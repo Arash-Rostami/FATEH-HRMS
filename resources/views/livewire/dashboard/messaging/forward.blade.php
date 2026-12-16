@@ -1,6 +1,12 @@
-<x-ui.modals.base
+<x-ui.modals.action
     wire:model="isForwardOpen"
+    wire:key="forward-modal"
     title="بازارسال پیام"
+    action="forwardMessage"
+    confirm-text="بازارسال"
+    cancel-text="انصراف"
+    content-class="modal-docked"
+    :readonly="(bool) $forwardResultUrl"
 >
     <div class="modal-inner-card !w-full !max-w-none !p-5 md:!p-6 space-y-4" dir="rtl">
         @if($isForwardOpen)
@@ -8,10 +14,11 @@
                 <div wire:key="forward-success" class="space-y-4 text-center" role="status">
                     <span class="material-symbols-rounded text-4xl text-[var(--md-sys-color-success)]">check_circle</span>
                     <p class="text-sm font-bold text-[var(--md-sys-color-on-surface)]">پیام بازارسال شد.</p>
+                    <x-ui.buttons.form variant="tonal" icon="forum" wire:navigate :href="$forwardResultUrl">مشاهدهٔ گفتگو</x-ui.buttons.form>
                 </div>
             @else
                 <div wire:key="forward-form" class="space-y-4">
-                    <div class="rounded-lg p-3 bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface)]">
+                    <div class="rounded-xl p-3 bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface)]">
                         <p class="flex items-center gap-1.5 text-xs font-bold mb-2 text-[var(--md-sys-color-on-surface-variant)]">
                             <span class="material-symbols-rounded text-base rotate-180">reply</span>
                             پیش‌نمایش پیام
@@ -31,13 +38,12 @@
                         <p class="text-sm font-bold text-[var(--md-sys-color-on-surface)] mb-2">ارسال به</p>
                         <x-ui.buttons.tab-selector
                             :tabs="[
-                                ['id' => 'forward-contact', 'label' => 'مخاطبین', 'icon' => 'person', 'alpine' => '$wire.setForwardDestinationType(\'contact\')', 'activeExpr' => '$wire.forwardDestinationType === \'contact\''],
+                                ['id' => 'forward-contact', 'label' => 'پیام‌رسان', 'icon' => 'person', 'alpine' => '$wire.setForwardDestinationType(\'contact\')', 'activeExpr' => '$wire.forwardDestinationType === \'contact\''],
                                 ['id' => 'forward-channel', 'label' => 'گروه‌ها', 'icon' => 'group', 'alpine' => '$wire.setForwardDestinationType(\'channel\')', 'activeExpr' => '$wire.forwardDestinationType === \'channel\''],
                             ]"
                             :active-tab="'forward-' . $forwardDestinationType"
                             class="!mb-3"
                         />
-                        <x-ui.forms.search name="forwardSearch" model="forwardSearch" placeholder="جستجوی مقصد..."/>
                     </div>
 
                     @php($forwardRows = $this->forwardCandidates)
@@ -45,7 +51,8 @@
                         wire:key="forward-destinations-{{ $forwardDestinationType }}"
                         model="forwardDestinationId"
                         mode="single"
-                        :search="false"
+                        search-model="forwardSearch"
+                        placeholder="جستجوی مخاطب..."
                         :server="true"
                         :candidates="array_slice($forwardRows, 0, $forwardLimit)"
                         :has-more="count($forwardRows) > $forwardLimit"
@@ -54,29 +61,15 @@
                         empty-title="مقصدی یافت نشد."
                     />
                     @error('forwardDestinationId')
-                        <p class="text-xs text-[var(--md-sys-color-error)]" role="alert">{{ $message }}</p>
+                        <p wire:key="forward-destination-error" class="flex items-center gap-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in" role="alert"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p>
                     @enderror
 
                     <x-ui.forms.textarea name="forwardNote" wire:model="forwardNote" label="یادداشت همراه پیام (اختیاری)" rows="2" maxlength="500"/>
                     @error('forwardMessage')
-                        <p class="text-xs text-[var(--md-sys-color-error)]" role="alert">{{ $message }}</p>
+                        <p wire:key="forward-message-error" class="flex items-center gap-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in" role="alert"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p>
                     @enderror
                 </div>
             @endif
         @endif
     </div>
-    <x-slot:actions>
-        @if($forwardResultUrl)
-            <x-ui.buttons.form variant="none" class="modal-btn modal-btn-confirm" :href="$forwardResultUrl">
-                مشاهدهٔ گفتگو
-            </x-ui.buttons.form>
-        @else
-            <button type="button" class="modal-btn modal-btn-cancel" x-on:click="show = false">انصراف</button>
-            <x-ui.buttons.form variant="none" class="modal-btn modal-btn-confirm"
-                               x-on:click="$wire.forwardMessage()"
-                               loading="forwardMessage" loading-text="در حال پردازش...">
-                بازارسال
-            </x-ui.buttons.form>
-        @endif
-    </x-slot:actions>
-</x-ui.modals.base>
+</x-ui.modals.action>

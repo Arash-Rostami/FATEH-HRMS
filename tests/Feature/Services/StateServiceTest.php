@@ -16,6 +16,7 @@ use App\Services\Menu\StateService;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Tests\TestCase;
 
 class StateServiceTest extends TestCase
@@ -63,14 +64,130 @@ class StateServiceTest extends TestCase
         $version = StateService::version();
         $this->assertTrue(StateService::lit(7, 'media-controller'));
 
-        Cache::put("menu_state:v{$version}:u7", ['media-controller' => false, 'ths-controller' => true], 60);
+        Cache::put("menu_state:v{$version}:u7", ['map' => ['media-controller' => false, 'ths-controller' => true], 'revs' => []], 60);
         $this->assertFalse(StateService::lit(7, 'media-controller'));
         $this->assertTrue(StateService::lit(7, 'ths-controller'));
         $this->assertTrue(StateService::lit(7, 'unknown-key'));
         $this->assertTrue(StateService::lit(8, 'media-controller'));
 
-        Cache::put("menu_state:v{$version}:u7", ['media-controller' => true], 60);
+        Cache::put("menu_state:v{$version}:u7", ['map' => ['media-controller' => true], 'revs' => []], 60);
         $this->assertTrue(StateService::lit(7, 'media-controller'));
+    }
+
+    public function test_an_old_flat_cached_entry_is_discarded_and_rebuilt(): void
+    {
+        $user = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $this->actingAs($user);
+        $key = 'menu_state:v' . StateService::version() . ":u{$user->id}";
+        Cache::put($key, ['ths-controller' => false], 60);
+
+        $state = app(StateService::class);
+
+        $this->assertArrayHasKey('ths-controller', $state->get());
+        $this->assertIsArray($state->revs());
+        $this->assertArrayHasKey('map', Cache::get($key));
+        $this->assertArrayHasKey('revs', Cache::get($key));
+    }
+
+    private function assigneeWithTicket(array $overrides = []): array
+    {
+        $assignee = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $this->actingAs($assignee);
+        $ticket = Ticket::factory()->create(['assigned_to' => $assignee->id, 'status' => 'in-progress', ...$overrides]);
+
+        return [$assignee, $ticket];
+    }
+
+    public function test_revs_hold_only_lit_rows_that_define_a_rev(): void
+    {
+        $this->assigneeWithTicket();
+
+        $state = app(StateService::class);
+        $map = $state->get();
+        $revs = $state->revs();
+
+        $this->assertTrue($map['ths-controller']);
+        $this->assertArrayHasKey('ths-controller', $revs);
+        $this->assertMatchesRegularExpression('/^\d+\|/', $revs['ths-controller']);
+        $this->assertArrayNotHasKey('contacts-controller', $revs);
+        $this->assertArrayNotHasKey('energy-controller', $revs);
+        foreach (array_keys($revs) as $key) {
+            $this->assertTrue($map[$key]);
+        }
+    }
+
+    public function test_revs_are_empty_for_a_guest(): void
+    {
+        $this->assertSame([], app(StateService::class)->revs());
+    }
+
+    public function test_snapshot_returns_the_map_and_revs_of_the_same_cached_entry(): void
+    {
+        $this->assigneeWithTicket();
+        $state = app(StateService::class);
+
+        $snapshot = $state->snapshot();
+
+        $this->assertSame($state->get(), $snapshot['map']);
+        $this->assertSame($state->revs(), $snapshot['revs']);
+        $this->assertSame(Cache::get('menu_state:v' . StateService::version() . ':u' . auth()->id()), $snapshot);
+    }
+
+    public function test_a_second_alert_on_a_lit_row_changes_that_rows_rev_after_a_flush(): void
+    {
+        [$assignee] = $this->assigneeWithTicket();
+        $before = app(StateService::class)->revs()['ths-controller'];
+
+        Ticket::factory()->create(['assigned_to' => $assignee->id, 'status' => 'in-progress']);
+        StateService::flush();
+
+        $this->assertNotSame($before, app(StateService::class)->revs()['ths-controller']);
+    }
+
+    public function test_an_unrelated_flush_leaves_every_rev_unchanged(): void
+    {
+        $this->assigneeWithTicket();
+        $before = app(StateService::class)->revs();
+
+        StateService::flush();
+        StateService::flush();
+
+        $this->assertSame($before, app(StateService::class)->revs());
+    }
+
+    public function test_a_throwing_rev_is_omitted_while_other_rows_survive(): void
+    {
+        $this->assigneeWithTicket();
+        app()->bind(UnseenAiReports::class, fn () => new class extends UnseenAiReports {
+            public function isActive(): bool
+            {
+                return true;
+            }
+
+            public function rev(): ?string
+            {
+                throw new RuntimeException('boom');
+            }
+        });
+
+        $revs = app(StateService::class)->revs();
+
+        $this->assertArrayNotHasKey('ai-report-controller', $revs);
+        $this->assertArrayHasKey('ths-controller', $revs);
+    }
+
+    public function test_a_same_count_replacement_changes_the_count_and_max_marker_of_a_timestamp_row(): void
+    {
+        [, $ticket] = $this->assigneeWithTicket(['updated_at' => now()->subDays(2)]);
+        $before = app(StateService::class)->revs()['ths-controller'];
+
+        $ticket->delete();
+        Ticket::factory()->create(['assigned_to' => auth()->id(), 'status' => 'in-progress', 'updated_at' => now()]);
+        StateService::flush();
+        $after = app(StateService::class)->revs()['ths-controller'];
+
+        $this->assertNotSame($before, $after);
+        $this->assertSame(explode('|', $before)[0], explode('|', $after)[0]);
     }
 
     public function test_viewed_today_is_false_for_guest_and_before_marking(): void
@@ -245,6 +362,29 @@ class StateServiceTest extends TestCase
 
         $letter->forceFill(['parties' => [[...$party, 'opened_at' => now()->toIso8601String()]]])->save();
         $this->assertFalse($badge->isActive());
+    }
+
+    public function test_correspondence_rev_changes_for_a_new_eligible_letter_and_not_for_an_unrelated_one(): void
+    {
+        $author = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $viewer = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $badge = app(CorrespondenceBadge::class);
+        $this->actingAs($viewer);
+        $party = ['user_id' => $viewer->id, 'role' => 'fyi'];
+
+        $this->sharedLetter($author, ['awaiting_user_id' => $viewer->id, 'updated_at' => now()->subDay()]);
+        $this->assertTrue($badge->isActive());
+        $before = $badge->rev();
+
+        $stranger = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $this->sharedLetter($author, ['awaiting_user_id' => $stranger->id, 'parties' => [['user_id' => $stranger->id, 'role' => 'fyi']], 'recipients' => [$stranger->id]]);
+        $badge->isActive();
+        $this->assertSame($before, $badge->rev());
+
+        $this->sharedLetter($author, ['status' => Correspondence::STATUS_ROUTED, 'direction' => Correspondence::DIRECTION_IN, 'type' => 'incoming', 'parties' => [$party], 'recipients' => [$viewer->id]]);
+        $badge->isActive();
+        $this->assertNotSame($before, $badge->rev());
+        $this->assertStringStartsWith('2|', $badge->rev());
     }
 
     public function test_opening_a_routed_incoming_letter_stamps_it_and_reconciles_the_bell(): void

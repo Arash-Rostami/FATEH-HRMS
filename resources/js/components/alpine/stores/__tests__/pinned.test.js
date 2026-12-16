@@ -30,13 +30,12 @@ describe('pinned.init / _load', () => {
         expect(s.sets.contact.size).toBe(0)
     })
 
-    test('the menu scope keeps entries as strings instead of coercing to Number', () => {
-        localStorage.setItem('pinned-menu-items', JSON.stringify(['users', 42, '']))
+    test('the retired menu scope is gone and its old key is never read', () => {
+        localStorage.setItem('pinned-menu-items', JSON.stringify(['users']))
         const s = freshStore()
         s.init()
-        expect(s.sets.menu.has('users')).toBe(true)
-        expect(s.sets.menu.has('42')).toBe(true)
-        expect(s.lists.menu).toHaveLength(2)
+        expect(s.sets.menu).toBeUndefined()
+        expect(s.lists.menu).toBeUndefined()
     })
 
     test('corrupt JSON for a scope is caught, yielding an empty set for that scope without throwing', () => {
@@ -116,14 +115,6 @@ describe('pinned.isPinned / togglePin', () => {
         s.init()
         s.togglePin(7, 'channel')
         expect(s.isPinned('7', 'channel')).toBe(true)
-    })
-
-    test('the menu scope toggles and checks by String(id) instead of Number', () => {
-        const s = freshStore()
-        s.init()
-        s.togglePin('users', 'menu')
-        expect(s.isPinned('users', 'menu')).toBe(true)
-        expect(s.lists.menu).toEqual(['users'])
     })
 
     test('an unknown scope is a safe no-op for isPinned (returns false) and togglePin (does not throw)', () => {

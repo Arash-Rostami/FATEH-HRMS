@@ -45,6 +45,7 @@
             </button>
             </x-slot:actions>
             <x-slot:menu>
+                <x-ui.month-filter-menu :months="$months"/>
                 <div x-on:click.stop>
                     <x-ui.modals.menu-row icon="bookmark" label="فقط نشان‌شده‌ها" checked="onlySaved" click="onlySaved = !onlySaved"/>
                 </div>
@@ -69,11 +70,11 @@
 
     <div x-show="view === 'filmstrip'" x-cloak class="flex-1 min-h-0 relative">
         <x-ui.saved-empty scope="gallery"/>
-        <x-ui.buttons.rail-arrows />
+        <x-ui.buttons.rail-arrows position="plate" />
         @include('livewire.dashboard.tab.gallery.timeline')
     </div>
 
-    <div x-show="view === 'wall'" x-cloak class="flex-1 min-h-0 overflow-y-auto custom-scrollbar pb-6">
+    <div x-show="view === 'wall'" x-cloak class="flex-1 min-h-0 md:overflow-y-auto custom-scrollbar pb-6">
         <x-ui.saved-empty scope="gallery"/>
         @include('livewire.dashboard.tab.gallery.wall')
     </div>

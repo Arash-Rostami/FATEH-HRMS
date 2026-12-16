@@ -27,18 +27,18 @@
         'سقف لغو، فقط لغوهای خودتان در تعداد روز تعیین‌شده را می‌شمارد. با گذشت زمان، لغوهای قدیمی از شمارش خارج می‌شوند. سقف صفر یعنی لغو مجاز نیست؛ به‌تنهایی مانع رزرو تازه نمی‌شود.',
         'اگر رزرو لحظه‌آخری فعال باشد، می‌توانید با سهمیهٔ پر هم زمان نزدیک را رزرو کنید. منبع باید آزاد باشد و فاصلهٔ لازم تا شروع و سایر قوانین رعایت شوند. این رزرو هم در سهمیهٔ ماهانه حساب می‌شود.',
         'در رزرو تکراری، تعداد شامل نوبت اول است. روزانه یعنی هر روز و هفتگی یعنی همان روز در هفته‌های بعد. هر نوبت جدا بررسی می‌شود؛ نوبت نامعتبر یا دارای تداخل ثبت نمی‌شود.',
-        'تاریخ‌های پیشنهادی را پیش از تأیید ببینید. پس از ثبت، پیام نتیجه تعداد نوبت‌های ثبت‌نشده را می‌گوید. نوبت‌های ثبت‌شده را در «تاریخچه من» ببینید.',
+        'تاریخ‌های پیشنهادی را پیش از تأیید ببینید. پس از ثبت، پیام نتیجه تعداد نوبت‌های ثبت‌نشده را می‌گوید. نوبت‌های ثبت‌شده را در «تاریخچه» ببینید.',
         'پیش از لغو رزرو تکراری، متن تأیید را بخوانید. بسته به قوانین، ممکن است فقط همان نوبت یا همهٔ نوبت‌های مرتبطِ قابل لغو، لغو شوند. لغو همزمان یک گروه تکرار، یک نوبت لغو حساب می‌شود.',
-        'برای دیدن رزروهای همکاران، کنار عنوان صفحه «رزروهای همکاران» را بزنید. می‌توانید نام همکار یا مورد رزرو را جست‌وجو کنید و بازه‌ای تا ۹۳ روز انتخاب کنید. برای پیدا کردن یک رزرو، بازه را کوتاه‌تر کنید یا موارد بیشتر را ببینید.',
+        'برای دیدن رزروهای همکاران، کنار عنوان صفحه «رزروهای همکاران» را بزنید؛ در صفحهٔ کوچک، آن را در منوی کنار عنوان پیدا می‌کنید. بازه، نوع مورد رزرو و جست‌وجو در بخش بسته‌شوندهٔ «نمایش رزروها» هستند و بازه‌ای تا ۹۳ روز انتخاب می‌شود. برای پیدا کردن یک رزرو، بازه را کوتاه‌تر کنید یا موارد بیشتر را ببینید.',
         'برای هماهنگی دربارهٔ رزرو همکار، منوی «ارتباط» را باز کنید. می‌توانید تماس بگیرید یا پیام آماده بفرستید. اگر پیامک برای آن همکار در دسترس باشد، گزینهٔ پیامک هم نمایش داده می‌شود. تغییر رزرو با صاحب رزرو یا مدیر است.',
         'برای ملاقات با همکار مرتبط، دعوت‌نامه در تقویم او ثبت می‌شود. تغییر رزرو را از بخش رزرو انجام دهید؛ رویداد تقویم جداگانه قابل ویرایش نیست.',
         'در بخش «قوانین»، فاصلهٔ لازم تا شروع، روزها و ساعت‌های مجاز و سقف‌ها را ببینید. قوانین ممکن است بین دو نوع یا دو مورد متفاوت باشند.',
-        'در هر دو نمای صفحه، نتیجهٔ رزرو یکسان است. در صفحهٔ کوچک، «رفتن به تاریخچه من» شما را مستقیم به رزروهای خودتان می‌برد.',
+        'در هر دو نمای صفحه، نتیجهٔ رزرو یکسان است. در صفحهٔ کوچک، «رفتن به تاریخچه» شما را مستقیم به رزروهای خودتان می‌برد.',
     ];
 @endphp
 
 <div x-data="{ tab: 'statuses' }">
-    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
         @foreach($tabs as $tab)
             <button
                 type="button"
@@ -65,7 +65,7 @@
                     'sage' => 'bg-[var(--tool-sage-bg)] text-[var(--tool-sage-color)]',
                 };
             @endphp
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $row['icon'] }}</span>
                 </div>
@@ -78,7 +78,7 @@
     </div>
 
     <div x-show="tab === 'history'" x-cloak class="space-y-3">
-        <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] px-1">رزروهای شما در بخش «تاریخچه من» در چهار زبانه دسته‌بندی می‌شوند.</p>
+        <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] px-1">رزروهای شما در بخش «تاریخچه» در چهار زبانه دسته‌بندی می‌شوند.</p>
         @foreach($historyRows as $s)
             @php
                 $historyChip = match ($s['color']) {
@@ -88,7 +88,7 @@
                     'error' => 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]',
                 };
             @endphp
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $historyChip }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $s['icon'] }}</span>
                 </div>
@@ -116,7 +116,7 @@
         @if(($view ?? null) === 'avantgarde')
             <div wire:key="reservation-legend-grid-note" class="flex items-start gap-2 px-1">
                 <span class="material-symbols-rounded text-[15px] mt-0.5 text-[var(--md-sys-color-on-surface-variant)] opacity-70">table_rows</span>
-                <p class="text-[11.5px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">در «تاریخچه من»، از دکمه‌های کنار ردیف برای تغییر رنگ، سنجاق کردن یا ساخت یادآوری استفاده کنید. رنگ و سنجاق در همین مرورگر ذخیره می‌شوند. «مشاهده جزئیات» صفحهٔ همان منبع را باز می‌کند. برای پیدا کردن رزرو، از مرتب‌سازی، جست‌وجو یا فیلتر تاریخ بالای جدول کمک بگیرید. «خلوت‌سازی ابزارها» دکمه‌های بالای جدول را جمع می‌کند.</p>
+                <p class="text-[11.5px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">در «تاریخچه»، از دکمه‌های کنار ردیف برای تغییر رنگ، سنجاق کردن یا ساخت یادآوری استفاده کنید. رنگ و سنجاق در همین مرورگر ذخیره می‌شوند. «مشاهده جزئیات» صفحهٔ همان منبع را باز می‌کند. برای پیدا کردن رزرو، از مرتب‌سازی، جست‌وجو یا فیلتر تاریخ بالای جدول کمک بگیرید. «خلوت‌سازی ابزارها» دکمه‌های بالای جدول را جمع می‌کند.</p>
             </div>
             <div wire:key="reservation-legend-booking-note" class="flex items-start gap-2 px-1">
                 <span class="material-symbols-rounded text-[15px] mt-0.5 text-[var(--md-sys-color-on-surface-variant)] opacity-70">event_available</span>

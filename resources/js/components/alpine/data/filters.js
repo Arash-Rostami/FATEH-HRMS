@@ -9,10 +9,20 @@ export default (open, searchModel, activeConditionFn, clearActionFn) => ({
     _lastY: 0,
     _ticking: false,
     _scrollHandler: null,
+    _keyHandler: null,
     _rafId: null,
 
     init() {
         this._lastY = window.scrollY;
+
+        this._keyHandler = (event) => {
+            if (event.key !== 'Escape' || event.isComposing || this.isDocked || event.defaultPrevented) return;
+            if (document.querySelector('.fancybox__container, [data-layer-open="1"]')) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            this.isDocked = true;
+        };
+        window.addEventListener('keydown', this._keyHandler);
 
         this._scrollHandler = () => {
             if (this._ticking) return;
@@ -53,6 +63,11 @@ export default (open, searchModel, activeConditionFn, clearActionFn) => ({
         if (this._scrollHandler) {
             window.removeEventListener('scroll', this._scrollHandler);
             this._scrollHandler = null;
+        }
+
+        if (this._keyHandler) {
+            window.removeEventListener('keydown', this._keyHandler);
+            this._keyHandler = null;
         }
 
         if (this.$store?.chrome) {

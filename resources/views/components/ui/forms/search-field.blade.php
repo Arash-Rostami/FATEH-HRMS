@@ -10,7 +10,7 @@
     'wireIgnoreSelf' => true,
     'overlayTitle' => null,
     'refreshSidebarOnClose' => false,
-    'inputClass' => 'md3-input peer pr-10 pl-10 h-10 leading-[40px] rounded-xl text-sm outline-none transition-all focus:ring-2 w-full bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)]/50 placeholder-transparent',
+    'inputClass' => 'md3-input md3-noring peer pr-10 pl-10 h-10 leading-[40px] shadow-sm text-sm outline-none transition-all w-full text-[var(--md-sys-color-on-surface)] placeholder-transparent',
 ])
 
 @php
@@ -50,7 +50,7 @@
 </div>
 
 <template x-teleport="body" wire:key="search-overlay-{{ $model }}">
-    <div x-show="{{ $model }}Fullscreen" dir="rtl" style="display: none;"
+    <div x-show="{{ $model }}Fullscreen" x-layer="{{ $model }}Fullscreen" x-layer-close="{{ $closeExpr }}" dir="rtl" style="display: none;"
          x-on:keydown.escape="{{ $closeExpr }}"
          x-effect="if ({{ $model }}Fullscreen) $nextTick(() => $el.querySelector('textarea')?.focus())"
          aria-modal="true"
@@ -63,10 +63,7 @@
                 <span class="text-[var(--md-sys-color-on-surface)] font-medium">{{ $overlayTitle }}</span>
                 <span class="material-symbols-rounded text-[20px] text-[var(--md-sys-color-on-surface-variant)]">fullscreen</span>
             </div>
-            <button type="button" title="بستن" aria-label="بستن" x-on:click="{{ $closeExpr }}"
-                    class="p-2 !pb-0 rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] transition-colors">
-                <span class="material-symbols-rounded text-[20px]">close</span>
-            </button>
+            <x-ui.buttons.form variant="tonal" size="sm-icon" icon="close" title="بستن" aria-label="بستن" x-on:click="{{ $closeExpr }}"/>
         </div>
         <div class="flex-1 p-4 md:p-6 md:max-w-5xl md:mx-auto w-full">
             <textarea x-model="{{ $model }}Value"

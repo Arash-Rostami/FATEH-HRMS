@@ -8,6 +8,7 @@ export default function projectComposer(value, names) {
         body: '',
         query: '',
         open: false,
+        uploading: false,
         fullscreen: false,
         maxLength: 4000,
         _candidatesCache: null,

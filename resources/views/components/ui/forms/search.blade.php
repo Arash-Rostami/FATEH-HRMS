@@ -6,6 +6,7 @@
     'icon' => 'search',
     'clearable' => true,
     'disabled' => false,
+    'maximizable' => true,
 ])
 
 <div class="relative group w-full"
@@ -16,7 +17,9 @@
         <span class="material-symbols-rounded text-[20px]">{{ $icon }}</span>
     </div>
 
-    <x-ui.forms.maximize-trigger class="inset-y-0 left-10"/>
+    @if($maximizable)
+        <x-ui.forms.maximize-trigger class="inset-y-0 left-10"/>
+    @endif
 
     <input
         type="text"
@@ -25,9 +28,8 @@
         wire:model.live.debounce.{{ $debounce }}ms="{{ $model }}"
         {{ $disabled ? 'disabled' : '' }}
         {{ $attributes->merge([
-            'class' => 'md3-input peer pr-10 pl-20 h-10 leading-[40px] rounded-xl text-sm outline-none transition-all focus:ring-2
-                       bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface)]
-                       border border-[var(--md-sys-color-outline-variant)]/50
+            'class' => 'md3-input md3-noring peer pr-10 pl-20 h-10 leading-[40px] py-0 shadow-sm text-base outline-none transition-all
+                       text-[var(--md-sys-color-on-surface)]
                        placeholder-transparent focus:placeholder-transparent'
         ]) }}
         placeholder="{{ $placeholder }}"
@@ -41,7 +43,7 @@
             type="button"
             wire:click="$set('{{ $model }}', '')"
             wire:loading.attr="disabled"
-            class="absolute inset-y-0 left-0 pl-3 flex items-center text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] transition-opacity duration-200"
+            class="absolute top-1/2 -translate-y-1/2 left-1 z-10 flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors duration-200"
             x-show="value && value.length > 0"
             x-transition:opacity
             style="display: none;"
@@ -56,8 +58,13 @@
     </label>
 
     @error($name)
-    <p class="mt-1 text-xs text-[var(--md-sys-color-error)] animate-pulse">{{ $message }}</p>
+    <p wire:key="forms-{{ $name }}-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in">
+        <span class="material-symbols-rounded text-[14px]">error</span>
+        {{ $message }}
+    </p>
     @enderror
 
-    <x-ui.forms.maximize-overlay :icon="$icon" :title="$placeholder" :disabled="$disabled"/>
+    @if($maximizable)
+        <x-ui.forms.maximize-overlay :icon="$icon" :title="$placeholder" :disabled="$disabled" :debounce="$debounce" single/>
+    @endif
 </div>

@@ -1,6 +1,6 @@
 @if($badges && !tenantOff('service-badges'))
     @php($isHeader = ($variant ?? 'rail') === 'header')
-    @php($glyphs = match ($variant ?? 'rail') { 'header' => 'inline-flex flex-nowrap items-center gap-1 [&>span]:text-lg! [&>span]:leading-none', 'inline' => 'inline-flex items-center gap-0.5 [&>span]:text-[16px]! [&>span]:leading-none', default => 'absolute end-1 bottom-5 z-20 inline-flex flex-col flex-nowrap gap-px [&>span]:text-[9px]! [&>span]:leading-none' })
+    @php($glyphs = match ($variant ?? 'rail') { 'header' => 'inline-flex flex-nowrap items-center gap-1 [&>span]:text-lg! [&>span]:leading-none', 'inline' => 'inline-flex items-center gap-0.5 [&>span]:text-[16px]! [&>span]:leading-none', default => 'absolute end-1 bottom-5 max-md:bottom-auto max-md:top-2 max-md:end-2 z-20 inline-flex flex-col max-md:flex-row flex-nowrap gap-px [&>span]:text-[9px]! [&>span]:leading-none' })
 
     @if($isHeader)
         <div wire:key="status-about-service"

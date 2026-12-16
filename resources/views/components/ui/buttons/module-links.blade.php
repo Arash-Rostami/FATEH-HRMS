@@ -42,7 +42,7 @@
                     @endif
                     @if(($tab['unread'] ?? 0) > 0)
                         <span wire:key="module-links-unread-{{ $tab['id'] }}" data-unread
-                              class="flex-shrink-0 min-w-[18px] h-[18px] px-1 rounded-md text-[10px] font-bold flex items-center justify-center
+                              class="flex-shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-bold whitespace-nowrap flex items-center justify-center
                                      bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]
                                      group-hover:bg-[var(--md-sys-color-on-primary)]/15 group-hover:text-[var(--md-sys-color-on-primary)]">
                             {{ $tab['unread'] > 99 ? '⁹⁹⁺' : convertToPersian($tab['unread']) }}

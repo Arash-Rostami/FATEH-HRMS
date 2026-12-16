@@ -1,3 +1,5 @@
+import { addLayer } from '../../../core/layers.js';
+
 const LAYOUT_ELEMENT_IDS = ['footer', 'header', 'navbar'];
 const LAYOUT_HIDDEN_CLASS = 'layout-hidden';
 const MAX_WIDGET_CLOSE_MS = 350;
@@ -53,13 +55,18 @@ export default function maximizeMixin(scope) {
             if (stored === null) return;
 
             const restore = () => {
-                if (typeof this.restoreMaximize === 'function') {
-                    this.restoreMaximize(stored);
-                    return;
-                }
+                this._maxRestoring = true;
+                try {
+                    if (typeof this.restoreMaximize === 'function') {
+                        this.restoreMaximize(stored);
+                        return;
+                    }
 
-                this.max = true;
-                this.applyMaximize(true);
+                    this.max = true;
+                    this.applyMaximize(true);
+                } finally {
+                    this._maxRestoring = false;
+                }
             };
 
             if (typeof this.$nextTick === 'function') this.$nextTick(restore);
@@ -85,6 +92,12 @@ export default function maximizeMixin(scope) {
         },
 
         applyMaximize(active) {
+            if (!active) {
+                this._maxRelease?.();
+                this._maxRelease = null;
+            } else if (!this._maxRestoring && !this._maxRelease?.alive()) {
+                this._maxRelease = addLayer(() => this.toggleMaximize(null));
+            }
             this.maxOn = active;
             for (let i = 0, len = LAYOUT_ELEMENT_IDS.length; i < len; i++) {
                 document.getElementById(LAYOUT_ELEMENT_IDS[i])?.classList.toggle(LAYOUT_HIDDEN_CLASS, active);

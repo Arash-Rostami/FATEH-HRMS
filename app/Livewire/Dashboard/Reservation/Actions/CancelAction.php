@@ -20,26 +20,28 @@ class CancelAction
     {
         $this->validator->validateCancellation($reservation, $user);
 
-        $policies = $this->validator->getPolicies($reservation->resource?->type ?? '');
-        $allowPartial = $policies['allow_partial_cancel'] ?? true;
+        DB::transaction(function () use ($reservation, $user, $cancelReason): void {
+            User::whereKey($reservation->user_id)->lockForUpdate()->value('id');
+            $reservation = Reservation::whereKey($reservation->id)->lockForUpdate()->firstOrFail();
+            $this->validator->validateCancellation($reservation, $user);
 
-        $targets = $allowPartial
-            ? collect([$reservation])
-            : $this->seriesReservations($reservation);
+            $policies = $this->validator->getPolicies($reservation->resource?->type ?? '');
+            $targets = ($policies['allow_partial_cancel'] ?? true)
+                ? collect([$reservation])
+                : $this->seriesReservations($reservation);
 
-        $attributes = [
-            'status' => $user->hasElevatedRole()
-                ? ReservationStatus::CancelledAdmin->value
-                : ReservationStatus::CancelledUser->value,
-            'cancelled_by_id' => $user->id,
-            'cancelled_at' => now(),
-            'cancel_reason' => $cancelReason,
-        ];
-
-        DB::transaction(fn() => $targets->each->update($attributes));
+            $targets->each->update([
+                'status' => $user->hasElevatedRole()
+                    ? ReservationStatus::CancelledAdmin->value
+                    : ReservationStatus::CancelledUser->value,
+                'cancelled_by_id' => $user->id,
+                'cancelled_at' => now(),
+                'cancel_reason' => $cancelReason,
+            ]);
+        });
     }
 
-    private function seriesReservations(Reservation $reservation): Collection
+    public function seriesReservations(Reservation $reservation): Collection
     {
         if ($reservation->parent_id === $reservation->id) {
             Log::critical("Reservation data corruption detected for ID: {$reservation->id}");
@@ -47,15 +49,15 @@ class CancelAction
         }
 
         $root = $reservation->parent_id
-            ? Reservation::with('occurrences')->find($reservation->parent_id)
-            : $reservation->load('occurrences');
+            ? $reservation->loadMissing('parent.occurrences')->parent
+            : $reservation->loadMissing('occurrences');
 
         if (!$root) {
             return collect([$reservation]);
         }
 
         return $root->occurrences
-            ->push($root)
+            ->concat([$root])
             ->filter(fn(Reservation $r) => $r->id === $reservation->id || $r->isCancellable());
     }
 }

@@ -221,7 +221,7 @@
                 </button>
 
                 <div id="error-details" class="tech-details hidden">
-                    <div class="rounded-xl p-4 sm:p-5 space-y-3.5 mono-font text-[11px] sm:text-xs bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] border border-[var(--md-sys-color-outline-variant)]">
+                    <div class="rounded-xl p-4 sm:p-5 space-y-3.5 mono-font text-[11px] sm:text-xs bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)]">
                         <div class="flex justify-between items-start gap-4">
                             <span class="opacity-60 shrink-0">شناسه ردیابی</span>
                             <div class="flex items-center gap-2 min-w-0">
@@ -230,7 +230,7 @@
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5"/>
                                     </svg>
-                                    <span id="error-copy-feedback" class="copy-feedback px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--md-sys-color-on-surface)] text-[var(--md-sys-color-surface)]">کپی شد</span>
+                                    <span id="error-copy-feedback" class="copy-feedback px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[var(--md-sys-color-on-surface)] text-[var(--md-sys-color-surface)]">کپی شد</span>
                                 </button>
                             </div>
                         </div>
@@ -265,7 +265,7 @@
                     <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/>
                     </svg>
-                    بازگشت به داشبورد
+                    بازگشت به خانه
                 </a>
 
                 @hasSection('action')

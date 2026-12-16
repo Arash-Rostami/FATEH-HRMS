@@ -54,7 +54,7 @@ class Status extends Component
 
     public function mount(): void
     {
-        $this->view = session('status_view_mode') === 'chart' && !tenantOff('status:chart') ? 'chart' : 'grid';
+        $this->view = session('status_view_mode') === 'chart' && !tenantOff('status:chart') && !preg_match('/Mobi/i', (string) request()->userAgent()) ? 'chart' : 'grid';
 
         $skillId = (int) request()->query('skill', 0);
 
@@ -103,14 +103,17 @@ class Status extends Component
         $this->perPage = self::PAGE_SIZE;
     }
 
-    public function toggleView(string $view): void
+    public function toggleView(string $view, bool $persist = true): void
     {
         if (!in_array($view, ['grid', 'chart'], true) || tenantOff("status:{$view}")) {
             return;
         }
 
         $this->view = $view;
-        session(['status_view_mode' => $view]);
+
+        if ($persist) {
+            session(['status_view_mode' => $view]);
+        }
     }
 
     public function selectSkill(int $skillId): void

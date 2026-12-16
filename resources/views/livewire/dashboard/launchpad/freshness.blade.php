@@ -4,7 +4,7 @@
         <span wire:key="launchpad-freshness-reason" class="text-xs break-words text-[var(--md-sys-color-on-surface-variant)]">{{ $openFresh['reason'] }}</span>
     @endif
     @if($openFresh['manage'])
-        <x-ui.buttons.form wire:key="launchpad-freshness-retry" type="button" variant="tonal" size="icon" icon="sync" title="دریافت اطلاعات تازه" aria-label="دریافت اطلاعات تازه"
-                           class="!h-8 !w-8 !p-0 !rounded-lg" loading="refreshNow" wire:click="refreshNow({{ $openId }})"/>
+        <x-ui.buttons.form wire:key="launchpad-freshness-retry" type="button" variant="tonal" size="sm-icon" icon="sync" title="دریافت اطلاعات تازه" aria-label="دریافت اطلاعات تازه"
+ loading="refreshNow" wire:click="refreshNow({{ $openId }})"/>
     @endif
 </div>

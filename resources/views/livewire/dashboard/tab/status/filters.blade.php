@@ -12,8 +12,8 @@
             @click="$wire.set('activeFilter', 'all')"
             :class="$wire.activeFilter === 'all'
                 ? 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] border-transparent shadow-sm'
-                : 'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)] hover:bg-[var(--md-sys-color-surface-container-low)]'"
-            class="flex shrink-0 items-center gap-2 h-8 px-4 rounded-xl text-sm font-medium border transition-all duration-200"
+                : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)] hover:bg-[var(--md-sys-color-surface-container-low)]'"
+            class="flex shrink-0 items-center gap-2 h-8 px-4 rounded-lg text-sm font-medium transition-all duration-200"
         >
             <span class="material-symbols-rounded text-[18px]">groups</span>
             <span>همه</span>
@@ -24,8 +24,8 @@
                 @click="$wire.set('activeFilter', '{{ $status->value }}')"
                 :class="$wire.activeFilter === '{{ $status->value }}'
                     ? 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] border-transparent shadow-sm'
-                    : 'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-low)]'"
-                class="flex shrink-0 items-center gap-2 h-8 px-4 rounded-xl text-sm font-medium border transition-all duration-200 {{ $status->ringClass() }}"
+                    : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-low)]'"
+                class="flex shrink-0 items-center gap-2 h-8 px-4 rounded-lg text-sm font-medium transition-all duration-200 {{ $status->ringClass() }}"
             >
                <span
                    class="material-symbols-rounded text-[18px] transition-colors"
@@ -35,7 +35,7 @@
                 </span>
                 <span>{{ $status->label() }}</span>
                 <span
-                    class="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[11px] font-bold rounded-md transition-colors"
+                    class="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[11px] font-bold rounded-lg transition-colors"
                     :class="$wire.activeFilter === '{{ $status->value }}'
                         ? 'bg-white text-{{ $status->color() }}-700 shadow-sm'
                         : 'bg-{{ $status->color() }}-700 text-white dark:bg-{{ $status->color() }}-400 dark:text-{{ $status->color() }}-950'"
@@ -53,16 +53,8 @@
         </span>
 
         <div class="flex flex-wrap items-center gap-2">
-            <div class="relative flex-1 min-w-[180px] group">
-                <span class="material-symbols-rounded absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--md-sys-color-on-surface-variant)] group-focus-within:text-[var(--md-sys-color-primary)] transition-colors text-[18px]">search</span>
-                <input
-                    dir="rtl"
-                    type="text"
-                    wire:model.live.debounce.500ms="skillSearch"
-                    wire:keydown.enter="searchSkill"
-                    placeholder="نام مهارت..."
-                    class="w-full h-9 pr-9 pl-3 rounded-xl text-sm outline-none bg-[var(--md-sys-color-surface-container-high)] border border-transparent text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--md-sys-color-on-surface-variant)] focus:border-[var(--md-sys-color-primary)] focus:bg-[var(--md-sys-color-surface-container-highest)] transition-colors duration-200"
-                >
+            <div class="flex-1 min-w-[180px]">
+                <x-ui.forms.search model="skillSearch" name="skillSearch" placeholder="نام مهارت..." dir="rtl" :maximizable="false" wire:keydown.enter="searchSkill"/>
             </div>
 
             @if($this->selectedSkill)
@@ -77,8 +69,8 @@
                     @click="$wire.set('mentorOnly', !$wire.mentorOnly)"
                     :class="$wire.mentorOnly
                         ? 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] border-transparent shadow-sm'
-                        : 'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)] hover:bg-[var(--md-sys-color-surface-container-low)]'"
-                    class="flex shrink-0 items-center gap-2 h-8 px-4 rounded-xl text-sm font-medium border transition-all duration-200"
+                        : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)] hover:bg-[var(--md-sys-color-surface-container-low)]'"
+                    class="flex shrink-0 items-center gap-2 h-8 px-4 rounded-lg text-sm font-medium transition-all duration-200"
                     title="همکاران آمادهٔ راهنمایی در این مهارت"
                 >
                     <span class="material-symbols-rounded text-[18px]">school</span>
@@ -96,7 +88,7 @@
                 <div class="flex flex-wrap items-center gap-1.5">
                     @foreach($this->skillCandidates as $candidate)
                         <button type="button" wire:click="selectSkill({{ $candidate->id }})"
-                                class="flex items-center h-7 px-3 rounded-lg text-xs font-medium border border-dashed border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-low)] text-[var(--md-sys-color-on-surface-variant)] hover:border-solid hover:border-[var(--md-sys-color-primary)]/50 hover:bg-[var(--md-sys-color-secondary-container)]/60 hover:text-[var(--md-sys-color-on-secondary-container)] transition-all duration-200">
+                                class="flex items-center h-7 px-3 rounded-lg text-xs font-medium text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-secondary-container)]/60 hover:text-[var(--md-sys-color-on-secondary-container)] transition-all duration-200 bg-[var(--md-sys-color-surface-container-highest)]">
                             {{ $candidate->name }}
                         </button>
                     @endforeach
@@ -112,8 +104,8 @@
                     @click="$wire.set('activeClassifier', 'all')"
                     :class="$wire.activeClassifier === 'all'
                         ? 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] border-transparent shadow-sm'
-                        : 'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)] hover:bg-[var(--md-sys-color-surface-container-low)]'"
-                    class="flex shrink-0 items-center h-8 px-4 rounded-xl text-sm font-medium border transition-all duration-200"
+                        : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)] hover:bg-[var(--md-sys-color-surface-container-low)]'"
+                    class="flex shrink-0 items-center h-8 px-4 rounded-lg text-sm font-medium transition-all duration-200"
                 >همه</button>
             </div>
 
@@ -126,8 +118,8 @@
                                 @click="$wire.set('activeClassifier', {{ \Illuminate\Support\Js::from($norm . '|' . $value) }})"
                                 :class="$wire.activeClassifier === {{ \Illuminate\Support\Js::from($norm . '|' . $value) }}
                                     ? 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] border-transparent shadow-sm'
-                                    : 'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)] hover:bg-[var(--md-sys-color-surface-container-low)]'"
-                                class="flex shrink-0 items-center h-8 px-4 rounded-xl text-sm font-medium border transition-all duration-200"
+                                    : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)] hover:bg-[var(--md-sys-color-surface-container-low)]'"
+                                class="flex shrink-0 items-center h-8 px-4 rounded-lg text-sm font-medium transition-all duration-200"
                             >{{ $value }}</button>
                         @endforeach
                     </div>

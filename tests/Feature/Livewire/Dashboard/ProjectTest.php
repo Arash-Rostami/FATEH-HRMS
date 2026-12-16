@@ -446,6 +446,38 @@ class ProjectTest extends TestCase
             ->assertSeeHtml('modal-inner-card !w-full !max-w-none !p-5 md:!p-6" dir="rtl"');
     }
 
+    public function test_advanced_settings_panel_is_closed_by_default(): void
+    {
+        [$owner] = $this->ownerWithProject();
+
+        $html = Livewire::actingAs($owner)->test(Main::class)
+            ->call('openCreate')
+            ->assertSeeHtml('wire:key="project-form-advanced"')
+            ->assertSee('تنظیمات پیشرفته')
+            ->html();
+
+        $this->assertStringContainsString('toolsOpen: false', $html);
+        $this->assertStringNotContainsString('toolsOpen = true', $html);
+    }
+
+    public function test_advanced_settings_panel_opens_when_a_custom_schema_field_fails_validation(): void
+    {
+        [$owner] = $this->ownerWithProject();
+
+        $component = Livewire::actingAs($owner)->test(Main::class)
+            ->call('openCreate')
+            ->set('projectForm.name', 'zz advanced panel')
+            ->set('projectForm.customSchema', [['key' => 'BAD KEY', 'label' => 'zz label']])
+            ->call('createProject')
+            ->assertHasErrors(['projectForm.customSchema.0.key']);
+
+        $html = $component->html();
+
+        $this->assertStringContainsString('wire:key="project-form-advanced"', $html);
+        $this->assertStringContainsString('toolsOpen: true', $html);
+        $this->assertStringContainsString('toolsOpen = true', $html);
+    }
+
     public function test_shared_row_actions_component_scopes_pin_mute_tag_stores_by_id_and_scope(): void
     {
         $html = view('components.ui.row-actions', [
@@ -502,7 +534,7 @@ class ProjectTest extends TestCase
         $component = Livewire::actingAs($owner)->test(Main::class);
 
         $result = $component->instance()->myProjects();
-        $this->assertCount(30, $result['rows']);
+        $this->assertCount(20, $result['rows']);
         $this->assertTrue($result['hasMore']);
         $this->assertSame(35, $result['total']);
 
@@ -519,9 +551,9 @@ class ProjectTest extends TestCase
 
         Livewire::actingAs($owner)->test(Main::class)
             ->call('loadMoreProjects')
-            ->assertSet('projectsLimit', 60)
+            ->assertSet('projectsLimit', 40)
             ->set('search', 'x')
-            ->assertSet('projectsLimit', 30);
+            ->assertSet('projectsLimit', 20);
     }
 
     public function test_search_does_not_filter_pending_invite_projects(): void
@@ -596,6 +628,24 @@ class ProjectTest extends TestCase
         $this->assertSame($colors->count(), $colors->unique()->count());
     }
 
+    public function test_project_presenter_kanban_filter_dropdowns_mark_active_and_skip_empty_options(): void
+    {
+        $dropdowns = collect((new ProjectPresenter())->kanbanFilterDropdowns(
+            ['kanbanPriorityFilter' => 'urgent', 'kanbanLabelFilter' => ['bug'], 'kanbanSchemeFilter' => ''],
+            ['deadlineCounts' => ['overdue' => 2], 'labels' => ['bug', 'ui'], 'schemes' => [], 'staff' => [['id' => 7, 'full_name' => 'Ali']], 'departments' => [], 'assignees' => []],
+        ))->keyBy('prop');
+
+        $this->assertFalse($dropdowns['kanbanDeadlineFilter']['active']);
+        $this->assertStringContainsString('(', $dropdowns['kanbanDeadlineFilter']['options'][0]['label']);
+        $this->assertTrue($dropdowns['kanbanPriorityFilter']['active']);
+        $this->assertTrue(collect($dropdowns['kanbanPriorityFilter']['options'])->firstWhere('value', 'urgent')['selected']);
+        $this->assertTrue($dropdowns['kanbanLabelFilter']['multi']);
+        $this->assertSame([true, false], collect($dropdowns['kanbanLabelFilter']['options'])->pluck('selected')->all());
+        $this->assertSame(7, $dropdowns['kanbanResponsibleFilter']['options'][0]['value']);
+        $this->assertArrayNotHasKey('kanbanSchemeFilter', $dropdowns->all());
+        $this->assertArrayNotHasKey('kanbanDepartmentFilter', $dropdowns->all());
+    }
+
     public function test_project_presenter_report_row_detail_picks_label_tones_through_the_shared_meter_trait(): void
     {
         $presenter = new ProjectPresenter();
@@ -617,7 +667,7 @@ class ProjectTest extends TestCase
         $presenter = new ProjectPresenter();
 
         $start = $presenter->lifecycleEventData(['marker' => 'start', 'task_id' => 12, 'title' => 'دمو', 'time' => '10:00']);
-        $this->assertSame('وظیفه ایجاد شد.', $start['line']);
+        $this->assertSame('وظیفه ایجاد شد', $start['line']);
         $this->assertSame('#۱۲', $start['badge']);
 
         $change = $presenter->lifecycleEventData(['marker' => 'change', 'task_id' => 1, 'title' => 'دمو', 'time' => '10:00', 'from' => 'todo', 'to' => 'in-progress']);
@@ -2817,6 +2867,53 @@ class ProjectTest extends TestCase
         $this->assertSame(1, $component->instance()->kanbanBoard['totalCount']['done']);
     }
 
+    public function test_kanban_list_view_defaults_by_header_caps_per_column_and_renders_editable_rows(): void
+    {
+        [$owner, $project] = $this->ownerWithProject();
+
+        foreach (range(1, 12) as $i) {
+            Task::factory()->ownedBy($owner)->withStatus('todo')->create(['project_id' => $project->id]);
+        }
+
+        $component = Livewire::actingAs($owner)
+            ->test(Kanban::class, ['activeProjectId' => $project->id])
+            ->assertSet('viewMode', 'list')
+            ->assertSeeHtml('project-kanban-view-list');
+
+        $this->assertCount(10, $component->instance()->kanbanBoard['tasks']['todo']);
+        $this->assertSame(12, $component->instance()->kanbanBoard['totalCount']['todo']);
+
+        $component->call('loadMoreGroup', 'todo');
+        $this->assertCount(12, $component->instance()->kanbanBoard['tasks']['todo']);
+
+        $component->call('loadMoreGroup', 'nope')->call('setViewMode', 'bogus')->assertSet('viewMode', 'card');
+    }
+
+    public function test_kanban_card_view_pages_four_cards_per_column_and_a_filter_change_returns_to_page_one(): void
+    {
+        [$owner, $project] = $this->ownerWithProject();
+
+        foreach (range(1, 6) as $i) {
+            Task::factory()->ownedBy($owner)->withStatus('todo')->create(['project_id' => $project->id, 'title' => 'Paged '.$i]);
+        }
+
+        $component = Livewire::actingAs($owner)
+            ->test(Kanban::class, ['activeProjectId' => $project->id])
+            ->call('setViewMode', 'card')
+            ->assertSeeHtml('project-kanban-column-pager');
+
+        $this->assertCount(4, $component->instance()->kanbanBoard['tasks']['todo']);
+        $this->assertSame(6, $component->instance()->kanbanBoard['totalCount']['todo']);
+
+        $component->call('nextPage', 'todo');
+        $this->assertSame(2, $component->get('page')['todo']);
+        $this->assertCount(2, $component->instance()->kanbanBoard['tasks']['todo']);
+
+        $component->set('kanbanSearch', 'Paged');
+        $this->assertSame(1, $component->get('page')['todo']);
+        $this->assertCount(4, $component->instance()->kanbanBoard['tasks']['todo']);
+    }
+
     public function test_kanban_board_excludes_archived_tasks(): void
     {
         [$owner, $project] = $this->ownerWithProject();
@@ -3272,7 +3369,7 @@ class ProjectTest extends TestCase
             'attachments' => [['path' => 'task/attachments/a.png', 'name' => 'a.png', 'mime' => 'image/png', 'size' => 10]],
         ]);
 
-        $component = Livewire::actingAs($owner)->test(Kanban::class, ['activeProjectId' => $project->id]);
+        $component = Livewire::actingAs($owner)->test(Kanban::class, ['activeProjectId' => $project->id])->call('setViewMode', 'card');
 
         $loaded = collect($component->instance()->kanbanBoard['tasks']['todo'])->firstWhere('id', $task->id);
 
@@ -3376,13 +3473,13 @@ class ProjectTest extends TestCase
         [$owner, $project] = $this->ownerWithProject();
 
         Livewire::actingAs($owner)->test(Kanban::class, ['activeProjectId' => $project->id])
-            ->assertSeeHtml('x-data="{ moreOpen: false }"');
+            ->assertSeeHtml('x-data @project-kanban-refresh.window');
 
         SupportLazyLoading::$disableWhileTesting = false;
 
         try {
             Livewire::actingAs($owner)->test(Kanban::class, ['activeProjectId' => $project->id])
-                ->assertSeeHtml('x-data="{ moreOpen: false }"');
+                ->assertSeeHtml('x-data @project-kanban-refresh.window');
         } finally {
             Livewire::withoutLazyLoading();
         }
@@ -3467,13 +3564,13 @@ class ProjectTest extends TestCase
             ->set('reportSearch', 'foo')
             ->set('reportPriorityFilter', 'urgent')
             ->call('loadMoreReport')
-            ->assertSet('reportLimit', 50)
+            ->assertSet('reportLimit', 40)
             ->call('clearReportFilters')
             ->assertSet('reportStatusFilter', '')
             ->assertSet('reportSearch', '')
             ->assertSet('reportPriorityFilter', null)
             ->assertSet('reportSort', ['field' => 'deadline', 'dir' => 'asc'])
-            ->assertSet('reportLimit', 25);
+            ->assertSet('reportLimit', 20);
     }
 
     public function test_report_data_returns_empty_without_active_project(): void
@@ -3643,7 +3740,7 @@ class ProjectTest extends TestCase
         Livewire::actingAs($owner)->test(Report::class, ['activeProjectId' => $project->id])
             ->assertSeeHtml('wire:model.live.debounce.500ms="reportSearch"')
             ->assertSeeHtml("setReportStatusFilter('todo')")
-            ->assertSeeHtml("setReportFilter('assignee'");
+            ->assertSeeHtml('setReportFilter(&#039;assignee&#039;');
     }
 
     public function test_report_active_project_id_is_locked_against_client_tampering(): void
@@ -3777,7 +3874,7 @@ class ProjectTest extends TestCase
         $component = Livewire::actingAs($owner)->test(TeamChat::class, ['activeProjectId' => $project->id]);
 
         $messages = $component->instance()->teamChatMessages();
-        $this->assertCount(30, $messages['rows']);
+        $this->assertCount(20, $messages['rows']);
         $this->assertTrue($messages['hasMore']);
 
         $component->call('loadOlderTeamChat');
@@ -3876,10 +3973,10 @@ class ProjectTest extends TestCase
 
         Livewire::actingAs($owner)->test(TeamChat::class, ['activeProjectId' => $projectA->id])
             ->call('loadOlderTeamChat')
-            ->assertSet('teamChatLimit', 60);
+            ->assertSet('teamChatLimit', 40);
 
         Livewire::actingAs($owner)->test(TeamChat::class, ['activeProjectId' => $projectB->id])
-            ->assertSet('teamChatLimit', 30);
+            ->assertSet('teamChatLimit', 20);
     }
 
     public function test_team_chat_grouped_messages_attachments_resolved_via_presenter_trait(): void
@@ -5450,6 +5547,40 @@ class ProjectTest extends TestCase
         $this->assertSame('', $component->instance()->projectForm->name);
     }
 
+    public function test_project_form_labels_are_trimmed_capped_deduplicated_and_suggested_from_task_labels(): void
+    {
+        [$owner, $project] = $this->ownerWithProject();
+        Task::factory()->ownedBy($owner)->withStatus('todo')->create(['project_id' => $project->id, 'labels' => ['فوری', 'انبار']]);
+
+        $component = Livewire::actingAs($owner)->test(Main::class)
+            ->call('selectProject', $project->id)
+            ->call('openEdit');
+
+        $this->assertSame(['انبار', 'فوری'], $component->get('projectLabelOptions'));
+        $component->assertSeeHtml('id="project-label-suggestions"');
+
+        $component->call('addProjectLabel', '  فوری  ')->assertSet('projectForm.labels', ['فوری']);
+        $component->call('addProjectLabel', 'فوری')->call('addProjectLabel', '   ')->assertSet('projectForm.labels', ['فوری']);
+        $component->call('addProjectLabel', str_repeat('ا', 40));
+        $this->assertSame(30, mb_strlen($component->get('projectForm.labels')[1]));
+
+        foreach (range(1, 40) as $index) {
+            $component->call('addProjectLabel', "t{$index}");
+        }
+        $this->assertCount(30, $component->get('projectForm.labels'));
+
+        $component->call('addProjectLabel', 'اضافه')->assertReturned(false)->assertHasErrors('projectForm.labels');
+        $component->call('addProjectLabel', 'فوری')->assertReturned(true)->assertHasNoErrors();
+
+        $component->call('removeProjectLabel', 'ناشناس');
+        $this->assertCount(30, $component->get('projectForm.labels'));
+
+        $component->call('removeProjectLabel', 'فوری');
+        $this->assertCount(29, $component->get('projectForm.labels'));
+        $this->assertNotContains('فوری', $component->get('projectForm.labels'));
+        $this->assertSame(array_values($component->get('projectForm.labels')), $component->get('projectForm.labels'));
+    }
+
     public function test_create_project_after_open_create_like_makes_a_new_project_and_leaves_the_source_untouched(): void
     {
         $owner = User::factory()->create(['status' => 'active']);
@@ -5966,5 +6097,67 @@ class ProjectTest extends TestCase
         $this->assertStringContainsString('max-sm:hidden">برد وظایف', $html);
         $this->assertStringContainsString('max-sm:hidden">تسک‌شیت', $html);
         $this->assertStringContainsString('target="_blank"', $html);
+    }
+
+    public function test_report_status_chips_hide_inactive_zero_but_keep_active_zero(): void
+    {
+        $presenter = new ProjectPresenter();
+
+        $hidden = collect($presenter->reportStatusChips(['todo' => 2], 'all'))->pluck('key')->all();
+        $this->assertSame(['todo'], $hidden);
+
+        $kept = collect($presenter->reportStatusChips(['todo' => 2], 'done'))->keyBy('key');
+        $this->assertTrue($kept['done']['active']);
+        $this->assertSame(0, $kept['done']['count']);
+    }
+
+    public function test_report_filter_dropdowns_mark_active_only_when_value_is_set(): void
+    {
+        $dropdowns = collect((new ProjectPresenter())->reportFilterDropdowns(
+            ['schemes' => ['A'], 'departments' => [], 'assignees' => [], ],
+            ['scheme' => 'A', 'priority' => null]
+        ))->keyBy('field');
+
+        $this->assertTrue($dropdowns['scheme']['active']);
+        $this->assertTrue($dropdowns['scheme']['options'][0]['selected']);
+        $this->assertFalse($dropdowns['priority']['active']);
+        $this->assertFalse($dropdowns['department']['active']);
+    }
+
+    public function test_tab_items_carry_the_unread_flag_and_form_badges_count(): void
+    {
+        $presenter = new ProjectPresenter();
+
+        $items = collect($presenter->tabItems(['kanban' => true]))->keyBy('id');
+        $this->assertSame(1, $items['kanban']['unread']);
+        $this->assertSame(0, $items['report']['unread']);
+
+        $this->assertSame(['details' => 2, 'settings' => 1], $presenter->projectFormTabBadges([1, 2], ['x']));
+    }
+
+    public function test_report_row_flag_handles_no_deadline_and_overdue_rows(): void
+    {
+        $presenter = new ProjectPresenter();
+
+        $none = $presenter->reportRowFlag(['status' => 'todo']);
+        $this->assertNull($none['deadlineText']);
+        $this->assertNull($none['dotClass']);
+
+        $overdue = $presenter->reportRowFlag([
+            'status' => 'todo',
+            'deadline' => '2026-01-01',
+            'urgency' => ['kind' => 'overdue', 'label' => 'دیرکرد'],
+        ]);
+        $this->assertTrue($overdue['overdue']);
+        $this->assertSame('دیرکرد', $overdue['deadlineText']);
+        $this->assertStringContainsString('animate-pulse-ring', $overdue['dotClass']);
+    }
+
+    public function test_workflow_assignee_names_fall_back_to_dash_without_current_step(): void
+    {
+        $presenter = new WorkflowPresenter();
+
+        $this->assertSame('—', $presenter->assigneeNames(null, collect(), 1));
+        $this->assertSame('شما', $presenter->assigneeNames(['assignee_user_ids' => [5]], collect(), 5));
     }
 }

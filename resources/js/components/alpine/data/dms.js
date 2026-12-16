@@ -1,7 +1,6 @@
 import maximizeMixin from "../mixins/maximize.js";
 import tableToolsMixin from "../mixins/tableTools.js";
 import recentListMixin from "../mixins/recentList.js";
-import settings from "./settings.js";
 
 export default function dms() {
     return {
@@ -20,28 +19,22 @@ export default function dms() {
             this.destroyTableTools();
         },
 
-        initPattern() {
-            const settingInstance = settings();
-            return settingInstance.initPattern();
-        },
-
         recordClick(item) {
             if (!item || !item.id) return;
             this.pushRecent({id: item.id, title: item.title || '', url: item.url || ''});
         },
 
-        confirmAndSend(docId, file) {
-            if (!file) {
+        confirmAndSend(docId, url) {
+            if (!url) {
                 console.warn('DMS: No file provided for confirmation.');
                 return;
             }
 
-            const isPdf = file.toLowerCase().endsWith('.pdf');
-            const documentUrl = `${this.baseUrl}authorized/${file}`;
+            const isPdf = url.toLowerCase().endsWith('.pdf');
 
             if (isPdf) {
                 this.$dispatch('open-pdf-viewer', {
-                    url: documentUrl,
+                    url,
                     docId: docId,
                     isPdf: true,
                     method: 'incrementRead',

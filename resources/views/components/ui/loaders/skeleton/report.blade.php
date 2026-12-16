@@ -7,7 +7,7 @@
         <x-ui.loaders.skeleton.bar width="w-1/2" height="h-5"/>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
             @for($i = 0; $i < $kpis; $i++)
-                <div class="flex flex-col gap-2 p-3.5 rounded-xl bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)]/40">
+                <div class="flex flex-col gap-2 p-3.5 rounded-xl bg-[var(--md-sys-color-surface-container-low)]">
                     <x-ui.loaders.skeleton.bar width="w-1/2" height="h-3"/>
                     <x-ui.loaders.skeleton.bar width="w-3/4" height="h-4"/>
                 </div>

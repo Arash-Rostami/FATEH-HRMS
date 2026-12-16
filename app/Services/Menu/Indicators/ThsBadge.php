@@ -28,4 +28,11 @@ class ThsBadge implements MenuBadge
 
         return $user !== null && Ticket::hasUnclosedActionFor($user->id);
     }
+
+    public function rev(): ?string
+    {
+        $row = Ticket::query()->actionableBy(auth()->user())->selectRaw('count(*) as c, max(updated_at) as m')->first();
+
+        return "{$row->c}|{$row->m}";
+    }
 }

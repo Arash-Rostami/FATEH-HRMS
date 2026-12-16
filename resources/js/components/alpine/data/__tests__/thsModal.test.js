@@ -30,7 +30,9 @@ describe('thsModal factory', () => {
 
     test('init makes the page inert and focuses the close button; close releases it after the delay', () => {
         const c = make()
+        expect(c.shown).toBe(false)
         c.init()
+        expect(c.shown).toBe(true)
         expect(document.getElementById('content-shell').hasAttribute('inert')).toBe(true)
         expect(document.activeElement).toBe(document.querySelector('[data-ths-close]'))
 
@@ -38,7 +40,7 @@ describe('thsModal factory', () => {
         c.closeModal()
         expect(c.isClosing).toBe(true)
         expect(document.getElementById('content-shell').hasAttribute('inert')).toBe(true)
-        vi.advanceTimersByTime(600)
+        vi.advanceTimersByTime(650)
         expect(document.getElementById('content-shell').hasAttribute('inert')).toBe(false)
         expect(c.$wire.set).toHaveBeenCalledWith('selectedTicket', null)
     })
@@ -49,7 +51,7 @@ describe('thsModal factory', () => {
         c.$wire.selectedTicket = { id: 1 }
         c.closeModal()
         c.$wire.selectedTicket = { id: 2 }
-        vi.advanceTimersByTime(600)
+        vi.advanceTimersByTime(650)
         expect(c.$wire.set).not.toHaveBeenCalled()
         expect(document.getElementById('content-shell').hasAttribute('inert')).toBe(true)
         expect(c.isClosing).toBe(false)
@@ -86,15 +88,10 @@ describe('thsModal factory', () => {
         expect(document.getElementById('header').classList.contains('layout-hidden')).toBe(false)
     })
 
-    test('escape order: details panel first, then restore maximise, then close', () => {
+    test('escape order: restore maximise first, then close', () => {
         const c = make()
         c.init()
-        c.openInfo()
         c.toggleMaximize()
-
-        c.onEscape()
-        expect(c.info).toBe(false)
-        expect(c.max).toBe(true)
 
         c.onEscape()
         vi.advanceTimersByTime(350)
@@ -113,20 +110,6 @@ describe('thsModal factory', () => {
         expect(c.confirming()).toBe(true)
 
         document.querySelector('.fancybox__container').remove()
-    })
-
-    test('closing the panel resets its tab only when not reopened within the leave animation', () => {
-        const c = make()
-        c.openInfo()
-        c.infoTab = 'files'
-        c.closeInfo()
-        c.openInfo()
-        vi.advanceTimersByTime(380)
-        expect(c.infoTab).toBe('files')
-
-        c.closeInfo()
-        vi.advanceTimersByTime(380)
-        expect(c.infoTab).toBe('info')
     })
 
     test('M toggles maximise only outside inputs; swipe-down closes from 80px', () => {

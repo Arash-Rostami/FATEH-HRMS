@@ -19,6 +19,7 @@ use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyExceptio
 use Livewire\Livewire;
 use Morilog\Jalali\Jalalian;
 use OpenSpout\Reader\XLSX\Reader;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 /**
@@ -187,6 +188,16 @@ class TasksheetTest extends TestCase
             ->assertSet('viewingBaseline', false);
     }
 
+    public function test_export_refuses_a_viewer_who_may_not_open_the_subjects_sheet(): void
+    {
+        $stranger = User::factory()->create(['status' => 'active', 'role' => 'user']);
+        $subject = User::factory()->create(['status' => 'active']);
+
+        $this->expectException(HttpException::class);
+
+        app(ExportTasksheetAction::class)->execute($subject, now()->startOfDay(), now()->endOfDay(), $stranger);
+    }
+
     public function test_read_only_recipient_cannot_tamper_with_viewing_baseline_via_raw_set(): void
     {
         $recipient = User::factory()->create(['status' => 'active']);
@@ -241,15 +252,36 @@ class TasksheetTest extends TestCase
 
         Livewire::withoutLazyLoading();
         $component = Livewire::actingAs($subject)->test(Main::class)
-            ->assertSet('shareRecipientId', null);
+            ->assertSet('shareRecipientIds', []);
 
         $component->call('shareWithManager')
             ->assertDispatched('toast', type: 'warning');
 
-        $component->set('shareTarget', 'other')
-            ->set('shareRecipientId', $recipient->id)
+        $this->assertNull($component->instance()->shareManager());
+
+        $ids = collect($component->instance()->shareCandidates())->pluck('id');
+        $this->assertTrue($ids->contains($recipient->id));
+        $this->assertFalse($ids->contains($subject->id));
+
+        $component->set('isShareOpen', true)
             ->call('shareWithManager')
-            ->assertDispatched('toast', type: 'success');
+            ->assertSet('isShareOpen', true);
+
+        $second = User::factory()->create(['status' => 'active']);
+
+        $component->set('shareTarget', 'other')
+            ->set('shareRecipientIds', [$recipient->id, (string) $second->id, $subject->id])
+            ->call('shareWithManager')
+            ->assertDispatched('toast', type: 'success')
+            ->assertSet('isShareOpen', false);
+
+        $this->assertSame(1, DB::table('notifications')->where('notifiable_id', $recipient->id)->count());
+        $this->assertSame(1, DB::table('notifications')->where('notifiable_id', $second->id)->count());
+        $this->assertSame(0, DB::table('notifications')->where('notifiable_id', $subject->id)->count());
+
+        $component->set('shareRecipientIds', range(1, 11))
+            ->call('shareWithManager')
+            ->assertDispatched('toast', type: 'warning');
     }
 
     public function test_share_link_carries_the_senders_window_params_not_the_default_month(): void
@@ -265,7 +297,7 @@ class TasksheetTest extends TestCase
             ->call('setCustomRange')
             ->call('scopeToProject', $project->id)
             ->set('shareTarget', 'other')
-            ->set('shareRecipientId', $recipient->id)
+            ->set('shareRecipientIds', [$recipient->id])
             ->call('shareWithManager')
             ->assertDispatched('toast', type: 'success');
 

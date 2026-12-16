@@ -1,10 +1,8 @@
 <a :href="item.disabled ? '#' : (item.href === '-' ? '#' : item.href)"
    :data-module="item.module"
-   :target="item.disabled || item.href === '-' ? '_self' : '_blank'"
-   rel="noopener"
    :aria-disabled="item.disabled ? 'true' : 'false'"
    :title="item.disabled ? 'غیرفعال‌شده توسط مدیریت' : ''"
-   @click="handleItemClick(item, $event)"
+   @click="openInPlace(item, $event)"
    class="group relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 focus-visible:outline-none"
    :class="[
        item.disabled
@@ -23,11 +21,11 @@
             <span aria-hidden="true" class="absolute bottom-1 right-1 z-10 material-symbols-rounded !text-[10px] text-[var(--ai-color)] pointer-events-none">smart_toy</span>
         </template>
         <span class="relative material-symbols-rounded text-[18px] text-[var(--md-sys-color-primary)]" :class="item.aiIcon ? '!text-[var(--ai-color)]' : ''" x-text="item.icon"></span>
-        <template x-if="$store.menuBadges.on(item.id, @js($menuState)[item.id])">
+        <template x-if="$store.menuBadges.on(item.id, @js($menuState)[item.id], @js($menuRevs)[item.id])">
             <x-ui.notification-badge />
         </template>
         <template x-if="item.disabled">
-            <span class="absolute -bottom-1 -left-1 w-4 h-4 rounded-md bg-[var(--md-sys-color-surface-container-highest)] flex items-center justify-center shadow-sm">
+            <span class="absolute -bottom-1 -left-1 w-4 h-4 rounded-lg bg-[var(--md-sys-color-surface-container-highest)] flex items-center justify-center shadow-sm">
                 <span class="material-symbols-rounded text-[10px] text-[var(--md-sys-color-on-surface-variant)]">lock</span>
             </span>
         </template>
@@ -38,15 +36,15 @@
              x-html="highlight(item.title, search)"></div>
         <div class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] truncate opacity-75" x-html="highlight(item.sub, search)"></div>
     </div>
-    <button x-show="pinEditMode || isPinned(item)"
+    <button x-show="item.pin && (pinEditMode || isPinned(item))"
             @click="togglePin(item, $event)"
-            class="ms-1 shrink-0 w-7 h-7 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 focus-visible:outline-none"
+            class="ms-1 shrink-0 w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-200 active:scale-95 focus-visible:outline-none"
             :class="isPinned(item)
                 ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
                 : 'text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-surface-container)]'"
             :aria-pressed="isPinned(item)"
-            :title="isPinned(item) ? 'برداشتن سنجاق از خانه' : 'سنجاق در خانه'"
-            :aria-label="isPinned(item) ? 'برداشتن سنجاق از صفحه اول' : 'سنجاق در صفحه اول'">
+            :title="isPinned(item) ? 'برداشتن سنجاق از دسترسی سریع' : 'سنجاق در دسترسی سریع'"
+            :aria-label="isPinned(item) ? 'برداشتن سنجاق از دسترسی سریع' : 'سنجاق در دسترسی سریع'">
         <span class="material-symbols-rounded text-[15px] inline-block transition-transform duration-200"
               :class="isPinned(item) ? 'font-fill rotate-45' : ''">push_pin</span>
     </button>

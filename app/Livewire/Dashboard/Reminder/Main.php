@@ -34,7 +34,7 @@ class Main extends Component
 
     public string $filter = 'active';
 
-    public int $perPage = 10;
+    public int $perPage = 5;
 
     public string $activeTab = 'list';
 
@@ -112,14 +112,14 @@ class Main extends Component
             );
 
         if ($this->filter === 'completed') {
-            return $query->whereNotNull('completed_at')->orderByDesc('completed_at')->paginate($this->perPage);
+            return $query->whereNotNull('completed_at')->orderByDesc('completed_at')->paginate(max(1, min($this->perPage, 100)));
         }
 
         if ($this->filter === 'snoozed') {
             return $query->whereNull('completed_at')
                 ->where('snoozed_until', '>', now())
                 ->orderBy('snoozed_until')
-                ->paginate($this->perPage);
+                ->paginate(max(1, min($this->perPage, 100)));
         }
 
         $query = match ($this->filter) {
@@ -129,12 +129,12 @@ class Main extends Component
             default => $query->active(),
         };
 
-        return $query->orderBy('due_at')->paginate($this->perPage);
+        return $query->orderBy('due_at')->paginate(max(1, min($this->perPage, 100)));
     }
 
     public function loadMore(): void
     {
-        $this->perPage += 10;
+        $this->perPage = min($this->perPage + 5, 100);
     }
 
     #[Computed]
@@ -155,10 +155,9 @@ class Main extends Component
         return $this->existingHostReminder() !== null;
     }
 
-    public function setFilter(string $filter): void
+    public function updatedFilter(): void
     {
-        $this->filter = $filter;
-        $this->perPage = 10;
+        $this->perPage = 5;
     }
 
     public function openCreate(): void

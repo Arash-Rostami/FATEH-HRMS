@@ -65,7 +65,6 @@ class Main extends Component
     #[Locked]
     public string $listSignature = '';
 
-    #[Locked]
     public bool $shareOpen = false;
 
     public array $shareRecipients = [];
@@ -470,7 +469,7 @@ class Main extends Component
         $this->shareRecipients = array_map('strval', $this->report?->recipients ?? []);
         [$message, $type] = $this->shareToast($result);
         $this->toast($message, $type);
-        $this->dispatch('close-modal', name: 'ai-report-share');
+        $this->shareOpen = false;
     }
 
     public function delete(DeleteReportAction $action): void

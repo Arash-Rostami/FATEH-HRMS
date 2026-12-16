@@ -242,7 +242,7 @@ class Workflow extends Component
 
     private function firstError(ValidationException $e): string
     {
-        return collect($e->errors())->flatten()->first() ?? 'اطلاعات فرم کامل یا درست نیست؛ قسمت‌های مشخص‌شده را بررسی کنید.';
+        return collect($e->errors())->flatten()->first() ?? 'اطلاعات فرم کامل یا درست نیست؛ قسمت‌های مشخص‌شده را بررسی کنید';
     }
 
     private function normalizedSteps(): array
@@ -342,7 +342,7 @@ class Workflow extends Component
         if ($this->editingWorkflowId && !$editing?->isDraft()) {
             $this->isEditorOpen = false;
             $this->resetEditor();
-            $this->dispatch('toast', message: 'این چرخه تغییر کرده است؛ دوباره باز کنید.', type: 'error');
+            $this->dispatch('toast', message: 'این چرخه تغییر کرده است؛ دوباره باز کنید', type: 'error');
             return;
         }
 
@@ -350,7 +350,7 @@ class Workflow extends Component
 
         $this->isEditorOpen = false;
         $this->resetEditor();
-        $this->dispatch('toast', message: 'چرخه ذخیره شد.', type: 'success');
+        $this->dispatch('toast', message: 'چرخه ذخیره شد', type: 'success');
     }
 
     public function startWorkflow(StartWorkflowAction $action, int $workflowId): void
@@ -367,7 +367,7 @@ class Workflow extends Component
             return;
         }
 
-        $this->dispatch('toast', message: 'چرخه آغاز شد.', type: 'success');
+        $this->dispatch('toast', message: 'چرخه آغاز شد', type: 'success');
     }
 
     public function advanceStep(AdvanceWorkflowStepAction $action, int $workflowId, int $expectedStep, bool $approved = true): void
@@ -378,9 +378,9 @@ class Workflow extends Component
 
         if ($advanced) {
             unset($this->stepNotes[$workflowId]);
-            $this->dispatch('toast', message: $approved ? 'مرحله تکمیل شد.' : 'مرحله رد شد و بازگشت داده شد.', type: 'success');
+            $this->dispatch('toast', message: $approved ? 'مرحله تکمیل شد' : 'مرحله رد شد و بازگشت داده شد', type: 'success');
         } else {
-            $this->dispatch('toast', message: 'وضعیت چرخه تغییر کرده یا کار این مرحله هنوز تکمیل و تأیید نشده است. صفحه را دوباره باز کنید.', type: 'info');
+            $this->dispatch('toast', message: 'وضعیت چرخه تغییر کرده یا کار این مرحله هنوز تکمیل و تأیید نشده است. صفحه را دوباره باز کنید', type: 'info');
         }
     }
 
@@ -391,9 +391,9 @@ class Workflow extends Component
         $advanced = $action->execute($workflowId, (int) auth()->id(), $expectedStep, true, true);
 
         if ($advanced) {
-            $this->dispatch('toast', message: 'از مرحلهٔ فعلی عبور شد.', type: 'success');
+            $this->dispatch('toast', message: 'از مرحلهٔ فعلی عبور شد', type: 'success');
         } else {
-            $this->dispatch('toast', message: 'وضعیت چرخه تغییر کرده یا دیگر مرحله‌ای برای ادامه وجود ندارد. صفحه را دوباره باز کنید.', type: 'info');
+            $this->dispatch('toast', message: 'وضعیت چرخه تغییر کرده یا دیگر مرحله‌ای برای ادامه وجود ندارد. صفحه را دوباره باز کنید', type: 'info');
         }
     }
 
@@ -405,7 +405,7 @@ class Workflow extends Component
         }
 
         $action->execute($workflow);
-        $this->dispatch('toast', message: 'چرخه لغو شد.', type: 'success');
+        $this->dispatch('toast', message: 'چرخه لغو شد', type: 'success');
     }
 
     public function saveAsTemplate(SaveAsTemplateAction $action, int $workflowId): void
@@ -416,7 +416,7 @@ class Workflow extends Component
         }
 
         $action->execute($workflow);
-        $this->dispatch('toast', message: 'به‌عنوان الگو ذخیره شد.', type: 'success');
+        $this->dispatch('toast', message: 'به‌عنوان الگو ذخیره شد', type: 'success');
     }
 
     public function applyTemplate(ApplyTemplateAction $action): void
@@ -430,7 +430,7 @@ class Workflow extends Component
 
         $action->execute($template, $project);
         $this->selectedTemplateId = '';
-        $this->dispatch('toast', message: 'یک پیش‌نویس از الگو ساخته شد. مراحل را بررسی کنید و سپس چرخه را شروع کنید.', type: 'success');
+        $this->dispatch('toast', message: 'یک پیش‌نویس از الگو ساخته شد. مراحل را بررسی کنید و سپس چرخه را شروع کنید', type: 'success');
     }
 
     public function runAgain(SaveAsTemplateAction $saveAsTemplate, ApplyTemplateAction $applyTemplate, int $workflowId, bool $edit = false): void
@@ -459,7 +459,7 @@ class Workflow extends Component
             $template->delete();
         }
 
-        $this->dispatch('toast', message: 'پیش‌نویس چرخه ساخته شد. برای اجرا، «شروع چرخه» را بزنید.', type: 'success');
+        $this->dispatch('toast', message: 'پیش‌نویس چرخه ساخته شد. برای اجرا، «شروع چرخه» را بزنید', type: 'success');
 
         if ($edit && $new) {
             $new->update(['name' => mb_substr($source->name, 0, 244) . ' (کپی)']);
@@ -502,7 +502,7 @@ class Workflow extends Component
         }
 
         $this->reassigningWorkflowId = null;
-        $this->dispatch('toast', message: 'مسئولان این مرحله ثبت شدند.', type: 'success');
+        $this->dispatch('toast', message: 'مسئولان این مرحله ثبت شدند', type: 'success');
     }
 
     public function refreshWorkflow(): void

@@ -1,3 +1,4 @@
+@use('App\Enums\ReleaseRequestType')
 <div class="contents" @open-release-request.window="$wire.open($event.detail?.type)">
 
     <button type="button" wire:click="open"
@@ -11,183 +12,222 @@
         wire:key="release-request-modal"
         title="پشتیبانی و بازخورد"
         action="submit"
+        content-class="modal-docked"
         confirm-text="ثبت درخواست"
         cancel-text="انصراف"
         :readonly="$activeTab === 'history'"
     >
         <div class="modal-inner-card !w-full !max-w-none !p-5 md:!p-6 space-y-5" dir="rtl">
 
-            <div class="flex justify-end -mb-2">
+            <div class="flex items-center justify-between gap-2"
+                 x-data="{ uploading: false }"
+                 x-on:attach-busy.window="if ($el.closest('.custom-modal')?.contains($event.target) || (!$event.detail.busy && $event.target === window)) uploading = $event.detail.busy">
+                <div x-bind:inert="uploading" x-bind:class="uploading && 'opacity-60'">
+                    <x-ui.buttons.tab-selector
+                        :tabs="[
+                            ['id' => 'submit', 'icon' => 'edit_note', 'label' => 'ثبت درخواست جدید'],
+                            ['id' => 'history', 'icon' => 'history', 'label' => 'درخواست‌های من'],
+                        ]"
+                        :active-tab="$activeTab"
+                        :has-a11y="true"
+                        class="!mb-0"
+                    />
+                </div>
                 <button type="button"
                         @click="$dispatch('open-modal', { name: 'release-request-legend' })"
                         title="راهنمای درخواست‌ها"
-                        class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors">
-                    <span class="material-symbols-rounded text-[16px]">help</span>
-                    راهنما
+                        class="flex items-center justify-center w-8 h-8 shrink-0 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors">
+                    <span class="material-symbols-rounded text-lg">help</span>
                 </button>
             </div>
 
-            <x-ui.buttons.tab-selector
-                :tabs="[
-                    ['id' => 'submit', 'icon' => 'edit_note', 'label' => 'ثبت درخواست جدید'],
-                    ['id' => 'history', 'icon' => 'history', 'label' => 'درخواست‌های من'],
-                ]"
-                :active-tab="$activeTab"
-                :has-a11y="true"
-                class="!mb-0"
-            />
-
             @if($activeTab === 'submit')
                 <div wire:key="release-request-tab-submit" class="mt-5 space-y-5">
-                <div class="rounded-md border border-[var(--md-sys-color-outline-variant)]/50 bg-[var(--md-sys-color-surface-variant)]/25 p-4 space-y-3">
-                    <span class="block text-right text-[11px] font-bold uppercase tracking-widest text-[var(--md-sys-color-on-surface-variant)]/70">نوع درخواست</span>
+                <x-ui.forms.input label="عنوان" name="form.title" wire:model="form.title" mark />
 
-                    <nav role="group" aria-label="نوع درخواست" class="flex flex-wrap gap-2">
-                        @foreach($this->types as $type)
-                            <button type="button"
-                                    wire:click="$set('form.type', '{{ $type->value }}')"
-                                    aria-pressed="{{ $form->type === $type->value ? 'true' : 'false' }}"
-                                    class="relative px-3.5 py-1.5 rounded-md text-xs font-bold transition-all duration-200 flex items-center gap-1.5 border
-                        {{ $form->type === $type->value
-                            ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-[var(--md-sys-color-primary)] shadow-[0_2px_10px_color-mix(in_srgb,var(--md-sys-color-primary)_35%,transparent)]'
-                            : 'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)]/60 hover:border-[var(--md-sys-color-primary)]/50 hover:text-[var(--md-sys-color-on-surface)]' }}">
-                                <span class="material-symbols-rounded text-sm">{{ $type->getMaterialIcon() }}</span>
-                                {{ $type->getLabel() }}
-                            </button>
-                        @endforeach
-                    </nav>
-
-                    @error('form.type')
-                    <div id="form-type-error" wire:key="release-request-type-error" class="flex items-center gap-1.5 text-[11px] text-[var(--md-sys-color-error)]">
-                        <span class="material-symbols-rounded text-sm">error</span>
-                        <span>{{ $message }}</span>
-                    </div>
-                    @enderror
-                </div>
-
-                <x-ui.forms.input label="عنوان" name="form.title" wire:model="form.title" icon="title" mark />
-
-                <x-ui.forms.textarea label="متن درخواست" name="form.body" wire:model="form.body" icon="notes" rows="5" mark />
+                <x-ui.forms.textarea label="متن درخواست" name="form.body" wire:model="form.body" rows="5" mark />
                 <p class="text-xs leading-5 text-[var(--md-sys-color-on-surface-variant)]">نام بخش را بنویسید. برای گزارش خطا، بگویید چه کاری انجام دادید و چه اتفاقی افتاد. برای پیشنهاد، توضیح دهید چه تغییری می‌خواهید.</p>
 
-                <div>
+                <x-ui.forms.radio label="نوع درخواست" name="form.type" wire:model="form.type" :options="ReleaseRequestType::options()"/>
+
+                <div wire:loading.attr="inert" wire:target="submit">
                     <span class="block text-right text-[11px] font-bold uppercase tracking-widest text-[var(--md-sys-color-on-surface-variant)]/70 mb-2">پیوست (اختیاری)</span>
 
-                    <input type="file" multiple wire:model="form.attachments"
-                           class="w-full text-xs rounded-xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-on-surface)] p-2.5 file:ml-2 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-[var(--md-sys-color-primary-container)] file:text-[var(--md-sys-color-on-primary-container)] file:text-xs file:font-bold"
-                    >
-
-                    <p class="mt-1.5 text-xs text-[var(--md-sys-color-on-surface-variant)]">تا ۵ تصویر یا سند، هر فایل حداکثر ۱۰ مگابایت.</p>
-
-                    <div wire:loading.delay wire:target="form.attachments">
-                        <x-ui.loaders.bar/>
-                    </div>
-
-                    @if(!empty($form->attachments))
-                        <ul wire:key="release-request-attachments" class="space-y-1.5 mt-2">
-                            @foreach($form->attachments as $index => $file)
-                                <li wire:key="release-request-attachment-{{ $index }}" class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[var(--md-sys-color-surface-container)] text-xs">
-                                    <span class="flex items-center gap-1.5 text-[var(--md-sys-color-on-surface)] truncate">
-                                        @if(str_starts_with($file->getMimeType() ?? '', 'image/'))
-                                            <img src="{{ $file->temporaryUrl() }}" class="w-5 h-5 rounded object-cover flex-shrink-0" alt="">
-                                        @else
-                                            <span class="material-symbols-rounded text-sm">upload_file</span>
-                                        @endif
-                                        {{ $file->getClientOriginalName() }}
-                                    </span>
-                                    <button type="button" wire:click="removeAttachment({{ $index }})"
-                                            aria-label="برداشتن پیوست" class="text-[var(--md-sys-color-error)] flex items-center justify-center">
-                                        <span class="material-symbols-rounded text-sm">close</span>
-                                    </button>
-                                </li>
-                            @endforeach
-                        </ul>
-                    @endif
-
-                    @foreach(['attachments', 'attachments.*'] as $errorKey)
-                        @error($errorKey)
-                        <div wire:key="release-request-error-{{ $loop->index }}" class="flex items-center gap-1.5 text-[11px] text-[var(--md-sys-color-error)] mt-1.5">
-                            <span class="material-symbols-rounded text-sm">error</span>
-                            <span>{{ $message }}</span>
-                        </div>
-                        @enderror
-                    @endforeach
+                    <x-ui.forms.attach wire:model="form.attachments"
+                                       :accept="uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet')"
+                                       :max-kb="config('uploads.document')"
+                                       :max-files="config('uploads.max_files.form')"
+                                       mimes="PDF، Word، Excel و تصویر"
+                                       :files="$form->attachments"
+                                       :error="collect([...$errors->get('form.attachments*'), ...$errors->get('attachments*')])->flatten()->all()"
+                                       remove="removeAttachment"
+                                       clear="$set('form.attachments', [])" />
                 </div>
                 </div>
             @else
-                <div wire:key="release-request-tab-history" class="mt-5 space-y-5">
-                <div class="space-y-2 max-h-[50vh] overflow-y-auto scrollbar-hover-reveal pr-1">
+                <div wire:key="release-request-tab-history" class="mt-5 space-y-5" x-data="{ headerDeclutter: false, headerDeclutterExit: false }">
+                <div class="flex flex-wrap items-end gap-3">
+                    <div style="flex: 2 1 220px; min-width: 0;">
+                        <x-ui.forms.search name="releaseRequestSearch" model="search" placeholder="جستجو در عنوان و متن..." :maximizable="false"/>
+                    </div>
+
+                    <div style="flex: 1 1 150px; min-width: 0;">
+                        <x-ui.forms.select label="نوع درخواست" name="typeFilter" wire:model.live="typeFilter" icon="category">
+                            <option value="">همه انواع</option>
+                            @foreach($this->types as $option)
+                                <option value="{{ $option->value }}">{{ $option->getLabel() }}</option>
+                            @endforeach
+                        </x-ui.forms.select>
+                    </div>
+
+                    <div style="flex: 1 1 150px; min-width: 0;">
+                        <x-ui.forms.select label="وضعیت" name="statusFilter" wire:model.live="statusFilter" icon="flag">
+                            <option value="">همه وضعیت‌ها</option>
+                            @foreach($this->presenter->statusOptions() as $value => $label)
+                                <option value="{{ $value }}">{{ $label }}</option>
+                            @endforeach
+                        </x-ui.forms.select>
+                    </div>
+                </div>
+
+                @php($th = 'whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 font-bold')
+                <div wire:key="release-request-skeleton" wire:loading.block wire:target="search,typeFilter,statusFilter,sortBy,resetSort,applyDateSpan,clearDateSpan" class="hidden">
+                    <x-ui.loaders.skeleton.table-stripe :columns="4" :rows="5" />
+                </div>
+                <x-ui.table wire:key="release-request-table" wire:loading.remove wire:target="search,typeFilter,statusFilter,sortBy,resetSort,applyDateSpan,clearDateSpan" cardClass="relative min-h-[300px] overflow-hidden rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm" tableClass="release-request-table min-w-full w-full border-separate border-spacing-0 text-sm">
+                    <x-slot:head>
+                        <tr>
+                            <th data-col="type" class="{{ $th }} text-start hidden sm:table-cell">
+                                <x-ui.table.sort-label column="type" :sort="$sort" :sortDir="$sortDir">نوع</x-ui.table.sort-label>
+                            </th>
+                            <th class="{{ $th }} text-start">
+                                <x-ui.table.sort-label column="title" :sort="$sort" :sortDir="$sortDir">عنوان</x-ui.table.sort-label>
+                            </th>
+                            <th data-col="status" class="{{ $th }} text-center">
+                                <x-ui.table.sort-label column="status" :sort="$sort" :sortDir="$sortDir">وضعیت</x-ui.table.sort-label>
+                            </th>
+                            <th data-col="date" class="{{ $th }} text-start hidden md:table-cell">
+                                <x-ui.table.sort-label column="created" :sort="$sort" :sortDir="$sortDir">تاریخ</x-ui.table.sort-label>
+                            </th>
+                            <th data-col="attachments" class="{{ $th }} text-start hidden md:table-cell">پیوست‌ها</th>
+                            <th class="{{ $th }} text-start">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span>پاسخ</span>
+                                    <x-ui.table.tools :maximize="false" :collapse="false" class="!w-auto" wire:key="release-request-table-tools">
+                                        <x-ui.table.density-toggle/>
+                                        <x-ui.table.sort-popover :options="$this->presenter->sortOptions()" :sort="$sort" :sortDir="$sortDir" :isDefault="$this->presenter->sortIsDefault($sort, $sortDir)"/>
+                                        <x-ui.table.col-toggle scope="release-request" :columns="$this->presenter->columns()"/>
+                                        <x-ui.forms.date-span-popover :active="$this->dateSpanActive()" :currentBasis="$dateBasis" zClass="z-[110]"/>
+                                    </x-ui.table.tools>
+                                </div>
+                            </th>
+                        </tr>
+                    </x-slot:head>
+
                     @forelse($this->myRequests as $item)
-                        @php
-                            $type = $this->presenter->typeMeta($item->type);
-                            $stat = $this->presenter->statusMeta($item->status);
-                        @endphp
-                        <div wire:key="release-request-{{ $item->id }}"
-                             class="rounded-md border border-[var(--md-sys-color-outline-variant)]/40 p-3 bg-[var(--md-sys-color-surface)]/70 hover:bg-[var(--md-sys-color-surface-variant)]/40 transition-colors">
-                            <div class="flex items-center justify-between gap-2 mb-1.5">
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold"
+                        @php($type = $this->presenter->typeMeta($item->type))
+                        @php($stat = $this->presenter->statusMeta($item->status))
+                        @php($td = 'border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 align-top')
+                        <tr wire:key="release-request-{{ $item->id }}" class="group transition-colors duration-200 hover:bg-[var(--md-sys-color-surface-container-low)]">
+                            <td data-col="type" class="{{ $td }} hidden sm:table-cell whitespace-nowrap">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold"
                                       style="background: color-mix(in srgb, {{ $type['color'] }} 15%, transparent); color: {{ $type['color'] }};">
                                     <span class="material-symbols-rounded text-xs">{{ $type['icon'] }}</span>
                                     {{ $type['label'] }}
                                 </span>
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold"
+                            </td>
+
+                            <td class="{{ $td }} text-start min-w-[200px] max-w-[280px]">
+                                <span class="block truncate text-[13px] font-medium text-[var(--md-sys-color-on-surface)]" title="{{ $item->title }}">{{ $item->title }}</span>
+                                <span class="mt-0.5 block text-[10px] font-bold sm:hidden" style="color: {{ $type['color'] }};">{{ $type['label'] }}</span>
+                                <p class="mt-1 text-[11px] text-[var(--md-sys-color-on-surface-variant)] line-clamp-2">{{ $item->body }}</p>
+                                <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-[var(--md-sys-color-on-surface-variant)] md:hidden">
+                                    <span dir="ltr">{{ toJalali($item->created_at, 'Y/m/d H:i') }}</span>
+                                    @if(!empty($item->attachments))
+                                        @foreach($item->attachments as $attachment)
+                                            <a wire:key="release-request-mobile-attachment-{{ $loop->index }}" href="{{ asset('storage/' . $attachment['path']) }}" target="_blank"
+                                               class="inline-flex items-center gap-0.5 max-w-[140px] truncate font-medium text-[var(--md-sys-color-primary)]">
+                                                <span class="material-symbols-rounded text-xs">attach_file</span>
+                                                {{ $attachment['name'] ?? basename($attachment['path']) }}
+                                            </a>
+                                        @endforeach
+                                    @endif
+                                </div>
+                            </td>
+
+                            <td data-col="status" class="{{ $td }} text-center whitespace-nowrap">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold"
                                       style="background: color-mix(in srgb, {{ $stat['color'] }} 15%, transparent); color: {{ $stat['color'] }};">
                                     <span class="material-symbols-rounded text-xs">{{ $stat['icon'] }}</span>
                                     {{ $stat['label'] }}
                                 </span>
-                            </div>
-                            <p class="text-xs font-semibold text-[var(--md-sys-color-on-surface)] line-clamp-1" title="{{ $item->title }}">{{ $item->title }}</p>
-                            <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] mt-1 line-clamp-2">{{ $item->body }}</p>
+                            </td>
 
-                            @if(!empty($item->attachments))
-                                <div class="flex flex-wrap gap-1.5 mt-1.5">
-                                    @foreach($item->attachments as $attachment)
-                                        @php($isImage = $this->presenter->isImage($attachment['mime'] ?? null))
-                                        @if($isImage)
-                                            <a href="{{ asset('storage/' . $attachment['path']) }}" data-fancybox="release-request-{{ $item->id }}" data-caption="{{ $attachment['name'] ?? '' }}"
-                                               class="block w-14 h-14 rounded-md overflow-hidden border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]">
-                                                <img src="{{ asset('storage/' . $attachment['path']) }}" alt="{{ $attachment['name'] ?? '' }}" loading="lazy" class="w-full h-full object-cover">
-                                            </a>
-                                        @else
-                                            <a href="{{ asset('storage/' . $attachment['path']) }}" target="_blank"
-                                               class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--md-sys-color-surface-container)] text-[10px] font-medium text-[var(--md-sys-color-primary)] hover:opacity-80 truncate max-w-[160px]">
-                                                <span class="material-symbols-rounded text-xs">attach_file</span>
-                                                {{ $attachment['name'] ?? basename($attachment['path']) }}
-                                            </a>
-                                        @endif
-                                    @endforeach
-                                </div>
-                            @endif
+                            <td data-col="date" class="{{ $td }} hidden md:table-cell whitespace-nowrap text-right text-[13px] text-[var(--md-sys-color-on-surface-variant)]" dir="ltr">
+                                {{ toJalali($item->created_at, 'Y/m/d H:i') }}
+                            </td>
 
-                            @if(filled($item->response))
-                                <div data-response-box class="mt-1.5 rounded-lg border-r-2 px-3 py-2" style="border-color: {{ $stat['responseColor'] }}; background: color-mix(in srgb, {{ $stat['responseBg'] }} 30%, transparent);">
-                                    <div class="flex items-center gap-1 text-[10px] font-bold mb-0.5" style="color: {{ $stat['responseColor'] }};">
-                                        <span class="material-symbols-rounded text-xs">{{ $stat['responseIcon'] }}</span>
-                                        پاسخ
+                            <td data-col="attachments" class="{{ $td }} hidden md:table-cell">
+                                @if(!empty($item->attachments))
+                                    <div wire:key="release-request-attachments" class="flex flex-wrap gap-1.5">
+                                        @foreach($item->attachments as $attachment)
+                                            @php($isImage = $this->presenter->isImage($attachment['mime'] ?? null))
+                                            @if($isImage)
+                                                <a href="{{ asset('storage/' . $attachment['path']) }}" data-fancybox="release-request-{{ $item->id }}" data-caption="{{ $attachment['name'] ?? '' }}"
+                                                   class="block w-14 h-14 rounded-lg overflow-hidden bg-[var(--md-sys-color-surface-container-highest)]">
+                                                    <img src="{{ asset('storage/' . $attachment['path']) }}" alt="{{ $attachment['name'] ?? '' }}" loading="lazy" class="w-full h-full object-cover">
+                                                </a>
+                                            @else
+                                                <a href="{{ asset('storage/' . $attachment['path']) }}" target="_blank"
+                                                   class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[var(--md-sys-color-surface-container)] text-[10px] font-medium text-[var(--md-sys-color-primary)] hover:opacity-80 truncate max-w-[160px]">
+                                                    <span class="material-symbols-rounded text-xs">attach_file</span>
+                                                    {{ $attachment['name'] ?? basename($attachment['path']) }}
+                                                </a>
+                                            @endif
+                                        @endforeach
                                     </div>
-                                    <p class="text-[11px] leading-relaxed text-[var(--md-sys-color-on-surface)]">{{ $item->response }}</p>
-                                </div>
-                            @endif
+                                @else
+                                    <span wire:key="release-request-attachments-none" class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] opacity-60">—</span>
+                                @endif
+                            </td>
 
-                            <span class="text-[10px] text-[var(--md-sys-color-on-surface-variant)] mt-1.5 block">{{ toJalali($item->created_at, 'Y/m/d H:i') }}</span>
-                        </div>
+                            <td class="{{ $td }} text-start min-w-[200px] max-w-[320px]">
+                                @if(filled($item->response))
+                                    <div wire:key="release-request-response" data-response-box class="rounded-lg border-r-2 px-3 py-2" style="border-color: {{ $stat['responseColor'] }}; background: color-mix(in srgb, {{ $stat['responseBg'] }} 30%, transparent);">
+                                        <div class="flex items-center gap-1 text-[10px] font-bold mb-0.5" style="color: {{ $stat['responseColor'] }};">
+                                            <span class="material-symbols-rounded text-xs">{{ $stat['responseIcon'] }}</span>
+                                            پاسخ
+                                        </div>
+                                        <p class="text-[11px] leading-relaxed text-[var(--md-sys-color-on-surface)]">{{ $item->response }}</p>
+                                    </div>
+                                @else
+                                    <span wire:key="release-request-response-none" class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] opacity-60">—</span>
+                                @endif
+                            </td>
+                        </tr>
                     @empty
-                        <div wire:key="release-request-empty" class="contents">
-                            <x-ui.empty icon="inbox" title="درخواستی ثبت نشده" description="پس از ثبت درخواست، می‌توانید وضعیت آن و پاسخ مدیر سامانه را همین‌جا ببینید." variant="list" />
-                        </div>
+                        <tr wire:key="release-request-empty-row">
+                            <td colspan="6" class="py-8">
+                                @if($this->filtersActive())
+                                    <div wire:key="release-request-empty-filtered" class="contents">
+                                        <x-ui.empty icon="search_off" title="نتیجه‌ای یافت نشد" description="جستجو یا فیلترهای فعال را بررسی کنید." variant="filtered" />
+                                    </div>
+                                @else
+                                    <div wire:key="release-request-empty" class="contents">
+                                        <x-ui.empty icon="inbox" title="درخواستی ثبت نشده" description="پس از ثبت درخواست، می‌توانید وضعیت آن و پاسخ مدیر سامانه را همین‌جا ببینید." variant="list" />
+                                    </div>
+                                @endif
+                            </td>
+                        </tr>
                     @endforelse
-                </div>
+                </x-ui.table>
 
                 @if($this->myRequests->hasMorePages())
-                    <div wire:key="release-request-load-more" class="flex justify-center pt-1">
-                        <x-ui.buttons.load-more
-                            action="loadMore"
-                            text="موارد بیشتر"
-                            loading-text="در حال دریافت..."
-                            icon="expand_more"
-                            class="font-medium text-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-surface)] px-4 py-2 rounded-xl border border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] hover:border-[var(--md-sys-color-primary)] text-xs shadow-sm hover:shadow-md"
-                        />
-                    </div>
+                    @if($perPage < 100)
+                        <x-ui.buttons.load-more page wire:key="release-request-load-more" action="loadMore" />
+                    @else
+                        <p wire:key="release-request-cap-hint" class="py-4 text-center text-xs text-[var(--md-sys-color-on-surface-variant)]">برای دیدن بقیهٔ درخواست‌ها، جستجو یا فیلترها را محدودتر کنید.</p>
+                    @endif
                 @endif
                 </div>
             @endif

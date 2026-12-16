@@ -305,4 +305,23 @@ class LaunchpadResourceTest extends TestCase
         $this->actingAs($viewer);
         $this->assertTrue($badge->isActive());
     }
+
+    public function test_rev_ignores_seen_state_and_moves_when_a_new_launchpad_is_shared(): void
+    {
+        Storage::fake('public');
+        $dept = $this->dept('LPRV');
+        $owner = $this->deptUser($dept);
+        $viewer = $this->deptUser($dept);
+        $badge = app(UnseenLaunchpads::class);
+        $first = $this->row($owner, $dept, ['audience' => [$viewer->id]]);
+
+        $this->actingAs($viewer);
+        $before = $badge->rev();
+        $first->markSeenBy($viewer->id);
+        $this->assertSame($before, $badge->rev());
+
+        $second = $this->row($owner, $dept, ['audience' => [$viewer->id]]);
+        $this->assertNotSame($before, $badge->rev());
+        $this->assertSame((string) $second->id, (string) $badge->rev());
+    }
 }

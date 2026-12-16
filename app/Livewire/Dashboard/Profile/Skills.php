@@ -30,6 +30,7 @@ class Skills extends Component
     #[Locked]
     public ?int $markUsedId = null;
     public string $markUsedContext = '';
+    public bool $markUsedOpen = false;
 
     public function placeholder(): View
     {
@@ -135,7 +136,7 @@ class Skills extends Component
     {
         $this->markUsedId = $skillUserId;
         $this->markUsedContext = '';
-        $this->dispatch('open-modal', name: 'mark-skill-used-modal');
+        $this->markUsedOpen = true;
     }
 
     public function markUsed(MarkSkillUsedAction $action): void
@@ -150,6 +151,7 @@ class Skills extends Component
             $action->execute(SkillUser::findOrFail($this->markUsedId), $this->markUsedContext ?: null);
             $this->markUsedId = null;
             $this->markUsedContext = '';
+            $this->markUsedOpen = false;
             unset($this->ownSkills);
             $this->dispatch('toast', message: 'زمان استفاده از مهارت ثبت شد.', type: 'success');
         } catch (HttpException $e) {

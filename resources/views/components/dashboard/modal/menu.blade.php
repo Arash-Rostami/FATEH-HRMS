@@ -1,15 +1,16 @@
 <template x-teleport="body">
     <div x-show="menuOpen" x-cloak
+         x-layer="menuOpen" x-layer-close="closeMenu()"
          x-transition:enter="animate-slide-down"
          x-transition:leave="animate-slide-down-out"
          @click.self="closeMenu"
          @keydown.window="handleGlobalKeydown($event)"
-         class="fixed inset-0 z-[100] flex items-start justify-center pt-2 px-2 pb-2 sm:items-center sm:p-6 bg-[var(--md-sys-color-primary)]/60"
+         class="dialog-fx fixed inset-0 z-[100] flex items-start justify-center pt-2 px-2 pb-2 sm:items-center sm:p-6 bg-[var(--md-sys-color-primary)]/60 max-lg:!hidden"
          role="dialog"
          aria-modal="true"
          aria-labelledby="main-menu-title">
 
-            <div class="w-full h-[85dvh] sm:h-[680px] sm:max-h-[88vh] sm:w-[920px] sm:max-w-[95%] bg-[var(--md-sys-color-surface)] rounded-3xl modal-lift overflow-hidden flex flex-col"
+            <div class="dialog-card w-full h-[85dvh] sm:h-[680px] sm:max-h-[88vh] sm:w-[920px] sm:max-w-[95%] bg-[var(--md-sys-color-surface)] rounded-3xl modal-lift overflow-hidden flex flex-col"
                  @click.stop
                  @touchstart="touchStartX = $event.changedTouches[0].screenX; touchStartY = $event.changedTouches[0].screenY"
                  @touchend="touchEndX = $event.changedTouches[0].screenX; touchEndY = $event.changedTouches[0].screenY; handleSwipe()">
@@ -43,19 +44,19 @@
                             </div>
 
                             <button @click="typeof toggleSortAlpha === 'function' ? toggleSortAlpha() : null"
-                                    class="w-8 h-8 shrink-0 hidden sm:flex items-center justify-center rounded-lg transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-on-primary)] focus-visible:outline-none border"
+                                    class="w-8 h-8 shrink-0 hidden sm:flex items-center justify-center rounded-lg transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-on-primary)] focus-visible:outline-none"
                                     :class="(typeof sortAlpha !== 'undefined' && sortAlpha)
-                                        ? 'bg-[var(--md-sys-color-on-primary)] text-[var(--md-sys-color-primary)] border-transparent shadow-md'
-                                        : 'bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_15%,transparent)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_25%,transparent)] text-[var(--md-sys-color-on-primary)] border-[color-mix(in_srgb,var(--md-sys-color-on-primary)_20%,transparent)]'"
+                                        ? 'bg-[var(--md-sys-color-on-primary)] text-[var(--md-sys-color-primary)] shadow-md'
+                                        : 'bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_15%,transparent)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_25%,transparent)] text-[var(--md-sys-color-on-primary)]'"
                                     title="مرتب‌سازی الفبایی">
                                 <span class="material-symbols-rounded text-[16px]">sort_by_alpha</span>
                             </button>
 
                             <button @click="typeof togglePinEdit === 'function' ? togglePinEdit() : null"
-                                    class="w-8 h-8 shrink-0 hidden sm:flex items-center justify-center rounded-lg transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-on-primary)] focus-visible:outline-none border"
+                                    class="w-8 h-8 shrink-0 hidden sm:flex items-center justify-center rounded-lg transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-on-primary)] focus-visible:outline-none"
                                     :class="pinEditMode
-                                        ? 'bg-[var(--md-sys-color-on-primary)] text-[var(--md-sys-color-primary)] border-transparent shadow-md'
-                                        : 'bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_15%,transparent)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_25%,transparent)] text-[var(--md-sys-color-on-primary)] border-[color-mix(in_srgb,var(--md-sys-color-on-primary)_20%,transparent)]'"
+                                        ? 'bg-[var(--md-sys-color-on-primary)] text-[var(--md-sys-color-primary)] shadow-md'
+                                        : 'bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_15%,transparent)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_25%,transparent)] text-[var(--md-sys-color-on-primary)]'"
                                     :aria-pressed="pinEditMode"
                                     :title="pinEditMode ? 'پایان حالت سنجاق' : 'سنجاق‌کردن ماژول‌ها'">
                                 <span class="material-symbols-rounded text-[16px] inline-block transition-transform duration-200"
@@ -63,10 +64,10 @@
                             </button>
 
                             <button @click="typeof toggleRecentOnly === 'function' ? toggleRecentOnly() : null"
-                                    class="w-8 h-8 shrink-0 hidden sm:flex items-center justify-center rounded-lg transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-on-primary)] focus-visible:outline-none border"
+                                    class="w-8 h-8 shrink-0 hidden sm:flex items-center justify-center rounded-lg transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-on-primary)] focus-visible:outline-none"
                                     :class="(typeof showRecentOnly !== 'undefined' && showRecentOnly)
-                                        ? 'bg-[var(--md-sys-color-on-primary)] text-[var(--md-sys-color-primary)] border-transparent shadow-md'
-                                        : 'bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_15%,transparent)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_25%,transparent)] text-[var(--md-sys-color-on-primary)] border-[color-mix(in_srgb,var(--md-sys-color-on-primary)_20%,transparent)]'"
+                                        ? 'bg-[var(--md-sys-color-on-primary)] text-[var(--md-sys-color-primary)] shadow-md'
+                                        : 'bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_15%,transparent)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_25%,transparent)] text-[var(--md-sys-color-on-primary)]'"
                                     title="ماژول‌های اخیر">
                                 <span class="material-symbols-rounded text-[16px]">history</span>
                             </button>
@@ -78,10 +79,10 @@
                                        type="text"
                                        title="جست‌وجوی ماژول‌ها و ابزارها (/)"
                                        placeholder=" جستجو..."
-                                       class="w-full h-8 pr-8 pl-7 rounded-lg bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_10%,transparent)] border border-[color-mix(in_srgb,var(--md-sys-color-on-primary)_20%,transparent)] text-[11px] text-[var(--md-sys-color-on-primary)] placeholder-[color-mix(in_srgb,var(--md-sys-color-on-primary)_60%,transparent)] outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--md-sys-color-on-primary)_55%,transparent)] focus:border-transparent focus:bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_16%,transparent)] transition-all duration-200">
+                                       class="w-full h-8 pr-8 pl-7 rounded-lg bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_10%,transparent)] border-0 text-[11px] text-[var(--md-sys-color-on-primary)] placeholder-[color-mix(in_srgb,var(--md-sys-color-on-primary)_60%,transparent)] outline-none hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_14%,transparent)] focus:bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_18%,transparent)] transition-all duration-200">
                                 <button x-show="search"
                                         @click="search = ''; $refs.searchInput.focus()"
-                                        class="absolute left-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center text-[color-mix(in_srgb,var(--md-sys-color-on-primary)_75%,transparent)] hover:text-[var(--md-sys-color-on-primary)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_15%,transparent)] transition-all">
+                                        class="absolute left-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-lg flex items-center justify-center text-[color-mix(in_srgb,var(--md-sys-color-on-primary)_75%,transparent)] hover:text-[var(--md-sys-color-on-primary)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_15%,transparent)] transition-all">
                                     <span class="material-symbols-rounded text-[13px]">close</span>
                                 </button>
                             </div>
@@ -91,10 +92,10 @@
                                     <button type="button" x-ref="kebabTrigger"
                                             x-on:click="pos = $refs.kebabTrigger.getBoundingClientRect().toJSON(); open = !open"
                                             aria-label="ابزارهای بیشتر" title="ابزارهای بیشتر"
-                                            class="w-8 h-8 shrink-0 flex items-center justify-center rounded-lg transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-on-primary)] focus-visible:outline-none border active:scale-95"
+                                            class="w-8 h-8 shrink-0 flex items-center justify-center rounded-lg transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-on-primary)] focus-visible:outline-none active:scale-95"
                                             :class="open
-                                                ? 'bg-[var(--md-sys-color-on-primary)] text-[var(--md-sys-color-primary)] border-transparent shadow-md'
-                                                : 'bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_15%,transparent)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_25%,transparent)] text-[var(--md-sys-color-on-primary)] border-[color-mix(in_srgb,var(--md-sys-color-on-primary)_20%,transparent)]'">
+                                                ? 'bg-[var(--md-sys-color-on-primary)] text-[var(--md-sys-color-primary)] shadow-md'
+                                                : 'bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_15%,transparent)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_25%,transparent)] text-[var(--md-sys-color-on-primary)]'">
                                         <span class="material-symbols-rounded text-[16px]">more_horiz</span>
                                     </button>
                                     <template x-teleport="body">
@@ -171,10 +172,10 @@
                                    type="text"
                                    title="جست‌وجوی ماژول‌ها و ابزارها (/)"
                                    placeholder=" جستجوی ماژول‌ها و ابزارها..."
-                                   class="w-full h-9 pr-9 pl-8 rounded-xl bg-[var(--md-sys-color-surface-variant)] border border-[var(--md-sys-color-outline-variant)]/50 text-xs text-[var(--md-sys-color-on-surface)] placeholder-[color-mix(in_srgb,var(--md-sys-color-on-surface-variant)_60%,transparent)] outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] focus:border-transparent transition-all duration-200">
+                                   class="md3-fill w-full h-9 pr-9 pl-8 rounded-xl border-0 text-xs text-[var(--md-sys-color-on-surface)] placeholder-[color-mix(in_srgb,var(--md-sys-color-on-surface-variant)_60%,transparent)] outline-none transition-all duration-200">
                             <button x-show="search"
                                     @click="search = ''; $refs.searchInputMobile.focus()"
-                                    class="absolute left-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-surface-variant)] transition-all">
+                                    class="absolute left-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-lg flex items-center justify-center text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-surface-variant)] transition-all">
                                 <span class="material-symbols-rounded text-[13px]">close</span>
                             </button>
                         </div>
@@ -187,7 +188,7 @@
 
                                 <div x-show="(search.trim() !== '' || (typeof showRecentOnly !== 'undefined' && showRecentOnly)) && allVisibleItems.length === 0" class="py-12 text-center">
                                     <span class="material-symbols-rounded text-5xl text-[var(--md-sys-color-on-surface-variant)]/40 mb-2" x-text="tabHints.length ? 'home' : ((typeof showRecentOnly !== 'undefined' && showRecentOnly) ? 'history_toggle_off' : 'search_off')"></span>
-                                    <p class="text-[13px] sm:text-sm font-medium text-[var(--md-sys-color-on-surface-variant)]" :class="tabHints.length ? 'max-w-sm mx-auto leading-relaxed' : ''" x-text="tabHints.length ? tabHintText : ((typeof showRecentOnly !== 'undefined' && showRecentOnly) ? 'هنوز موردی اخیراً باز نشده است.' : 'نتیجه‌ای برای این جستجو یافت نشد.')"></p>
+                                    <p class="text-[13px] sm:text-sm font-medium text-[var(--md-sys-color-on-surface-variant)]" :class="tabHints.length ? 'max-w-sm mx-auto leading-relaxed' : ''" x-text="tabHints.length ? tabHintText : ((typeof showRecentOnly !== 'undefined' && showRecentOnly) ? 'هنوز بخشی باز نکرده‌اید.' : 'نتیجه‌ای یافت نشد')"></p>
                                     <button x-show="search.trim() !== '' && !tabHints.length"
                                             @click="closeMenu(); $dispatch('open-command-palette')"
                                             type="button"
@@ -238,11 +239,9 @@
                                                         <a :href="item.disabled ? '#' : (item.href === '-' ? '#' : item.href)"
                                                            :data-module="item.module"
                                                            :id="item.id"
-                                                           :target="item.disabled || item.href === '-' ? '_self' : '_blank'"
-                                                           rel="noopener"
                                                            :aria-disabled="item.disabled ? 'true' : 'false'"
                                                            :title="item.disabled ? 'غیرفعال‌شده توسط مدیریت' : ''"
-                                                           @click="handleItemClick(item, $event)"
+                                                           @click="openInPlace(item, $event)"
                                                            class="group relative flex flex-col items-center gap-2 p-3 rounded-2xl active:scale-[0.96] transition-all duration-200 justify-center focus-visible:outline-none min-h-0"
                                                            :class="[
                                                                item.disabled
@@ -255,15 +254,15 @@
                                                                    : ''
                                                            ]">
 
-                                                            <button x-show="pinEditMode || isPinned(item)"
+                                                            <button x-show="item.pin && (pinEditMode || isPinned(item))"
                                                                     @click="togglePin(item, $event)"
-                                                                    class="absolute top-1 end-1 z-10 w-6 h-6 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 focus-visible:outline-none"
+                                                                    class="absolute top-1 end-1 z-10 w-6 h-6 rounded-lg flex items-center justify-center transition-all duration-200 active:scale-95 focus-visible:outline-none"
                                                                     :class="isPinned(item)
                                                                         ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] shadow-sm'
                                                                         : 'bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-surface-container-high)]'"
                                                                     :aria-pressed="isPinned(item)"
-                                                                    :title="isPinned(item) ? 'برداشتن سنجاق از خانه' : 'سنجاق در خانه'"
-                                                                    :aria-label="isPinned(item) ? 'برداشتن سنجاق از صفحه اول' : 'سنجاق در صفحه اول'">
+                                                                    :title="isPinned(item) ? 'برداشتن سنجاق از دسترسی سریع' : 'سنجاق در دسترسی سریع'"
+                                                                    :aria-label="isPinned(item) ? 'برداشتن سنجاق از دسترسی سریع' : 'سنجاق در دسترسی سریع'">
                                                                 <span class="material-symbols-rounded text-[13px] inline-block transition-transform duration-200"
                                                                       :class="isPinned(item) ? 'font-fill rotate-45' : ''">push_pin</span>
                                                             </button>
@@ -279,11 +278,11 @@
                                                                 <span class="relative material-symbols-rounded text-[20px] sm:text-[22px] text-[var(--md-sys-color-primary)] transition-colors duration-200"
                                                                       :class="[item.aiIcon || item.disabled ? '' : 'group-hover:text-[var(--md-sys-color-on-primary)]', item.aiIcon ? '!text-[var(--ai-color)]' : '', item.ai && !item.disabled ? 'group-hover:!text-[var(--md-sys-color-surface)]' : '']"
                                                                       x-text="item.icon"></span>
-                                                                <template x-if="$store.menuBadges.on(item.id, @js($menuState)[item.id])">
+                                                                <template x-if="$store.menuBadges.on(item.id, @js($menuState)[item.id], @js($menuRevs)[item.id])">
                                                                     <x-ui.notification-badge />
                                                                 </template>
                                                                 <template x-if="item.disabled">
-                                                                    <span class="absolute -bottom-1 -left-1 w-4 h-4 rounded-md bg-[var(--md-sys-color-surface-container-highest)] flex items-center justify-center shadow-sm">
+                                                                    <span class="absolute -bottom-1 -left-1 w-4 h-4 rounded-lg bg-[var(--md-sys-color-surface-container-highest)] flex items-center justify-center shadow-sm">
                                                                         <span class="material-symbols-rounded text-[10px] text-[var(--md-sys-color-on-surface-variant)]">lock</span>
                                                                     </span>
                                                                 </template>
@@ -307,7 +306,7 @@
                                     <button @click="prev"
                                             :disabled="current === 0"
                                             aria-label="صفحه قبل"
-                                            class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center bg-[var(--md-sys-color-surface-container)] hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)] active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition-all duration-200 shadow-sm hover:shadow-md border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]">
+                                            class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)] active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition-all duration-200 shadow-sm hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-surface-container-highest)]">
                                         <span class="material-symbols-rounded text-lg sm:text-xl">chevron_right</span>
                                     </button>
 
@@ -331,7 +330,7 @@
                                     <button @click="next"
                                             :disabled="current >= activePages.length - 1"
                                             aria-label="صفحه بعد"
-                                            class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center bg-[var(--md-sys-color-surface-container)] hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)] active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition-all duration-200 shadow-sm hover:shadow-md border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]">
+                                            class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)] active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition-all duration-200 shadow-sm hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-surface-container-highest)]">
                                         <span class="material-symbols-rounded text-lg sm:text-xl">chevron_left</span>
                                     </button>
                                 </div>
@@ -352,21 +351,21 @@
 
 
                                 <div x-show="pinEditMode" x-cloak x-transition.opacity
-                                     class="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--md-sys-color-primary)_20%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] px-3 text-[11px] font-medium text-[var(--md-sys-color-primary)]">
+                                     class="flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] px-3 text-[11px] font-medium text-[var(--md-sys-color-primary)]">
                                     <span class="material-symbols-rounded text-[14px] font-fill inline-block rotate-45">push_pin</span>
                                     <span>حالت سنجاق فعال</span>
                                 </div>
 
                                 <div x-show="typeof notifiedCount === 'number' && notifiedCount > 0"
                                      x-transition.opacity
-                                     class="hidden h-8 items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--md-sys-color-primary)_20%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] px-3 text-[11px] font-medium text-[var(--md-sys-color-primary)] sm:flex">
+                                     class="hidden h-8 items-center gap-1.5 rounded-lg bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] px-3 text-[11px] font-medium text-[var(--md-sys-color-primary)] sm:flex">
                                     <span class="material-symbols-rounded text-[14px]">notifications</span>
                                     <span x-text="notifiedCount + ' اعلان'"></span>
                                 </div>
 
                                 <div class="hidden h-8 items-center gap-2 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] sm:flex">
                                     <kbd class="flex h-5 min-w-[26px] items-center justify-center rounded border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-surface-variant)_50%,transparent)] px-1.5 font-mono text-[10px] text-[var(--md-sys-color-on-surface)] shadow-[0_1px_0_color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]">Ctrl</kbd>
-                                    <span>+ کلیک = باز نگه‌داشتن</span>
+                                    <span>+ کلیک = تب جدید، منو باز می‌ماند</span>
                                 </div>
 
                                 <div data-player-hide x-show="hasAiItems || hasAgentItems" x-cloak
@@ -398,20 +397,30 @@
                                     </div>
                                 </template>
 
-
                                 <div class="flex items-center">
                                     <x-dashboard.modal.menu.audio-toggle/>
                                 </div>
 
                                 <button type="button"
                                         data-player-hide
+                                        @click="$dispatch('set-focus', { on: !$store.focus.active }); closeMenu()"
+                                        :title="$store.focus.active ? 'پایان حالت تمرکز' : 'حالت تمرکز'"
+                                        :aria-pressed="$store.focus.active"
+                                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--md-sys-color-on-surface-variant)] transition-all duration-300 hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] active:scale-95 bg-[var(--md-sys-color-surface-container-highest)]"
+                                        :class="$store.focus.active ? 'shadow-md' : ''"
+                                        :style="$store.focus.active ? 'background-color: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); border-color: transparent;' : ''">
+                                    <span class="material-symbols-rounded text-[16px] leading-none transition-colors" :class="$store.focus.active ? 'text-[var(--md-sys-color-on-primary-container)]' : 'text-[var(--md-sys-color-primary)]'">self_improvement</span>
+                                </button>
+
+                                <button type="button"
+                                        data-player-hide
                                         @click="toggleDeclutter()"
-                                        :title="declutter ? 'بازگردانی اجزای صفحه' : 'خلوت‌کردن صفحه'"
-                                        :aria-pressed="declutter"
-                                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-surface-variant)_40%,transparent)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-300 hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] active:scale-95"
-                                        :class="declutter ? 'shadow-md' : ''"
-                                        :style="declutter ? 'background-color: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); border-color: transparent;' : ''">
-                                    <span class="material-symbols-rounded text-[16px] leading-none rotate-90 transition-colors" :class="declutter ? 'text-[var(--md-sys-color-on-primary-container)]' : 'text-[var(--md-sys-color-primary)]'" x-text="declutter ? 'unfold_more' : 'unfold_less'"></span>
+                                        :title="$store.focus.declutter ? 'بازگردانی اجزای صفحه' : 'خلوت‌کردن صفحه'"
+                                        :aria-pressed="$store.focus.declutter"
+                                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--md-sys-color-on-surface-variant)] transition-all duration-300 hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] active:scale-95 bg-[var(--md-sys-color-surface-container-highest)]"
+                                        :class="$store.focus.declutter ? 'shadow-md' : ''"
+                                        :style="$store.focus.declutter ? 'background-color: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); border-color: transparent;' : ''">
+                                    <span class="material-symbols-rounded text-[16px] leading-none rotate-90 transition-colors" :class="$store.focus.declutter ? 'text-[var(--md-sys-color-on-primary-container)]' : 'text-[var(--md-sys-color-primary)]'" x-text="$store.focus.declutter ? 'unfold_more' : 'unfold_less'"></span>
                                 </button>
 
                                 @unless(tenantOff('reminder'))
@@ -419,18 +428,10 @@
                                         data-player-hide
                                         @click="$dispatch('open-reminders'); closeMenu()"
                                         title="یادآوری‌ها"
-                                        class="flex h-8 w-8 items-center justify-center rounded-lg border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-surface-variant)_40%,transparent)] text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[color-mix(in_srgb,var(--md-sys-color-surface-variant)_60%,transparent)] active:scale-95">
+                                        class="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[color-mix(in_srgb,var(--md-sys-color-surface-variant)_60%,transparent)] active:scale-95 bg-[var(--md-sys-color-surface-container-highest)]">
                                     <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">alarm</span>
                                 </button>
                                 @endunless
-
-                                <a href="{{ route('dashboard') }}"
-                                        data-player-hide
-                                        @click="closeMenu()"
-                                        title="خانه"
-                                        class="flex h-8 w-8 items-center justify-center rounded-lg border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-surface-variant)_40%,transparent)] text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[color-mix(in_srgb,var(--md-sys-color-surface-variant)_60%,transparent)] active:scale-95">
-                                    <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">home</span>
-                                </a>
 
                                 <!-- Sleek Modern Divider -->
                                 <div data-player-hide class="h-6 w-[1px] rounded-full bg-[var(--md-sys-color-primary-container)]"></div>

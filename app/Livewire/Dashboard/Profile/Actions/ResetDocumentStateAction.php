@@ -20,7 +20,6 @@ class ResetDocumentStateAction
     public function removeFile(DocumentForm $form, string $key): void
     {
         unset($form->files[$key]);
-        $form->files = array_values($form->files);
     }
 
     public function resetCustom(DocumentForm $form): void

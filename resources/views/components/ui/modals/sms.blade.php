@@ -14,7 +14,7 @@
          @sms-committed.window="committed()"
          @open-sms.window="open($event.detail)">
         <x-ui.modals.action wire:model="showSmsModal" wire:key="{{ $scope }}-sms-modal"
-                            title="ارسال پیامک" action="submitSms" confirm-text="ارسال پیامک" cancel-text="انصراف">
+                            content-class="modal-docked" title="ارسال پیامک" action="submitSms" confirm-text="ارسال پیامک" cancel-text="انصراف">
             <div wire:key="{{ $scope }}-sms-body" dir="rtl" class="modal-inner-card !w-full !max-w-none !p-5 space-y-4">
                 <div class="flex items-center gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
                     <span class="material-symbols-rounded text-[18px] text-[var(--md-sys-color-primary)]">sms</span>
@@ -24,7 +24,7 @@
                     </div>
                 </div>
 
-                <x-ui.buttons.tab-selector wire:key="{{ $scope }}-sms-tabs" :tabs="$viewTabs" class="!mb-0"
+                <x-ui.buttons.tab-selector wire:key="{{ $scope }}-sms-tabs" :tabs="$viewTabs" class="!mb-4"
                                            buttonBaseClass="relative px-3 py-1.5 rounded-xl text-xs font-bold transition-all duration-300 z-10 flex items-center gap-1.5 shrink-0 whitespace-nowrap" />
 
                 {{-- WRITE TAB --}}
@@ -35,11 +35,10 @@
                     @enderror
                     @if($templates)
                         <div wire:key="sms-mode-bar" x-show="choices.length" class="flex flex-wrap gap-2">
-                            <x-ui.buttons.form wire:key="sms-mode-custom" variant="secondary" icon="edit_note"
-                                               class="!h-8 !px-3 !text-xs !rounded-lg [&>span]:!text-[16px] aria-pressed:!bg-[var(--md-sys-color-primary-container)] aria-pressed:!border-[var(--md-sys-color-primary)] aria-pressed:!text-[var(--md-sys-color-on-primary-container)]"
+                            <x-ui.buttons.form wire:key="sms-mode-custom" variant="tonal" size="sm" icon="edit_note"
+                                               class="aria-pressed:!bg-[var(--md-sys-color-primary-container)] aria-pressed:!border-[var(--md-sys-color-primary)] aria-pressed:!text-[var(--md-sys-color-on-primary-container)]"
                                                x-bind:aria-pressed="!smart()" @click="custom()">متن دلخواه</x-ui.buttons.form>
-                            <x-ui.buttons.form wire:key="sms-mode-smart" variant="ai" icon="auto_awesome"
-                                               class="!h-8 !px-3 !text-xs !rounded-lg [&>span]:!text-[16px]"
+                            <x-ui.buttons.form wire:key="sms-mode-smart" variant="ai" size="sm" icon="auto_awesome"
                                                @click="next()">ساخت هوشمند</x-ui.buttons.form>
                         </div>
                     @endif
@@ -91,7 +90,7 @@
                         {{-- Mobile Chat Screen Body --}}
                         <div class="p-3.5 min-h-[185px] max-h-[240px] overflow-y-auto scrollbar-hide flex flex-col justify-end bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-low)_55%,transparent)] space-y-1.5">
                             <div class="text-center mb-1">
-                                <span class="inline-block px-2 py-0.5 rounded-full text-[9px] font-semibold bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] opacity-80">
+                                <span class="inline-block px-2 py-0.5 rounded-lg text-[9px] font-semibold bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] opacity-80">
                                     امروز
                                 </span>
                             </div>
@@ -109,7 +108,7 @@
 
                         {{-- Fake Bottom iMessage/Android SMS Input Bar --}}
                         <div class="px-3 py-2 bg-[var(--md-sys-color-surface-container)] border-t border-[var(--md-sys-color-outline-variant)]/30 flex items-center gap-2 pointer-events-none">
-                            <div class="flex-1 h-6 rounded-full bg-[var(--md-sys-color-surface-container-highest)]/70 border border-[var(--md-sys-color-outline-variant)]/40 px-3 flex items-center justify-between">
+                            <div class="flex-1 h-6 rounded-lg bg-[var(--md-sys-color-surface-container-highest)]/70 px-3 flex items-center justify-between">
                                 <span class="text-[9.5px] text-[var(--md-sys-color-on-surface-variant)] opacity-60">پیامک...</span>
                                 {{-- Live SMS Segment Counter inside the phone bar --}}
                                 <span class="text-[9px] font-bold text-[var(--md-sys-color-primary)] tabular-nums"
@@ -129,7 +128,7 @@
                     {{-- Footer Metadata under the phone --}}
                     <p class="text-center text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
                         طول کل با نام شما و امضای سامانه:
-                        <span class="tabular-nums font-bold text-[var(--md-sys-color-on-surface)]" x-text="preview().length.toLocaleString('fa-IR')"></span> نویسه
+                        <span class="tabular-nums font-bold text-[var(--md-sys-color-on-surface)]" x-text="preview().length.toLocaleString('fa-IR')"></span> کاراکتر
                         (<span class="tabular-nums font-bold text-[var(--md-sys-color-primary)]" x-text="segments().toLocaleString('fa-IR')"></span> بخش پیامکی)
                     </p>
                 </div>

@@ -19,7 +19,6 @@ class Links extends Component
     use FocusOnRecord;
 
     public string $search = '';
-    public string $activeFilter = 'all';
 
     #[Locked]
     public string $view = 'rail';
@@ -32,10 +31,6 @@ class Links extends Component
     {
         if ($this->open) {
             return $this->externalLinksSource->where('id', $this->open)->values();
-        }
-
-        if ($this->activeFilter === 'internal') {
-            return collect();
         }
 
         return $this->filterBySearch($this->externalLinksSource);
@@ -52,10 +47,6 @@ class Links extends Component
     {
         if ($this->open) {
             return $this->internalLinksSource->where('id', $this->open)->values();
-        }
-
-        if ($this->activeFilter === 'external') {
-            return collect();
         }
 
         return $this->filterBySearch($this->internalLinksSource);
@@ -79,16 +70,6 @@ class Links extends Component
             fn(Link $link) => str_contains(mb_strtolower($link->url_title ?? ''), $needle)
                 || str_contains(mb_strtolower($link->url_description ?? ''), $needle)
         )->values();
-    }
-
-    public function setFilter(string $filter): void
-    {
-        if (!in_array($filter, ['all', 'internal', 'external'], true)) {
-            return;
-        }
-
-        $this->open = null;
-        $this->activeFilter = $filter;
     }
 
     public function mount(): void
@@ -119,12 +100,6 @@ class Links extends Component
     public function updatedSearch(): void
     {
         $this->open = null;
-    }
-
-    public function resetFilters(): void
-    {
-        $this->open = null;
-        $this->reset(['search', 'activeFilter']);
     }
 
     public function render()

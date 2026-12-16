@@ -1,6 +1,6 @@
 <div class="space-y-5 animate-[fade-in_0.4s_ease-out]" dir="rtl">
 
-    <div class="relative overflow-hidden rounded-2xl bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] border border-[var(--md-sys-color-tertiary)]/20 p-5">
+    <div class="relative overflow-hidden rounded-2xl bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] p-5">
         <div class="absolute -right-4 -top-4 opacity-[0.08] pointer-events-none">
             <span class="material-symbols-rounded text-[100px]">cloud_upload</span>
         </div>
@@ -12,8 +12,12 @@
 
             <div class="flex-1">
                 <h3 class="text-sm font-bold tracking-tight mb-2">مدارک لازم برای تکمیل پرونده</h3>
+                @php
+                    $docTypes = collect(explode(',', uploadMimes('pdf', 'photo', 'webp')))->unique()->reject(fn ($e) => $e === 'jpeg')->map(fn ($e) => strtoupper($e))->values();
+                    $docMb = convertToPersian((string) round(config('uploads.document') / 1024, 1));
+                @endphp
                 <p class="text-xs opacity-90 leading-relaxed mb-4">
-                    فایل خوانا با قالب PDF، JPG یا PNG و حداکثر حجم ۱۰ مگابایت انتخاب کنید. قبل از ثبت نهایی، فایل را بررسی کنید. پس از ثبت، تغییر فایل از این صفحه ممکن نیست.
+                    فایل خوانا با قالب {{ $docTypes->slice(0, -1)->implode('، ') }} یا {{ $docTypes->last() }} و حداکثر حجم {{ $docMb }} مگابایت انتخاب کنید. قبل از ثبت نهایی، فایل را بررسی کنید. پس از ثبت، تغییر فایل از این صفحه ممکن نیست.
                 </p>
 
                 <ul class="text-xs opacity-90 leading-relaxed space-y-3">
@@ -38,7 +42,7 @@
         </div>
     </div>
 
-    <div class="bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)] rounded-2xl overflow-hidden shadow-sm">
+    <div class="bg-[var(--md-sys-color-surface)] rounded-2xl overflow-hidden shadow-sm">
         <div class="px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/60 flex items-center gap-3">
             <span class="material-symbols-rounded text-[var(--md-sys-color-primary)] text-xl">folder_open</span>
             <div>
@@ -56,7 +60,10 @@
                     @endphp
 
                     <div
-                        class="group relative flex flex-col rounded-xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-variant)]/20 overflow-hidden transition-all duration-200 hover:border-[var(--md-sys-color-primary)]/40 hover:shadow-sm">
+                        class="group relative flex flex-col rounded-2xl bg-[var(--md-sys-color-surface)] overflow-hidden transition-all duration-200 shadow-sm">
+                        @unless(in_array($status, ['pending', 'rejected']))
+                            <x-ui.card-bar/>
+                        @endunless
 
                         <div class="h-[3px] w-full
                             {{ $status === 'approved' ? 'bg-[var(--md-sys-color-primary)]' :
@@ -95,7 +102,7 @@
                                         <span class="material-symbols-rounded text-base">cloud_upload</span>
                                         انتخاب فایل
                                         <input type="file" id="file-{{ $key }}" wire:model="form.files.{{ $key }}"
-                                               class="hidden" accept=".jpg,.jpeg,.png,.pdf">
+                                               class="hidden" accept=".jpg,.jpeg,.png,.webp,.pdf">
                                     </label>
                                     <div wire:loading wire:target="form.files.{{ $key }}"
                                          class="text-center mt-2 text-[10px] text-[var(--md-sys-color-primary)] font-bold animate-pulse">
@@ -107,7 +114,7 @@
                                     </div>
                                 @elseif($status === 'pending')
                                     <div wire:key="profile-doc-{{ $key }}-pending"
-                                        class="flex items-center justify-between bg-[var(--md-sys-color-tertiary-container)]/30 border border-[var(--md-sys-color-tertiary)]/20 px-3 py-2 rounded-xl">
+                                        class="flex items-center justify-between bg-[var(--md-sys-color-tertiary-container)]/30 px-3 py-2 rounded-xl">
                                         <span class="text-[11px] font-bold text-[var(--md-sys-color-tertiary)]">در انتظار تأیید</span>
                                         @if($resetAction->hasFile($form, $key))
                                             <button type="button" wire:click.prevent="removeFile('{{ $key }}')"
@@ -117,19 +124,18 @@
                                         @endif
                                     </div>
                                 @elseif($status === 'approved')
-                                    <a wire:key="profile-doc-{{ $key }}-approved" href="{{ $uploadedDoc['url'] }}" target="_blank"
-                                       class="flex items-center justify-center gap-2 w-full py-2.5 bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] rounded-xl font-bold text-xs hover:opacity-90 hover:-translate-y-0.5 transition-all shadow-sm">
-                                        <span class="material-symbols-rounded text-[16px]">visibility</span>
+                                    <x-ui.buttons.form wire:key="profile-doc-{{ $key }}-approved" :href="$uploadedDoc['url']" target="_blank" icon="visibility" class="w-full !text-xs">
                                         مشاهده مدرک
-                                    </a>
+                                    </x-ui.buttons.form>
                                 @endif
                             </div>
                         </div>
                     </div>
                 @endforeach
 
-                <button type="button" wire:click="$dispatch('open-modal', { name: 'upload-custom-modal' })"
-                        class="group relative flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-[var(--md-sys-color-outline-variant)] bg-transparent p-6 hover:border-[var(--md-sys-color-primary)]/60 hover:bg-[var(--md-sys-color-primary)]/5 transition-all min-h-[140px]">
+                <button type="button" wire:click="openCustomModal"
+                        class="group relative overflow-hidden flex flex-col items-center justify-center gap-3 rounded-2xl p-6 hover:bg-[var(--md-sys-color-primary)]/5 transition-all min-h-[140px] bg-[var(--md-sys-color-surface-container-highest)]">
+                    <x-ui.card-bar/>
                     <div
                         class="w-12 h-12 rounded-xl bg-[var(--md-sys-color-surface-variant)] group-hover:bg-[var(--md-sys-color-primary-container)] flex items-center justify-center transition-colors">
                         <span
@@ -145,18 +151,18 @@
 
             @php $customDocs = $presenter->customDocs($parsedAttachments); @endphp
             @if($customDocs->count() > 0)
-                <div class="mt-6 pt-6 border-t border-[var(--md-sys-color-outline-variant)]/60">
+                <div wire:key="profile-documents-custom-list" class="mt-6 pt-6 border-t border-[var(--md-sys-color-outline-variant)]/60">
                     <div class="flex items-center gap-2 mb-4">
                         <span
                             class="material-symbols-rounded text-[var(--md-sys-color-primary)] text-lg">folder_special</span>
                         <h3 class="text-sm font-bold text-[var(--md-sys-color-on-surface)]">مدارک دیگر</h3>
-                        <span
-                            class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">{{ convertToPersian($customDocs->count()) }}</span>
+                        <x-ui.badge compact variant="info" class="font-bold">{{ convertToPersian($customDocs->count()) }}</x-ui.badge>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                         @foreach($customDocs as $doc)
                             <div
-                                class="flex items-center justify-between p-3 rounded-xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-variant)]/20 hover:border-[var(--md-sys-color-primary)]/30 transition-colors">
+                                class="group relative overflow-hidden flex items-center justify-between p-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] transition-colors">
+                                <x-ui.card-bar/>
                                 <div class="flex items-center gap-3 overflow-hidden">
                                     <div
                                         class="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-xl bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">
@@ -170,7 +176,7 @@
                                     </div>
                                 </div>
                                 <a href="{{ $doc['url'] }}" target="_blank"
-                                   class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary)] hover:text-[var(--md-sys-color-on-primary)] transition-colors">
+                                   class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary)] hover:text-[var(--md-sys-color-on-primary)] transition-colors">
                                     <span class="material-symbols-rounded text-[16px]">download</span>
                                 </a>
                             </div>
@@ -181,82 +187,24 @@
         </div>
     </div>
 
-    <x-ui.modals.dialog name="upload-custom-modal" title="افزودن مدرک سفارشی">
-        <div x-data="{
-            fileName: '', previewUrl: '', sizeError: false,
-            clear() {
-                if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
-                this.fileName = ''; this.previewUrl = ''; this.sizeError = false;
-                document.getElementById('custom-file-upload').value = '';
-            },
-            handleCustomFileSelect(e) {
-                if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
-                const f = e.target.files[0];
-                if (!f || f.size > 10485760) { this.fileName=''; this.previewUrl=''; this.sizeError = !!f; e.target.value=null; return; }
-                this.sizeError = false;
-                this.fileName = f.name;
-                this.previewUrl = ['image/jpeg','image/png','image/gif','image/webp','application/pdf'].includes(f.type) ? URL.createObjectURL(f) : '';
-            }
-        }" @custom-upload-done.window="clear()" class="space-y-5 bg-[var(--md-sys-color-primary-container)]">
+    <x-ui.modals.action wire:model="customModalOpen" content-class="modal-docked" title="افزودن مدرک سفارشی"
+                        action="showCustomUploadConfirmation" confirm-text="مرحله بعد" cancel-text="انصراف">
+        <div class="modal-inner-card !w-full !max-w-none !p-5 md:!p-6 flex flex-col gap-4" dir="rtl">
             <x-ui.forms.input label="عنوان مدرک" name="form.customType" wire:model="form.customType"
-                              placeholder="برای نمونه، گواهی دورهٔ آموزشی" icon="label" mark/>
+                              hint="برای نمونه، گواهی دورهٔ آموزشی" mark/>
 
-            <div>
-                <label class="block text-sm font-bold text-[var(--md-sys-color-on-surface)] mb-2">فایل مدرک</label>
-                <div x-show="!fileName">
-                    <label for="custom-file-upload"
-                           class="flex flex-col items-center justify-center w-full py-8 border border-dashed border-[var(--md-sys-color-outline-variant)] rounded-xl cursor-pointer bg-[var(--md-sys-color-surface-variant)]/20 hover:border-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary)]/5 transition-all">
-                        <span
-                            class="material-symbols-rounded text-[36px] text-[var(--md-sys-color-on-surface-variant)] mb-2">note_add</span>
-                        <span class="text-sm font-bold text-[var(--md-sys-color-on-surface)]">انتخاب فایل مدرک</span>
-                        <span class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] mt-1">PDF، JPG یا PNG — حداکثر ۱۰ مگابایت</span>
-                    </label>
-                    <input id="custom-file-upload" type="file" class="hidden" wire:model="form.customFile"
-                           @change="handleCustomFileSelect($event)" accept=".pdf,.jpg,.png,.jpeg">
-                    <div wire:loading wire:target="form.customFile"
-                         class="text-center mt-2 text-xs text-[var(--md-sys-color-primary)] font-bold animate-pulse">در
-                        حال آماده‌سازی فایل...
-                    </div>
-                    <p x-show="sizeError" x-cloak class="text-xs text-[var(--md-sys-color-error)] mt-2 font-medium">حجم فایل نباید بیشتر از ۱۰ مگابایت باشد.</p>
-                </div>
-                <div x-show="fileName" x-cloak class="space-y-3">
-                    <div
-                        class="flex items-center justify-between p-3 rounded-xl bg-[var(--md-sys-color-surface-variant)]/40 border border-[var(--md-sys-color-outline-variant)]">
-                        <div class="flex items-center gap-3 overflow-hidden">
-                            <span
-                                class="material-symbols-rounded text-[22px] text-[var(--md-sys-color-on-surface-variant)]">draft</span>
-                            <span x-text="fileName"
-                                  class="text-sm font-bold text-[var(--md-sys-color-on-surface)] truncate"
-                                  dir="ltr"></span>
-                        </div>
-                        <button type="button"
-                                @click="clear(); $wire.set('form.customFile', null)"
-                                class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-error)] transition-colors">
-                            <span class="material-symbols-rounded text-[16px]">close</span>
-                        </button>
-                    </div>
-                    <a x-show="previewUrl" :href="previewUrl" target="_blank"
-                       class="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] font-bold text-sm">
-                        <span class="material-symbols-rounded text-[18px]">visibility</span>
-                        پیش‌نمایش فایل
-                    </a>
-                </div>
-                @error('form.customType') <p
-                    class="text-xs text-[var(--md-sys-color-error)] mt-2 font-medium">{{ $message }}</p> @enderror
-                @error('form.customFile') <p
-                    class="text-xs text-[var(--md-sys-color-error)] mt-2 font-medium">{{ $message }}</p> @enderror
-            </div>
-
-            <div class="flex justify-end gap-3 pt-4 border-t border-[var(--md-sys-color-outline-variant)]/60">
-                <x-ui.buttons.form type="button" variant="ghost"
-                                   x-on:click="window.dispatchEvent(new CustomEvent('close-modal'))">انصراف
-                </x-ui.buttons.form>
-                <x-ui.buttons.form type="button" wire:click="showCustomUploadConfirmation" wire:loading.attr="disabled"
-                                   wire:target="showCustomUploadConfirmation" icon="upload" variant="primary">مرحله بعد
-                </x-ui.buttons.form>
-            </div>
+            <x-ui.forms.attach wire:model="form.customFile" input-id="profile-custom-file"
+                               :multiple="false"
+                               accept="pdf,jpg,jpeg,png,webp"
+                               mimes="PDF، JPG، PNG یا WebP"
+                               label="انتخاب فایل مدرک" title="فایل مدرک را اینجا رها کنید"
+                               :max-kb="config('uploads.document')"
+                               :files="$form->customFile"
+                               remove="removeCustomFile"
+                               :preview="true"
+                               :error="$errors->get('form.customFile')"/>
         </div>
-    </x-ui.modals.dialog>
+    </x-ui.modals.action>
 
     <div wire:loading.delay wire:target="confirmUpload">
         <x-ui.loaders.bar/>

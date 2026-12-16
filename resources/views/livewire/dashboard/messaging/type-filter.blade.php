@@ -19,7 +19,7 @@
                 :aria-pressed="typeFilter.includes('{{ $t['key'] }}')"
                 title="{{ $t['title'] }}"
                 aria-label="{{ $t['title'] }}"
-                class="w-7 h-7 rounded-full flex items-center justify-center transition-all duration-150 hover:brightness-95 active:scale-95">
+                class="w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-150 hover:brightness-95 active:scale-95">
             <span class="material-symbols-rounded text-[15px]">{{ $t['icon'] }}</span>
         </button>
     @endforeach

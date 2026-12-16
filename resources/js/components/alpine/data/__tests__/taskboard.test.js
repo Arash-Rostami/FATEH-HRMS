@@ -243,6 +243,20 @@ describe('taskboard.init', () => {
         expect(c.isCollapsed('todo')).toBe(true)
     })
 
+    test('boardReady switches a phone in card view to list, init() does not', () => {
+        window.matchMedia = vi.fn(() => ({ matches: true }))
+        const c = taskboard()
+        c.$watch = vi.fn()
+        c.$wire = { viewMode: 'card', setViewMode: vi.fn() }
+        c.initMaximize = vi.fn()
+
+        c.init()
+        expect(c.$wire.setViewMode).not.toHaveBeenCalled()
+
+        c.boardReady()
+        expect(c.$wire.setViewMode).toHaveBeenCalledWith('list')
+    })
+
     test('registers the kanban-drag $watch on dragTask', () => {
         const c = taskboard()
         c.$watch = vi.fn()
@@ -331,14 +345,10 @@ describe('taskboard header declutter', () => {
 describe('taskboard composition with taskFormMixin', () => {
     test('merges taskFormMixin methods/getters via defineProperties, bound to the board instance', () => {
         const c = taskboard()
-        c.$wire = { form: { labels: [] }, set: vi.fn() }
+        c.$wire = { form: { labels: ['urgent'] }, set: vi.fn() }
         c.syncFormArrays()
-        c.newLabel = 'urgent'
-
-        c.addLabelItem()
 
         expect(c.labels).toEqual(['urgent'])
         expect(c.labelsCount).toBe(1)
-        expect(c.$wire.set).toHaveBeenCalledWith('form.labels', ['urgent'], false)
     })
 })

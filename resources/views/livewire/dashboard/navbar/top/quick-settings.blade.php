@@ -1,4 +1,4 @@
-<div x-data="settings()" class="relative group"
+<div x-data="settings()" class="relative group" @set-focus.window="setFocus($event.detail.on)" @declutter.window="refreshLayoutState()"
      data-current-presence="{{ $presence->value }}"
      data-focus-until="{{ $focusUntil ? $focusUntil->getTimestamp() * 1000 : '' }}">
     <button @click="open = !open"
@@ -7,7 +7,7 @@
         <span class="material-symbols-rounded text-[22px] opacity-70 group-hover:opacity-100 transition-opacity">tune</span>
     </button>
 
-    <div x-show="open" @click.outside="open = false"
+    <div x-show="open" x-transition:leave="animate-slide-down-out" @click.outside="open = false"
          class="absolute left-0 mt-2 w-60 max-h-[calc(100svh-7rem)] flex flex-col bg-[var(--md-sys-color-surface)] rounded-2xl shadow-2xl border border-[var(--md-sys-color-outline-variant)]/20 overflow-hidden z-50 text-[var(--md-sys-color-on-surface)] animate-slide-down"
          style="display: none;">
 
@@ -56,6 +56,16 @@
                 color="indigo"
                 active="$store.focus.active"
                 action="toggleFocus()"
+                compact
+            />
+
+            <x-dashboard.settings.toggle-row
+                icon="unfold_less"
+                icon-class="rotate-90"
+                label="حالت خلوت"
+                color="amber"
+                active="layout.declutter"
+                action="toggleDeclutter()"
                 compact
             />
 

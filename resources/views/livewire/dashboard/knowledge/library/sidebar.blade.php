@@ -26,10 +26,10 @@
             <span class="material-symbols-rounded absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-[var(--md-sys-color-on-surface-variant)] group-focus-within:text-[var(--md-sys-color-primary)] transition-colors z-10">search</span>
             <x-ui.forms.maximize-trigger class="inset-y-0 left-10"/>
             <input type="text" id="media-search" x-model="query" aria-label="جست‌وجوی رسانه" placeholder="جست‌وجو در عنوان‌ها و جلسه‌ها…" autocomplete="off" spellcheck="false"
-                   class="md3-input peer w-full h-10 leading-[40px] rounded-xl text-sm outline-none transition-all focus:ring-2 bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)]/50 pr-10 pl-20 placeholder-transparent">
-            <x-ui.modals.close-button close="clearSearch()" size="sm" class="absolute left-1 top-1.5" x-show="query" x-cloak />
+                   class="md3-input md3-noring peer pr-10 pl-20 h-12 leading-[48px] rounded-xl shadow-sm text-base border-0 outline-none transition-all text-[var(--md-sys-color-on-surface)] placeholder-transparent focus:placeholder-transparent">
+            <x-ui.modals.close-button close="clearSearch()" size="sm" class="absolute left-1 top-2.5" x-show="query" x-cloak />
             <label for="media-search" class="md3-label absolute top-1/2 -translate-y-1/2 pointer-events-none peer-placeholder-shown:right-10 peer-focus:right-4 right-4 transition-all duration-200">جست‌وجو در عنوان‌ها و جلسه‌ها…</label>
-            <x-ui.forms.maximize-overlay icon="search" title="جست‌وجوی رسانه"/>
+            <x-ui.forms.maximize-overlay icon="search" title="جست‌وجوی رسانه" single/>
         </div>
     </div>
     <div class="h-px mx-4 flex-shrink-0 bg-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]"></div>
@@ -37,7 +37,7 @@
         <div class="flex items-center gap-1.5">
             @foreach(['all' => 'همه', 'audio' => 'صوتی', 'video' => 'تصویری', 'series' => 'سری‌ها', 'continue' => 'در حال یادگیری'] as $value => $label)
                 <button type="button" role="tab" data-filter="{{ $value }}" x-on:click="setFilter($el.dataset.filter)" :aria-selected="filter === $el.dataset.filter" aria-controls="media-list"
-                        class="px-2.5 py-1 rounded-md text-[10px] font-bold transition-all duration-200 whitespace-nowrap text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] aria-selected:bg-[var(--md-sys-color-primary-container)] aria-selected:text-[var(--md-sys-color-on-primary-container)]">{{ $label }}</button>
+                        class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all duration-200 whitespace-nowrap text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] aria-selected:bg-[var(--md-sys-color-primary-container)] aria-selected:text-[var(--md-sys-color-on-primary-container)]">{{ $label }}</button>
             @endforeach
         </div>
     </div>
@@ -46,7 +46,7 @@
         <div class="flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
             <template x-for="row in recentItems" :key="row.id">
                 <button type="button" x-on:click="choose(row.id)" :title="row.title" :aria-selected="selectedId === row.id" x-text="row.title"
-                        class="max-w-40 truncate px-2.5 py-1 rounded-md text-[10px] font-bold transition-all duration-200 whitespace-nowrap text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] aria-selected:bg-[var(--md-sys-color-primary-container)] aria-selected:text-[var(--md-sys-color-on-primary-container)]"></button>
+                        class="max-w-40 truncate px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all duration-200 whitespace-nowrap text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] aria-selected:bg-[var(--md-sys-color-primary-container)] aria-selected:text-[var(--md-sys-color-on-primary-container)]"></button>
             </template>
         </div>
     </div>
@@ -83,9 +83,9 @@
                 <x-ui.buttons.bookmark :id="$item['id']" scope="media" class="shrink-0 self-end" />
             </div>
         @endforeach
-        <x-ui.buttons.load-more wire:key="media-list-more" click="rowLimit += 30" text="نمایش بیشتر"
+        <x-ui.buttons.load-more wire:key="media-list-more" compact click="rowLimit += 30"
                                 x-show="visibleItems.length > rowLimit" x-cloak
-                                class="sb-fold order-[9999] mx-auto my-2 px-4 py-2 rounded-xl text-xs font-medium bg-[var(--md-sys-color-surface-variant)]/50 text-[var(--md-sys-color-on-surface-variant)]"/>
+                                class="sb-fold order-[9999]"/>
         <div wire:key="media-sidebar-empty" x-show="!visibleItems.length" class="contents"><x-ui.empty icon="search_off" variant="search" title="رسانه‌ای پیدا نشد" description="عبارت جست‌وجو یا فیلترها را تغییر دهید." /></div>
         <div class="sb-fold" x-show="onlySaved"><x-ui.saved-empty scope="media" /></div>
     </div>

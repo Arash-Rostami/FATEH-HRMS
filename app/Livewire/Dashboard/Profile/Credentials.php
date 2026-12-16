@@ -8,6 +8,7 @@ use App\Livewire\Dashboard\Profile\Forms\PasswordForm;
 use App\Livewire\Dashboard\Profile\Forms\SignCodeForm;
 use App\Traits\Livewire\FocusOnRecord;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
@@ -30,13 +31,31 @@ class Credentials extends Component
 
     public function savePassword(UpdateUserPassword $action): void
     {
-        $this->passwordForm->validate();
+        $limiterKey = 'password-change:profile:'.Auth::id();
+
+        if (RateLimiter::tooManyAttempts($limiterKey, 5)) {
+            throw ValidationException::withMessages([
+                'passwordForm.current_password' => 'تلاش‌ها بیش از حد مجاز است؛ چند دقیقه بعد دوباره امتحان کنید',
+            ]);
+        }
+
+        try {
+            $this->passwordForm->validate();
+        } catch (ValidationException $e) {
+            if (filled($this->passwordForm->current_password) && $e->validator->errors()->hasAny(['current_password', 'passwordForm.current_password'])) {
+                RateLimiter::hit($limiterKey, 900);
+            }
+
+            throw $e;
+        }
 
         $action->update(Auth::user(), [
             'current_password' => $this->passwordForm->current_password,
             'password' => $this->passwordForm->password,
             'password_confirmation' => $this->passwordForm->password_confirmation,
         ]);
+
+        RateLimiter::clear($limiterKey);
 
         $this->passwordForm->reset();
 

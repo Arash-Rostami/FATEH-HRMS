@@ -58,7 +58,7 @@ class Main extends Component
     #[Url(as: 'tab')]
     public string $activeTab = 'workflow';
     public string $search = '';
-    public int $projectsLimit = 30;
+    public int $projectsLimit = 20;
 
     public ProjectForm $projectForm;
     public bool $isFormOpen = false;
@@ -137,13 +137,13 @@ class Main extends Component
 
     public function loadMoreProjects(): void
     {
-        $this->projectsLimit += 30;
+        $this->projectsLimit += 20;
         unset($this->myProjects);
     }
 
     public function updatedSearch(): void
     {
-        $this->projectsLimit = 30;
+        $this->projectsLimit = 20;
     }
 
     #[Computed]
@@ -514,6 +514,50 @@ class Main extends Component
     {
         unset($this->projectForm->customSchema[$index]);
         $this->projectForm->customSchema = array_values($this->projectForm->customSchema);
+    }
+
+    public function addProjectLabel(string $value): bool
+    {
+        $label = mb_substr(trim(str_replace(['ي', 'ك'], ['ی', 'ک'], $value)), 0, 30);
+
+        $this->resetErrorBag('projectForm.labels');
+
+        if ($label === '') {
+            return false;
+        }
+
+        if (in_array($label, $this->projectForm->labels, true)) {
+            return true;
+        }
+
+        if (count($this->projectForm->labels) >= 30) {
+            $this->addError('projectForm.labels', 'حداکثر تعداد برچسب پر است');
+
+            return false;
+        }
+
+        $this->projectForm->labels[] = $label;
+
+        return true;
+    }
+
+    public function removeProjectLabel(string $value): void
+    {
+        $this->resetErrorBag('projectForm.labels');
+
+        $this->projectForm->labels = array_values(array_filter($this->projectForm->labels, fn($label) => $label !== $value));
+    }
+
+    #[Computed]
+    public function projectLabelOptions(): array
+    {
+        $projectId = $this->activeProjectId;
+
+        if (!$this->isEditing || !$projectId) {
+            return [];
+        }
+
+        return app(ReportingService::class)->labelOptions(fn($q) => $q->where('project_id', $projectId), 'p' . $projectId, $projectId);
     }
 
     public function addExtraSettingRow(): void

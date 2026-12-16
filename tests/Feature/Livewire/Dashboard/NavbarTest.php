@@ -370,6 +370,17 @@ class NavbarTest extends TestCase
             ->assertSet('mode', 'navigate');
     }
 
+    public function test_command_palette_results_carry_an_href_for_the_ctrl_click_new_tab()
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+
+        $component = Livewire::actingAs($user)->test(CommandPalette::class);
+        $component->set('query', 'home');
+
+        $home = collect($component->instance()->results)->firstWhere('action', 'tab:home');
+        $this->assertSame(route('dashboard', ['tab' => 'home']), $home['href']);
+    }
+
     public function test_command_palette_toggle_mode_re_runs_current_query_under_new_engine()
     {
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);

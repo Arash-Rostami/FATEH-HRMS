@@ -21,13 +21,13 @@
     />
 </div>
 
-<div class="bg-[var(--md-sys-color-surface)] rounded-2xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] p-2 flex flex-col gap-2 shadow-sm overflow-y-auto max-h-[calc(100vh-15rem)]">
+<div class="bg-[var(--md-sys-color-surface)] rounded-2xl p-2 flex flex-col gap-2 shadow-sm overflow-y-auto max-h-[calc(100vh-15rem)]">
 @if($this->rows->isEmpty() && $listStatus === 'inactive')
     <div wire:key="launchpad-side-empty-inactive" class="contents"><x-ui.empty icon="visibility_off" title="برنامه‌ای پیدا نشد" variant="list"/></div>
 @elseif($this->rows->isEmpty())
     <div wire:key="launchpad-side-empty-active" class="contents"><x-ui.empty icon="folder_open" title="برنامه‌ای پیدا نشد" variant="list"/></div>
 @else
-    <div wire:key="launchpad-side-rows" class="contents">
+    <div wire:key="launchpad-side-rows" class="contents" x-data="{ busy: 0 }" x-on:attach-busy.window="busy = Math.max(0, busy + ($event.detail.busy ? 1 : -1))" x-bind:inert="busy > 0">
         @foreach($this->rows->take($listLimit) as $item)
             @php($row = $presenter->listRow($item, auth()->user()))
             <div wire:key="launchpad-side-{{ $row['id'] }}" class="flex items-center gap-1">
@@ -38,24 +38,24 @@
                 @else
                     <button type="button" wire:key="launchpad-side-open" wire:click="open({{ $row['id'] }})"
                             x-on:click="window.innerWidth < 1024 && $el.closest('[dir=rtl]')?.scrollTo({ top: 0, behavior: 'smooth' })"
-                            class="group relative min-w-0 flex-1 text-start flex flex-col gap-1 p-3 rounded-xl border border-transparent transition-all hover:shadow-md hover:border-[var(--md-sys-color-outline-variant)] animate-slide-up-fade {{ $openId === $row['id'] ? 'bg-[var(--md-sys-color-primary-container)]' : 'bg-[var(--md-sys-color-surface)] hover:bg-[var(--md-sys-color-surface-container-high)]' }}">
-                        <span class="absolute right-0 top-1/2 -translate-y-1/2 h-8 w-[4px] rounded-xl bg-[var(--md-sys-color-primary)] opacity-0 group-hover:opacity-100 transition-opacity"></span>
+                            class="group relative overflow-hidden min-w-0 flex-1 text-start flex flex-col gap-1 p-3 rounded-xl border border-transparent transition-all duration-300 hover:border-[var(--md-sys-color-primary)]/30 animate-slide-up-fade {{ $openId === $row['id'] ? 'bg-[var(--md-sys-color-primary-container)]' : 'bg-[var(--md-sys-color-surface)] hover:bg-[var(--md-sys-color-surface-container-high)]' }}">
+                        <x-ui.card-bar :active="$openId === $row['id']"/>
                         <span dir="auto" class="text-[13px] font-bold text-[var(--md-sys-color-on-surface)] truncate">{{ $row['title'] }}</span>
                         <span class="text-[10.5px] text-[var(--md-sys-color-on-surface-variant)]">{{ $row['status'] }}</span>
                     </button>
                 @endif
-                <span wire:key="launchpad-side-details"><x-ui.buttons.form variant="tonal" size="icon" icon="info" title="جزئیات برنامه" loading="showDetails" wire:click="showDetails({{ $row['id'] }})"/></span>
+                <span wire:key="launchpad-side-details"><x-ui.buttons.form variant="ghost" size="sm-icon" class="max-md:!w-6 max-md:!h-6 max-md:[&_span]:!text-[16px]" icon="info" title="جزئیات برنامه" loading="showDetails" wire:click="showDetails({{ $row['id'] }})"/></span>
                 @if($row['can_manage'] && $row['live'])
-                    <span wire:key="launchpad-side-deactivate"><x-ui.buttons.form variant="tonal" size="icon" icon="visibility_off" title="غیرفعال‌سازی" loading="deactivate" x-on:click="{{ confirmDialog('deactivate', 'غیرفعال‌سازی برنامه', 'برنامه برای دیگران بسته می‌شود؛ هر زمان می‌توانید دوباره آن را فعال کنید.', $row['id'], 'dispatch', 'danger') }}"/></span>
+                    <span wire:key="launchpad-side-deactivate"><x-ui.buttons.form variant="ghost" size="sm-icon" class="max-md:!w-6 max-md:!h-6 max-md:[&_span]:!text-[16px]" icon="visibility_off" title="غیرفعال‌سازی" loading="deactivate" x-on:click="{{ confirmDialog('deactivate', 'غیرفعال‌سازی برنامه', 'برنامه برای دیگران بسته می‌شود؛ هر زمان می‌توانید دوباره آن را فعال کنید.', $row['id'], 'dispatch', 'danger') }}"/></span>
                 @elseif($row['can_manage'])
-                    <span wire:key="launchpad-side-activate"><x-ui.buttons.form variant="tonal" size="icon" icon="visibility" title="فعال‌سازی از امروز" loading="activate" wire:click="activate({{ $row['id'] }})"/></span>
+                    <span wire:key="launchpad-side-activate"><x-ui.buttons.form variant="ghost" size="sm-icon" class="max-md:!w-6 max-md:!h-6 max-md:[&_span]:!text-[16px]" icon="visibility" title="فعال‌سازی از امروز" loading="activate" wire:click="activate({{ $row['id'] }})"/></span>
                 @endif
             </div>
         @endforeach
     </div>
 
     @if($this->rows->count() > $listLimit)
-        <div wire:key="launchpad-side-load-more" class="contents"><x-ui.buttons.load-more action="loadMore" text="نمایش بیشتر" loading-text="در حال بارگذاری…" class="mx-auto my-1 px-4 py-2 rounded-xl text-xs font-medium bg-[var(--md-sys-color-surface-variant)]/50 text-[var(--md-sys-color-on-surface-variant)]"/></div>
+        <div wire:key="launchpad-side-load-more" class="contents"><x-ui.buttons.load-more compact action="loadMore" /></div>
     @endif
 @endif
 </div>

@@ -7,6 +7,7 @@ use App\Services\Search\ContentService;
 use App\Services\Search\NavigationService;
 use Exception;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Livewire\Component;
 
 class CommandPalette extends Component
@@ -69,9 +70,23 @@ class CommandPalette extends Component
             return;
         }
 
-        $this->results = $this->mode === 'content'
+        $results = $this->mode === 'content'
             ? app(ContentService::class)->search($this->query, $this->allHistory)
             : app(NavigationService::class)->search($this->query);
+
+        $this->results = array_map(fn (array $result) => $result + ['href' => $this->hrefFor($result['action'] ?? '')], $results);
+    }
+
+    private function hrefFor(string $action): ?string
+    {
+        [$type, $target] = array_pad(explode(':', $action, 2), 2, '');
+
+        return match ($type) {
+            'tab' => route('dashboard', ['tab' => $target]),
+            'route' => Route::has($target) ? route($target) : null,
+            'url' => $target,
+            default => null,
+        };
     }
 
     /** Re-run the query without the recency window (whole-history content search). */

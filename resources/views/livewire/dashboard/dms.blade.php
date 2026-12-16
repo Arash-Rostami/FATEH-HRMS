@@ -12,30 +12,26 @@
             :count="$this->totalDocs"
             countLabel="سند">
             <x-slot:actions>
-                <x-ui.buttons.module-links :active="$activeTab" :tabs="[
-                    ['id' => 'systematic', 'label' => 'اسناد', 'icon' => 'description', 'route' => route('dms', ['tab' => 'systematic'])],
-                    ['id' => 'non_systematic', 'label' => 'سوابق', 'icon' => 'history', 'route' => route('dms', ['tab' => 'non_systematic'])],
-                ]"/>
+                <div wire:key="dms-title-links" class="max-sm:hidden">
+                    <x-ui.buttons.module-links :active="$activeTab" :tabs="[
+                        ['id' => 'systematic', 'label' => 'اسناد', 'icon' => 'description', 'route' => route('dms', ['tab' => 'systematic'])],
+                        ['id' => 'non_systematic', 'label' => 'سوابق', 'icon' => 'history', 'route' => route('dms', ['tab' => 'non_systematic'])],
+                    ]"/>
+                </div>
                 <x-ui.buttons.title-more guide="dms">
                     <x-slot:actions>
-                        <button
-                            type="button"
-                            @click="$dispatch('open-modal', { name: 'dms-badge-legend' })"
-                            title="راهنمای نشانگر اعلان"
-                            class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                        >
-                            <span class="material-symbols-rounded text-lg">notifications</span>
-                        </button>
-                        <button
-                            type="button"
-                            @click="$dispatch('open-modal', { name: 'dms-status-legend' })"
-                            title="راهنمای وضعیت سند"
-                            class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                        >
-                            <span class="material-symbols-rounded text-lg">help</span>
-                        </button>
+                        <x-ui.buttons.form variant="tonal" size="sm-icon" icon="notifications"
+                                           title="راهنمای نشانگر اعلان" aria-label="راهنمای نشانگر اعلان"
+                                           @click="$dispatch('open-modal', { name: 'dms-badge-legend' })"/>
+                        <x-ui.buttons.form variant="tonal" size="sm-icon" icon="help"
+                                           title="راهنمای وضعیت سند" aria-label="راهنمای وضعیت سند"
+                                           @click="$dispatch('open-modal', { name: 'dms-status-legend' })"/>
                     </x-slot:actions>
                     <x-slot:menu>
+                        <div wire:key="dms-menu-links" class="contents sm:hidden">
+                            <x-ui.modals.menu-row icon="description" label="اسناد" :href="route('dms', ['tab' => 'systematic'])"/>
+                            <x-ui.modals.menu-row icon="history" label="سوابق" :href="route('dms', ['tab' => 'non_systematic'])"/>
+                        </div>
                         <x-ui.modals.menu-row icon="notifications" label="راهنمای نشانگر اعلان" click="open = false; $dispatch('open-modal', { name: 'dms-badge-legend' })"/>
                         <x-ui.modals.menu-row icon="help" label="راهنمای وضعیت سند" click="open = false; $dispatch('open-modal', { name: 'dms-status-legend' })"/>
                     </x-slot:menu>

@@ -18,9 +18,14 @@ class RerouteTicketAction
         $department = Department::getCachedModels()->get($departmentCode);
 
         abort_unless($department, 422, 'واحد انتخاب‌شده معتبر نیست.');
-        abort_if(blank(trim($form->body)), 422, 'دلیل ارجاع به واحد دیگر را در کادر پاسخ بنویسید.');
 
-        DB::transaction(function () use ($form, $ticket, $department, $actor) {
+        $form->validate();
+
+        $body = trim($form->body);
+
+        abort_if($body === '', 422, 'دلیل ارجاع به واحد دیگر را در کادر پاسخ بنویسید.');
+
+        DB::transaction(function () use ($form, $body, $ticket, $department, $actor) {
             $locked = Ticket::lockForUpdate()->find($ticket->id);
 
             abort_unless($locked && TicketAccessPolicy::canReroute($locked, $actor), 403);
@@ -32,7 +37,7 @@ class RerouteTicketAction
                 'status' => 'open',
                 'extra' => [...($locked->extra ?? []), 'target_department' => $department->code],
             ]);
-            $locked->addReply($actor, self::REPLY_PREFIX . $department->displayLabel() . ': ' . $form->body);
+            $locked->addReply($actor, self::REPLY_PREFIX . $department->displayLabel() . ': ' . $body, $form->files);
         });
     }
 }

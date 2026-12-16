@@ -14,7 +14,7 @@
                             rounded-xl shadow-md p-3 min-h-[120px]
                             bg-[var(--md-sys-color-primary-container)]
                             border border-[var(--md-sys-color-outline-variant)]
-                            transition hover:shadow-lg">
+                            transition">
                     <div class="flex items-center justify-center gap-2 mb-1">
                         <span class="inline-flex items-center justify-center w-7 h-7 rounded-full
                                      bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]

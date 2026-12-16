@@ -61,7 +61,7 @@ export default function headerDeclutterMixin() {
 
         headerBtnClass(open, display = 'flex') {
             if (this.headerDeclutterExit) return `md:${display} animate-slide-fade-to-left`;
-            if (this.headerDeclutter) return 'hidden';
+            if (this.headerDeclutter) return '!hidden';
             if (open) return display;
             return `hidden md:${display}`;
         },

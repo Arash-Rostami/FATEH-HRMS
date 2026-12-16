@@ -2,9 +2,22 @@
         dir="rtl"
         x-data="{
     allOpen: false,
+    fold: 'close',
     toggleAll(state) {
-        this.$dispatch('authority-toggle-all', { open: state });}
+        this.allOpen = state;
+        this.fold = state ? 'open' : 'close';
+        this.$dispatch('authority-toggle-all', { open: state });
+    },
+    init() {
+        this.$watch('fold', value => {
+            const open = value === 'open';
+            if (open === this.allOpen) return;
+            this.toggleAll(open);
+        });
+    }
 }"
+        data-authority-page
+        :data-authority-open="allOpen ? '1' : '0'"
         class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade"
        
 >
@@ -12,13 +25,27 @@
 
         <x-ui.title
                 icon="verified_user"
-                :title="$activeTab === 'employee' ? 'اختیارات سازمانی (نمای خلاصه)' : 'اختیارات سازمانی'"
+                :title="$activeTab === 'employee' ? 'اختیارات سازمانی (نمای خلاصه)' : 'اختیارات سازمانی (نمای جزئیات)'"
+                :count="$this->authorities->total()"
+                countLabel="مورد"
         >
             <x-slot:actions>
-                <x-ui.buttons.module-links :active="$activeTab" :tabs="[
-                    ['id' => 'employee', 'icon' => 'person', 'label' => 'نمای خلاصه', 'click' => '$wire.switchTab(\'employee\')'],
-                    ['id' => 'manager', 'icon' => 'manage_accounts', 'label' => 'نمای جزئیات', 'click' => '$wire.switchTab(\'manager\')'],
-                ]"/>
+                <div class="hidden md:flex items-center gap-2">
+                    <x-ui.buttons.view-toggle
+                            state="$wire.activeTab"
+                            action="switchTab"
+                            :modes="[
+                                ['value' => 'employee', 'icon' => 'person', 'title' => 'نمای خلاصه'],
+                                ['value' => 'manager', 'icon' => 'manage_accounts', 'title' => 'نمای جزئیات'],
+                            ]"/>
+                    <x-ui.buttons.view-toggle
+                            state="fold"
+                            action=""
+                            :modes="[
+                                ['value' => 'open', 'icon' => 'unfold_more', 'title' => 'باز کردن همه'],
+                                ['value' => 'close', 'icon' => 'unfold_less', 'title' => 'بستن همه'],
+                            ]"/>
+                </div>
                 <x-ui.buttons.title-more guide="authority">
                     <x-slot:actions>
                         <button
@@ -46,23 +73,6 @@
         @include('livewire.dashboard.authority.filters')
 
         @island(name: 'authorities', always: true)
-            <x-ui.title
-                    icon="list_alt"
-                    title=" "
-                    :count="$this->authorities->count()"
-                    countLabel="مورد"
-            >
-                <x-slot:actions>
-                    <x-ui.buttons.toggle
-                            alpine
-                            alpine-state="allOpen"
-                            x-text="allOpen ? 'بستن همه' : 'باز کردن همه'"
-                            @click="allOpen = !allOpen; toggleAll(allOpen)"
-                            bordered="false"
-                    />
-                </x-slot:actions>
-            </x-ui.title>
-
             <div class="relative">
                 @include('livewire.dashboard.authority.list')
             </div>

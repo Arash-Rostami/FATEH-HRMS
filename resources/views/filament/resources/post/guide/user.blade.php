@@ -40,7 +40,7 @@
         <p class="text-[14px] font-black text-[var(--md-sys-color-on-surface)]">کاربر در زبانهٔ «اعلانات» چه می‌بیند؟</p>
     </div>
     <p class="text-[12.5px] text-[var(--md-sys-color-on-surface-variant)] leading-7 font-medium px-1">
-        زبانهٔ «اعلانات» در پنل کاربر دو بخش دارد: نوار اعلان سنجاق‌شده و فهرست تازه‌ترین‌ها. این راهنما نشان می‌دهد کاربر اعلان‌ها و نشان‌های آن‌ها را چگونه می‌بیند.
+        زبانهٔ «اعلانات» در پنل کاربر دو بخش دارد: نوار سنجاق‌شده و فهرست تازه‌ترین‌ها. این راهنما نشان می‌دهد کاربر اعلان‌ها و نشان‌های آن‌ها را چگونه می‌بیند.
     </p>
 
     <div class="flex flex-col rounded-2xl bg-[var(--md-sys-color-surface)] shadow-md shadow-[var(--md-sys-color-shadow)]/5 overflow-hidden animate-slide-up-fade">

@@ -13,10 +13,10 @@
             wire:click="setTab('{{ $key }}')"
             class="group relative w-12 h-12 flex items-center justify-center rounded-xl
                    {{ $key === 'feed' && feedAiOn()
-                       ? 'bg-[color-mix(in_srgb,var(--md-sys-color-primary)_8%,var(--md-sys-color-surface))] border !border-[color-mix(in_srgb,var(--ai-color)_25%,transparent)]'
+                       ? 'bg-[var(--md-sys-color-surface-container-highest)]'
                        : 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]' }}
                    animate-slide-in-right animate-delay-500
-                   cursor-pointer transition-all duration-300 ease-out
+                   cursor-pointer transition-all duration-300 ease-out shadow-sm
                    {{ $key === 'feed' && feedAiOn()
                        ? 'hover:!bg-[var(--ai-color)] hover:!border-transparent hover:!shadow-[0_4px_14px_color-mix(in_srgb,var(--ai-color)_45%,transparent)]'
                        : 'hover:bg-[var(--md-sys-color-primary-container)]' }}

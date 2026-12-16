@@ -2,7 +2,7 @@ const CORE_KEYS = new Set(['bio', 'movies', 'music', 'hobbies', 'food', 'sports'
 const PAD = 56;
 const DRAG_THRESHOLD = 5;
 
-export default function status(view) {
+export default function status(view, wantsChart = false) {
     return {
         view,
         collapsed: {},
@@ -26,6 +26,23 @@ export default function status(view) {
         structureSub: 'layout',
 
         init() {
+            const phone = window.matchMedia?.('(max-width: 767px)') ?? {matches: false, addEventListener() {}};
+            this._phoneMql = phone;
+            this._phoneFn = () => {
+                if (phone.matches && this.view === 'chart') {
+                    wantsChart = true;
+                    this.view = 'grid';
+                    this.$wire.toggleView('grid', false);
+                } else if (!phone.matches && wantsChart && this.view === 'grid') {
+                    wantsChart = false;
+                    this.view = 'chart';
+                    this.$wire.toggleView('chart', false);
+                }
+            };
+            this._phoneFn();
+            this.$watch('view', () => { if (!phone.matches) wantsChart = false; });
+            phone.addEventListener('change', this._phoneFn);
+
             let node = this.$root.parentElement;
             const body = document.body;
             let scrollable = null;
@@ -39,6 +56,10 @@ export default function status(view) {
             }
 
             this.vBox = scrollable || document.scrollingElement || document.documentElement;
+        },
+
+        destroy() {
+            this._phoneMql?.removeEventListener('change', this._phoneFn);
         },
 
         toggleDept(code) {

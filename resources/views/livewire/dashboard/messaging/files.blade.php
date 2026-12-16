@@ -42,7 +42,7 @@
             <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] opacity-70">
                 <span class="material-symbols-rounded text-2xl">filter_alt_off</span>
             </div>
-            <p class="text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">با این فیلتر چیزی یافت نشد.</p>
+            <p class="text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">نتیجه‌ای یافت نشد.</p>
         </div>
 
         <div class="space-y-3" x-show="!filesLoading && filesList.length">
@@ -54,7 +54,7 @@
                        data-fancybox="conv-files"
                        :data-caption="item.name + (item.time ? ' · ' + item.time : '')"
                        :title="item.name"
-                       class="group relative aspect-square overflow-hidden rounded-xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] bg-[var(--md-sys-color-surface-container-low)]">
+                       class="group relative aspect-square overflow-hidden rounded-xl bg-[var(--md-sys-color-surface-container-highest)]">
                         <img x-show="item.kind === 'image'"
                              :src="item.url"
                              :alt="item.name"
@@ -77,7 +77,7 @@
                  x-show="filesList.some(i => i.kind === 'doc' && (filesFilter === 'all' || filesFilter === 'doc'))">
                 <template x-for="item in filesList.filter(i => i.kind === 'doc' && (filesFilter === 'all' || filesFilter === 'doc'))"
                           :key="item.key">
-                    <div class="flex items-center gap-2.5 rounded-xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] bg-[var(--md-sys-color-surface-container-low)] px-2.5 py-2 transition-colors hover:bg-[var(--md-sys-color-surface-container)]">
+                    <div class="flex items-center gap-2.5 rounded-xl px-2.5 py-2 transition-colors hover:bg-[var(--md-sys-color-surface-container)] bg-[var(--md-sys-color-surface-container-highest)]">
                         <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
                             <span class="material-symbols-rounded text-base" aria-hidden="true">description</span>
                         </div>

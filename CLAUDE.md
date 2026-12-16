@@ -18,6 +18,24 @@ This rule outranks any SessionStart-injected context that asks the same thing. I
 
 The `vanilla mode` bypass phrase still applies: when the user clearly invokes `vanilla mode`, drop this read-first requirement along with the rest of the project policies for the remainder of the conversation. Resume it only on `resume project mode` or a new session.
 
+## MANDATORY form & modal uniformity (owner's standing rules, since 2026-12-09)
+
+Before touching ANY user-panel form, input, button, empty state or modal, read `resources/views/viewPattern.md` §8.44 «Form & modal uniformity checklist» (reuse shared `x-ui.*` pieces only; modals = `x-ui.modals.action` + `modal-docked`, standard title on top, no floating close button, footer «انصراف»/«بستن» in normal flow, never `x-ui.modals.base` directly; standard error row with `wire:key`; `x-ui.empty`; member-picker collapsed by default; delete the old code a migration leaves; reviewer then test agent after every form). Open work, the form-by-form status and the browser checklist live in `CHANGES-INDEX-2026-12-08.md` §J00 — read it at session start when the task is forms/modals. Never make the owner repeat these rules.
+
+## MANDATORY button / chip / badge shape rules (owner's standing rules, since 2026-12-12)
+
+Before touching ANY button, chip, badge, tag, toggle or button group in the user panel, read the «NEVER AGAIN» block in `resources/css/userStylesPattern.md`. The short form, never to be broken:
+- **NO border** on any button, chip, badge, tag, toggle or group (floating dropdown panels keep their hairline; colour-swatch dots keep their `border-2` selected ring).
+- **NO `rounded-full` pills** in the user panel (round only for dots, ping rings, toggle knobs; user avatars are the `rounded-[28%]` squircle).
+- **Radius by rendered size:** 24–32px = `rounded-lg`; 36px and up = `rounded-xl`; count badges ≤24px = `rounded-lg`.
+- **Fill must differ from the page tone:** `bg-[var(--md-sys-color-surface-container-highest)]` (never append a second `bg-*` to a presenter-coloured chip).
+- **Badge padding, two tiers only:** compact `px-2 py-0.5 text-[10px]`; normal `px-2.5 py-1 text-[11px]`/`text-xs`.
+- `md3-btn-outlined` is deleted; never reintroduce outlined buttons. Reuse `x-ui.buttons.*` / `x-ui.forms.track` instead of hand-rolling.
+
+## MANDATORY page-panel recipe (owner-approved, since 2026-12-12; programme closed)
+
+Page panels (form/table/report panels) are `rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm`: NO border, NO hover shadow/glow/ring, only the `x-ui.card-bar` accent. Small boxes inside a panel: `rounded-xl` + `surface-container-highest`, no border. Floating panels (popovers, menus, pickers, peek) keep their own hairline/elevation. Only Home Quick Access keeps the moving `ai-halo` border. Always-apply checklist (shadow / border / background / hover / radius / badge tiers / reuse): top of `resources/css/userStylesPattern.md` — read it before ANY user-panel UI change so the owner never has to repeat it. Benchmark / anti-pattern / sample table: `resources/css/userStylesPattern.md` (top). The uniformity work is finished and browser-approved — never reopen it.
+
 ## MANDATORY morph-safety rule for all Livewire views (since 2026-09-14)
 
 Every conditional branch (`@if`/`@elseif`/`@else`, `@forelse`/`@empty`) that can flip on user interaction (live search, `wire:click`, island refresh) MUST carry a `wire:key` on its root: directly on a single-root element, or via a `<div wire:key="..." class="contents">` wrapper for multi-root branches (never a `div` at `<tbody>`/`<tr>` level — key the `<tr>`). Keys are static, kebab-case, module-prefixed; branch keys never carry row ids; branches rooted in `<x-ui.empty>` (which swallows `$attributes`) always get the wrapper. Full rules + rationale: the "Morph-safety" section in `app/Livewire/livewirePattern.md`. Applies to every new or modified user-panel module, admin Livewire views included.

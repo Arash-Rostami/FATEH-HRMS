@@ -64,12 +64,12 @@
 
                 <label class="flex items-center justify-between cursor-pointer select-none py-1">
                     <span class="text-sm font-bold text-gray-700 dark:text-gray-200">تکرار پس از پایان</span>
-                    <x-ui.forms.switch x-model="loopVideo"/>
+                    <x-ui.forms.switch x-model="loopVideo" :status="false"/>
                 </label>
 
                 <label class="text-sm font-bold text-gray-700 dark:text-gray-200 flex justify-between items-center">
                     <span>روشنایی پس‌زمینه</span>
-                    <span class="bg-gray-100 dark:bg-black/30 px-2 py-1 rounded-md text-xs"
+                    <span class="bg-gray-100 dark:bg-black/30 px-2.5 py-1 rounded-lg text-xs"
                           x-text="videoBrightness + '%'"></span>
                 </label>
                 <input type="range" x-model="videoBrightness" min="10" max="100"

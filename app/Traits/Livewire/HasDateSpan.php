@@ -50,7 +50,7 @@ trait HasDateSpan
 
     public function clearDateSpan(): void
     {
-        if ($this->dateParts() === [null, null, null, null, null, null]) {
+        if ($this->dateParts() === [null, null, null, null, null, null] && !$this->dateSpanActive()) {
             return;
         }
 

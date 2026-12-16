@@ -30,35 +30,6 @@ describe('launchpadPage table tools', () => {
     })
 })
 
-describe('launchpadPage.limit', () => {
-    const OVER = 'تعداد فایل‌ها بیش از حد مجاز است.'
-
-    const makeEvent = (length, max) => {
-        const input = { value: 'kept', dataset: { max: String(max), over: OVER }, files: { length } }
-        return { target: input, stopPropagation: vi.fn() }
-    }
-
-    test('an over-limit selection is cleared and stopped before Livewire sees the upload, with the over toast', () => {
-        const c = launchpadPage()
-        c.$dispatch = vi.fn()
-        const event = makeEvent(4, 3)
-        c.limit(event)
-        expect(event.target.value).toBe('')
-        expect(event.stopPropagation).toHaveBeenCalledTimes(1)
-        expect(c.$dispatch).toHaveBeenCalledWith('toast', { message: OVER, type: 'warning' })
-    })
-
-    test('an at-limit selection passes through untouched, with no stop and no toast', () => {
-        const c = launchpadPage()
-        c.$dispatch = vi.fn()
-        const event = makeEvent(3, 3)
-        c.limit(event)
-        expect(event.target.value).toBe('kept')
-        expect(event.stopPropagation).not.toHaveBeenCalled()
-        expect(c.$dispatch).not.toHaveBeenCalled()
-    })
-})
-
 describe('launchpadPage workspace option', () => {
     test('the row button no longer pins a slide on the client', () => {
         expect(launchpadPage().add).toBeUndefined()

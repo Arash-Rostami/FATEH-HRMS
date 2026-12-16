@@ -45,14 +45,14 @@ trait HasUrgencyState
         $daysDiff = (int)$due->diffInDays($today, true);
 
         if ($due->isBefore($today)) {
-            return ['score' => 1.0, 'kind' => 'overdue', 'label' => $daysDiff . ' روز تأخیر'];
+            return ['score' => 1.0, 'kind' => 'overdue', 'label' => convertToPersian($daysDiff) . ' روز تأخیر'];
         }
 
         if ($daysDiff <= 3) {
             $label = match ($daysDiff) {
                 0 => 'امروز',
                 1 => 'فردا',
-                default => $daysDiff . ' روز دیگر',
+                default => convertToPersian($daysDiff) . ' روز دیگر',
             };
 
             return ['score' => 0.7, 'kind' => 'due', 'label' => $label];

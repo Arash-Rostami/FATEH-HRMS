@@ -8,6 +8,7 @@ use App\Livewire\Dashboard\Tasksheet\Presentation\TasksheetPresenter;
 use App\Models\User;
 use App\Services\ProjectTask\TasksheetService;
 use App\Services\ProjectTask\TasksheetShareService;
+use App\Support\TasksheetAccessPolicy;
 use Carbon\Carbon;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
@@ -23,11 +24,13 @@ class Main extends Component
 {
     private const MAX_ACTIVITY = 200;
 
+    private const MAX_SHARE_RECIPIENTS = 10;
+
     private const PRESETS = ['this_month', 'last_month', 'this_quarter', 'custom'];
 
     private const GUARDED_WHEN_READ_ONLY = [
         'preset', 'fromYear', 'fromMonth', 'fromDay', 'toYear', 'toMonth', 'toDay', 'scopeProjectId', 'viewingBaseline',
-        'shareTarget', 'shareRecipientId',
+        'shareTarget', 'shareRecipientIds',
     ];
 
     #[Locked]
@@ -72,9 +75,11 @@ class Main extends Component
     #[Locked]
     public int $activityLimit = 50;
 
-    public ?int $shareRecipientId = null;
+    public array $shareRecipientIds = [];
 
     public string $shareTarget = 'boss';
+
+    public bool $isShareOpen = false;
 
     public function updating(string $name, mixed $value): void
     {
@@ -84,18 +89,13 @@ class Main extends Component
     public function mount(?int $subject = null): void
     {
         $viewer = auth()->user();
-        $privileged = $viewer->isAdmin() || $viewer->isDeveloper();
         $this->readOnly = $subject !== null;
         $this->subjectUserId = $subject ?? (int) request()->query('user', $viewer->id);
 
-        abort_unless(User::whereKey($this->subjectUserId)->when(!$privileged, fn($q) => $q->active())->exists(), 404);
+        abort_unless(User::whereKey($this->subjectUserId)->when(!TasksheetAccessPolicy::seesInactive($viewer), fn($q) => $q->active())->exists(), 404);
 
         if (!$this->readOnly) {
-            if ($this->subjectUserId !== $viewer->id) {
-                abort_unless($privileged || TasksheetShareService::managersFor($this->subject)->contains('id', $viewer->id), 403);
-            }
-
-            $this->shareRecipientId = TasksheetShareService::managerFor($this->subject)?->id;
+            abort_unless(TasksheetAccessPolicy::canView($this->subject, $viewer), 403);
         }
 
         $this->rememberRange();
@@ -247,9 +247,19 @@ class Main extends Component
     }
 
     #[Computed]
-    public function shareRecipientOptions(): array
+    public function shareManager(): ?User
     {
-        return User::getCachedActiveOptions()->except($this->subjectUserId)->all();
+        return TasksheetShareService::managerFor($this->subject);
+    }
+
+    #[Computed]
+    public function shareCandidates(): array
+    {
+        return User::getCachedActiveOptions()
+            ->except($this->subjectUserId)
+            ->map(fn($name, $id) => ['id' => $id, 'name' => $name])
+            ->values()
+            ->all();
     }
 
     public function shareWithManager(): void
@@ -259,24 +269,49 @@ class Main extends Component
         }
 
         if ($this->shareTarget === 'boss') {
-            $recipient = TasksheetShareService::managerFor($this->subject);
+            $manager = $this->shareManager;
 
-            if (!$recipient) {
-                $this->dispatch('toast', message: 'مدیر سازمانی پیدا نشد. «کاربر دیگر» را انتخاب کنید و گیرنده را مشخص کنید.', type: 'warning');
+            if (!$manager) {
+                $this->dispatch('toast', message: 'مدیر دپارتمان پیدا نشد. «کاربران دیگر» را انتخاب کنید و گیرندگان را مشخص کنید.', type: 'warning');
                 return;
             }
-        } else {
-            $recipient = User::visibleOnBoard()->find($this->shareRecipientId);
 
-            if (!$recipient || $recipient->is($this->subject)) {
+            $recipients = collect([$manager]);
+        } else {
+            $ids = collect($this->shareRecipientIds)->map(fn($id) => (int) $id)->unique();
+
+            if ($ids->count() > self::MAX_SHARE_RECIPIENTS) {
+                $this->dispatch('toast', message: 'حداکثر ' . convertToPersian(self::MAX_SHARE_RECIPIENTS) . ' گیرنده را می‌توانید انتخاب کنید.', type: 'warning');
+                return;
+            }
+
+            $recipients = User::visibleOnBoard()->whereIn('id', $ids)->get()->reject(fn($user) => $user->is($this->subject));
+
+            if ($recipients->isEmpty()) {
                 $this->dispatch('toast', message: 'گیرنده را از کاربران فعال انتخاب کنید. گزارش را نمی‌توانید برای خود فرد بفرستید.', type: 'warning');
                 return;
             }
         }
 
-        $result = app(TasksheetShareService::class)->shareWithManager($this->subject, $recipient, windowParams: $this->windowParams());
+        $service = app(TasksheetShareService::class);
+        $results = $recipients->map(fn($recipient) => $service->shareWithManager($this->subject, $recipient, windowParams: $this->windowParams()));
+        $sent = $results->where('success', true)->count();
 
-        $this->dispatch('toast', message: $result['message'], type: $result['success'] ? 'success' : 'warning');
+        if ($results->count() === 1) {
+            $message = $results->first()['message'];
+        } else {
+            $message = 'گزارش برای ' . convertToPersian($sent) . ' نفر ارسال شد.';
+
+            if ($sent < $results->count()) {
+                $message .= ' ' . convertToPersian($results->count() - $sent) . ' ارسال ناموفق بود.';
+            }
+        }
+
+        $this->dispatch('toast', message: $message, type: $sent > 0 ? 'success' : 'warning');
+
+        if ($sent > 0) {
+            $this->isShareOpen = false;
+        }
     }
 
     public function export(ExportTasksheetAction $action): ?StreamedResponse

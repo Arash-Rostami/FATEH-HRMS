@@ -1,4 +1,4 @@
-<div class="px-5 py-4 border-b border-[var(--md-sys-color-outline-variant)]/40"
+<div class="px-5 py-4 border-b border-[var(--md-sys-color-outline-variant)]/20"
      style="background: color-mix(in srgb, var({{ $presenter->getContainerColorVar($cat) }}) 25%, var(--md-sys-color-surface))">
     <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"

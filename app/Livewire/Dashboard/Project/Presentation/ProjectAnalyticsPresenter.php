@@ -61,8 +61,8 @@ class ProjectAnalyticsPresenter
         return match ($chartKey) {
             'throughput' => [
                 'type' => 'line',
-                'label' => 'کارهای انجام‌شده در هر هفته',
-                'description' => 'نشان می‌دهد در هر هفته چند وظیفه انجام شده است.',
+                'label' => 'انجام‌شده در هر هفته',
+                'description' => 'نشان می‌دهد در هر هفته چند وظیفه انجام شده است',
                 'options' => [
                     'plugins' => ['legend' => ['display' => false]],
                     'scales' => ['x' => [], 'y' => ['beginAtZero' => true]],
@@ -70,8 +70,8 @@ class ProjectAnalyticsPresenter
             ],
             'staleDistribution' => [
                 'type' => 'bar',
-                'label' => 'مدت بی‌تغییر ماندن کارها',
-                'description' => 'نشان می‌دهد از آخرین تغییر هر وظیفهٔ ناتمام چقدر گذشته است؛ برای پیدا کردن کارهای نیازمند پیگیری.',
+                'label' => 'مدت بی‌تغییر ماندن',
+                'description' => 'نشان می‌دهد از آخرین تغییر هر وظیفهٔ ناتمام چقدر گذشته است؛ برای پیدا کردن کارهای نیازمند پیگیری',
                 'options' => [
                     'plugins' => ['legend' => ['display' => false]],
                     'scales' => ['x' => ['beginAtZero' => true], 'y' => []],
@@ -80,7 +80,7 @@ class ProjectAnalyticsPresenter
             'cycleDistribution' => [
                 'type' => 'bar',
                 'label' => 'توزیع مدت انجام',
-                'description' => 'وظایف انجام‌شده را بر اساس زمان بین ثبت و انجام دسته‌بندی می‌کند؛ ستون‌های زمان طولانی‌تر، کارهای زمان‌بر را نشان می‌دهند.',
+                'description' => 'وظایف انجام‌شده را بر اساس زمان بین ثبت و انجام دسته‌بندی می‌کند؛ ستون‌های زمان طولانی‌تر، کارهای زمان‌بر را نشان می‌دهند',
                 'options' => [
                     'plugins' => ['legend' => ['display' => false]],
                     'scales' => ['x' => ['beginAtZero' => true], 'y' => []],
@@ -88,14 +88,14 @@ class ProjectAnalyticsPresenter
             ],
             'atRiskByPriority' => [
                 'type' => 'doughnut',
-                'label' => 'سررسید نزدیک بر اساس اولویت',
-                'description' => 'وظایف ناتمام با مهلت در ۳ روز آینده، گروه‌بندی‌شده بر اساس اولویت.',
+                'label' => 'سررسید نزدیک و اولویت',
+                'description' => 'وظایف ناتمام با مهلت در ۳ روز آینده، گروه‌بندی‌شده بر اساس اولویت',
                 'options' => ['plugins' => ['legend' => ['display' => true]]],
             ],
             'horizon' => [
                 'type' => 'bar',
-                'label' => 'چقدر تا مهلت کارها مانده؟',
-                'description' => 'کارهای ناتمام را بر اساس زمان باقی‌مانده تا مهلت جدا می‌کند. «بدون مهلت» یعنی تاریخی برای انجام کار ثبت نشده است.',
+                'label' => 'تا مهلت چقدر مانده؟',
+                'description' => 'کارهای ناتمام را بر اساس زمان باقی‌مانده تا مهلت جدا می‌کند. «بدون مهلت» یعنی تاریخی برای انجام کار ثبت نشده است',
                 'options' => [
                     'plugins' => ['legend' => ['display' => false]],
                     'scales' => ['x' => ['beginAtZero' => true], 'y' => []],
@@ -103,8 +103,8 @@ class ProjectAnalyticsPresenter
             ],
             'perAssignee' => [
                 'type' => 'bar',
-                'label' => 'کارهای ناتمام هر مسئول',
-                'description' => 'تعداد کارهای هر مسئول را به تفکیک وضعیت نشان می‌دهد؛ این تعداد، زمان یا دشواری کارها را اندازه نمی‌گیرد.',
+                'label' => 'ناتمام هر مسئول',
+                'description' => 'تعداد کارهای هر مسئول را به تفکیک وضعیت نشان می‌دهد؛ این تعداد، زمان یا دشواری کارها را اندازه نمی‌گیرد',
                 'options' => [
                     'plugins' => ['legend' => ['display' => true]],
                     'scales' => ['x' => ['stacked' => true], 'y' => ['stacked' => true, 'beginAtZero' => true]],
@@ -112,8 +112,8 @@ class ProjectAnalyticsPresenter
             ],
             'doneByAssignee' => [
                 'type' => 'bar',
-                'label' => 'کارهای انجام‌شدهٔ هر مسئول',
-                'description' => 'تعداد کارهای انجام‌شدهٔ هر مسئول را نشان می‌دهد. کم بودن کارهای باز به‌تنهایی به معنی کم‌کاری نیست.',
+                'label' => 'انجام‌شدهٔ هر مسئول',
+                'description' => 'تعداد کارهای انجام‌شدهٔ هر مسئول را نشان می‌دهد. کم بودن کارهای باز به‌تنهایی به معنی کم‌کاری نیست',
                 'options' => [
                     'plugins' => ['legend' => ['display' => false]],
                     'scales' => ['x' => ['beginAtZero' => true], 'y' => []],
@@ -122,13 +122,13 @@ class ProjectAnalyticsPresenter
             'labelsDistribution' => [
                 'type' => 'doughnut',
                 'label' => 'پراکندگی برچسب‌ها',
-                'description' => 'برچسب‌هایی که بیشتر روی وظایف این پروژه استفاده شده‌اند.',
+                'description' => 'برچسب‌هایی که بیشتر روی وظایف این پروژه استفاده شده‌اند',
                 'options' => ['plugins' => ['legend' => ['display' => true]]],
             ],
             'departmentCompletion' => [
                 'type' => 'bar',
                 'label' => 'پیشرفت هر بخش سازمانی',
-                'description' => 'تعداد کارهای انجام‌شده و باقی‌ماندهٔ هر بخش سازمانی را مقایسه می‌کند.',
+                'description' => 'تعداد کارهای انجام‌شده و باقی‌ماندهٔ هر بخش سازمانی را مقایسه می‌کند',
                 'options' => [
                     'plugins' => ['legend' => ['display' => true]],
                     'scales' => ['x' => ['stacked' => true], 'y' => ['stacked' => true, 'beginAtZero' => true]],
@@ -231,6 +231,15 @@ class ProjectAnalyticsPresenter
         ];
     }
 
+    public function summaryKpis(array $summary): array
+    {
+        return [
+            ['label' => 'کل وظایف', 'value' => (string) (int) ($summary['total'] ?? 0), 'icon' => 'checklist', 'tone' => 'neutral'],
+            ['label' => 'انجام‌شده', 'value' => (int) ($summary['done'] ?? 0) . ' (' . (int) floor($summary['percent'] ?? 0) . '٪)', 'icon' => 'check_circle', 'tone' => 'tertiary'],
+            ['label' => 'سررسید گذشته', 'value' => (string) (int) ($summary['overdue'] ?? 0), 'icon' => 'notification_important', 'tone' => 'error'],
+        ];
+    }
+
     public function kpis(string $tabKey, array $insights): array
     {
         return match ($tabKey) {
@@ -249,20 +258,20 @@ class ProjectAnalyticsPresenter
 
         $flowVerdict = [];
         if (($flow['medianCycle'] ?? null) !== null) {
-            $flowVerdict[] = 'زمان معمول انجام کارها ' . $flow['medianCycle'] . ' روز است.';
+            $flowVerdict[] = 'زمان معمول انجام کارها ' . $flow['medianCycle'] . ' روز است';
         }
         $idle = (int) ($flow['stale']['idle_30_plus'] ?? 0);
         if ($idle > 0) {
-            $flowVerdict[] = $idle . ' کار بیش از ۳۰ روز بی‌تغییر مانده‌اند.';
+            $flowVerdict[] = $idle . ' کار بیش از ۳۰ روز بی‌تغییر مانده‌اند';
         }
 
         $riskVerdict = [];
         if (($risk['atRiskCount'] ?? 0) > 0) {
-            $riskVerdict[] = $risk['atRiskCount'] . ' کار ' . TaskMetrics::LABEL_DUE_SOON . ' دارند.';
+            $riskVerdict[] = $risk['atRiskCount'] . ' کار ' . TaskMetrics::LABEL_DUE_SOON . ' دارند';
         }
         $fire = (int) ($risk['matrix']['fireCount'] ?? 0);
         if ($fire > 0) {
-            $riskVerdict[] = $fire . ' کار فوری هنوز انجام نشده است.';
+            $riskVerdict[] = $fire . ' کار فوری هنوز انجام نشده است';
         }
         $adherence = $risk['adherence'] ?? null;
         if ($adherence !== null) {
@@ -271,13 +280,13 @@ class ProjectAnalyticsPresenter
 
         $peopleVerdict = [];
         if (($people['orphanCount'] ?? 0) > 0) {
-            $peopleVerdict[] = $people['orphanCount'] . ' کار هنوز مسئول انجام ندارند.';
+            $peopleVerdict[] = $people['orphanCount'] . ' کار هنوز مسئول انجام ندارند';
         }
-        $peopleVerdict[] = round($people['delegationRatio'] ?? 0) . '٪ کارها به فردی غیر از ثبت‌کننده سپرده شده‌اند.';
+        $peopleVerdict[] = round($people['delegationRatio'] ?? 0) . '٪ کارها به فردی غیر از ثبت‌کننده سپرده شده‌اند';
 
         return [
-            'flow' => implode(' ', $flowVerdict) ?: 'هنوز دادهٔ کافی برای این جمع‌بندی ثبت نشده است.',
-            'risk' => implode(' ', $riskVerdict) ?: 'در این بررسی، کار فوریِ ناتمام یا مهلت نزدیک دیده نمی‌شود.',
+            'flow' => implode(' ', $flowVerdict) ?: 'هنوز دادهٔ کافی برای این جمع‌بندی ثبت نشده است',
+            'risk' => implode(' ', $riskVerdict) ?: 'در این بررسی، کار فوریِ ناتمام یا مهلت نزدیک دیده نمی‌شود',
             'people' => implode(' ', $peopleVerdict),
         ];
     }

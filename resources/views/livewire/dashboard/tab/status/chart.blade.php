@@ -41,13 +41,15 @@
                         <div x-show="view === 'chart' && !toolsOpen"
                              x-transition:enter="animate-pop"
                              x-transition:leave="animate-fade-out"
-                             class="fixed bottom-24 right-6 md:bottom-10 md:right-13 z-50 group flex items-center justify-center"
+                             class="fixed bottom-10 right-6 md:bottom-10 md:right-13 z-50 group flex items-center justify-center"
                              x-cloak>
-                            <button type="button"
-                                    @click="openTools"
-                                    class="h-10 w-10 md:h-12 md:w-12 rounded-lg bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_8px_20px_rgba(0,0,0,0.12)] hover:shadow-[0_12px_28px_rgba(0,0,0,0.2)] hover:-translate-y-1 transition-transform duration-300 flex items-center justify-center outline-none focus:ring-4 focus:ring-[var(--md-sys-color-primary)]/30 will-change-transform">
-                                <span class="material-symbols-rounded text-[22px] md:text-[24px]">open_with</span>
-                            </button>
+                            <x-ui.buttons.form
+                                variant="primary"
+                                size="icon"
+                                icon="open_with"
+                                class="md:h-12 md:w-12"
+                                @click="openTools"
+                            />
                             <x-ui.modals.tooltip text="ابزار جابه‌جایی نمودار" position="left"/>
                         </div>
 

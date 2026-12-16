@@ -540,6 +540,7 @@ export function calendarView({senderId = null, smsYear = null} = {}) {
         ...maximizeMixin('calendar'),
 
         view: 'month',
+        dayOnly: false,
         scrollMemory: {},
 
         get _isDestroyed() { return destroyed; },
@@ -559,6 +560,8 @@ export function calendarView({senderId = null, smsYear = null} = {}) {
                 this.view = v;
                 this.$nextTick(() => this.restoreScroll(v));
             });
+
+            this.$watch('$wire.selectedDate', () => { if (this.$wire.view !== 'day') this.dayOnly = true; });
 
             this.$nextTick(() => this.restoreScroll(this.view));
         },

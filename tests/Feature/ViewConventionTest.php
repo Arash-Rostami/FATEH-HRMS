@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -28,6 +30,8 @@ class ViewConventionTest extends TestCase
         'livewire/auth/reset-password.blade.php',
         'livewire/dashboard/project/kanban.blade.php',
         'livewire/dashboard/taskboard/tools.blade.php',
+        'livewire/dashboard/ths/create.blade.php',
+        'livewire/dashboard/analytics.blade.php',
     ];
 
     private const ALLOWED_ANIMATE_PULSE = [
@@ -95,8 +99,17 @@ class ViewConventionTest extends TestCase
         'livewire/dashboard/messaging/feature-legend.blade.php',
     ];
 
+    private const ALLOWED_BORDERED_FLOATING = [
+        'livewire/auth/login.blade.php',
+        'components/auth/card-no-signup.blade.php',
+        'components/dashboard/modal/release.blade.php',
+        'components/dashboard/settings/font-size-control.blade.php',
+        'components/ui/forms/date-span-popover.blade.php',
+        'components/ui/peek.blade.php',
+        'livewire/dashboard/reservation/booking-panel.blade.php',
+    ];
+
     private const ALLOWED_SMART_SPARKLE = [
-        'components/dashboard/navbars/bottom.blade.php',
         'livewire/dashboard/tab/home.blade.php',
         'livewire/dashboard/tab/status/filters.blade.php',
         'livewire/dashboard/tab/status/occasions.blade.php',
@@ -112,6 +125,9 @@ class ViewConventionTest extends TestCase
             'hand-rolled lightbox shell bypasses x-ui.modals.lightbox' => ['min(96vw,1600px)', self::ALLOWED_LIGHTBOX_SHELL],
             'hand-rolled overlapping avatar stack bypasses x-ui.decor.avatar-stack' => ['-space-x-1.5 rtl:space-x-reverse', self::ALLOWED_AVATAR_STACK],
             'hand-rolled maximize toggle bypasses x-ui.modals.maximize-button' => [": 'open_in_full'", self::ALLOWED_MAXIMIZE_TOGGLE],
+            'panels use rounded-2xl, never rounded-[32px]' => ['rounded-[32px]', []],
+            'deleted outlined button style md3-btn-outlined' => ['md3-btn-outlined', []],
+            'bordered page panel: use the borderless panel recipe' => ['rounded-2xl border border-[var(--md-sys-color-outline-variant)]', self::ALLOWED_BORDERED_FLOATING],
         ];
     }
 
@@ -133,7 +149,7 @@ class ViewConventionTest extends TestCase
         $default = Blade::render('<x-ui.modals.maximize-button/>');
         $this->assertStringContainsString('x-on:click="toggleMaximize()"', $default);
         $this->assertStringContainsString("max ? 'کوچک کردن' : 'بزرگ کردن'", $default);
-        $this->assertStringContainsString('h-8 w-8 rounded-xl', $default);
+        $this->assertStringContainsString('h-8 w-8 rounded-lg', $default);
     }
 
     #[DataProvider('smellProvider')]
@@ -206,10 +222,19 @@ class ViewConventionTest extends TestCase
 
     public function test_info_drawers_ignore_clicks_inside_the_fancybox_viewer(): void
     {
-        foreach (['ths/modal/info', 'channel/info', 'contact/info'] as $view) {
+        foreach (['channel/info', 'contact/info'] as $view) {
             $contents = file_get_contents(resource_path("views/livewire/dashboard/{$view}.blade.php"));
 
             $this->assertMatchesRegularExpression('/click\.outside="[^"]*fancybox/', $contents, "{$view} must not close behind an open Fancybox viewer");
+        }
+    }
+
+    public function test_chat_headers_render_the_scale_button_with_targets_in_actions_and_title_menu(): void
+    {
+        foreach (['channel', 'contact'] as $view) {
+            $contents = file_get_contents(resource_path("views/livewire/dashboard/{$view}.blade.php"));
+
+            $this->assertSame(2, preg_match_all('/<x-ui\.buttons\.chat-scale\b[^>]*\btargets\b/', $contents), "{$view} must render the scale button with targets in both places");
         }
     }
 
@@ -295,6 +320,32 @@ class ViewConventionTest extends TestCase
         $this->assertStringContainsString('توضیح', $html);
     }
 
+    public function test_attach_component_renders_its_input_contract_and_honours_single_mode(): void
+    {
+        $html = Blade::render('<x-ui.forms.attach wire:model="form.files" input-id="t1" accept="pdf,png" :max-kb="1024" :max-files="3" />');
+
+        $this->assertStringContainsString('wire:model="form.files"', $html);
+        $this->assertStringContainsString('id="t1"', $html);
+        $this->assertStringContainsString('accept=".pdf,.png"', $html);
+        $this->assertMatchesRegularExpression('/\smultiple\s/', $html);
+
+        $single = Blade::render('<x-ui.forms.attach wire:model="form.files" input-id="t1" accept="pdf,png" :multiple="false" />');
+
+        $this->assertDoesNotMatchRegularExpression('/\smultiple[\s>=]/', $single);
+    }
+
+    public function test_attach_component_compact_mode_renders_the_input_and_button_without_the_drop_zone(): void
+    {
+        $html = Blade::render('<x-ui.forms.attach wire:model="replyForm.files" input-id="t2" accept="pdf" compact />');
+
+        $this->assertStringContainsString('wire:model="replyForm.files"', $html);
+        $this->assertStringContainsString('id="t2"', $html);
+        $this->assertStringContainsString('x-on:click="pick()"', $html);
+        $this->assertStringContainsString('انتخاب فایل‌ها', $html);
+        $this->assertStringNotContainsString('فایل‌ها را اینجا رها کنید', $html);
+        $this->assertStringNotContainsString('cloud_upload', $html);
+    }
+
     public function test_alpine_roots_with_their_own_init_method_do_not_call_it_a_second_time(): void
     {
         foreach ([
@@ -312,7 +363,7 @@ class ViewConventionTest extends TestCase
 
     public function test_form_button_with_href_renders_an_anchor_and_maps_disabled_to_aria(): void
     {
-        $html = Blade::render('<x-ui.buttons.form href="/correspondence/12/pdf" variant="secondary" disabled>دریافت PDF</x-ui.buttons.form>');
+        $html = Blade::render('<x-ui.buttons.form href="/correspondence/12/pdf" variant="primary" disabled>دریافت PDF</x-ui.buttons.form>');
 
         $this->assertMatchesRegularExpression('/^\s*<a[\s>]/', $html);
         $this->assertStringContainsString('href="/correspondence/12/pdf"', $html);
@@ -321,6 +372,68 @@ class ViewConventionTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/\sdisabled(?==|\s|>)/', $html); // no bare disabled attribute (Tailwind's disabled:* classes are fine)
         $this->assertStringNotContainsString('type="button"', $html);
         $this->assertStringContainsString('دریافت PDF', $html);
+    }
+
+    public function test_tags_component_renders_a_deduplicated_capped_datalist_without_chosen_tags_and_none_when_empty(): void
+    {
+        view()->share('errors', new ViewErrorBag());
+        $suggestions = ['الف', 'الف', 'ب', 'ج', ...array_map(fn ($n) => "s{$n}", range(1, 80))];
+        $html = Blade::render('<x-ui.forms.tags label="L" name="t" prefix="demo" :tags="[\'ب\']" :suggestions="$suggestions"/>', ['suggestions' => $suggestions]);
+
+        $this->assertSame(1, substr_count($html, '<datalist'));
+        $this->assertStringContainsString('id="demo-suggestions"', $html);
+        $this->assertStringContainsString('list="demo-suggestions"', $html);
+        $this->assertSame(1, substr_count($html, 'value="الف"'));
+        $this->assertStringNotContainsString('value="ب"', $html);
+        $this->assertSame(50, substr_count($html, '<option '));
+
+        $plain = Blade::render('<x-ui.forms.tags label="L" name="t" :tags="[]"/>');
+        $this->assertStringNotContainsString('<datalist', $plain);
+        $this->assertStringNotContainsString('list=', $plain);
+
+        $chosen = Blade::render('<x-ui.forms.tags label="L" name="t" :tags="[\'الف\']" :suggestions="[\'الف\']"/>');
+        $this->assertStringNotContainsString('<datalist', $chosen);
+    }
+
+    public function test_collapsed_member_picker_opens_itself_only_when_its_model_has_an_error(): void
+    {
+        $candidates = [['id' => 1, 'name' => 'الف', 'dept_name' => 'ب']];
+        $render = fn () => Blade::render('<x-dashboard.member-picker model="memberIds" :candidates="$candidates" :collapsed="true"/>', ['candidates' => $candidates]);
+
+        view()->share('errors', new ViewErrorBag());
+        $clean = $render();
+        $this->assertStringContainsString('id="memberIds"', $clean);
+        $this->assertStringContainsString('tabindex="-1"', $clean);
+        $this->assertStringNotContainsString('up-error-open', $clean);
+
+        view()->share('errors', (new ViewErrorBag())->put('default', new MessageBag(['memberIds.0' => ['x']])));
+        $this->assertStringContainsString('wire:key="up-error-open"', $render());
+    }
+
+    public function test_maximize_overlay_passes_debounce_and_switches_hints_by_mode(): void
+    {
+        $debounced = Blade::render('<x-ui.forms.maximize-overlay title="T" debounce="500"/>');
+        $this->assertStringContainsString('x-model.debounce.500ms="value"', $debounced);
+        $this->assertStringContainsString('Ctrl + Enter', $debounced);
+
+        $plain = Blade::render('<x-ui.forms.maximize-overlay title="T"/>');
+        $this->assertStringContainsString('x-model="value"', $plain);
+
+        $single = Blade::render('<x-ui.forms.maximize-overlay title="T" single/>');
+        $this->assertStringNotContainsString('Ctrl + Enter', $single);
+
+        $submit = Blade::render('<x-ui.forms.maximize-overlay title="T" submit="send()"/>');
+        $this->assertStringContainsString('$store.app.touch', $submit);
+        $this->assertStringContainsString('دکمهٔ ارسال', $submit);
+    }
+
+    public function test_scroll_panel_is_natural_scroll_on_phones_and_viewport_capped_from_md(): void
+    {
+        $html = Blade::render('<x-ui.scroll-panel>x</x-ui.scroll-panel>');
+
+        $this->assertStringContainsString('md:h-screen', $html);
+        $this->assertStringContainsString('md:overflow-y-clip', $html);
+        $this->assertStringNotContainsString(' h-screen', $html);
     }
 
     private function viewFiles(array $roots = ['resources/views/livewire', 'resources/views/layouts']): \Generator

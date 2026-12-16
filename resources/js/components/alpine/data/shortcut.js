@@ -3,13 +3,41 @@ import { clearVisits, readVisits, visitIdForItem } from '../../../core/nav-track
 const USAGE_KEY = 'qa.usage';
 const PINNED_KEY = 'qa.pinned';
 const MAX_SHORTCUTS = 8;
+
+export const PINS_KEY = PINNED_KEY;
+export const PINS_EVENT = 'qa-pinned';
+export const PIN_LIMIT = MAX_SHORTCUTS;
+export const OLD_PINS_KEY = 'pinned-menu-items';
+
+export function readPins() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(PINNED_KEY));
+        return Array.isArray(saved) ? saved : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+export function writePins(list) {
+    let saved = true;
+    try {
+        localStorage.setItem(PINNED_KEY, JSON.stringify(list));
+    } catch (e) {
+        saved = false;
+    }
+    window.dispatchEvent(new Event(PINS_EVENT));
+    return saved;
+}
+
+export const eligiblePinCount = (list, exists) => list.filter(exists).length;
+
 const RECENT_COUNT = 3;
 const DEBOUNCE_MS = 800;
 const MS_PER_DAY = 86400000;
 const COUNT_WEIGHT = 2;
 const RECENCY_BOOST = 5;
 
-export default function shortcut(catalog = []) {
+export default function shortcut(catalog = [], { recent: recentCount = RECENT_COUNT, track: trackUsage = true } = {}) {
     return {
         catalog,
         usage: {},
@@ -18,6 +46,7 @@ export default function shortcut(catalog = []) {
         editing: false,
         _last: { key: null, at: 0 },
         _switchTabHandler: null,
+        _pinsHandler: null,
 
         init() {
             this.usage = this._read(USAGE_KEY, {});
@@ -30,7 +59,21 @@ export default function shortcut(catalog = []) {
                 if (tab) this._trackTab(tab);
             };
 
-            window.addEventListener('switch-tab', this._switchTabHandler);
+            this._pinsHandler = (e) => {
+                if (!e.key || e.key === PINNED_KEY) this.pinned = readPins();
+            };
+
+            if (trackUsage) {
+                window.addEventListener('switch-tab', this._switchTabHandler);
+                window.addEventListener(PINS_EVENT, this._pinsHandler);
+                window.addEventListener('storage', this._pinsHandler);
+            }
+        },
+
+        reload() {
+            this.usage = this._read(USAGE_KEY, {});
+            this.pinned = this._read(PINNED_KEY, []);
+            this.visits = readVisits();
         },
 
         destroy() {
@@ -38,6 +81,8 @@ export default function shortcut(catalog = []) {
                 window.removeEventListener('switch-tab', this._switchTabHandler);
                 this._switchTabHandler = null;
             }
+            window.removeEventListener(PINS_EVENT, this._pinsHandler);
+            window.removeEventListener('storage', this._pinsHandler);
         },
 
         _read(key, fallback) {
@@ -55,7 +100,7 @@ export default function shortcut(catalog = []) {
         },
 
         track(key) {
-            if (!key) return;
+            if (!key || !trackUsage) return;
             const now = Date.now();
             if (this._last.key === key && now - this._last.at < DEBOUNCE_MS) return;
 
@@ -82,7 +127,7 @@ export default function shortcut(catalog = []) {
         },
 
         get manual() {
-            return this.pinned.length > 0;
+            return this.pinned.some(k => this.itemByKey(k));
         },
 
         get shortcuts() {
@@ -106,7 +151,7 @@ export default function shortcut(catalog = []) {
         get recent() {
             const byVisitId = new Map(this.catalog.map(i => [visitIdForItem(i), i]));
 
-            return this.visits.map(id => byVisitId.get(id)).filter(Boolean).slice(0, RECENT_COUNT);
+            return this.visits.map(id => byVisitId.get(id)).filter(Boolean).slice(0, recentCount);
         },
 
         clearRecent() {
@@ -127,9 +172,16 @@ export default function shortcut(catalog = []) {
         },
 
         open(item) {
+            this.go(item);
+        },
+
+        go(item) {
             if (!item) return;
 
-            if (item.type === 'tab') {
+            if (item.type === 'tab' && location.pathname !== '/dashboard') {
+                const href = item.target === 'home' ? '/dashboard' : `/dashboard?tab=${item.target}`;
+                window.Livewire ? window.Livewire.navigate(href) : (window.location.href = href);
+            } else if (item.type === 'tab') {
                 this.$dispatch('switch-tab', { tab: item.target });
             } else {
                 this.track(item.key);
@@ -143,8 +195,12 @@ export default function shortcut(catalog = []) {
 
         pin(key) {
             if (!this.pinned.includes(key)) {
+                if (eligiblePinCount(this.pinned, k => this.itemByKey(k)) >= MAX_SHORTCUTS) {
+                    this.$dispatch('toast', { message: 'لیست پر است', type: 'warning' });
+                    return;
+                }
                 this.pinned = [...this.pinned, key];
-                this._save(PINNED_KEY, this.pinned);
+                writePins(this.pinned);
             }
         },
 
@@ -152,7 +208,7 @@ export default function shortcut(catalog = []) {
             const newPinned = this.pinned.filter(k => k !== key);
             if (newPinned.length !== this.pinned.length) {
                 this.pinned = newPinned;
-                this._save(PINNED_KEY, this.pinned);
+                writePins(this.pinned);
             }
         },
 
@@ -164,13 +220,15 @@ export default function shortcut(catalog = []) {
             const a = [...this.pinned];
             [a[i], a[j]] = [a[j], a[i]];
             this.pinned = a;
-            this._save(PINNED_KEY, this.pinned);
+            writePins(this.pinned);
         },
 
         resetToSmart() {
-            if (this.pinned.length > 0) {
-                this.pinned = [];
-                this._save(PINNED_KEY, this.pinned);
+            this.pinned = [];
+            if (writePins(this.pinned)) {
+                try {
+                    localStorage.removeItem(OLD_PINS_KEY);
+                } catch (e) {}
             }
         },
     };

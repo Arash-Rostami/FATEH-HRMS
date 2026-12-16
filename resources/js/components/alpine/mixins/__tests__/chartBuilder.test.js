@@ -98,6 +98,23 @@ describe('chartBuilderMixin.buildOptions — merge logic', () => {
         expect(out.responsive).toBe(true);
         expect(out.maintainAspectRatio).toBe(false);
     });
+
+    test('sets Chart.defaults.font.family from --font-sans when Chart is loaded, no-op otherwise', () => {
+        const b = withMockedCssVars();
+        b.getCssVar = vi.fn((name) => name === '--font-sans' ? 'Yekan, IranYekan, sans-serif' : 'TEXT');
+        const previous = window.Chart;
+        window.Chart = { defaults: { font: {} } };
+
+        try {
+            b.buildOptions({});
+            expect(window.Chart.defaults.font.family).toBe('Yekan, IranYekan, sans-serif');
+
+            delete window.Chart;
+            expect(() => b.buildOptions({})).not.toThrow();
+        } finally {
+            window.Chart = previous;
+        }
+    });
 });
 
 describe('chartBuilderMixin.buildData — dataset color resolution', () => {

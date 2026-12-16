@@ -3821,6 +3821,32 @@ class ChannelTest extends TestCase
         $this->assertContains($other->id, array_map('intval', $component->get('createRecipientIds')));
     }
 
+    public function test_admin_bulk_pool_excludes_viewers(): void
+    {
+        [$owner, $member, $viewer] = $this->activeUsers(3);
+        $channel = $this->channelWithMembers($owner, [$member, $viewer]);
+        DB::table('channel_members')->where('channel_id', $channel->id)->where('user_id', $viewer->id)->update(['role' => ChannelRole::Viewer->value]);
+
+        $component = Livewire::actingAs($owner)->test(Main::class)->call('selectChannel', $channel->id)
+            ->call('openManageAdmins', $channel->id)->call('bulkSelectPeople', 'adminRecipientIds', 'all');
+
+        $selected = array_map('intval', $component->get('adminRecipientIds'));
+        $this->assertContains($member->id, $selected);
+        $this->assertNotContains($viewer->id, $selected);
+    }
+
+    public function test_create_bulk_selection_ignores_the_active_channels_locked_members(): void
+    {
+        [$owner, $admin, $other] = $this->activeUsers(3);
+        $channel = $this->channelWithMembers($owner, [$admin, $other]);
+        $this->promote($channel, $admin);
+
+        $component = Livewire::actingAs($admin)->test(Main::class)->call('selectChannel', $channel->id)
+            ->call('openCreate')->call('bulkSelectPeople', 'createRecipientIds', 'all');
+
+        $this->assertContains($owner->id, array_map('intval', $component->get('createRecipientIds')));
+    }
+
     public function test_bulk_selection_is_refused_for_a_member_without_admin_rights(): void
     {
         [$owner, $member] = $this->activeUsers(2);

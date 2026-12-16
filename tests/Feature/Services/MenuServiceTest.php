@@ -1003,6 +1003,23 @@ class MenuServiceTest extends TestCase
         $this->assertSame(Media::newFor($viewer->id)->exists(), (new UnseenMedia())->isActive());
     }
 
+    public function test_unseen_media_rev_ignores_a_backdated_upload(): void
+    {
+        $viewer = $this->activeUser();
+        $owner = $this->activeUser();
+        $this->actingAs($viewer);
+
+        $series = Media::factory()->series()->create(['user_id' => $owner->id, 'departments' => null, 'active' => true]);
+        Media::factory()->create(['parent_id' => $series->id, 'user_id' => $owner->id]);
+        $before = (new UnseenMedia())->rev();
+
+        $backdated = Media::factory()->series()->create(['user_id' => $owner->id, 'departments' => null, 'active' => true, 'report_date' => now()->subDays(90)->toDateString()]);
+        Media::factory()->create(['parent_id' => $backdated->id, 'user_id' => $owner->id]);
+
+        $this->assertSame((string) $series->id, (string) $before);
+        $this->assertSame((string) $before, (string) (new UnseenMedia())->rev());
+    }
+
     public function test_feed_post_photo_and_report_nudges_show_only_while_the_subject_is_active(): void
     {
         $user = $this->activeUser();

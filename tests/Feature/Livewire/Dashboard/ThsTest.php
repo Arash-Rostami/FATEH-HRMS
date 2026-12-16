@@ -198,12 +198,31 @@ class ThsTest extends TestCase
         Cache::forget('ths:submit:' . $requester->id . ':' . md5('Duplicate guard probe'));
     }
 
+    public function test_submit_ticket_rejects_an_exe_attachment()
+    {
+        Storage::fake('public');
+
+        $requester = $this->deptUser('PS', 'expert');
+
+        Livewire::actingAs($requester)
+            ->test(Main::class)
+            ->set('ticket.requestType', 'support')
+            ->set('ticket.priority', 'low')
+            ->set('ticket.subject', 'Exe attachment probe')
+            ->set('ticket.description', 'Submitting a ticket with a disallowed file.')
+            ->set('ticket.requestArea', 'vpn')
+            ->set('ticket.files', [UploadedFile::fake()->create('setup.exe', 10)])
+            ->call('submitTicket')
+            ->assertHasErrors();
+
+        $this->assertSame(0, Ticket::where('request_subject', 'Exe attachment probe')->count());
+    }
+
     public function test_submit_ticket_persists_attachment_when_file_added()
     {
         Storage::fake('public');
 
         $requester = $this->deptUser('PS', 'expert');
-        $key = Str::random(13);
         $file = UploadedFile::fake()->image('screenshot.png', 20, 20);
 
         Livewire::actingAs($requester)
@@ -213,7 +232,7 @@ class ThsTest extends TestCase
             ->set('ticket.subject', 'Attachment probe')
             ->set('ticket.description', 'Submitting a ticket with a file attachment.')
             ->set('ticket.requestArea', 'vpn')
-            ->set('ticket.files.' . $key, $file)
+            ->set('ticket.files', [$file])
             ->call('submitTicket')
             ->assertHasNoErrors();
 
@@ -1209,7 +1228,6 @@ class ThsTest extends TestCase
         Storage::fake('public');
 
         $requester = $this->deptUser('PS', 'expert');
-        $key = Str::random(13);
         $file = UploadedFile::fake()->image('photo.png', 20, 20)->mimeType('image/gif');
 
         $this->assertSame('png', $file->getClientOriginalExtension());
@@ -1222,7 +1240,7 @@ class ThsTest extends TestCase
             ->set('ticket.subject', 'Mime-ext probe')
             ->set('ticket.description', 'Submitting a ticket whose client filename extension differs from its mime.')
             ->set('ticket.requestArea', 'vpn')
-            ->set('ticket.files.' . $key, $file)
+            ->set('ticket.files', [$file])
             ->call('submitTicket')
             ->assertHasNoErrors();
 
@@ -1827,7 +1845,7 @@ class ThsTest extends TestCase
 
         Livewire::actingAs($staff)->test(Workspace::class, ['ticketId' => $ticket->id])
             ->call('releaseTicket')
-            ->assertDispatched('toast', type: 'error');
+            ->assertHasErrors('replyForm.body');
         $this->assertSame($staff->id, Ticket::find($ticket->id)->assigned_to);
 
         Livewire::actingAs($staff)->test(Workspace::class, ['ticketId' => $ticket->id])
@@ -2232,23 +2250,59 @@ class ThsTest extends TestCase
         $this->assertSame(1, Ticket::where('requester_id', $requester->id)->where('request_subject', 'Duplicate probe')->count());
     }
 
-    public function test_clearing_an_attachment_slot_does_not_block_the_submit(): void
+    public function test_removing_a_pending_attachment_does_not_block_the_submit(): void
     {
         Storage::fake('public');
         $requester = $this->deptUser('PS', 'expert');
-        $kept = Str::random(13);
-        $cleared = Str::random(13);
 
         Livewire::actingAs($requester)->test(Main::class)
             ->set('ticket.requestType', 'support')->set('ticket.requestArea', 'vpn')->set('ticket.priority', 'low')
-            ->set('ticket.subject', 'Cleared slot probe')->set('ticket.description', 'One slot emptied with the X.')
-            ->set('ticket.files.' . $kept, UploadedFile::fake()->image('keep.png', 20, 20))
-            ->set('ticket.files.' . $cleared, null)
+            ->set('ticket.subject', 'Cleared slot probe')->set('ticket.description', 'One file removed with the X.')
+            ->set('ticket.files', [
+                UploadedFile::fake()->image('drop.png', 20, 20),
+                UploadedFile::fake()->image('keep.png', 20, 20),
+            ])
+            ->call('removeTicketFile', 0)
             ->call('submitTicket')
             ->assertHasNoErrors();
 
         $ticket = Ticket::where('request_subject', 'Cleared slot probe')->firstOrFail();
         $this->assertCount(1, $ticket->requester_files);
+    }
+
+    public function test_remove_ticket_file_drops_one_pending_upload_and_reindexes(): void
+    {
+        Storage::fake('public');
+        $requester = $this->deptUser('PS', 'expert');
+
+        $component = Livewire::actingAs($requester)->test(Main::class)
+            ->set('ticket.files', [
+                UploadedFile::fake()->image('first.png', 20, 20),
+                UploadedFile::fake()->image('second.png', 20, 20),
+            ])
+            ->call('removeTicketFile', 0);
+
+        $files = $component->get('ticket.files');
+        $this->assertCount(1, $files);
+        $this->assertSame([0], array_keys($files));
+    }
+
+    public function test_submit_ticket_rejects_a_fourth_attachment(): void
+    {
+        Storage::fake('public');
+        $requester = $this->deptUser('PS', 'expert');
+
+        Livewire::actingAs($requester)->test(Main::class)
+            ->set('ticket.requestType', 'support')->set('ticket.requestArea', 'vpn')->set('ticket.priority', 'low')
+            ->set('ticket.subject', 'Four files probe')->set('ticket.description', 'One file over the limit.')
+            ->set('ticket.files', array_map(
+                fn (int $i) => UploadedFile::fake()->image("f{$i}.png", 20, 20),
+                range(1, 4)
+            ))
+            ->call('submitTicket')
+            ->assertHasErrors(['ticket.files']);
+
+        $this->assertSame(0, Ticket::where('request_subject', 'Four files probe')->count());
     }
 
     public function test_assignee_files_are_shown_to_the_requester_in_the_modal(): void
@@ -2381,7 +2435,7 @@ class ThsTest extends TestCase
 
         Livewire::actingAs($requester)->test(Main::class)
             ->assertSee($presenter->formatId($ticket->fresh()->toArray()))
-            ->assertSeeHtml('aria-label="امتیاز 5 از ۵"');
+            ->assertSeeHtml('aria-label="امتیاز ۵ از ۵"');
     }
 
     private function ticketArray(array $overrides = []): array
@@ -2564,22 +2618,16 @@ class ThsTest extends TestCase
         Livewire::actingAs($requester)->test(Main::class)
             ->call('viewTicket', $ticket->id)
             ->assertSeeHtml('aria-labelledby="ths-modal-title"')
-            ->assertSeeHtml('aria-controls="ths-modal-info"')
-            ->assertSeeHtml(':aria-expanded="info"')
-            ->assertSeeHtml('data-ths-info-toggle')
-            ->assertSeeHtml('id="ths-modal-info"')
+            ->assertDontSeeHtml('ths-modal-info')
+            ->assertDontSeeHtml('data-ths-info-toggle')
+            ->assertSee('مشخصات تیکت')
             ->assertSeeHtml('wire:key="tab-request"')
             ->assertSeeHtml('wire:key="tab-response"')
-            ->assertSeeHtml('wire:key="tab-info"')
-            ->assertSeeHtml('wire:key="tab-files"')
             ->assertSeeHtml('data-ths-handle')
             ->assertSeeHtml('wire:key="ths-modal-ball"')
             ->assertSeeHtml('wire:key="ths-info-ring"')
             ->assertSeeHtml('wire:key="ths-modal-strip"')
-            ->assertSee('در انتظار تعیین مسئول توسط مدیر واحد')
-            ->assertSee('توضیحات تیکت')
-            ->assertSee('مشخصات')
-            ->assertSee('پیوست‌ها');
+            ->assertSee('در انتظار تعیین مسئول توسط مدیر واحد');
     }
 
     public function test_quick_replies_render_only_for_assignee_head_or_elevated_viewers(): void
@@ -2650,7 +2698,7 @@ class ThsTest extends TestCase
             ->assertSeeHtml('data-ths-composer')
             ->assertSeeHtml('aria-label="متن پاسخ"')
             ->assertSeeHtml('wire:submit.prevent="postReply"')
-            ->assertSeeHtml("uploadMultiple('replyForm.files'")
+            ->assertSeeHtml("model: 'replyForm.files'")
             ->assertSeeHtml('wire:key="ths-drop-overlay"')
             ->assertSee('Ctrl+Enter')
             ->assertSeeHtml('wire:key="ths-workspace-effectiveness"')
@@ -2716,13 +2764,13 @@ class ThsTest extends TestCase
         $html = Livewire::actingAs($requester)->test(Main::class)->call('viewTicket', $ticket->id)->html();
         $modal = substr($html, strpos($html, '<template wire:key="ths-modal" x-teleport="body">'));
 
-        $this->assertStringContainsString(":class=\"max ? '' : 'bg-[var(--md-sys-color-primary)]/60'\"", $modal);
+        $this->assertStringContainsString(":class=\"max ? 'dialog-fx' : 'dialog-fx bg-[var(--md-sys-color-primary)]/60'\"", $modal);
         $this->assertStringContainsString('x-on:click.self="if (!max) closeModal()"', $modal);
         $this->assertStringContainsString('class="relative z-10 isolate w-full', $modal);
         $this->assertSame(1, substr_count($modal, 'x-on:click="closeModal()"'), 'only the backdrop (click.self) and the close button may close the modal on click');
         $this->assertStringNotContainsString('x-on:click.outside="closeModal', $modal);
         $this->assertStringContainsString('x-on:click="toggleMaximize()"', $modal);
-        $this->assertStringContainsString('x-on:click="info ? closeInfo() : openInfo()"', $modal);
+        $this->assertStringNotContainsString('openInfo()', $modal);
 
         preg_match_all('/<button(?![^>]*type="button")[^>]*>/u', substr($modal, 0, strpos($modal, 'data-ths-pane')), $untyped);
         $this->assertSame([], $untyped[0], 'every header / tab-row button must be type="button"');
@@ -2760,8 +2808,8 @@ class ThsTest extends TestCase
         $modal = substr($html, strpos($html, '<template wire:key="ths-modal" x-teleport="body">'));
 
         $this->assertStringContainsString('<template wire:key="ths-modal" x-teleport="body">', $html);
-        $this->assertStringContainsString('class="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6"', $modal);
-        $this->assertStringContainsString(":class=\"max ? '' : 'bg-[var(--md-sys-color-primary)]/60'\"", $modal);
+        $this->assertStringContainsString('class="fixed inset-0 z-[100] flex items-start sm:items-center justify-center pt-[10vh] px-4 pb-4 sm:p-6"', $modal);
+        $this->assertStringContainsString(":class=\"max ? 'dialog-fx' : 'dialog-fx bg-[var(--md-sys-color-primary)]/60'\"", $modal);
         $this->assertStringContainsString('class="relative z-10 isolate w-full max-w-4xl max-h-[90vh] rounded-2xl bg-[var(--md-sys-color-surface)]', $modal);
         $this->assertStringContainsString('x-data="thsModal()"', $modal);
         $this->assertStringContainsString("'max-widget': max || maxLeaving, 'max-widget-leaving': maxLeaving", $modal);
@@ -2773,7 +2821,10 @@ class ThsTest extends TestCase
         $this->assertStringContainsString('role="dialog"', $modal);
         $this->assertStringContainsString('aria-modal="true"', $modal);
         $this->assertStringNotContainsString('data-ths-pane class="flex-1 min-w-0 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar [container-type:size]" style', $modal);
-        $this->assertMatchesRegularExpression('/id="ths-modal-info"[^>]*class="absolute inset-y-0 left-0 z-30 /', $modal);
+        $this->assertStringNotContainsString('id="ths-modal-info"', $modal);
+        $this->assertStringContainsString('sm:min-h-[min(760px,85vh)]', $modal);
+        $this->assertStringContainsString('max-sm:h-[84dvh]', $modal);
+        $this->assertStringContainsString('x-show="shown && !isClosing"', $modal);
 
         $css = file_get_contents(resource_path('css/core/dashboard.css'));
         preg_match('/\.toast-floating\s*\{[^}]*z-index:\s*(\d+)/s', $css, $toast);
@@ -2842,16 +2893,73 @@ class ThsTest extends TestCase
 
         foreach (['mine', 'actionable', 'department'] as $filter) {
             $component->call('setListFilter', $filter)
-                ->assertSeeHtml('wire:key="ths-search-filters"')
+                ->assertSeeHtml('wire:key="ths-list-tools"')
                 ->assertSee('وضعیت تیکت')
-                ->assertSeeHtml('wire:key="ths-status-chip-all"')
-                ->assertSeeHtml('wire:key="ths-status-chip-open"')
-                ->assertSeeHtml('wire:key="ths-status-chip-in-progress"')
-                ->assertSeeHtml('wire:key="ths-status-chip-closed"')
-                ->assertSeeHtml("\$set('statusFilter', 'closed')")
+                ->assertSeeHtml('wire:key="ths-status-radio"')
+                ->assertSee('بسته‌شده')
+                ->assertSeeHtml('statusFilter')
                 ->assertDontSeeHtml('wire:key="ths-status-filter"')
                 ->assertDontSeeHtml('option-popover');
         }
+    }
+
+    public function test_forged_per_page_values_are_clamped_between_one_and_one_hundred(): void
+    {
+        $requester = User::factory()->create(['status' => 'active', 'presence' => 'onsite', 'role' => 'user']);
+        Livewire::withoutLazyLoading();
+
+        Livewire::actingAs($requester)->test(Main::class)
+            ->set('perPage', 5000)->assertSet('perPage', 100)
+            ->set('perPage', -3)->assertSet('perPage', 1)
+            ->set('inboxPerPage', 99999)->assertSet('inboxPerPage', 100)
+            ->set('inboxPerPage', 0)->assertSet('inboxPerPage', 1);
+    }
+
+    public function test_rating_is_refused_without_a_server_error_for_a_non_requester_or_an_already_rated_ticket(): void
+    {
+        $requester = User::factory()->create(['status' => 'active', 'presence' => 'onsite', 'role' => 'user']);
+        $stranger = User::factory()->create(['status' => 'active', 'presence' => 'onsite', 'role' => 'user']);
+        $ticket = Ticket::factory()->create(['requester_id' => $requester->id, 'status' => 'closed', 'satisfaction_score' => null, 'effectiveness' => '4', 'action_result' => null]);
+        Livewire::withoutLazyLoading();
+
+        $this->assertFalse(TicketAccessPolicy::canRate($ticket, $stranger));
+        $this->assertTrue(TicketAccessPolicy::canRate($ticket, $requester));
+
+        $component = Livewire::actingAs($requester)->test(Main::class)->assertSet('activeTab', 'rate');
+
+        $ticket->update(['satisfaction_score' => 5]);
+
+        $component->call('rate', 3)
+            ->call('submitRating')
+            ->assertHasNoErrors()
+            ->assertDispatched('toast', message: 'این تیکت دیگر قابل ارزیابی نیست.', type: 'error');
+
+        $this->assertSame(5.0, (float) $ticket->fresh()->satisfaction_score);
+        $this->assertFalse(TicketAccessPolicy::canRate($ticket->fresh(), $requester));
+    }
+
+    public function test_view_ticket_snapshot_drops_the_attachment_key_but_keeps_additional_notes(): void
+    {
+        $requester = User::factory()->create(['status' => 'active', 'presence' => 'onsite', 'role' => 'user']);
+        $ticket = Ticket::factory()->create(['requester_id' => $requester->id, 'status' => 'open', 'assigned_to' => null, 'additional_notes' => 'snapshot-note']);
+        Livewire::withoutLazyLoading();
+
+        $selected = Livewire::actingAs($requester)->test(Main::class)
+            ->call('viewTicket', $ticket->id)
+            ->get('selectedTicket');
+
+        $this->assertArrayNotHasKey('attachment', $selected);
+        $this->assertSame('snapshot-note', $selected['additional_notes']);
+    }
+
+    public function test_is_image_path_recognises_image_extensions_and_ignores_lookalike_names(): void
+    {
+        $presenter = new TicketPresenter();
+
+        $this->assertTrue($presenter->isImagePath('a.png'));
+        $this->assertFalse($presenter->isImagePath('gif_report.pdf'));
+        $this->assertFalse($presenter->isImagePath('scan-png-notes.pdf'));
+        $this->assertFalse($presenter->isImagePath(null));
     }
 
     public function test_rate_tab_opens_for_a_ticket_that_closed_after_the_page_loaded(): void
@@ -2860,7 +2968,7 @@ class ThsTest extends TestCase
         $ticket = Ticket::factory()->create(['requester_id' => $requester->id, 'status' => 'open', 'assigned_to' => null]);
         Livewire::withoutLazyLoading();
 
-        $component = Livewire::actingAs($requester)->test(Main::class)->assertSet('ticketToRate', null);
+        $component = Livewire::actingAs($requester)->test(Main::class)->assertSet('ticketToRateId', null);
 
         $component->call('switchTab', 'rate')->assertSet('activeTab', 'new');
 
@@ -2868,6 +2976,83 @@ class ThsTest extends TestCase
 
         $component->call('switchTab', 'rate')->assertSet('activeTab', 'rate');
         $this->assertSame($ticket->id, $component->instance()->ticketToRate->id);
+    }
+
+    public function test_switch_tab_repairs_a_stale_rating_ticket_id_once_the_ticket_was_rated_elsewhere(): void
+    {
+        $requester = User::factory()->create(['status' => 'active', 'presence' => 'onsite', 'role' => 'user']);
+        $ticket = Ticket::factory()->create([
+            'requester_id' => $requester->id,
+            'status' => 'closed',
+            'effectiveness' => '4',
+            'satisfaction_score' => null,
+            'action_result' => null,
+        ]);
+        Livewire::withoutLazyLoading();
+
+        $component = Livewire::actingAs($requester)->test(Main::class)
+            ->assertSet('ticketToRateId', $ticket->id)
+            ->assertSet('activeTab', 'rate');
+
+        $ticket->update(['satisfaction_score' => 5]);
+
+        $component->call('switchTab', 'new')
+            ->assertSet('ticketToRateId', null)
+            ->assertSet('activeTab', 'new');
+    }
+
+    public function test_presenter_view_helpers_label_days_requesters_files_and_closing_state(): void
+    {
+        $presenter = new TicketPresenter();
+        $requester = $this->deptUser('PS', 'expert');
+        $this->actingAs($requester);
+
+        $this->assertSame('امروز', $presenter->dayLabel(now()));
+        $this->assertSame('دیروز', $presenter->dayLabel(now()->subDay()));
+        $this->assertSame('—', $presenter->dayLabel(null));
+        $this->assertSame('شما', $presenter->requesterLabel(['requester_id' => $requester->id]));
+        $this->assertSame('نیکا', $presenter->requesterLabel(['requester_id' => 0, 'requester' => ['name' => 'نیکا']]));
+        $this->assertSame('a.pdf', $presenter->fileName(['file' => 'x/y/a.pdf']));
+        $this->assertSame('گزارش', $presenter->fileName(['name' => 'گزارش', 'file' => 'x/a.pdf']));
+
+        $ticket = Ticket::factory()->create(['requester_id' => $requester->id, 'status' => 'closed', 'satisfaction_score' => 0]);
+        $state = $presenter->closingState($ticket, false);
+        $this->assertTrue($state['showRating']);
+        $this->assertFalse((bool) $state['showEffectiveness']);
+        $this->assertSame('—', $state['effectSummary']);
+        $this->assertCount(5, $state['effectLabels']);
+    }
+
+    public function test_workspace_info_returns_the_whitelisted_snapshot_without_contact_details(): void
+    {
+        $requester = $this->deptUser('PS', 'expert');
+        $assignee = $this->deptUser('PS', 'expert');
+        $ticket = Ticket::factory()->create([
+            'requester_id' => $requester->id,
+            'status' => 'in-progress',
+            'assigned_to' => $assignee->id,
+        ]);
+
+        $component = Livewire::actingAs($requester)->test(Workspace::class, ['ticketId' => $ticket->id]);
+        $info = $component->instance()->info;
+
+        $this->assertSame($ticket->id, $info['id']);
+        $this->assertArrayHasKey('timeline', $info);
+        $this->assertArrayHasKey('requester_avatar', $info);
+        $this->assertEqualsCanonicalizing(['id', 'name'], array_keys($info['requester']));
+        $this->assertStringNotContainsString($requester->email, json_encode($info));
+        $this->assertSame([], Livewire::actingAs($requester)->test(Workspace::class, ['ticketId' => $ticket->id, 'embedded' => true])->instance()->info);
+    }
+
+    public function test_create_form_keeps_its_keyed_fields_row_with_a_screen_reader_only_priority_label(): void
+    {
+        $user = $this->deptUser('PS', 'expert');
+        Livewire::withoutLazyLoading();
+
+        $html = Livewire::actingAs($user)->test(Main::class)->set('ticket.targetDepartment', 'PS')->html();
+
+        $this->assertStringContainsString('wire:key="ths-create-fields"', $html);
+        $this->assertStringContainsString('md:flex-[1.3] min-w-0 space-y-1.5 [&_.md3-input-group>p]:sr-only', $html);
     }
 
     public function test_effectiveness_chip_marks_only_the_stored_value_as_checked(): void
@@ -4237,7 +4422,7 @@ class ThsTest extends TestCase
         $component = Livewire::actingAs($user)->test(Main::class);
 
         $this->assertStringContainsString('$wire.switchTab(&#039;log&#039;)', $component->html());
-        $this->assertStringNotContainsString('moreTrigger', $component->html());
+        $this->assertStringContainsString('wire:key="ths-title-links"', $component->html());
 
         $component->call('switchTab', 'log')->assertSet('activeTab', 'log');
 

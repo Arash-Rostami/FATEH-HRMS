@@ -9,6 +9,7 @@ use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -82,6 +83,22 @@ class AuthorityTest extends TestCase
 
         Livewire::actingAs($user)
             ->test(Main::class)
+            ->assertSet('activeDept', 'AU1');
+    }
+
+    public function test_home_dept_is_the_reset_target_after_switching_departments(): void
+    {
+        $this->dept('AU1');
+        $this->dept('AU2');
+        $user = User::factory()->create(['status' => 'active']);
+        Profile::factory()->create(['user_id' => $user->id, 'department_id' => 'AU1']);
+
+        Livewire::actingAs($user)
+            ->test(Main::class)
+            ->assertSet('homeDept', 'AU1')
+            ->call('setDept', 'AU2')
+            ->assertSet('activeDept', 'AU2')
+            ->call('setDept', 'AU1')
             ->assertSet('activeDept', 'AU1');
     }
 
@@ -419,7 +436,7 @@ class AuthorityTest extends TestCase
         $this->assertMatchesRegularExpression('/w-6 text-center">\s*۰۱/u', $html);
     }
 
-    public function test_search_input_targets_the_authorities_island_and_the_list_sits_in_it(): void
+    public function test_search_input_is_not_scoped_to_the_authorities_island(): void
     {
         Department::firstOrCreate(['code' => 'IT'], ['name' => 'IT']);
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
@@ -428,8 +445,30 @@ class AuthorityTest extends TestCase
 
         $html = Livewire::actingAs($user)->test(Main::class)->html();
 
-        $this->assertSame(1, substr_count($html, 'wire:island="authorities"'));
+        $this->assertMatchesRegularExpression('/<input\b(?=[^>]*wire:model\.live\.debounce\.500ms="search")(?![^>]*wire:island=)[^>]*>/s', $html);
         $this->assertStringContainsString('wire:key="authority-' . $authority->id . '"', $html);
+    }
+
+    public function test_page_size_rejects_client_updates(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $component = Livewire::actingAs($user)->test(Main::class);
+
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+        $component->set('perPage', -1);
+    }
+
+    public function test_unsupported_view_falls_back_to_details(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+
+        Livewire::withQueryParams(['tab' => 'unsupported'])
+            ->actingAs($user)
+            ->test(Main::class)
+            ->assertSet('activeTab', 'manager')
+            ->call('switchTab', 'employee')
+            ->call('switchTab', 'unsupported')
+            ->assertSet('activeTab', 'manager');
     }
 
     public function test_title_bar_keeps_the_legend_behind_the_phone_menu(): void
@@ -450,8 +489,8 @@ class AuthorityTest extends TestCase
         Livewire::withoutLazyLoading();
         $component = Livewire::actingAs($user)->test(Main::class);
 
-        $this->assertStringContainsString('$wire.switchTab(&#039;employee&#039;)', $component->html());
-        $this->assertStringNotContainsString('moreTrigger', $component->html());
+        $this->assertStringContainsString('switchTab(&#039;employee&#039;)', $component->html());
+        $this->assertStringContainsString('نمای خلاصه', $component->html());
         $this->assertSame(0, preg_match('/ اختیار\s*<\/span>/u', $component->html()));
         $this->assertStringContainsString('باز کردن همه', $component->html());
 
@@ -459,6 +498,74 @@ class AuthorityTest extends TestCase
 
         $html = $component->html();
         $this->assertStringContainsString('اختیارات سازمانی (نمای خلاصه)', $html);
-        $this->assertStringContainsString('$wire.switchTab(&#039;manager&#039;)', $html);
+        $this->assertStringContainsString('switchTab(&#039;manager&#039;)', $html);
+    }
+
+    public function test_load_more_stops_at_100_and_asks_to_narrow_the_search(): void
+    {
+        $this->dept('AUCAP');
+        $user = User::factory()->create(['status' => 'active']);
+        Profile::factory()->create(['user_id' => $user->id, 'department_id' => 'AUCAP']);
+        for ($i = 0; $i < 101; $i++) {
+            Authority::factory()->create([
+                'department_id' => 'AUCAP',
+                'user_id' => $user->id,
+                'details' => ['duty' => "CAP-DUTY-$i"],
+            ]);
+        }
+
+        $component = Livewire::actingAs($user)->test(Main::class);
+        for ($i = 0; $i < 4; $i++) {
+            $component->call('loadMore');
+        }
+
+        $component->assertSet('perPage', 100)
+            ->call('loadMore')
+            ->assertSet('perPage', 100)
+            ->assertDontSee('$wire.loadMore()', false)
+            ->assertSee('جست‌وجو را محدودتر کنید');
+    }
+
+    public function test_opened_row_renders_the_full_duty(): void
+    {
+        $this->dept('AUDTY');
+        $user = User::factory()->create(['status' => 'active']);
+        Profile::factory()->create(['user_id' => $user->id, 'department_id' => 'AUDTY']);
+        Authority::factory()->create([
+            'department_id' => 'AUDTY',
+            'user_id' => $user->id,
+            'details' => ['duty' => str_repeat('شرح ', 40) . 'FULL-DUTY-END'],
+        ]);
+
+        $html = Livewire::actingAs($user)->test(Main::class)->html();
+
+        $this->assertMatchesRegularExpression('/leading-7[^>]*>[^<]*FULL-DUTY-END/s', $html);
+        $this->assertStringContainsString('truncate', $html);
+    }
+
+    public function test_new_rows_read_the_current_expand_state(): void
+    {
+        $this->dept('AUEXP');
+        $user = User::factory()->create(['status' => 'active']);
+        Profile::factory()->create(['user_id' => $user->id, 'department_id' => 'AUEXP']);
+        Authority::factory()->create(['department_id' => 'AUEXP', 'user_id' => $user->id]);
+
+        $html = Livewire::actingAs($user)->test(Main::class)->html();
+
+        $this->assertStringContainsString('data-authority-page', $html);
+        $this->assertStringContainsString('data-authority-open', $html);
+        $this->assertStringContainsString("closest('[data-authority-page]')", $html);
+    }
+
+    public function test_row_trigger_exposes_whether_it_is_open(): void
+    {
+        $this->dept('AUARIA');
+        $user = User::factory()->create(['status' => 'active']);
+        Profile::factory()->create(['user_id' => $user->id, 'department_id' => 'AUARIA']);
+        Authority::factory()->create(['department_id' => 'AUARIA', 'user_id' => $user->id]);
+
+        $html = Livewire::actingAs($user)->test(Main::class)->html();
+
+        $this->assertMatchesRegularExpression('/<button\b(?=[^>]*x-bind:aria-expanded="open")(?![^>]*focus:outline-none)[^>]*>/s', $html);
     }
 }

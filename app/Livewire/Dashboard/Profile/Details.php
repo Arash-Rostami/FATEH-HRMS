@@ -67,5 +67,6 @@ class Details extends Component
         $action->execute($this->form);
 
         $this->dispatch('toast', message: 'اطلاعات تکمیلی با موفقیت ذخیره شد.', type: 'success');
+        $this->dispatch('profile-saved');
     }
 }

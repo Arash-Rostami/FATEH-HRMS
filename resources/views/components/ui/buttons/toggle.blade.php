@@ -18,7 +18,7 @@
         : 'flex items-center gap-3 px-4 py-2 transition-all hover:brightness-95 active:scale-[0.98]';
 
     if (!$isDetailed && $bordered) {
-        $defaultClasses .= ' rounded-xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)]';
+        $defaultClasses .= ' rounded-xl bg-[var(--md-sys-color-surface-container-highest)]';
     }
 @endphp
 
@@ -31,7 +31,7 @@
 >
     {{-- Left content --}}
     @if ($isDetailed)
-        <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">
+        <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">
             <span class="material-symbols-rounded text-base">{{ $icon }}</span>
         </div>
 
@@ -58,35 +58,5 @@
         </span>
     @endif
 
-    <div
-        @if($alpine && $alpineState)
-            class="relative w-12 h-6 rounded-full shrink-0 transition-all duration-200"
-        :class="{
-                'bg-[var(--md-sys-color-primary)]': {{ $alpineState }},
-                'bg-[var(--md-sys-color-surface-variant)]': !{{ $alpineState }}
-            }"
-    @else
-        @class([
-            'relative w-12 h-6 rounded-full shrink-0 transition-all duration-200',
-            'bg-[var(--md-sys-color-primary)]' => $checked,
-            'bg-[var(--md-sys-color-surface-variant)]' => !$checked,
-        ])
-        @endif
-    >
-        <div
-            @if($alpine && $alpineState)
-                class="absolute top-1 w-4 h-4 rounded-full shadow-sm transition-all duration-200"
-            :class="{
-                    'right-1 bg-[var(--md-sys-color-on-primary)]': {{ $alpineState }},
-                    'left-1 bg-[var(--md-sys-color-on-surface-variant)]': !{{ $alpineState }}
-                }"
-        @else
-            @class([
-                'absolute top-1 w-4 h-4 rounded-full shadow-sm transition-all duration-200',
-                'right-1 bg-[var(--md-sys-color-on-primary)]' => $checked,
-                'left-1 bg-[var(--md-sys-color-on-surface-variant)]' => !$checked,
-            ])
-            @endif
-        ></div>
-    </div>
+    <x-ui.forms.track :on="$checked" :alpine="$alpine && $alpineState ? $alpineState : null"/>
 </button>

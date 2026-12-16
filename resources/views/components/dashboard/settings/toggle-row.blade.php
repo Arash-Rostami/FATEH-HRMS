@@ -5,6 +5,7 @@
     'active',
     'action',
     'compact' => false,
+    'iconClass' => '',
 ])
 
 @php
@@ -38,13 +39,9 @@
     <div class="flex items-center {{ $compact ? 'gap-2.5' : 'gap-3' }}">
         <div class="{{ $compact ? 'w-7 h-7' : 'w-8 h-8' }} rounded-lg flex items-center justify-center transition-colors duration-200"
              :class="({{ $active }}) ? '{{ $toneClass }} {{ $toneText }}' : 'bg-[var(--md-sys-color-surface-container)] opacity-50'">
-            <span class="material-symbols-rounded {{ $compact ? '!text-[17px]' : 'text-[20px]' }}">{{ $icon }}</span>
+            <span class="material-symbols-rounded {{ $compact ? '!text-[17px]' : 'text-[20px]' }} {{ $iconClass }}">{{ $icon }}</span>
         </div>
         <span class="{{ $compact ? 'text-[13px]' : 'text-sm' }} font-medium {{ $textToneClass }}">{{ $label }}</span>
     </div>
-    <div class="relative w-9 h-5 rounded-full transition-colors duration-200"
-         :class="({{ $active }}) ? '{{ $toneClass }}' : 'bg-[var(--md-sys-color-outline-variant)]/30'">
-        <div class="absolute top-1 left-1 w-3 h-3 rounded-full bg-white transition-transform duration-200"
-             :class="({{ $active }}) ? 'translate-x-4' : 'translate-x-0'"></div>
-    </div>
+    <x-ui.forms.track size="sm" :alpine="$active"/>
 </button>

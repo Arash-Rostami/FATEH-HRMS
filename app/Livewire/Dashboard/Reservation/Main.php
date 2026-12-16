@@ -41,6 +41,9 @@ class Main extends Component
 
     private const HISTORY_QUERY_CAP = 500;
     private const GRID_PER_PAGE = 10;
+    private const LIST_MAX = 200;
+    private const RESOURCES_MAX = 200;
+    private const PINNED_MAX = 50;
     private const VIEWS = ['classic', 'avantgarde'];
     private const CANVAS_TABS = ['booking', 'grid'];
 
@@ -442,7 +445,7 @@ class Main extends Component
 
             $action->execute(auth()->user(), Resource::where('type', $this->activeTab)->findOrFail($resourceId), $start, $end, $isFullDay, $recurrence);
             $this->dispatch('toast', message: $action->skipped > 0
-                ? 'رزرو ثبت شد. ' . convertToPersian((string) $action->skipped) . ' نوبت به‌دلیل محدودیت رزرو یا هم‌زمانی ثبت نشد. نوبت‌های ثبت‌شده را در «تاریخچه من» ببینید.'
+                ? 'رزرو ثبت شد. ' . convertToPersian((string) $action->skipped) . ' نوبت به‌دلیل محدودیت رزرو یا هم‌زمانی ثبت نشد. نوبت‌های ثبت‌شده را در «تاریخچه» ببینید.'
                 : 'رزرو ثبت شد.', type: $action->skipped > 0 ? 'warning' : 'success');
             $this->invalidateAfterMutation();
         } catch (ModelNotFoundException $e) {
@@ -467,7 +470,7 @@ class Main extends Component
             $this->invalidateAfterMutation();
         } catch (ModelNotFoundException $e) {
             report($e);
-            $this->dispatch('toast', message: 'این رزرو دیگر در دسترس نیست. «تاریخچه من» را بررسی کنید.', type: 'error');
+            $this->dispatch('toast', message: 'این رزرو دیگر در دسترس نیست. «تاریخچه» را بررسی کنید.', type: 'error');
         } catch (Exception $e) {
             report($e);
             $this->dispatch('toast', message: $this->domainMessage($e), type: 'error');
@@ -477,7 +480,8 @@ class Main extends Component
     private function invalidateAfterMutation(): void
     {
         $this->invalidateResourceCache(false);
-        unset($this->activeLimitUsage, $this->cancelLimitUsage, $this->historyReservations, $this->gridReservations, $this->totalHistoryReservations);
+        unset($this->activeLimitUsage, $this->cancelLimitUsage);
+        $this->invalidateHistory();
     }
 
     public function focusRecord(int $id): void
@@ -575,6 +579,26 @@ class Main extends Component
         if ($name === 'recurPattern' && ! in_array($value, ['daily', 'weekly'], true)) {
             $this->recurPattern = 'daily';
         }
+
+        if ($name === 'activeHistoryTab' && ! (is_string($value) && isset(self::HISTORY_TAB_IDS[$value]))) {
+            $this->activeHistoryTab = 'upcoming';
+        }
+
+        if ($name === 'canvasTab' && ! in_array($value, self::CANVAS_TABS, true)) {
+            $this->canvasTab = 'booking';
+        }
+
+        if ($name === 'gridSort' && ! in_array($value, ['', 'time', 'resource'], true)) {
+            $this->gridSort = '';
+        }
+
+        if ($name === 'gridSortDir' && ! in_array($value, ['asc', 'desc'], true)) {
+            $this->gridSortDir = 'asc';
+        }
+
+        if (in_array($name, ['activeHistoryTab', 'historyShowAll', 'gridSort', 'gridSortDir'], true)) {
+            $this->invalidateHistory();
+        }
     }
 
     public static function getHistoryTabs(): array
@@ -585,13 +609,13 @@ class Main extends Component
     #[Computed]
     public function historyReservations()
     {
-        return $this->historyGroups()->take($this->historyLimit);
+        return $this->withCancelWarnings($this->historyGroups->take($this->historyLimit));
     }
 
     #[Computed]
     public function gridReservations()
     {
-        return $this->historyGroups()->take($this->gridLimit);
+        return $this->withCancelWarnings($this->historyGroups->take($this->gridLimit));
     }
 
     public function sortBy(string $column): void
@@ -608,7 +632,7 @@ class Main extends Component
         }
 
         $this->gridLimit = self::GRID_PER_PAGE;
-        unset($this->gridReservations);
+        unset($this->gridReservations, $this->historyGroups);
     }
 
     public function resetSort(): void
@@ -616,16 +640,17 @@ class Main extends Component
         $this->gridSort = '';
         $this->gridSortDir = 'asc';
         $this->gridLimit = self::GRID_PER_PAGE;
-        unset($this->gridReservations);
+        unset($this->gridReservations, $this->historyGroups);
     }
 
     public function loadMoreGrid(): void
     {
-        $this->gridLimit += self::GRID_PER_PAGE;
+        $this->gridLimit = min($this->gridLimit + self::GRID_PER_PAGE, self::LIST_MAX);
         unset($this->gridReservations);
     }
 
-    private function historyGroups()
+    #[Computed]
+    protected function historyGroups()
     {
         $showAll = $this->view === 'avantgarde' && $this->historyShowAll;
         $search = $this->view === 'avantgarde' ? $this->gridSearch : null;
@@ -635,7 +660,7 @@ class Main extends Component
             ->forHistoryTab($this->activeHistoryTab, $showAll, $search, $span);
 
         if ($this->view === 'avantgarde' && $this->gridPinned !== []) {
-            $ids = array_slice(array_map('intval', $this->gridPinned), 0, 50);
+            $ids = array_slice(array_map('intval', $this->gridPinned), 0, self::PINNED_MAX);
             $query->orderByRaw('CASE WHEN id IN ('.implode(',', $ids).') THEN 0 ELSE 1 END');
         }
 
@@ -658,9 +683,6 @@ class Main extends Component
                 $rep->setAttribute('series_count', $count);
                 $bucket = $showAll ? AvantgardePresenter::historyBucket($rep) : $this->activeHistoryTab;
                 $rep->setAttribute('history_bucket', $bucket);
-                if ($bucket === 'upcoming') {
-                    $rep->setAttribute('cancel_warning', $this->cancelWarningFor($rep, $count));
-                }
                 return $rep;
             })
             ->values();
@@ -669,7 +691,7 @@ class Main extends Component
             return $groups;
         }
 
-        $pinned = array_flip(array_map('intval', array_slice($this->gridPinned, 0, 50)));
+        $pinned = array_flip(array_map('intval', array_slice($this->gridPinned, 0, self::PINNED_MAX)));
         $key = $this->gridSort === 'resource'
             ? fn(Reservation $r) => mb_strtolower((string) ($r->resource->name ?? ''))
             : fn(Reservation $r) => $r->start_time;
@@ -681,41 +703,72 @@ class Main extends Component
         )->values();
     }
 
-    private function cancelWarningFor(Reservation $rep, int $count): ?string
+    private function withCancelWarnings($rows)
     {
-        if ($count <= 1) {
-            return null;
+        $candidates = $rows->filter(function (Reservation $rep): bool {
+            if ($rep->history_bucket !== 'upcoming' || !$rep->isCancellable() || $rep->parent_id === $rep->id) {
+                return false;
+            }
+            $type = $rep->resource?->type ?? '';
+            $allowPartial = $this->partialCancelCache[$type]
+                ??= (bool) ($this->validationService->getPolicies($type)['allow_partial_cancel'] ?? true);
+
+            return !$allowPartial;
+        });
+
+        if ($candidates->isNotEmpty()) {
+            $action = app(CancelAction::class);
+            $seriesRows = (new Reservation)->newCollection($candidates->all());
+            $seriesRows->whereNull('parent_id')->load('occurrences');
+            $seriesRows->whereNotNull('parent_id')->load('parent.occurrences');
+
+            foreach ($seriesRows as $rep) {
+                if ($action->seriesReservations($rep)->count() > 1) {
+                    $rep->setAttribute('cancel_warning', 'با تأیید، این رزرو و تکرارهای مرتبطی که هنوز قابل لغو هستند، با هم لغو می‌شوند.');
+                }
+            }
         }
 
-        $type = $rep->resource?->type ?? '';
-
-        $allowPartial = $this->partialCancelCache[$type]
-            ??= (bool) ($this->validationService->getPolicies($type)['allow_partial_cancel'] ?? true);
-
-        if ($allowPartial) {
-            return null;
-        }
-
-        return 'با تأیید، این رزرو و تکرارهای مرتبطی که هنوز قابل لغو هستند، با هم لغو می‌شوند.';
+        return $rows;
     }
 
     public function loadMoreHistory(): void
     {
-        $this->historyLimit += 5;
+        $this->historyLimit = min($this->historyLimit + 5, self::LIST_MAX);
         unset($this->historyReservations);
     }
 
     public function updatedGridPinned(): void
     {
+        $ids = array_filter(array_map('intval', array_filter($this->gridPinned, 'is_scalar')), fn (int $id) => $id > 0);
+        $this->gridPinned = array_slice(array_values(array_unique($ids)), 0, self::PINNED_MAX);
         $this->gridLimit = self::GRID_PER_PAGE;
-        unset($this->historyReservations, $this->gridReservations);
+        unset($this->historyReservations, $this->gridReservations, $this->historyGroups);
+    }
+
+    public function updatedResourcesLimit(): void
+    {
+        $this->resourcesLimit = max(6, min($this->resourcesLimit, self::RESOURCES_MAX));
+        unset($this->resources);
+    }
+
+    public function updatedHistoryLimit(): void
+    {
+        $this->historyLimit = max(5, min($this->historyLimit, self::LIST_MAX));
+        unset($this->historyReservations);
+    }
+
+    public function updatedGridLimit(): void
+    {
+        $this->gridLimit = max(self::GRID_PER_PAGE, min($this->gridLimit, self::LIST_MAX));
+        unset($this->gridReservations);
     }
 
     public function updatedGridSearch(): void
     {
         $this->historyLimit = 5;
         $this->gridLimit = self::GRID_PER_PAGE;
-        unset($this->historyReservations, $this->gridReservations, $this->totalHistoryReservations);
+        $this->invalidateHistory();
     }
 
     public function applyDateSpan(): void
@@ -727,7 +780,7 @@ class Main extends Component
 
         $this->gridLimit = self::GRID_PER_PAGE;
         $this->appliedDateParts = $this->dateParts();
-        unset($this->historyReservations, $this->gridReservations, $this->totalHistoryReservations);
+        $this->invalidateHistory();
     }
 
     public function clearDateSpan(): void
@@ -740,7 +793,7 @@ class Main extends Component
         $this->fromYear = $this->fromMonth = $this->fromDay = $this->toYear = $this->toMonth = $this->toDay = null;
         $this->gridLimit = self::GRID_PER_PAGE;
         $this->appliedDateParts = $this->dateParts();
-        unset($this->historyReservations, $this->gridReservations, $this->totalHistoryReservations);
+        $this->invalidateHistory();
     }
 
     public function dateSpanActive(): bool
@@ -769,12 +822,12 @@ class Main extends Component
         $this->historyShowAll = true;
         $this->historyLimit = 5;
         $this->gridLimit = self::GRID_PER_PAGE;
-        unset($this->historyReservations, $this->gridReservations, $this->totalHistoryReservations);
+        $this->invalidateHistory();
     }
 
     public function loadMoreResources(): void
     {
-        $this->resourcesLimit += 6;
+        $this->resourcesLimit = min($this->resourcesLimit + 6, self::RESOURCES_MAX);
         unset($this->resources);
     }
 
@@ -910,6 +963,7 @@ class Main extends Component
     public function updatedView(string $view): void
     {
         $this->view = 'classic';
+        $this->invalidateHistory();
         $this->toggleView($view);
     }
 
@@ -920,6 +974,7 @@ class Main extends Component
         }
 
         $this->view = $view;
+        $this->invalidateHistory();
         session(['reservation_view_mode' => $view]);
     }
 
@@ -1073,7 +1128,7 @@ class Main extends Component
     public function resources()
     {
         return $this->resourceQuery()
-            ->limit($this->resourcesLimit)->get();
+            ->limit(max(6, min($this->resourcesLimit, self::RESOURCES_MAX)))->get();
     }
 
     #[Computed]
@@ -1124,6 +1179,12 @@ class Main extends Component
 
     public function setFacet(string $key, string $value): void
     {
+        $facet = array_column($this->facets, null, 'key')[$key] ?? null;
+
+        if (! $facet || ! in_array($value, array_map('strval', array_column($facet['options'], 'value')), true)) {
+            return;
+        }
+
         $this->facetFilters[$key] = ($this->facetFilters[$key] ?? null) === $value ? null : $value;
         $this->facetFilters = array_filter($this->facetFilters, fn($v) => $v !== null);
         $this->invalidateResourceCache();
@@ -1170,7 +1231,7 @@ class Main extends Component
             $this->historyShowAll = false;
             $this->historyLimit = 5;
             $this->gridLimit = self::GRID_PER_PAGE;
-            unset($this->historyReservations, $this->gridReservations, $this->totalHistoryReservations);
+            $this->invalidateHistory();
             return;
         }
 
@@ -1182,6 +1243,24 @@ class Main extends Component
 
     #[Computed]
     public function totalHistoryReservations()
+    {
+        return min(self::LIST_MAX, $this->uncappedHistoryTotal);
+    }
+
+    public function historyPaging(int $shown): array
+    {
+        $more = $shown < min(self::LIST_MAX, $this->historyGroups->count());
+
+        return ['more' => $more, 'capped' => !$more && $shown < $this->uncappedHistoryTotal];
+    }
+
+    private function invalidateHistory(): void
+    {
+        unset($this->historyReservations, $this->gridReservations, $this->historyGroups, $this->totalHistoryReservations, $this->uncappedHistoryTotal);
+    }
+
+    #[Computed]
+    protected function uncappedHistoryTotal(): int
     {
         $showAll = $this->view === 'avantgarde' && $this->historyShowAll;
         $search = $this->view === 'avantgarde' ? $this->gridSearch : null;
@@ -1196,7 +1275,7 @@ class Main extends Component
     #[Computed]
     public function totalResources()
     {
-        return $this->resourceQuery()->count();
+        return min(self::RESOURCES_MAX, $this->resourceQuery()->count());
     }
 
     protected function recordFocusType(): string

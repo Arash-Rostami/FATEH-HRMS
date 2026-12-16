@@ -18,14 +18,14 @@
         @foreach($this->calendarDays as $index => $day)
             @if($day === null)
                 <div wire:key="empty-{{ $index }}"
-                     class="aspect-[1/0.85] bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-low)_30%,transparent)]  rounded-[14px]"></div>
+                     class="aspect-[1/0.85] bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-low)_30%,transparent)]  rounded-2xl shadow-sm"></div>
             @else
                 <button
                     wire:key="day-{{ $day['date'] }}"
                     wire:click="selectDate('{{ $day['date'] }}')"
                     @if($day['hasHoliday']) title="{{ $day['holidayTitle'] }}" @endif
                     @class([
-                        'group relative aspect-[1/0.85] w-full rounded-[14px] transition-all duration-300 ease-out flex flex-col items-center justify-start p-1.5 md:p-0 md:pt-1.5 gap-0.5 overflow-hidden isolate outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] slide-up',
+                        'group relative aspect-[1/0.85] w-full rounded-2xl transition-all duration-300 ease-out flex flex-col items-center justify-start p-1.5 md:p-0 md:pt-1.5 gap-0.5 overflow-hidden isolate outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] slide-up',
 
                         'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_10px_28px_color-mix(in_srgb,var(--md-sys-color-primary)_50%,transparent)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.6)] z-20 font-bold ring-1 ring-[var(--md-sys-color-primary)]' => $day['isSelected'],
 

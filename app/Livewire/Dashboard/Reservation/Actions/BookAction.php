@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Services\Reservation\ReservationRefusedException;
 use App\Services\Reservation\ValidationService;
 use Carbon\Carbon;
-use Exception;
 use Illuminate\Support\Facades\DB;
 
 class BookAction
@@ -59,7 +58,7 @@ class BookAction
 
             try {
                 $this->validator->validateBooking($booker, $resource, $occStart, $occEnd, $isFullDay);
-            } catch (Exception) {
+            } catch (ReservationRefusedException) {
                 $this->skipped++;
                 continue;
             }

@@ -50,7 +50,7 @@ class SkillUserPresenter
         $missing = $ids->diff(array_keys($this->userCache));
 
         if ($missing->isNotEmpty()) {
-            User::whereIn('id', $missing)->get()->each(function (User $user) {
+            User::with('profile')->whereIn('id', $missing)->get()->each(function (User $user) {
                 $this->userCache[$user->id] = $user;
             });
         }
@@ -97,7 +97,7 @@ class SkillUserPresenter
             return;
         }
 
-        User::whereIn('id', $ids)->get()->each(function (User $user) {
+        User::with('profile')->whereIn('id', $ids)->get()->each(function (User $user) {
             $this->userCache[$user->id] = $user;
         });
     }

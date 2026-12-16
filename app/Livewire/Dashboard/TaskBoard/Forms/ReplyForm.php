@@ -15,8 +15,8 @@ class ReplyForm extends Form
     protected function rules(): array
     {
         return [
-            'files' => 'nullable|array|max:3',
-            'files.*' => 'file|max:' . config('uploads.document') . '|mimes:jpeg,png,gif,bmp,webp,svg,pdf,doc,docx,xls,xlsx,odt,ods',
+            'files' => 'nullable|array|max:' . config('uploads.max_files.reply'),
+            'files.*' => 'file|max:' . config('uploads.document') . '|mimes:' . uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'opendoc'),
         ];
     }
 

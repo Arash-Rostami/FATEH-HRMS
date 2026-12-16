@@ -9,49 +9,51 @@
     <template x-teleport="body">
     <div x-cloak
          x-show="open"
+         x-layer="open"
          x-transition:enter="animate-slide-down"
          x-transition:leave="animate-slide-down-out"
          @click.self="open = false"
          dir="rtl"
-         class="fixed inset-0 z-[201] flex items-start justify-center pt-[8vh] px-4 pb-4 bg-[var(--md-sys-color-primary)]/60">
+         class="dialog-fx fixed inset-0 z-[201] flex items-start justify-center pt-[8vh] px-4 pb-4 bg-[var(--md-sys-color-primary)]/60">
 
-        <div @click.stop class="w-full max-w-3xl flex flex-col h-[75vh] rounded-[28px] modal-lift overflow-hidden bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)]">
+        <div @click.stop class="dialog-card w-full max-w-3xl flex flex-col h-[75vh] rounded-2xl modal-lift overflow-hidden bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)]">
 
             {{-- Header / Search Bar --}}
-            <div class="flex items-center gap-2 md:gap-4 px-4 md:px-6 py-5 border-b border-[var(--md-sys-color-outline-variant)]/15 bg-[var(--md-sys-color-surface-container)]/40">
-                <span class="material-symbols-rounded text-[32px] text-[var(--md-sys-color-primary)] transition-all duration-300">
-                    {{ $mode === 'content' ? 'travel_explore' : 'search' }}
-                </span>
-
-                <input x-ref="searchInput"
-                       wire:model.live.debounce.{{ $mode === 'content' ? '300' : '150' }}ms="query"
-                       type="text"
-                       placeholder="{{ $mode === 'content' ? 'جستجوی محتوا در ۶ ماه اخیر (اسناد، گزارش‌ها، تیکت‌ها…)' : 'جستجو در بخش‌های مختلف سیستم...' }}"
-                       class="w-full bg-transparent border-none outline-none text-[var(--md-sys-color-on-surface)] placeholder-[var(--md-sys-color-on-surface-variant)]/40 text-xl font-medium h-12"
+            <div class="[&_.md3-label]:!text-[var(--md-sys-color-on-surface-variant)] [&_.group>div.pointer-events-none]:!text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-2 md:gap-4 px-4 md:px-6 py-5 border-b border-[var(--md-sys-color-outline-variant)]/15 bg-[var(--md-sys-color-surface-container)]/40">
+                <div class="flex-1 min-w-0">
+                <x-ui.forms.search
+                       name="command-palette-query"
+                       model="query"
+                       :debounce="$mode === 'content' ? 300 : 150"
+                       :icon="$mode === 'content' ? 'travel_explore' : 'search'"
+                       :maximizable="false"
+                       class="!bg-[var(--md-sys-color-surface-container-highest)] focus:!bg-[var(--md-sys-color-surface-container-highest)] !border-0 focus:!border-0 focus:!ring-0 focus:!shadow-none"
+                       :placeholder="$mode === 'content' ? 'جستجوی محتوا در ۶ ماه اخیر (اسناد، گزارش‌ها، تیکت‌ها…)' : 'جستجو در بخش‌های مختلف سیستم...'"
                        @keydown.down.prevent="selectedIndex = Math.min(selectedIndex + 1, ($wire.query.length > 1 ? $wire.results.length : recentSearches.length) - 1)"
                        @keydown.up.prevent="selectedIndex = Math.max(selectedIndex - 1, 0)"
                        @keydown.enter.prevent="
                            if ($wire.query.length > 1 && !resultsFresh) {
                                // debounced request still in flight, results are stale — ignore this Enter
                            } else if ($wire.query.length > 1 && $wire.results.length > 0 && $wire.results[selectedIndex]) {
-                               $wire.selectResult($wire.results[selectedIndex].action);
+                               pick($wire.results[selectedIndex].action, $event);
                            } else if ($wire.query.length <= 1 && recentSearches.length > 0 && recentSearches[selectedIndex]) {
-                               selectHistoryItem(recentSearches[selectedIndex]);
+                               selectHistoryItem(recentSearches[selectedIndex], $event);
                            }
-                       ">
+                       "/>
+                </div>
 
                 {{-- Mode Toggle --}}
                 <button wire:click="toggleMode"
-                        @click="selectedIndex = 0; $nextTick(() => $refs.searchInput.focus())"
+                        @click="selectedIndex = 0; $nextTick(() => document.getElementById('command-palette-query')?.focus())"
                         type="button"
                         :title="'{{ $mode === 'content' ? 'تغییر به ناوبری سریع' : 'تغییر به جستجوی محتوا' }}'"
-                        class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-all border whitespace-nowrap bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)]/20 hover:text-[var(--md-sys-color-primary)] hover:border-[var(--md-sys-color-primary)]/30 hover:shadow-sm hover:-translate-y-0.5">
+                        class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-primary)] hover:shadow-sm hover:-translate-y-0.5 bg-[var(--md-sys-color-surface-container-highest)]">
                     <span class="material-symbols-rounded text-[20px]">{{ $mode === 'content' ? 'bolt' : 'manage_search' }}</span>
                     <span class="hidden sm:inline">{{ $mode === 'content' ? 'ناوبری' : 'محتوا' }}</span>
                 </button>
 
                 <button @click="open = false"
-                        class="opacity-40 hover:opacity-100 hover:bg-[var(--md-sys-color-surface-container-highest)] px-2.5 py-1.5 bg-[var(--md-sys-color-surface-container-high)] rounded-lg text-xs font-mono transition-all border border-[var(--md-sys-color-outline)]/20 hover:shadow-sm">
+                        class="opacity-40 hover:opacity-100 hover:bg-[var(--md-sys-color-surface-container-highest)] px-2.5 py-1.5 rounded-lg text-xs font-mono transition-all hover:shadow-sm bg-[var(--md-sys-color-surface-container-highest)]">
                     ESC
                 </button>
             </div>
@@ -64,7 +66,7 @@
                         <button wire:click="searchAllHistory" wire:loading.attr="disabled"
                                 @click="selectedIndex = 0"
                                 type="button"
-                                class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] border border-[var(--md-sys-color-outline)]/20 hover:text-[var(--md-sys-color-primary)] hover:border-[var(--md-sys-color-primary)]/40 transition-all">
+                                class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-primary)] transition-all bg-[var(--md-sys-color-surface-container-highest)]">
                             <span class="material-symbols-rounded text-[16px]">history</span>
                             جستجو در کل تاریخ (فراتر از ۶ ماه اخیر)
                         </button>
@@ -73,7 +75,7 @@
 
                 @if($mode === 'content' && $allHistory)
                     <div wire:key="palette-all-history" class="flex justify-center pt-1 pb-1">
-                        <span class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-[var(--md-sys-color-primary-container)]/50 text-[var(--md-sys-color-on-primary-container)] border border-[var(--md-sys-color-primary)]/20">
+                        <span class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[var(--md-sys-color-primary-container)]/50 text-[var(--md-sys-color-on-primary-container)]">
                             <span class="material-symbols-rounded text-[16px]">all_inclusive</span>
                             جستجو در کل تاریخ فعال است
                         </span>
@@ -94,15 +96,15 @@
                                         <span class="material-symbols-rounded text-[18px] opacity-50">{{ $groupItems->first()['icon'] }}</span>
                                         <span class="text-xs font-bold opacity-60 uppercase tracking-widest">{{ $groupName }}</span>
                                     </div>
-                                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-[var(--md-sys-color-surface-container-high)] border border-[var(--md-sys-color-outline-variant)]/20 opacity-70">{{ convertToPersian($groupItems->count()) }}</span>
+                                    <span class="text-[10px] px-2 py-0.5 rounded-lg opacity-70 bg-[var(--md-sys-color-surface-container-highest)]">{{ convertToPersian($groupItems->count()) }}</span>
                                 </div>
 
                                 @foreach($groupItems as $result)
                                     @php $index = $flatIndex++; @endphp
-                                    <button class="w-full flex items-center gap-4 px-4 py-3 rounded-2xl transition-all duration-200 group text-right outline-none border border-transparent relative overflow-hidden mb-1"
+                                    <button class="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-200 group text-right outline-none relative overflow-hidden mb-1"
                                             :class="{ 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] shadow-sm': selectedIndex === {{ $index }}, 'hover:bg-[var(--md-sys-color-surface-container-low)]': selectedIndex !== {{ $index }} }"
-                                            @mouseenter="selectedIndex = {{ $index }}"
-                                            wire:click="selectResult('{{ $result['action'] }}')">
+                                            @mouseenter="selectedIndex = {{ $index }}; prefetch('{{ $result['action'] }}')"
+                                            @click="pick('{{ $result['action'] }}', $event)">
 
                                         <div class="absolute inset-y-3 start-0 w-1.5 rounded-e-full transition-all duration-300"
                                              :class="{ 'bg-[var(--md-sys-color-primary)] scale-y-100': selectedIndex === {{ $index }}, 'bg-transparent scale-y-0': selectedIndex !== {{ $index }} }"></div>
@@ -156,10 +158,10 @@
                                 نتایج جستجو
                             </div>
                             @foreach($results as $index => $result)
-                                <button class="w-full flex items-center gap-4 px-4 py-3 rounded-2xl transition-all duration-200 group text-right outline-none border border-transparent relative overflow-hidden mb-1"
+                                <button class="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-200 group text-right outline-none relative overflow-hidden mb-1"
                                         :class="{ 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] shadow-sm': selectedIndex === {{ $index }}, 'hover:bg-[var(--md-sys-color-surface-container-low)]': selectedIndex !== {{ $index }} }"
-                                        @mouseenter="selectedIndex = {{ $index }}"
-                                        wire:click="selectResult('{{ $result['action'] }}')">
+                                        @mouseenter="selectedIndex = {{ $index }}; prefetch('{{ $result['action'] }}')"
+                                        @click="pick('{{ $result['action'] }}', $event)">
 
                                     <div class="absolute inset-y-3 start-0 w-1.5 rounded-e-full transition-all duration-300"
                                          :class="{ 'bg-[var(--md-sys-color-primary)] scale-y-100': selectedIndex === {{ $index }}, 'bg-transparent scale-y-0': selectedIndex !== {{ $index }} }"></div>
@@ -176,9 +178,9 @@
                                                 {{ superClean($result['title'] ?? '', 80) }}
                                             </span>
                                             @if(str_contains($result['action'], 'tab:'))
-                                                <span class="text-[9px] px-2 py-0.5 rounded-md bg-[var(--md-sys-color-surface-variant)]/60 border border-[var(--md-sys-color-outline)]/20 font-bold opacity-80 ml-auto whitespace-nowrap">TAB</span>
+                                                <span class="text-[9px] px-2 py-0.5 rounded-lg font-bold opacity-80 ml-auto whitespace-nowrap bg-[var(--md-sys-color-surface-container-highest)]">TAB</span>
                                             @elseif(str_contains($result['action'], 'route:'))
-                                                <span class="text-[9px] px-2 py-0.5 rounded-md bg-[var(--md-sys-color-surface-variant)]/60 border border-[var(--md-sys-color-outline)]/20 font-bold opacity-80 ml-auto whitespace-nowrap">PAGE</span>
+                                                <span class="text-[9px] px-2 py-0.5 rounded-lg font-bold opacity-80 ml-auto whitespace-nowrap bg-[var(--md-sys-color-surface-container-highest)]">PAGE</span>
                                             @endif
                                         </div>
                                         <span class="text-xs opacity-70 truncate max-w-full block mt-0.5">
@@ -210,16 +212,16 @@
                         <div class="flex items-center justify-between px-3 py-2 mb-2 border-b border-[var(--md-sys-color-outline-variant)]/10">
                             <span class="text-xs font-bold opacity-50 uppercase tracking-widest">جستجوهای اخیر</span>
                             <button @click.stop="clearHistory()"
-                                    class="text-[10px] font-bold opacity-50 hover:opacity-100 hover:text-[var(--md-sys-color-error)] transition-colors cursor-pointer px-2 py-1 rounded-md hover:bg-[var(--md-sys-color-error-container)]/20">
+                                    class="text-[10px] font-bold opacity-50 hover:opacity-100 hover:text-[var(--md-sys-color-error)] transition-colors cursor-pointer px-2 py-1 rounded-lg hover:bg-[var(--md-sys-color-error-container)]/20">
                                 پاک کردن تاریخچه
                             </button>
                         </div>
 
                         <template x-for="(item, index) in recentSearches" :key="index">
-                            <button class="w-full flex items-center gap-4 px-4 py-3 rounded-2xl transition-all duration-200 group text-right outline-none border border-transparent mb-1"
+                            <button class="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-200 group text-right outline-none mb-1"
                                     :class="{ 'bg-[var(--md-sys-color-surface-container-high)] shadow-sm': selectedIndex === index, 'hover:bg-[var(--md-sys-color-surface-container)]': selectedIndex !== index }"
                                     @mouseenter="selectedIndex = index"
-                                    @click="selectHistoryItem(item)">
+                                    @click="selectHistoryItem(item, $event)">
 
                                 <div class="w-10 h-10 rounded-xl flex items-center justify-center bg-[var(--md-sys-color-surface-container-highest)]/50 group-hover:bg-[var(--md-sys-color-surface-container-highest)] transition-colors shrink-0">
                                     <span class="material-symbols-rounded text-[20px] opacity-60 group-hover:text-[var(--md-sys-color-primary)] group-hover:opacity-100 transition-colors">history</span>
@@ -243,7 +245,7 @@
                     <div wire:key="palette-idle" x-cloak x-show="recentSearches.length === 0"
                          class="px-4 py-4 h-full flex flex-col items-center justify-center">
                         <div class="text-center opacity-40 py-16">
-                            <div class="w-24 h-24 bg-[var(--md-sys-color-surface-container-high)] rounded-[32px] flex items-center justify-center mx-auto mb-6 rotate-3">
+                            <div class="w-24 h-24 bg-[var(--md-sys-color-surface-container-high)] rounded-2xl flex items-center justify-center mx-auto mb-6 rotate-3">
                                 <span class="material-symbols-rounded text-[48px] -rotate-3">manage_search</span>
                             </div>
                             <p class="text-base font-medium">برای شروع جستجو تایپ کنید...</p>
@@ -253,21 +255,25 @@
             </div>
 
             {{-- Metrics & Footer --}}
-            <div class="bg-[var(--md-sys-color-surface-container)]/60 px-4 md:px-6 py-3.5 border-t border-[var(--md-sys-color-outline-variant)]/15 flex items-center justify-between text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] rounded-b-[28px]">
+            <div class="max-md:hidden bg-[var(--md-sys-color-surface-container)]/60 px-4 md:px-6 py-3.5 border-t border-[var(--md-sys-color-outline-variant)]/15 flex items-center justify-between text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] rounded-b-[28px]">
 
                 {{-- Keyboard Shortcuts --}}
                 <div class="flex items-center gap-2 md:gap-5">
                     <span class="flex items-center gap-2">
-                        <kbd class="bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline)]/20 px-2 py-1 rounded-md shadow-sm min-w-[28px] text-center font-sans font-bold">Enter</kbd>
+                        <kbd class="px-2.5 py-1 rounded-lg shadow-sm min-w-[28px] text-center font-sans font-bold bg-[var(--md-sys-color-surface-container-highest)]">Enter</kbd>
                         انتخاب
                     </span>
                     <span class="flex items-center gap-2">
-                        <kbd class="bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline)]/20 px-2 py-1 rounded-md shadow-sm min-w-[28px] text-center font-sans font-bold">↓</kbd>
-                        <kbd class="bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline)]/20 px-2 py-1 rounded-md shadow-sm min-w-[28px] text-center font-sans font-bold">↑</kbd>
+                        <kbd class="px-2.5 py-1 rounded-lg shadow-sm min-w-[28px] text-center font-sans font-bold bg-[var(--md-sys-color-surface-container-highest)]">↓</kbd>
+                        <kbd class="px-2.5 py-1 rounded-lg shadow-sm min-w-[28px] text-center font-sans font-bold bg-[var(--md-sys-color-surface-container-highest)]">↑</kbd>
                         پیمایش
                     </span>
                     <span class="flex items-center gap-2">
-                        <kbd class="bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline)]/20 px-2 py-1 rounded-md shadow-sm min-w-[28px] text-center font-sans font-bold">Esc</kbd>
+                        <kbd class="px-2.5 py-1 rounded-lg shadow-sm min-w-[28px] text-center font-sans font-bold bg-[var(--md-sys-color-surface-container-highest)]">Ctrl</kbd>
+                        + کلیک = تب جدید
+                    </span>
+                    <span class="flex items-center gap-2">
+                        <kbd class="px-2.5 py-1 rounded-lg shadow-sm min-w-[28px] text-center font-sans font-bold bg-[var(--md-sys-color-surface-container-highest)]">Esc</kbd>
                         بستن
                     </span>
                 </div>
@@ -276,7 +282,7 @@
                 <div class="hidden md:flex items-center gap-2"
                      x-init="$watch('$wire.query', () => { start = performance.now(); }); $watch('$wire.results', () => { ttl = Math.round(performance.now() - start); })">
 
-                    <div class="flex items-center gap-1.5 bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline)]/15 px-2 py-1 rounded-md shadow-sm">
+                    <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg shadow-sm bg-[var(--md-sys-color-surface-container-highest)]">
                         @if($mode === 'content')
                             <div wire:key="palette-mode-chip-content" class="contents">
                             <span class="material-symbols-rounded text-[14px] opacity-60">{{ $allHistory ? 'all_inclusive' : 'history' }}</span>
@@ -292,14 +298,14 @@
                         @endif
                     </div>
 
-                    <div class="flex items-center gap-1.5 bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline)]/15 px-2 py-1 rounded-md shadow-sm">
+                    <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg shadow-sm bg-[var(--md-sys-color-surface-container-highest)]">
                         <span class="material-symbols-rounded text-[14px] opacity-60">data_array</span>
                         <span class="text-[9px] font-bold tracking-widest uppercase opacity-70">
                             Yield: {{ convertToPersian(count($results ?? [])) }}
                         </span>
                     </div>
 
-                    <div class="flex items-center gap-2 bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline)]/15 px-2.5 py-1 rounded-md shadow-sm transition-colors duration-300">
+                    <div class="flex items-center gap-2 px-2.5 py-1 rounded-lg shadow-sm transition-colors duration-300 bg-[var(--md-sys-color-surface-container-highest)]">
 
                         <span class="relative flex h-1.5 w-1.5">
                             <span class="absolute inline-flex h-full w-full rounded-full opacity-75 bg-[var(--md-sys-color-primary)]"></span>
@@ -310,7 +316,7 @@
                     </div>
                 </div>
             </div>
-            <div class="relative right-4/5 bottom-1 opacity-50 p-0 m-0">
+            <div class="relative right-4/5 bottom-1 opacity-50 p-0 m-0 max-md:right-auto max-md:bottom-0 max-md:py-2 max-md:text-center">
                 <small>powered by {{ config('app.name_en') }}✨</small>
             </div>
         </div>

@@ -17,7 +17,7 @@
 <div class="space-y-2">
     <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] px-1 mb-1">آنبوردینگ فقط خواندنی است؛ نسخهٔ اختصاصی شما جای نسخهٔ عمومی می‌نشیند.</p>
     @foreach($rows as $row)
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses($row['color']) }}">
                 <span class="material-symbols-rounded text-[16px]">{{ $row['icon'] }}</span>
             </div>

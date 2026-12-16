@@ -4,14 +4,14 @@
         <button @click="resetFontSize()"
                 x-show="fontSizeLevel !== 0"
                 x-transition
-                class="text-[9px] px-2 py-0.5 rounded-full bg-red-500/10 text-red-700 dark:text-red-300 hover:bg-red-500/20 transition-colors cursor-pointer">
+                class="text-[9px] px-2 py-0.5 rounded-lg bg-red-500/10 text-red-700 dark:text-red-300 hover:bg-red-500/20 transition-colors cursor-pointer">
             بازنشانی
         </button>
-        <span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-300 font-medium"
+        <span class="text-[10px] px-2 py-0.5 rounded-lg bg-blue-500/10 text-blue-700 dark:text-blue-300 font-medium"
               x-show="fontSizeLevel === 0"
               x-text="getScaleLabel()"></span>
     </div>
-    <div class="flex items-center gap-1.5 p-1.5 bg-[var(--md-sys-color-surface-container)]/50 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/5">
+    <div class="flex items-center gap-1.5 p-1.5 bg-[var(--md-sys-color-surface-container-highest)] rounded-xl">
         <button @click="decreaseFontSize()"
                 class="w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-200 active:scale-90 disabled:opacity-20 disabled:cursor-not-allowed group relative overflow-hidden"
                 :disabled="fontSizeLevel <= minScale"

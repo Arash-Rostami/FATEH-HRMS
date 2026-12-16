@@ -119,6 +119,7 @@ class ProfileTest extends TestCase
     public function test_about_save_persists_about_me()
     {
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Profile::factory()->create(['user_id' => $user->id, 'about_me' => ['favorite_book' => 'Old']]);
 
         Livewire::actingAs($user)
             ->test(About::class)
@@ -130,6 +131,42 @@ class ProfileTest extends TestCase
         $profile = Profile::where('user_id', $user->id)->firstOrFail();
         $this->assertSame('probe bio', $profile->about_me['bio']);
         $this->assertSame('Dune', $profile->about_me['favorite_book']);
+    }
+
+    public function test_about_save_drops_an_extra_answer_whose_key_was_not_present_at_mount()
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Profile::factory()->create(['user_id' => $user->id, 'about_me' => ['favorite_book' => 'Old']]);
+
+        Livewire::actingAs($user)
+            ->test(About::class)
+            ->set('extraAnswers', ['favorite_book' => 'Dune', 'forged_key' => 'injected'])
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertDispatched('profile-saved');
+
+        $aboutMe = Profile::where('user_id', $user->id)->firstOrFail()->about_me;
+        $this->assertSame('Dune', $aboutMe['favorite_book']);
+        $this->assertArrayNotHasKey('forged_key', $aboutMe);
+    }
+
+    public function test_info_and_details_save_dispatch_profile_saved_for_the_header_refresh()
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Profile::factory()->create(array_merge(['user_id' => $user->id], $this->validInfoFormOverrides()));
+
+        Livewire::actingAs($user)
+            ->test(Info::class)
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertDispatched('profile-saved');
+
+        Livewire::actingAs($user)
+            ->test(Details::class)
+            ->set('form.values.job_title', 'Engineer')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertDispatched('profile-saved');
     }
 
     public function test_about_save_preserves_field_added_concurrently_after_mount()
@@ -398,6 +435,7 @@ class ProfileTest extends TestCase
     public function test_about_save_rejects_extra_answer_exceeding_max_length()
     {
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Profile::factory()->create(['user_id' => $user->id, 'about_me' => ['favorite_book' => 'Old']]);
 
         Livewire::actingAs($user)
             ->test(About::class)
@@ -875,6 +913,87 @@ class ProfileTest extends TestCase
             ->assertHasErrors(['form.files.shenasnameh']);
 
         $this->assertStringContainsString('حجم فایل نباید بیشتر از ۱۰ مگابایت باشد.', $component->html());
+        $this->assertArrayNotHasKey('shenasnameh', $component->get('form.files') ?? []);
+    }
+
+    public function test_documents_intro_and_limit_message_follow_the_upload_config()
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Profile::factory()->create(['user_id' => $user->id]);
+        config(['uploads.document' => 2048]);
+
+        $component = Livewire::actingAs($user)
+            ->test(Documents::class)
+            ->assertSee('حداکثر حجم ۲ مگابایت')
+            ->assertDontSee('حداکثر حجم ۱۰ مگابایت')
+            ->set('form.files.shenasnameh', UploadedFile::fake()->create('scan.pdf', 3000, 'application/pdf'))
+            ->assertHasErrors(['form.files.shenasnameh']);
+
+        $this->assertStringContainsString('حجم فایل نباید بیشتر از ۲ مگابایت باشد.', $component->html());
+    }
+
+    public function test_documents_cancelled_upload_confirmation_deselects_the_staged_file()
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Profile::factory()->create(['user_id' => $user->id]);
+
+        $component = Livewire::actingAs($user)
+            ->test(Documents::class)
+            ->set('form.files.shenasnameh', UploadedFile::fake()->create('scan.pdf', 100, 'application/pdf'))
+            ->assertSet('pendingUploadKey', 'shenasnameh');
+
+        $component->call('cancelPendingUpload', 'some-other-confirmation')
+            ->assertSet('pendingUploadKey', 'shenasnameh');
+
+        $component->call('cancelPendingUpload', 'confirm-upload-documents')
+            ->assertSet('pendingUploadKey', '');
+
+        $this->assertArrayNotHasKey('shenasnameh', $component->get('form.files') ?? []);
+    }
+
+    public function test_documents_cancelled_confirmation_clears_the_custom_modal_file()
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Profile::factory()->create(['user_id' => $user->id]);
+
+        Livewire::actingAs($user)
+            ->test(Documents::class)
+            ->call('openCustomModal')
+            ->set('form.customType', 'قرارداد')
+            ->set('form.customFile', UploadedFile::fake()->create('c.pdf', 100, 'application/pdf'))
+            ->call('showCustomUploadConfirmation')
+            ->assertSet('pendingUploadKey', 'custom_upload_pending')
+            ->call('cancelPendingUpload', 'confirm-upload-documents')
+            ->assertSet('pendingUploadKey', '')
+            ->assertSet('form.customFile', null);
+    }
+
+    public function test_documents_custom_modal_starts_empty_every_time_it_opens()
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Profile::factory()->create(['user_id' => $user->id]);
+
+        Livewire::actingAs($user)
+            ->test(Documents::class)
+            ->set('form.customType', 'قرارداد')
+            ->set('form.customFile', UploadedFile::fake()->create('c.pdf', 100, 'application/pdf'))
+            ->call('openCustomModal')
+            ->assertSet('customModalOpen', true)
+            ->assertSet('form.customType', '')
+            ->assertSet('form.customFile', null);
+    }
+
+    public function test_documents_standard_upload_rejects_exe_and_accepts_pdf()
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Profile::factory()->create(['user_id' => $user->id]);
+
+        Livewire::actingAs($user)
+            ->test(Documents::class)
+            ->set('form.files.shenasnameh', UploadedFile::fake()->create('scan.exe', 10))
+            ->assertHasErrors(['form.files.shenasnameh'])
+            ->set('form.files.shenasnameh', UploadedFile::fake()->create('scan.pdf', 10, 'application/pdf'))
+            ->assertHasNoErrors(['form.files.shenasnameh']);
     }
 
     public function test_documents_standard_doc_cards_carry_status_scoped_wire_keys()
@@ -886,7 +1005,9 @@ class ProfileTest extends TestCase
             ->test(Documents::class)
             ->assertSeeHtml('wire:key="profile-doc-shenasnameh-empty"')
             ->set('form.files.shenasnameh', UploadedFile::fake()->image('scan.jpg'))
-            ->assertSeeHtml('wire:key="profile-doc-shenasnameh-pending"');
+            ->assertSeeHtml('wire:key="profile-doc-shenasnameh-pending"')
+            ->set('form.files.shenasnameh', UploadedFile::fake()->image('scan.webp'))
+            ->assertHasNoErrors('form.files.shenasnameh');
     }
 
     public function test_documents_standard_upload_persists_attachment_with_standard_category()
@@ -908,6 +1029,20 @@ class ProfileTest extends TestCase
         $this->assertNotNull($standard->first()['path']);
     }
 
+    public function test_documents_unknown_slot_key_is_dropped_without_a_confirmation(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Profile::factory()->create(['user_id' => $user->id]);
+
+        $component = Livewire::actingAs($user)
+            ->test(Documents::class)
+            ->set('form.files.not_a_standard_slot', UploadedFile::fake()->image('scan.jpg'))
+            ->assertSet('pendingUploadKey', '')
+            ->assertNotDispatched('open-confirmation');
+
+        $this->assertArrayNotHasKey('not_a_standard_slot', $component->get('form.files') ?? []);
+    }
+
     public function test_documents_custom_upload_persists_attachment_with_custom_category()
     {
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
@@ -922,7 +1057,7 @@ class ProfileTest extends TestCase
             ->call('showCustomUploadConfirmation')
             ->call('confirmUpload')
             ->assertHasNoErrors()
-            ->assertDispatched('custom-upload-done')
+            ->assertSet('customModalOpen', false)
             ->assertSet('form.customFile', null)
             ->assertSet('form.customType', '');
 
@@ -931,6 +1066,31 @@ class ProfileTest extends TestCase
         $this->assertCount(1, $custom);
         $this->assertNotNull($custom->first()['path']);
         $this->assertStringContainsString('doc_custom_گواهی سلامت_', $custom->first()['path']);
+    }
+
+    public function test_documents_custom_modal_previews_a_staged_image_with_fancybox()
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Profile::factory()->create(['user_id' => $user->id]);
+
+        Livewire::actingAs($user)
+            ->test(Documents::class)
+            ->set('customModalOpen', true)
+            ->set('form.customFile', UploadedFile::fake()->image('custom-doc.jpg'))
+            ->assertSeeHtml('data-fancybox="attach-profile-custom-file"');
+    }
+
+    public function test_documents_custom_modal_offers_client_preview_for_a_staged_pdf()
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Profile::factory()->create(['user_id' => $user->id]);
+
+        Livewire::actingAs($user)
+            ->test(Documents::class)
+            ->set('customModalOpen', true)
+            ->set('form.customFile', UploadedFile::fake()->create('a.pdf', 10, 'application/pdf'))
+            ->assertSeeHtml('view(')
+            ->assertDontSeeHtml('data-fancybox="attach-profile-custom-file"');
     }
 
     public function test_documents_custom_upload_with_different_persian_titles_does_not_collide()
@@ -2242,6 +2402,32 @@ class ProfileTest extends TestCase
         $this->assertSame(11, $test->instance()->tickets->count());
     }
 
+    public function test_tickets_page_size_is_clamped_between_ten_and_one_hundred_for_both_sections(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+
+        $test = Livewire::actingAs($user)->test(Tickets::class)
+            ->set('perPage', 100000)
+            ->set('supportPerPage', 100000);
+        $this->assertSame(100, $test->instance()->tickets->perPage());
+        $this->assertSame(100, $test->instance()->supportRequests->perPage());
+
+        $test->set('perPage', 1)->set('supportPerPage', 1);
+        $this->assertSame(10, $test->instance()->tickets->perPage());
+        $this->assertSame(10, $test->instance()->supportRequests->perPage());
+    }
+
+    public function test_notifications_page_size_is_clamped_between_ten_and_one_hundred(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+
+        $test = Livewire::actingAs($user)->test(Notifications::class)->set('perPage', 100000);
+        $this->assertSame(100, $test->instance()->notifications->perPage());
+
+        $test->set('perPage', 1);
+        $this->assertSame(10, $test->instance()->notifications->perPage());
+    }
+
     public function test_tickets_render_shows_assignee_name_and_reply_count_when_present(): void
     {
         $user = User::factory()->create(['status' => 'active']);
@@ -2470,6 +2656,49 @@ class ProfileTest extends TestCase
         $this->assertTrue(Hash::check('password', $user->fresh()->password));
     }
 
+    public function test_password_save_is_blocked_on_the_sixth_attempt_within_the_window_and_keeps_the_password(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $limiterKey = 'password-change:profile:'.$user->id;
+        RateLimiter::clear($limiterKey);
+
+        $test = Livewire::actingAs($user)
+            ->test(Credentials::class)
+            ->set('passwordForm.current_password', 'not-the-real-password')
+            ->set('passwordForm.password', 'newSecurePass123')
+            ->set('passwordForm.password_confirmation', 'newSecurePass123');
+
+        foreach (range(1, 5) as $attempt) {
+            $test->call('savePassword')->assertHasErrors(['passwordForm.current_password']);
+        }
+
+        $test->set('passwordForm.current_password', 'password')
+            ->call('savePassword')
+            ->assertHasErrors(['passwordForm.current_password'])
+            ->assertSee('تلاش‌ها بیش از حد مجاز است');
+
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
+
+        RateLimiter::clear($limiterKey);
+    }
+
+    public function test_empty_current_password_submits_do_not_consume_the_password_limiter(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $limiterKey = 'password-change:profile:'.$user->id;
+        RateLimiter::clear($limiterKey);
+
+        $test = Livewire::actingAs($user)->test(Credentials::class);
+
+        foreach (range(1, 6) as $attempt) {
+            $test->call('savePassword')->assertHasErrors(['passwordForm.current_password']);
+        }
+
+        $this->assertSame(0, RateLimiter::attempts($limiterKey));
+
+        RateLimiter::clear($limiterKey);
+    }
+
     public function test_reminders_section_renders_the_embedded_reminder_widget_not_a_trigger_button(): void
     {
         $user = User::factory()->create(['status' => 'active']);
@@ -2560,6 +2789,20 @@ class ProfileTest extends TestCase
         $this->assertNull((new User(['presence' => PresenceStatus::Busy, 'focus_until' => null]))->focusLabel());
         $this->assertNull((new User(['presence' => PresenceStatus::Angry, 'focus_until' => now()->addMinutes(30)]))->focusLabel());
         $this->assertStringStartsWith('متمرکز تا', (new User(['presence' => PresenceStatus::Busy, 'focus_until' => now()->addMinutes(30)]))->focusLabel());
+    }
+
+    public function test_resolve_muted_contact_lists_only_users_visible_on_board(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $visible = User::factory()->create(['status' => 'active', 'name' => 'Visible Colleague']);
+        $hidden = User::factory()->create(['status' => 'inactive', 'name' => 'Hidden Colleague']);
+
+        $resolved = Livewire::actingAs($user)
+            ->test(Settings::class)
+            ->instance()
+            ->resolveMuted('contact', [$visible->id, $hidden->id, $user->id]);
+
+        $this->assertSame([$visible->id => 'Visible Colleague'], $resolved);
     }
 
     public function test_activate_focus_mode_clamps_out_of_range_minutes_to_the_one_to_two_forty_bounds(): void

@@ -4,7 +4,11 @@ namespace App\Livewire\Dashboard\Project;
 
 use App\Enums\TaskStatus;
 use App\Livewire\Dashboard\Dms\Presentation\DmsPresenter;
+use App\Livewire\Dashboard\Project\Presentation\ProjectPresenter;
 use App\Livewire\Dashboard\TaskBoard\Presentation\TaskBoardPresenter;
+use App\Livewire\Dashboard\TaskBoard\Presentation\TaskDetailPresenter;
+use App\Livewire\Dashboard\TaskBoard\Presentation\TaskListPresenter;
+use App\Livewire\Dashboard\TaskBoard\Presentation\TaskPresenter;
 use App\Models\Department;
 use App\Models\Project;
 use App\Models\Task;
@@ -21,16 +25,19 @@ use App\Services\ProjectTask\UpdateTaskStatusAction;
 use App\Livewire\Dashboard\TaskBoard\Actions\UnarchiveTaskAction;
 use App\Support\TaskAccessPolicy;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Defer;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 #[Defer]
 class Kanban extends Component
 {
     private const KANBAN_COLUMNS = ['todo', 'in-progress', 'pending', 'done'];
+    private const VIEWS = ['card', 'list'];
     private const KANBAN_COLUMNS_TO_SELECT = ['id', 'title', 'description', 'status', 'deadline', 'created_at', 'updated_at', 'archived_at', 'approved_at', 'user_id', 'assigned_to', 'ticket_id', 'project_id', 'labels', 'priority', 'rank'];
     private const KANBAN_RELATIONS = ['assignee:id,name', 'creator:id,name', 'project:id,name,owner_id,settings', 'detail:id,task_id,checklist,attachments,state,collaborators,responsible_user_id,department_id,meta,action_source,action_source_domain,project,unit,section', 'detail.responsibleUser:id,name'];
 
@@ -49,14 +56,92 @@ class Kanban extends Component
     public ?int $kanbanAssigneeFilter = null;
     public int $archivedCount = 0;
 
+    #[Url(as: 'view', except: '')]
+    public string $viewMode = '';
+
+    #[Locked]
+    public array $listLimit = [];
+
+    public array $page = ['todo' => 1, 'in-progress' => 1, 'pending' => 1, 'done' => 1];
+
     public function mount(?int $activeProjectId = null): void
     {
         $this->activeProjectId = $activeProjectId;
+        $this->resolveView();
+    }
+
+    private function resolveView(): void
+    {
+        if (!in_array($this->viewMode, self::VIEWS, true)) {
+            $this->viewMode = 'list';
+        }
+
+        $this->listLimit = $this->listLimit ?: array_fill_keys(self::KANBAN_COLUMNS, TaskPresenter::LIST_STEP);
+    }
+
+    public function setViewMode(string $mode): void
+    {
+        $this->viewMode = in_array($mode, self::VIEWS, true) ? $mode : 'card';
+        $this->listLimit = array_fill_keys(self::KANBAN_COLUMNS, TaskPresenter::LIST_STEP);
+        $this->page = array_fill_keys(self::KANBAN_COLUMNS, 1);
+        $this->loadKanbanBoard();
+    }
+
+    public function loadMoreGroup(string $column): void
+    {
+        if (!in_array($column, self::KANBAN_COLUMNS, true)) {
+            return;
+        }
+
+        $step = TaskPresenter::LIST_STEP;
+        $this->listLimit[$column] = min(($this->listLimit[$column] ?? $step) + $step, max($step, $this->statusCounts[$column] ?? 0));
+        unset($this->kanbanBoard);
+    }
+
+    private function lastPage(string $column): int
+    {
+        return max(1, (int) ceil(($this->statusCounts[$column] ?? 0) / TaskBoardPresenter::CARD_PER_PAGE));
+    }
+
+    public function nextPage(string $column): void
+    {
+        $this->jumpToPage($column, ($this->page[$column] ?? 1) + 1);
+    }
+
+    public function prevPage(string $column): void
+    {
+        $this->jumpToPage($column, ($this->page[$column] ?? 1) - 1);
+    }
+
+    public function jumpToPage(string $column, int $target): void
+    {
+        if (!in_array($column, self::KANBAN_COLUMNS, true)) {
+            return;
+        }
+
+        $this->page[$column] = max(1, min($target, $this->lastPage($column)));
+        unset($this->kanbanBoard);
+    }
+
+    #[Computed]
+    public function statusCounts(): array
+    {
+        if (!$this->activeProjectId) {
+            return array_fill_keys(self::KANBAN_COLUMNS, 0);
+        }
+
+        $counts = $this->kanbanScopedQuery()
+            ->whereIn('status', self::KANBAN_COLUMNS)
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        return collect(self::KANBAN_COLUMNS)->mapWithKeys(fn(string $column) => [$column => (int) ($counts[$column] ?? 0)])->all();
     }
 
     public function placeholder(): View
     {
-        return view('livewire.dashboard.project.kanban.placeholder');
+        return view('livewire.dashboard.project.kanban.placeholder', ['view' => request()->query('view')]);
     }
 
     #[Computed]
@@ -94,7 +179,7 @@ class Kanban extends Component
 
     public function loadKanbanBoard(): void
     {
-        unset($this->kanbanBoard);
+        unset($this->kanbanBoard, $this->statusCounts);
     }
 
     #[Computed]
@@ -111,12 +196,23 @@ class Kanban extends Component
             ->whereNotNull('archived_at')
             ->count();
 
-        $tasks = $this->kanbanScopedQuery()
-            ->whereIn('status', self::KANBAN_COLUMNS)
+        $isList = $this->viewMode === 'list';
+        $ordered = fn() => $this->kanbanScopedQuery()
             ->orderByRaw('`rank` IS NULL, `rank`')
             ->orderBy('created_at', 'desc')
-            ->withCount(['replies' => fn($q) => $q->whereIn('type', ['comment', 'attachment'])])
-            ->get(self::KANBAN_COLUMNS_TO_SELECT);
+            ->withCount(['replies' => fn($q) => $q->whereIn('type', ['comment', 'attachment'])]);
+
+        $tasks = new EloquentCollection();
+
+        foreach (self::KANBAN_COLUMNS as $column) {
+            $this->page[$column] = max(1, min((int) ($this->page[$column] ?? 1), $this->lastPage($column)));
+
+            $tasks = $tasks->concat($ordered()
+                ->where('status', $column)
+                ->skip($isList ? 0 : ($this->page[$column] - 1) * TaskBoardPresenter::CARD_PER_PAGE)
+                ->take($isList ? ($this->listLimit[$column] ?? TaskPresenter::LIST_STEP) : TaskBoardPresenter::CARD_PER_PAGE)
+                ->get(self::KANBAN_COLUMNS_TO_SELECT));
+        }
 
         $tasks->load(self::KANBAN_RELATIONS);
 
@@ -124,39 +220,33 @@ class Kanban extends Component
         $lastTouchLookup = app(LastTouchResolver::class)->resolve($tasks->pluck('id')->all());
         $cycleLookup = app(CycleLinkResolver::class)->prime($tasks);
 
-        $grouped = $empty;
+        $kanbanTasks = $empty;
 
         foreach ($tasks as $task) {
-            if (array_key_exists($task->status, $grouped)) {
-                $grouped[$task->status][] = $task;
+            if (!array_key_exists($task->status, $kanbanTasks)) {
+                continue;
             }
+
+            $data = $task->toArray();
+
+            if ($data['detail'] !== null) {
+                $data['detail']['collaborator_users'] = collect($task->detail->collaborators ?? [])
+                    ->map(fn($id) => $collaboratorLookup[$id] ?? null)
+                    ->filter()
+                    ->values()
+                    ->all();
+            }
+
+            $data['last_touched'] = $lastTouchLookup[$task->id] ?? null;
+            $data['cycle'] = $cycleLookup[$task->id] ?? null;
+
+            $kanbanTasks[$task->status][] = $data;
         }
 
-        $kanbanTasks = [];
-        $kanbanTotalCount = [];
-
-        foreach (self::KANBAN_COLUMNS as $column) {
-            $kanbanTotalCount[$column] = count($grouped[$column]);
-
-            $kanbanTasks[$column] = collect($grouped[$column])->map(function (Task $task) use ($collaboratorLookup, $lastTouchLookup, $cycleLookup) {
-                $data = $task->toArray();
-
-                if ($data['detail'] !== null) {
-                    $data['detail']['collaborator_users'] = collect($task->detail->collaborators ?? [])
-                        ->map(fn($id) => $collaboratorLookup[$id] ?? null)
-                        ->filter()
-                        ->values()
-                        ->all();
-                }
-
-                $data['last_touched'] = $lastTouchLookup[$task->id] ?? null;
-                $data['cycle'] = $cycleLookup[$task->id] ?? null;
-
-                return $data;
-            })->all();
-        }
-
-        return ['tasks' => $kanbanTasks, 'totalCount' => $kanbanTotalCount];
+        return [
+            'tasks' => $kanbanTasks,
+            'totalCount' => $this->statusCounts,
+        ];
     }
 
     private function kanbanScopedQuery(): Builder
@@ -220,10 +310,16 @@ class Kanban extends Component
         ])->filter()->count();
     }
 
+    private function reloadKanbanFromFirstPage(): void
+    {
+        $this->page = array_fill_keys(self::KANBAN_COLUMNS, 1);
+        $this->loadKanbanBoard();
+    }
+
     public function toggleKanbanMine(): void
     {
         $this->kanbanAssigneeFilter = (int) $this->kanbanAssigneeFilter === (int) auth()->id() ? null : (int) auth()->id();
-        $this->loadKanbanBoard();
+        $this->reloadKanbanFromFirstPage();
     }
 
     public function clearKanbanFilters(): void
@@ -238,7 +334,7 @@ class Kanban extends Component
         $this->kanbanDepartmentFilter = null;
         $this->kanbanAssigneeFilter = null;
 
-        $this->loadKanbanBoard();
+        $this->reloadKanbanFromFirstPage();
     }
 
     #[Computed]
@@ -282,7 +378,7 @@ class Kanban extends Component
 
         unset($this->archivedTasks);
         $this->loadKanbanBoard();
-        $this->dispatch('toast', message: 'وظیفه از آرشیو خارج شد.', type: 'success');
+        $this->dispatch('toast', message: 'وظیفه از آرشیو خارج شد', type: 'success');
     }
 
     private function projectTaskScope(): \Closure
@@ -339,7 +435,7 @@ class Kanban extends Component
         }
 
         $this->kanbanLabelFilter[] = $label;
-        $this->loadKanbanBoard();
+        $this->reloadKanbanFromFirstPage();
     }
 
     public function toggleKanbanLabelFilter(string $label): void
@@ -348,57 +444,57 @@ class Kanban extends Component
             ? array_values(array_diff($this->kanbanLabelFilter, [$label]))
             : [...$this->kanbanLabelFilter, $label];
 
-        $this->loadKanbanBoard();
+        $this->reloadKanbanFromFirstPage();
     }
 
     public function updatedKanbanSearch(): void
     {
-        $this->loadKanbanBoard();
+        $this->reloadKanbanFromFirstPage();
     }
 
     public function updatedKanbanDeadlineFilter(): void
     {
-        $this->loadKanbanBoard();
+        $this->reloadKanbanFromFirstPage();
     }
 
     public function updatedKanbanPriorityFilter(): void
     {
-        $this->loadKanbanBoard();
+        $this->reloadKanbanFromFirstPage();
     }
 
     public function updatedKanbanLabelFilter(): void
     {
-        $this->loadKanbanBoard();
+        $this->reloadKanbanFromFirstPage();
     }
 
     public function updatedKanbanSchemeFilter(): void
     {
-        $this->loadKanbanBoard();
+        $this->reloadKanbanFromFirstPage();
     }
 
     public function updatedKanbanUnitFilter(): void
     {
-        $this->loadKanbanBoard();
+        $this->reloadKanbanFromFirstPage();
     }
 
     public function updatedKanbanSectionFilter(): void
     {
-        $this->loadKanbanBoard();
+        $this->reloadKanbanFromFirstPage();
     }
 
     public function updatedKanbanDepartmentFilter(): void
     {
-        $this->loadKanbanBoard();
+        $this->reloadKanbanFromFirstPage();
     }
 
     public function updatedKanbanResponsibleFilter(): void
     {
-        $this->loadKanbanBoard();
+        $this->reloadKanbanFromFirstPage();
     }
 
     public function updatedKanbanAssigneeFilter(): void
     {
-        $this->loadKanbanBoard();
+        $this->reloadKanbanFromFirstPage();
     }
 
     public function cyclePriority(CyclePriorityAction $action, int $taskId): void
@@ -424,7 +520,7 @@ class Kanban extends Component
 
         if ($action->execute($task, auth()->user())) {
             $this->loadKanbanBoard();
-            $this->dispatch('toast', message: 'وظیفه تأیید شد.', type: 'success');
+            $this->dispatch('toast', message: 'وظیفه تأیید شد', type: 'success');
         }
     }
 
@@ -442,7 +538,7 @@ class Kanban extends Component
             $this->loadKanbanBoard();
         }
 
-        $this->dispatch('toast', message: $reopened ? 'وظیفه بازگشایی شد.' : 'بازگشایی این وظیفه ممکن نیست.', type: $reopened ? 'success' : 'error');
+        $this->dispatch('toast', message: $reopened ? 'وظیفه بازگشایی شد' : 'بازگشایی این وظیفه ممکن نیست', type: $reopened ? 'success' : 'error');
     }
 
     public function reorderTask(ReorderTaskAction $action, int $taskId, ?int $beforeTaskId, ?string $targetStatus = null, ?string $version = null): void
@@ -453,12 +549,12 @@ class Kanban extends Component
 
         if ($version !== null && $task->version !== $version) {
             $this->loadKanbanBoard();
-            $this->dispatch('toast', message: 'این وظیفه تغییر کرده است؛ صفحه به‌روزرسانی شد.', type: 'error');
+            $this->dispatch('toast', message: 'این وظیفه تغییر کرده است؛ صفحه به‌روزرسانی شد', type: 'error');
             return;
         }
 
         if (!$action->execute($task, $beforeTaskId, $targetStatus)) {
-            $this->dispatch('toast', message: 'وظیفه را باز کنید و ابتدا «نتیجهٔ کار» را مشخص کنید.', type: 'error');
+            $this->dispatch('toast', message: 'وظیفه را باز کنید و ابتدا «نتیجهٔ کار» را مشخص کنید', type: 'error');
             return;
         }
 
@@ -472,14 +568,14 @@ class Kanban extends Component
         if (!$task) return;
 
         if ($newColumn === TaskStatus::Done->value && empty($task->detail?->state)) {
-            $this->dispatch('toast', message: 'پیش از انتقال به «انجام‌شده»، وظیفه را باز کنید و «نتیجهٔ کار» را مشخص کنید.', type: 'error');
+            $this->dispatch('toast', message: 'پیش از انتقال به «انجام‌شده»، وظیفه را باز کنید و «نتیجهٔ کار» را مشخص کنید', type: 'error');
             return;
         }
 
         $moved = $action->execute($taskId, $newColumn, $version);
 
         if ($moved === null) {
-            $this->dispatch('toast', message: 'این وظیفه تغییر کرده است؛ صفحه به‌روزرسانی شد.', type: 'error');
+            $this->dispatch('toast', message: 'این وظیفه تغییر کرده است؛ صفحه به‌روزرسانی شد', type: 'error');
         }
 
         if ($moved !== false) {
@@ -489,9 +585,43 @@ class Kanban extends Component
 
     public function render(): View
     {
+        $this->resolveView();
+        $presenter = new TaskBoardPresenter();
+
         return view('livewire.dashboard.project.kanban', [
-            'taskBoardPresenter' => new TaskBoardPresenter(),
+            'taskBoardPresenter' => $presenter,
             'dmsPresenter' => new DmsPresenter(),
+            'filterDropdowns' => (new ProjectPresenter())->kanbanFilterDropdowns($this->all(), [
+                'deadlineCounts' => $this->kanbanDeadlineFilterCounts,
+                'labels' => $this->kanbanLabelOptions,
+                'schemes' => $this->kanbanSchemeOptions,
+                'units' => $this->kanbanUnitOptions,
+                'sections' => $this->kanbanSectionOptions,
+                'staff' => $this->staffMembers,
+                'departments' => $this->departmentOptions,
+                'assignees' => $this->kanbanAssigneeOptions,
+            ]),
+            'list' => $this->viewMode === 'list' ? [
+                'columns' => self::KANBAN_COLUMNS,
+                'tasks' => $this->kanbanBoard['tasks'],
+                'totalCount' => $this->kanbanBoard['totalCount'],
+                'presenter' => $presenter,
+                'config' => $presenter->columnConfig(),
+                'listPresenter' => new TaskListPresenter(),
+                'detailPresenter' => new TaskDetailPresenter($presenter, false),
+                'minimal' => true,
+                'selectionMode' => false,
+                'selectedTasks' => [],
+                'departmentOptions' => $this->departmentOptions,
+                'openDetails' => [],
+                'showArchived' => false,
+                'showAllDone' => true,
+                'search' => '',
+                'doneTotalCount' => ['done' => 0],
+                'activeFilterCount' => 0,
+                'doneTools' => 'livewire.dashboard.project.kanban.archive',
+                'createClick' => "Livewire.dispatch('project-open-task-create')",
+            ] : null,
         ]);
     }
 }

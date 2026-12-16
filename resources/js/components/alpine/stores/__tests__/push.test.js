@@ -1,5 +1,6 @@
 import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest'
 import push from '../push.js'
+import focusStore from '../focus.js'
 
 class FakeNotification {
     constructor(title, options) {
@@ -10,10 +11,12 @@ FakeNotification.permission = 'default'
 FakeNotification.requestPermission = vi.fn(() => Promise.resolve('granted'))
 
 function freshStore() {
-    let def = null
-    push({ store: (name, d) => { def = d } })
-    def.init()
-    return def
+    const stores = {}
+    const Alpine = { store: (name, d) => (d ? (stores[name] = d) : stores[name]), effect: () => {} }
+    focusStore(Alpine)
+    push(Alpine)
+    stores.push.init()
+    return stores.push
 }
 
 beforeEach(() => {
@@ -272,9 +275,11 @@ describe('push web push sync', () => {
     }
 
     function bareStore() {
-        let def = null
-        push({ store: (name, d) => { def = d } })
-        return def
+        const stores = {}
+        const Alpine = { store: (name, d) => (d ? (stores[name] = d) : stores[name]), effect: () => {} }
+        focusStore(Alpine)
+        push(Alpine)
+        return stores.push
     }
 
     function webPushEnv(existing = null) {

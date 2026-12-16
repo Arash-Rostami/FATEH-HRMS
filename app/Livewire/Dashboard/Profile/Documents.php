@@ -9,6 +9,7 @@ use App\Livewire\Dashboard\Profile\Forms\DocumentForm;
 use App\Livewire\Dashboard\Profile\Presentation\DocumentPresenter;
 use App\Models\Profile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\{Computed, Locked, On};
 use Livewire\Component;
@@ -22,6 +23,8 @@ class Documents extends Component
 
     #[Locked] public string $pendingUploadKey = '';
     #[Locked] public string $pendingFileName = '';
+
+    public bool $customModalOpen = false;
 
     public function placeholder(): View
     {
@@ -54,9 +57,38 @@ class Documents extends Component
         return Auth::user()->profile ?? new Profile(['user_id' => Auth::id()]);
     }
 
+    #[On('confirmation-cancelled')]
+    public function cancelPendingUpload(mixed $params = null): void
+    {
+        if ($params !== 'confirm-upload-documents' || $this->pendingUploadKey === '') {
+            return;
+        }
+
+        if ($this->pendingUploadKey === 'custom_upload_pending') {
+            app(ResetDocumentStateAction::class)->resetCustom($this->form);
+        } else {
+            app(ResetDocumentStateAction::class)->removeFile($this->form, $this->pendingUploadKey);
+        }
+
+        $this->resetUploadState();
+    }
+
+    public function openCustomModal(ResetDocumentStateAction $resetAction): void
+    {
+        $resetAction->resetCustom($this->form);
+        $this->resetErrorBag(['form.customFile', 'form.customType']);
+        $this->resetUploadState();
+        $this->customModalOpen = true;
+    }
+
     public function removeFile(string $key, ResetDocumentStateAction $resetAction): void
     {
         $resetAction->removeFile($this->form, $key);
+    }
+
+    public function removeCustomFile(): void
+    {
+        $this->form->customFile = null;
     }
 
     public function render(DocumentPresenter $presenter, ResetDocumentStateAction $resetAction)
@@ -77,13 +109,25 @@ class Documents extends Component
         $this->pendingUploadKey = 'custom_upload_pending';
         $this->pendingFileName = $this->form->customFile?->getClientOriginalName() ?? 'فایل سفارشی';
 
-        $this->dispatch('close-modal', name: 'upload-custom-modal');
+        $this->customModalOpen = false;
         $this->dispatchConfirmation("آیا از صحت فایل سفارشی «{$this->pendingFileName}» اطمینان دارید؟");
     }
 
     public function showUploadConfirmation(string $key): void
     {
-        $this->form->validateStandardUpload($key);
+        if (! array_key_exists($key, app(DocumentPresenter::class)->standardTypes())) {
+            unset($this->form->files[$key]);
+
+            return;
+        }
+
+        try {
+            $this->form->validateStandardUpload($key);
+        } catch (ValidationException $e) {
+            unset($this->form->files[$key]);
+
+            throw $e;
+        }
 
         $file = $this->form->files[$key] ?? app(ResetDocumentStateAction::class)->getFile($this->form, $key);
 
@@ -119,8 +163,7 @@ class Documents extends Component
         }
 
         if ($type === 'custom') {
-            $this->dispatch('close-modal', name: 'upload-custom-modal');
-            $this->dispatch('custom-upload-done');
+            $this->customModalOpen = false;
             $this->dispatch('toast', message: 'مدرک سفارشی با موفقیت ثبت نهایی شد.', type: 'success');
         } else {
             $this->dispatch('toast', message: 'مدرک با موفقیت ثبت نهایی شد.', type: 'success');

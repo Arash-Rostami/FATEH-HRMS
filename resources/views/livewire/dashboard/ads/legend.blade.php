@@ -7,16 +7,16 @@
 
     $cardRows = [
         ['icon' => 'campaign', 'color' => 'primary', 'label' => 'اطلاعات آگهی', 'text' => 'عنوان موقعیت شغلی، مدرک تحصیلی و توضیحات تکمیلی روی کارت نمایش داده می‌شود. نماد بالای کارت، جنسیت مورد نظر برای استخدام را مشخص می‌کند.'],
-        ['icon' => 'flip_camera_android', 'color' => 'tertiary', 'label' => 'مشاهدهٔ جزئیات', 'text' => 'با انتخاب «مشاهده جزئیات»، سابقهٔ کاری و مهارت‌های مورد نیاز در پشت کارت نمایش داده می‌شود. برای بازگشت، دکمهٔ بستن را بزنید.'],
+        ['icon' => 'flip_camera_android', 'color' => 'tertiary', 'label' => 'مشاهدهٔ جزئیات', 'text' => '«مشاهدهٔ جزئیات» را بزنید تا عنوان کامل، سابقهٔ کاری و مهارت‌های لازم را ببینید. برای بازگشت به روی کارت، دکمهٔ بستن را بزنید.'],
         ['icon' => 'content_copy', 'color' => 'secondary', 'label' => 'پیوند ثبت‌نام', 'text' => 'در پشت کارت، دکمهٔ کپی کنار پیوند ثبت‌نام را بزنید. پیوند را در نوار نشانی مرورگر بچسبانید یا برای فرد دیگری بفرستید.'],
         ['icon' => 'star', 'color' => 'tertiary', 'label' => 'آگهی تازه', 'text' => 'آگهی‌های ثبت‌شده در ۴۸ ساعت گذشته با ستاره مشخص می‌شوند. آگهی‌های قدیمی‌تر یا بدون تاریخ ثبت، این نشان را ندارند.'],
     ];
 
     $filterRows = [
-        ['icon' => 'verified', 'color' => 'primary', 'label' => 'فعال', 'text' => 'در حالت پیش‌فرض، فقط آگهی‌های فعال نمایش داده می‌شوند. عدد روی دکمه، تعداد این آگهی‌هاست.'],
+        ['icon' => 'verified', 'color' => 'primary', 'label' => 'فعال', 'text' => 'در حالت پیش‌فرض، فقط آگهی‌های فعال نمایش داده می‌شوند. عدد کنار گزینه، تعداد این آگهی‌هاست.'],
         ['icon' => 'archive', 'color' => 'secondary', 'label' => 'بایگانی شده', 'text' => 'آگهی‌هایی که مدیر سامانه غیرفعال کرده است. این موارد حذف نشده‌اند و با فعال‌سازی مجدد به فهرست فعال برمی‌گردند.'],
         ['icon' => 'search', 'color' => 'tertiary', 'label' => 'جستجو', 'text' => 'عنوان، مهارت‌ها و مدرک تحصیلی را جستجو کنید. با شروع جستجو، نمایش تک‌آگهی لغو می‌شود و نتایج مطابق عبارت شما نمایش داده می‌شوند.'],
-        ['icon' => 'next_plan', 'color' => 'primary', 'label' => 'نمایش تک‌آگهی', 'text' => 'با انتخاب آگهی از جست‌وجوی سراسری، همان آگهی باز می‌شود. برای دیدن آگهی‌های دیگر، جست‌وجو یا فیلتر را تغییر دهید.'],
+        ['icon' => 'next_plan', 'color' => 'primary', 'label' => 'نمایش تک‌آگهی', 'text' => 'با انتخاب آگهی از جست‌وجوی سراسری، فقط همان آگهی را می‌بینید. برای برگشت به فهرست، «فعال» یا «بایگانی‌شده» را بزنید یا عبارت جست‌وجو را تغییر دهید.'],
     ];
 
     $notes = [
@@ -27,7 +27,7 @@
 @endphp
 
 <div x-data="{ tab: 'card' }">
-    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
         @foreach($pills as $pill)
             <button
                 type="button"
@@ -44,7 +44,7 @@
     </div>
 
     <div x-show="tab === 'card'" x-cloak class="space-y-3">
-        <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] px-1">عنوان و خلاصهٔ آگهی روی کارت است. برای دیدن شرایط و پیوند ثبت‌نام، «مشاهده جزئیات» را بزنید.</p>
+        <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] px-1">خلاصهٔ آگهی روی کارت است. برای دیدن عنوان کامل، شرایط و پیوند ثبت‌نام، «مشاهدهٔ جزئیات» را بزنید.</p>
         @foreach($cardRows as $s)
             @php
                 $chipClasses = match ($s['color']) {
@@ -54,7 +54,7 @@
                     'error' => 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]',
                 };
             @endphp
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $s['icon'] }}</span>
                 </div>
@@ -77,7 +77,7 @@
                     'error' => 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]',
                 };
             @endphp
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $s['icon'] }}</span>
                 </div>

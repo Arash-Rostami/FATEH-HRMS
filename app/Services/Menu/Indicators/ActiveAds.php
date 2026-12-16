@@ -26,4 +26,9 @@ class ActiveAds implements MenuBadge
     {
         return Ad::active()->exists();
     }
+
+    public function rev(): ?string
+    {
+        return Ad::active()->max('id');
+    }
 }

@@ -1,4 +1,5 @@
-<aside class="chat-scale flex-shrink-0 flex flex-col border-l overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.2,0,0,1)] md:flex w-full md:w-[320px] lg:w-[360px] bg-[var(--md-sys-color-surface)] border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]"
+@use('App\Models\Project')
+<aside class="chat-scale flex-shrink-0 flex flex-col overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.2,0,0,1)] md:flex w-full md:w-[320px] lg:w-[360px] bg-[var(--md-sys-color-surface)]"
        :class="{ 'hidden': mobileShowChat, 'sb-collapsed': sbCollapsed, 'animate-sidebar-slide': sbSlide }"
        aria-label="لیست پروژه‌ها">
 
@@ -13,7 +14,7 @@
                     <p class="text-[10px] text-[color-mix(in_srgb,var(--md-sys-color-on-surface-variant)_60%,transparent)]">فضای‌کاری تیمی</p>
                 </div>
                 @if(count($this->pendingInviteProjects))
-                    <span class="flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)]" title="دعوت‌های در انتظار">
+                    <span class="flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-lg text-[10px] font-bold bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)]" title="دعوت‌های در انتظار پاسخ">
                         {{ convertToPersian(count($this->pendingInviteProjects)) }}
                     </span>
                 @endif
@@ -32,7 +33,7 @@
                         <span class="material-symbols-rounded text-[14px]" x-text="$store.sound.isAllMuted('project') ? 'volume_off' : 'volume_up'"></span>
                     </button>
                 @endif
-                <a href="{{ route('tasksheet', ['project' => $activeProjectId]) }}" target="_blank" rel="noopener noreferrer" title="گزارش کارکرد من" aria-label="گزارش کارکرد من"
+                <a href="{{ route('tasksheet', ['project' => $activeProjectId]) }}" wire:navigate title="گزارش کارکرد من" aria-label="گزارش کارکرد من"
                    class="sb-fade w-6 h-6 rounded-lg flex items-center justify-center transition-all bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary)] hover:text-[var(--md-sys-color-on-primary)] active:scale-90">
                     <span class="material-symbols-rounded text-[14px]">assignment_turned_in</span>
                 </a>
@@ -62,56 +63,58 @@
                     role="option" tabindex="0" aria-selected="{{ $activeProjectId === $project['id'] ? 'true' : 'false' }}"
                     :style="{ order: $store.pinned.isPinned({{ $project['id'] }}, 'project') ? -1 : 0 }"
                     @class([
-                        'sb-row group ripple-effect relative isolate w-full shrink-0 flex items-center gap-3 px-4 py-2.5 text-right transition-all duration-200 cursor-pointer rounded-md',
-                        'bg-[color-mix(in_srgb,var(--md-sys-color-primary-container)_40%,transparent)] border-r-2 border-[var(--md-sys-color-primary)]' => $activeProjectId === $project['id'],
+                        'sb-row group ripple-effect relative isolate w-full shrink-0 flex items-center gap-3 px-4 py-2.5 text-right transition-all duration-200 cursor-pointer rounded-xl',
+                        'bg-[color-mix(in_srgb,var(--md-sys-color-primary-container)_40%,transparent)]' => $activeProjectId === $project['id'],
                         'hover:bg-[var(--md-sys-color-surface-variant)]' => $activeProjectId !== $project['id'],
                     ])>
 
-                <x-ui.row-actions :id="$project['id']" scope="project" pin-noun="پروژه" mute-noun="پروژه" :for="(new \App\Models\Project)->forceFill(['id' => $project['id']])"/>
+                <x-ui.row-actions :id="$project['id']" scope="project" pin-noun="پروژه" mute-noun="پروژه" :for="(new Project)->forceFill(['id' => $project['id']])"/>
 
                 @php($badge = $this->presenter->badgeColors($project['id']))
                 <span class="relative flex-shrink-0">
-                    <span class="w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold select-none shadow-sm ring-1 {{ $badge['bg'] }} {{ $badge['text'] }} {{ $activeProjectId === $project['id'] ? $badge['ring'] : 'ring-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]' }}">{{ mb_substr($project['name'], 0, 1) }}</span>
+                    <span class="w-10 h-10 rounded-[28%] flex items-center justify-center text-sm font-bold select-none {{ $badge['bg'] }} {{ $badge['text'] }}">{{ mb_substr($project['name'], 0, 1) }}</span>
                     @if($project['pending'])
                         <span class="absolute -top-0.5 -left-0.5 w-2 h-2 rounded-full bg-[var(--md-sys-color-error)] ring-2 ring-[var(--md-sys-color-surface)]" title="دعوت در انتظار"></span>
                     @endif
                 </span>
 
-                <div class="sb-fade flex items-center gap-1.5 flex-1 min-w-0">
+                <div class="sb-fade flex flex-col gap-0.5 flex-1 min-w-0">
                     <span @class([
                             'truncate text-[13px] leading-tight',
                             'font-bold text-[var(--md-sys-color-on-surface)]' => $activeProjectId === $project['id'],
                             'font-medium text-[var(--md-sys-color-on-surface-variant)]' => $activeProjectId !== $project['id'],
                         ]) dir="auto">{{ $project['name'] }}</span>
 
-                    <x-ui.decor.progress-ring :percent="$project['percent']" :size="24" :stroke="4" class="shrink-0"
-                        :color="$project['percent'] >= 100 ? 'var(--md-sys-color-tertiary)' : 'var(--md-sys-color-primary)'"/>
+                    <div class="flex items-center gap-1.5 justify-end">
+                        <x-ui.decor.progress-ring :percent="$project['percent']" :size="18" :stroke="2" label="" class="shrink-0"
+                            :color="$project['percent'] >= 100 ? 'var(--md-sys-color-tertiary)' : 'var(--md-sys-color-primary)'"/>
+                        <span class="text-[10px] font-medium tabular-nums text-[color-mix(in_srgb,var(--md-sys-color-on-surface-variant)_70%,transparent)]">{{ convertToPersian((int) round($project['percent'])) }}٪</span>
 
-                    @if($project['workflowCount'] > 0)
-                        <span wire:key="project-workflow-badge-{{ $project['id'] }}"
-                              class="inline-flex items-center gap-0.5 h-[22px] px-1.5 rounded-md bg-[color-mix(in_srgb,var(--md-sys-color-secondary)_14%,transparent)] text-[var(--md-sys-color-secondary)] text-[10px] font-bold tabular-nums shrink-0"
-                              title="{{ $project['workflowCount'] === 1 ? 'چرخهٔ کاری — مرحلهٔ '.convertToPersian($project['workflowStep']).' از '.convertToPersian($project['workflowTotal']) : convertToPersian($project['workflowCount']).' چرخهٔ کاری فعال' }}">
-                            <span class="material-symbols-rounded text-[13px]">conversion_path</span>
-                            {{ $project['workflowCount'] === 1 ? convertToPersian($project['workflowStep']).'/'.convertToPersian($project['workflowTotal']) : '×'.convertToPersian($project['workflowCount']) }}
-                        </span>
-                    @endif
+                        @if($project['workflowCount'] > 0)
+                            <span wire:key="project-workflow-badge-{{ $project['id'] }}"
+                                  class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-[color-mix(in_srgb,var(--md-sys-color-secondary)_14%,transparent)] text-[var(--md-sys-color-secondary)] text-[10px] font-bold tabular-nums shrink-0"
+                                  title="{{ $project['workflowCount'] === 1 ? 'چرخهٔ کاری — مرحلهٔ '.convertToPersian($project['workflowStep']).' از '.convertToPersian($project['workflowTotal']) : convertToPersian($project['workflowCount']).' چرخهٔ کاری فعال' }}">
+                                <span class="material-symbols-rounded text-[13px]">conversion_path</span>
+                                {{ $project['workflowCount'] === 1 ? convertToPersian($project['workflowStep']).'/'.convertToPersian($project['workflowTotal']) : '×'.convertToPersian($project['workflowCount']) }}
+                            </span>
+                        @endif
+                    </div>
                 </div>
             </div>
         @empty
             @if($search !== '')
                 <div wire:key="project-sidebar-empty-search" class="px-4 py-6">
-                    <x-ui.empty icon="search_off" title="چیزی یافت نشد" description="پروژه‌ای با این نام پیدا نشد." variant="search"/>
+                    <x-ui.empty icon="search_off" title="نتیجه‌ای یافت نشد" description="پروژه‌ای با این نام پیدا نشد" variant="search"/>
                 </div>
             @else
                 <div wire:key="project-sidebar-empty-none" class="px-4 py-6">
-                    <x-ui.empty icon="workspaces" title="پروژه‌ای ندارید" description="با دکمهٔ بالا اولین پروژهٔ خود را بسازید." variant="list"/>
+                    <x-ui.empty icon="workspaces" title="پروژه‌ای ندارید" description="با دکمهٔ بالا اولین پروژهٔ خود را بسازید" variant="list"/>
                 </div>
             @endif
         @endforelse
 
         @if($this->myProjects['hasMore'])
-            <x-ui.buttons.load-more action="loadMoreProjects" text="نمایش بیشتر" loading-text="در حال بارگذاری…"
-                                     class="sb-fold mx-auto my-2 px-4 py-2 rounded-xl text-xs font-medium bg-[var(--md-sys-color-surface-variant)]/50 text-[var(--md-sys-color-on-surface-variant)]"/>
+            <x-ui.buttons.load-more compact action="loadMoreProjects" class="sb-fold" wire:key="project-sidebar-load-more"/>
         @endif
     </div>
 </aside>

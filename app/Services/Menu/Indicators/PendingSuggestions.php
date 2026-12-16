@@ -26,4 +26,11 @@ class PendingSuggestions implements MenuBadge
     {
         return Suggestion::attentionRequired()->exists();
     }
+
+    public function rev(): ?string
+    {
+        $row = Suggestion::attentionRequired()->selectRaw('count(*) as c, max(updated_at) as m')->first();
+
+        return "{$row->c}|{$row->m}";
+    }
 }

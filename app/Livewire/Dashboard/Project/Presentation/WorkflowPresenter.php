@@ -42,6 +42,20 @@ class WorkflowPresenter
             : null;
     }
 
+    public function stepCaption(Workflow $workflow, array $averageDays): string
+    {
+        $estimatedEnd = $this->estimatedEnd($workflow, $averageDays);
+
+        return 'مرحله ' . convertToPersian($this->stepNumber($workflow)) . ' از ' . convertToPersian(count($workflow->steps)) . ($estimatedEnd ? ' · ' . $estimatedEnd : '');
+    }
+
+    public function assigneeNames(?array $currentStep, Collection $memberNames, int $userId): string
+    {
+        return collect($currentStep['assignee_user_ids'] ?? [])
+            ->map(fn($id) => $memberNames[$id] ?? ((int) $id === $userId ? 'شما' : '—'))
+            ->implode('، ') ?: '—';
+    }
+
     public function stepNumber(Workflow $workflow): int
     {
         return $workflow->current_step !== null ? $workflow->current_step + 1 : 0;

@@ -60,6 +60,54 @@ describe('filters.clearFilters / clearSearchOnly', () => {
     });
 });
 
+describe('filters escape', () => {
+    function key(name, extra = {}) {
+        return { key: name, isComposing: false, defaultPrevented: false, preventDefault: vi.fn(), stopImmediatePropagation: vi.fn(), ...extra };
+    }
+
+    test('Escape closes an open dock and leaves a closed dock alone', () => {
+        const f = filters(false, 'search', null, null);
+        f.$watch = vi.fn();
+        f.isDocked = false;
+        f.init();
+
+        const escape = key('Escape');
+        f._keyHandler(escape);
+
+        expect(f.isDocked).toBe(true);
+        expect(escape.preventDefault).toHaveBeenCalled();
+
+        f._keyHandler(key('Escape'));
+        expect(f.isDocked).toBe(true);
+
+        f.isDocked = false;
+        f._keyHandler(key('Enter'));
+        expect(f.isDocked).toBe(false);
+
+        f.destroy();
+    });
+
+    test('Escape yields to a nested layer or an already-handled key', () => {
+        const f = filters(false, 'search', null, null);
+        f.$watch = vi.fn();
+        f.isDocked = false;
+        f.init();
+
+        const marker = document.createElement('div');
+        marker.setAttribute('data-layer-open', '1');
+        document.body.appendChild(marker);
+
+        f._keyHandler(key('Escape'));
+        expect(f.isDocked).toBe(false);
+        marker.remove();
+
+        f._keyHandler(key('Escape', { defaultPrevented: true }));
+        expect(f.isDocked).toBe(false);
+
+        f.destroy();
+    });
+});
+
 describe('filters.init — scroll-driven compact/hide behavior', () => {
     test('scrolling down past HIDE_DELTA (while already below the top) hides the filters and marks compact', async () => {
         setScrollY(100);

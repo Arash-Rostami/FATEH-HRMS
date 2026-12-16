@@ -4,18 +4,21 @@
     $assigneeFiles = $selectedTicket['assignee_files'] ?? [];
 @endphp
 
-@include('livewire.dashboard.ths.modal.ball', ['ball' => $presenter->ballState($selectedTicket, auth()->user())])
+<div class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-4 sm:p-5 flex flex-col gap-5">
+    <div wire:key="ths-modal-status-row" class="flex flex-col md:flex-row md:items-center gap-4">
+    <div wire:key="ths-modal-ball-slot" class="md:w-5/12 md:shrink-0 min-w-0">
+        @include('livewire.dashboard.ths.modal.ball', ['ball' => $presenter->ballState($selectedTicket, auth()->user())])
+    </div>
 
-<div class="rounded-2xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] shadow-sm p-4 sm:p-6">
-    <div class="flex items-start">
+    <div class="flex items-start flex-1 min-w-0">
         @foreach($steps as $i => $step)
             <div class="flex-1 min-w-0 flex flex-col items-center gap-2">
                 <div class="flex items-center w-full">
                     <div class="flex-1 h-[3px] rounded-full {{ $i === 0 ? 'invisible' : ($step['state'] !== 'upcoming' ? 'bg-[var(--md-sys-color-primary)]' : 'bg-[var(--md-sys-color-outline-variant)]/50') }}"></div>
-                    <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm {{ match($step['state']) {
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 {{ match($step['state']) {
                         'done' => 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]',
-                        'active' => 'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-tertiary)] ring-4 ring-[var(--md-sys-color-tertiary)]/20',
-                        'error' => 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-error)] ring-4 ring-[var(--md-sys-color-error)]/20',
+                        'active' => 'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-tertiary)]',
+                        'error' => 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-error)]',
                         default => 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] opacity-70',
                     } }}">
                         <span class="material-symbols-rounded text-[18px]">{{ $step['icon'] }}</span>
@@ -27,21 +30,20 @@
             </div>
         @endforeach
     </div>
-</div>
-
-<div class="bg-[var(--md-sys-color-surface-container-low)] rounded-2xl p-4 sm:p-6 border border-[var(--md-sys-color-outline-variant)]/40 shadow-sm relative overflow-hidden">
-    <div class="absolute top-0 right-0 w-1.5 h-full bg-[var(--md-sys-color-primary)]"></div>
-    <h4 class="text-[var(--md-sys-color-on-surface)] text-base font-bold mb-4 flex items-start gap-2 leading-relaxed [overflow-wrap:anywhere]">
-        <span class="material-symbols-rounded text-[20px] text-[var(--md-sys-color-primary)] mt-0.5 shrink-0">subject</span>
-        {{ $selectedTicket['request_subject'] }}
-    </h4>
-    <div class="text-sm text-[var(--md-sys-color-on-surface-variant)] leading-relaxed text-justify whitespace-pre-wrap [overflow-wrap:anywhere] pl-2 border-r-2 border-[var(--md-sys-color-outline-variant)]/30 pr-4">
-        {{ $selectedTicket['description'] }}
     </div>
-</div>
 
-@if($requesterFiles || $assigneeFiles)
-    <div wire:key="ths-modal-files" class="bg-[var(--md-sys-color-surface-container-low)] rounded-2xl p-4 sm:p-6 border border-[var(--md-sys-color-outline-variant)]/40 shadow-sm space-y-5">
+    <div>
+        <h4 class="text-[var(--md-sys-color-on-surface)] text-base font-bold mb-3 flex items-start gap-2 leading-relaxed [overflow-wrap:anywhere]">
+            <span class="material-symbols-rounded text-[20px] text-[var(--md-sys-color-primary)] mt-0.5 shrink-0">subject</span>
+            {{ $selectedTicket['request_subject'] }}
+        </h4>
+        <div class="text-sm text-[var(--md-sys-color-on-surface-variant)] leading-relaxed text-justify whitespace-pre-wrap [overflow-wrap:anywhere]">
+            {{ $selectedTicket['description'] }}
+        </div>
+    </div>
+
+    @if($requesterFiles || $assigneeFiles)
+    <div wire:key="ths-modal-files" class="space-y-5">
         @if($requesterFiles)
             <div wire:key="ths-modal-requester-files">
                 <h5 class="text-sm font-bold text-[var(--md-sys-color-on-surface)] mb-3 flex items-center gap-2">
@@ -72,4 +74,9 @@
             </div>
         @endif
     </div>
-@endif
+    @endif
+</div>
+
+<x-ui.tools-panel icon="info" title="مشخصات تیکت" hint="مسئول، واحد، تاریخ‌ها، زمان‌بندی و پیوست‌ها">
+    @include('livewire.dashboard.ths.modal.specs', ['info' => $selectedTicket, 'withFiles' => false])
+</x-ui.tools-panel>

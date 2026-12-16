@@ -9,6 +9,7 @@ use App\Traits\Livewire\FocusOnRecord;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Lazy;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -20,10 +21,15 @@ class Main extends Component
     use WithPagination;
 
     public string $activeDept = '';
+
+    #[Locked]
+    public string $homeDept = '';
     public string $search = '';
 
     #[Url(as: 'tab')]
     public string $activeTab = 'manager';
+
+    #[Locked]
     public int $perPage = 20;
 
     #[Computed]
@@ -40,7 +46,7 @@ class Main extends Component
                     ->search($this->search)
                     ->latest()
             )
-            ->paginate($this->perPage);
+            ->paginate(max(1, min($this->perPage, 100)));
     }
 
     #[Computed]
@@ -57,7 +63,7 @@ class Main extends Component
 
     public function loadMore(): void
     {
-        $this->perPage += 20;
+        $this->perPage = min($this->perPage + 20, 100);
     }
 
     public function mount(): void
@@ -65,7 +71,10 @@ class Main extends Component
         if ($this->open) {
             $this->perPage = max($this->perPage, 50);
         }
-        $this->activeDept = auth()->user()->profile?->department_id ?? '';
+        $this->perPage = max(1, min($this->perPage, 100));
+        $this->activeTab = $this->supportedTab($this->activeTab);
+        $this->homeDept = auth()->user()->profile?->department_id ?? '';
+        $this->activeDept = $this->homeDept;
     }
 
     public function render()
@@ -77,7 +86,9 @@ class Main extends Component
 
     public function placeholder(): View
     {
-        return view('livewire.dashboard.authority.placeholder')
+        return view('livewire.dashboard.authority.placeholder', [
+            'tab' => request()->query('tab', 'manager'),
+        ])
             ->extends('layouts.app')
             ->section('content');
     }
@@ -91,7 +102,12 @@ class Main extends Component
 
     public function switchTab(string $tab): void
     {
-        $this->activeTab = $tab;
+        $this->activeTab = $this->supportedTab($tab);
+    }
+
+    private function supportedTab(string $tab): string
+    {
+        return $tab === 'employee' ? 'employee' : 'manager';
     }
 
     #[Computed]

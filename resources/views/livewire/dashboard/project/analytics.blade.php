@@ -7,89 +7,50 @@
     $verdicts = $boot['verdicts'];
     $matrix = $boot['matrix'];
     $gatedCharts = ['labelsDistribution', 'departmentCompletion'];
+    $tabItems = collect($tabs)->map(fn ($tab, $key) => ['id' => $key, 'icon' => $tab['icon'], 'label' => $tab['label'], 'alpine' => "switchTab('{$key}')", 'activeExpr' => "activeTab === '{$key}'"])->values()->all();
 @endphp
 
 <div class="flex flex-col gap-4" wire:key="analytics-{{ $activeProjectId }}" @project-analytics-refresh.window="$wire.refreshAnalytics()">
     @if((int) ($summary['total'] ?? 0) === 0)
         <div wire:key="analytics-empty" class="contents">
-            <x-ui.empty icon="monitoring" title="هنوز داده‌ای برای تحلیل نیست" description="بعد از ثبت وظیفه در این پروژه، نمودارها اینجا نمایش داده می‌شوند."/>
+            <x-ui.empty icon="monitoring" title="هنوز داده‌ای برای تحلیل نیست" description="بعد از ثبت وظیفه در این پروژه، نمودارها اینجا نمایش داده می‌شوند"/>
         </div>
     @else
         <div wire:key="analytics-populated" class="contents">
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 p-2 rounded-2xl bg-[var(--md-sys-color-surface-container-low)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] shadow-xs">
-            <div class="flex items-center gap-3 p-2.5 rounded-xl transition-colors hover:bg-[var(--md-sys-color-surface-container-high)]">
-                <div class="flex items-center justify-center w-9 h-9 rounded-lg bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-on-surface-variant)] shrink-0">
-                    <span class="material-symbols-rounded text-lg">checklist</span>
-                </div>
-                <div class="flex flex-col min-w-0">
-                    <span class="text-xs font-medium text-[var(--md-sys-color-on-surface-variant)] truncate">کل وظایف</span>
-                    <span class="text-base font-bold tracking-tight text-[var(--md-sys-color-on-surface)] ">{{ convertToPersian((int) $summary['total']) }}</span>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-3 p-2.5 rounded-xl transition-colors hover:bg-[var(--md-sys-color-surface-container-high)]">
-                <div class="flex items-center justify-center w-9 h-9 rounded-lg bg-[var(--tool-sage-bg)] text-[var(--tool-sage-text)] shrink-0">
-                    <span class="material-symbols-rounded text-lg">check_circle</span>
-                </div>
-                <div class="flex flex-col min-w-0">
-                    <span class="text-xs font-medium text-[var(--md-sys-color-on-surface-variant)] truncate">انجام‌شده</span>
-                    <span class="text-base font-bold tracking-tight text-[var(--md-sys-color-on-surface)] ">{{ convertToPersian((int) ($summary['done'] ?? 0)) }} <span class="text-xs font-normal opacity-70">({{ convertToPersian((int) floor($summary['percent'] ?? 0)) }}٪)</span></span>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-3 p-2.5 rounded-xl transition-colors hover:bg-[var(--md-sys-color-surface-container-high)]">
-                <div class="flex items-center justify-center w-9 h-9 rounded-lg bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)] shrink-0">
-                    <span class="material-symbols-rounded text-lg">notification_important</span>
-                </div>
-                <div class="flex flex-col min-w-0">
-                    <span class="text-xs font-medium text-[var(--md-sys-color-on-surface-variant)] truncate">سررسید گذشته</span>
-                    <span class="text-base font-bold tracking-tight text-[var(--md-sys-color-on-surface)] ">{{ convertToPersian((int) ($summary['overdue'] ?? 0)) }}</span>
-                </div>
-            </div>
-        </div>
-
         <section class="w-full flex flex-col gap-4" wire:key="analytics-charts-{{ crc32(json_encode($jsChartData)) }}"
                  x-data="projectAnalytics(@js($jsChartData), @js($presenter->chartConfigMap()), @js($tabs), @js($presenter->drillParamMap()), {{ $activeProjectId }}, @js(route('tasks')))"
                  x-init="init()">
 
-            <div class="flex flex-wrap gap-2 p-1 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30 w-full sm:w-auto sm:inline-flex">
+            <x-ui.tools-panel wire:key="project-analytics-tools" :open="true" icon="monitoring" title="تحلیل‌ها" hint="بخش‌های تحلیل و شاخص‌های کلیدی">
+            <x-ui.buttons.tab-selector :tabs="$tabItems" class="!mb-0 !shadow-none"/>
+
+            <div class="flex flex-col gap-2.5 sm:flex-row">
+                <div class="grid grid-flow-col auto-cols-fr gap-2.5 sm:contents">
+                    @foreach($presenter->summaryKpis($summary) as $kpi)
+                        @include('livewire.dashboard.project.analytics.kpi-tile', ['kpi' => $kpi, 'presenter' => $presenter])
+                    @endforeach
+                </div>
                 @foreach($tabs as $tabKey => $tab)
-                    <button type="button" @click="switchTab('{{ $tabKey }}')"
-                            :class="activeTab === '{{ $tabKey }}'
-                                ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-sm'
-                                : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60'"
-                            class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200">
-                        <span class="material-symbols-rounded text-[17px]" aria-hidden="true">{{ $tab['icon'] }}</span>
-                        {{ $tab['label'] }}
-                    </button>
+                    <div x-show="activeTab === '{{ $tabKey }}'" x-cloak class="grid grid-flow-col auto-cols-fr gap-2.5 sm:contents">
+                        @foreach($presenter->kpis($tabKey, $insights) as $kpi)
+                            @include('livewire.dashboard.project.analytics.kpi-tile', ['kpi' => $kpi, 'presenter' => $presenter])
+                        @endforeach
+                    </div>
                 @endforeach
             </div>
+            </x-ui.tools-panel>
 
             @foreach($tabs as $tabKey => $tab)
                 <div x-show="activeTab === '{{ $tabKey }}'" x-cloak class="flex flex-col gap-3">
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        @foreach($presenter->kpis($tabKey, $insights) as $kpi)
-                            <div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)]/30">
-                                <div class="flex items-center justify-center w-8 h-8 rounded-lg {{ $presenter->chartTone($kpi['tone']) }} shrink-0">
-                                    <span class="material-symbols-rounded text-base" aria-hidden="true">{{ $kpi['icon'] }}</span>
-                                </div>
-                                <div class="flex flex-col min-w-0">
-                                    <span class="text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] truncate">{{ $kpi['label'] }}</span>
-                                    <span class="text-sm font-bold text-[var(--md-sys-color-on-surface)]">{{ convertToPersian($kpi['value']) }}</span>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-
                     <p class="text-xs leading-6 text-[var(--md-sys-color-on-surface-variant)] px-1">{{ $verdicts[$tabKey] }}</p>
 
                     @if($tabKey === 'risk')
-                        <div class="analytics-card rounded-3xl flex flex-col">
-                            <header class="px-5 py-3.5 border-b border-[var(--md-sys-color-outline-variant)]/30 flex items-center gap-3 rounded-t-3xl shrink-0">
-                                <div class="flex size-8 items-center justify-center rounded-xl bg-[var(--tool-amethyst-bg)] text-[var(--tool-amethyst-color)]">
+                        <div class="analytics-card rounded-2xl flex flex-col">
+                            <header class="px-5 py-3.5 border-b border-[var(--md-sys-color-outline-variant)]/30 flex items-center gap-3 rounded-t-2xl shrink-0">
+                                <div class="flex size-8 items-center justify-center rounded-lg bg-[var(--tool-amethyst-bg)] text-[var(--tool-amethyst-color)]">
                                     <span class="material-symbols-rounded text-base" aria-hidden="true">grid_view</span>
                                 </div>
-                                <h3 class="text-sm font-semibold text-[var(--md-sys-color-on-surface)]">تعداد کارها بر اساس اولویت و وضعیت</h3>
+                                <h3 class="text-sm font-semibold text-[var(--md-sys-color-on-surface)]">کارها بر اساس اولویت و وضعیت</h3>
                             </header>
                             <div class="p-4 overflow-x-auto">
                                 <table class="w-full text-xs border-separate border-spacing-1">
@@ -107,8 +68,8 @@
                                                 <th class="text-left align-middle pr-2 py-1 text-[var(--md-sys-color-on-surface)] font-semibold whitespace-nowrap">{{ $p['label'] }}</th>
                                                 @foreach($matrix['statuses'] as $j => $s)
                                                     @php($cell = $presenter->heatmapCell($matrix, $p['value'], $s['value']))
-                                                    <td class="text-center align-middle rounded-lg py-2.5 font-semibold transition-colors"
-                                                        @class([
+                                                    <td @class([
+                                                            'text-center align-middle rounded-lg py-2.5 font-semibold transition-colors',
                                                             'text-[var(--md-sys-color-on-surface)]',
                                                             'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]' => $cell['isFire'],
                                                         ])
@@ -136,9 +97,9 @@
                             @php($cdata = $jsChartData[$chartKey] ?? null)
                             @php($hasData = $cdata && !empty($cdata['labels']))
                             @if($hasData || !in_array($chartKey, $gatedCharts))
-                                <div wire:key="project-analytics-card-{{ $chartKey }}" class="analytics-card rounded-3xl flex flex-col min-h-[300px]">
-                                    <header class="px-5 py-3.5 border-b border-[var(--md-sys-color-outline-variant)]/30 flex items-center gap-3 rounded-t-3xl shrink-0">
-                                        <div class="flex size-8 items-center justify-center rounded-xl bg-[var(--tool-amethyst-bg)] text-[var(--tool-amethyst-color)]">
+                                <div wire:key="project-analytics-card-{{ $chartKey }}" class="analytics-card rounded-2xl flex flex-col min-h-[300px]">
+                                    <header class="px-5 py-3.5 border-b border-[var(--md-sys-color-outline-variant)]/30 flex items-center gap-3 rounded-t-2xl shrink-0">
+                                        <div class="flex size-8 items-center justify-center rounded-lg bg-[var(--tool-amethyst-bg)] text-[var(--tool-amethyst-color)]">
                                             <span class="material-symbols-rounded text-base" aria-hidden="true">{{ $cfg['type'] === 'doughnut' ? 'donut_large' : ($cfg['type'] === 'line' ? 'show_chart' : 'bar_chart') }}</span>
                                         </div>
                                         <h3 class="text-sm font-semibold text-[var(--md-sys-color-on-surface)]">{{ $cfg['label'] }}</h3>

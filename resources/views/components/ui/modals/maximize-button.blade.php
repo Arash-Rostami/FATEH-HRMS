@@ -10,14 +10,14 @@
 
 @php
     $box = match ($size) {
-        'xs' => 'p-1 rounded-lg',
+        'xs' => 'h-8 w-8 rounded-lg',
         'sm' => 'w-7 h-7 rounded-lg',
         'rail' => 'relative w-6 h-6 rounded-lg after:absolute after:-inset-1',
         'widget' => 'size-8 rounded-lg',
         'tile' => 'h-9 w-9 rounded-xl',
         'lg' => 'w-10 h-10 rounded-xl',
-        'responsive' => 'w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl',
-        default => 'h-8 w-8 rounded-xl',
+        'responsive' => 'w-10 h-10 md:w-12 md:h-12 rounded-xl',
+        default => 'h-8 w-8 rounded-lg',
     };
     $icon = match ($size) {
         'xs', 'tile' => 'text-[18px] leading-none',

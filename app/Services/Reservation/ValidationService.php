@@ -72,6 +72,17 @@ class ValidationService
         );
     }
 
+    public function defaultBookableType(): ?string
+    {
+        $booking = auth()->user()?->booking ?? [];
+        $disabled = $this->disabledTypes();
+
+        return collect(ResourceType::cases())
+            ->sortBy(fn(ResourceType $type) => $type->value !== 'seat')
+            ->first(fn(ResourceType $type) => BookingPermission::allows($booking, $type->value) && !in_array($type->value, $disabled, true))
+            ?->value;
+    }
+
     public const CANCEL_WINDOW_DAYS = 30;
 
     public static function cancelWindowDays(array $policies): int

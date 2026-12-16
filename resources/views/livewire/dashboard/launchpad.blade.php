@@ -13,11 +13,11 @@
                 <span class="text-xs font-bold text-[var(--md-sys-color-on-surface-variant)]">اگر صفحهٔ ورود سامانه را می‌بینید، «ورود دوباره» را بزنید.</span>
                 <div class="flex items-center gap-1">
                     <a href="{{ route('launchpad.go', $openId) }}" target="launchpad-frame" aria-label="ورود دوباره" title="ورود دوباره"
-                       class="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] active:scale-95">
+                       class="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] active:scale-95">
                         <span class="material-symbols-rounded text-base">refresh</span>
                     </a>
                     <a href="{{ route('launchpad.go', $openId) }}" target="_blank" rel="noopener" aria-label="باز کردن در پنجره جدید" title="باز کردن در پنجره جدید"
-                       class="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] active:scale-95">
+                       class="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] active:scale-95">
                         <span class="material-symbols-rounded text-base">open_in_new</span>
                     </a>
                 </div>
@@ -36,7 +36,7 @@
                             @include('livewire.dashboard.launchpad.freshness')
                         @endif
                         <button type="button" wire:click="close" x-on:click="if (max) toggleMaximize()" aria-label="بازگشت به فهرست برنامه‌ها" title="بازگشت به فهرست برنامه‌ها"
-                                class="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] active:scale-95">
+                                class="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] active:scale-95">
                             <span class="material-symbols-rounded text-base">arrow_forward</span>
                         </button>
                         <x-ui.modals.maximize-button/>
@@ -52,12 +52,16 @@
             <x-ui.title icon="apps" title="پیشخوان برنامه‌ها" :count="array_sum($this->counts)" countLabel="برنامه">
                 <x-slot:actions>
                     <x-ui.buttons.module-links :active="$activeTab" :tabs="[
-                        ['id' => 'list', 'icon' => 'table_rows', 'label' => 'فهرست برنامه‌ها', 'condition' => $activeTab !== 'compact', 'click' => '$wire.switchTab(\'list\')'],
-                        ['id' => 'create', 'icon' => 'add', 'label' => 'افزودن برنامه', 'condition' => $activeTab !== 'compact', 'click' => '$wire.switchTab(\'create\')'],
+                        ['id' => 'list', 'icon' => 'table_rows', 'label' => 'فهرست برنامه‌ها', 'condition' => $activeTab !== 'compact', 'click' => 'window.attachBusy || $wire.switchTab(\'list\')'],
+                        ['id' => 'create', 'icon' => 'add', 'label' => 'افزودن برنامه', 'condition' => $activeTab !== 'compact', 'click' => 'window.attachBusy || $wire.switchTab(\'create\')'],
                     ]"/>
                     <x-ui.buttons.title-more guide="launchpad">
                         <x-slot:actions>
                             <div class="flex flex-wrap items-center gap-2">
+                                <div class="contents"
+                                     x-data="{ busy: 0 }"
+                                     x-on:attach-busy.window="busy = Math.max(0, busy + ($event.detail.busy ? 1 : -1))"
+                                     x-bind:inert="busy > 0">
                                 <x-ui.buttons.view-toggle
                                     responsive
                                     state="$wire.activeTab"
@@ -67,9 +71,10 @@
                                         ['value' => 'list', 'match' => ['list', 'create'], 'icon' => 'table_rows', 'title' => 'کلاسیک'],
                                     ]"
                                 />
+                                </div>
                                 @if($activeTab === 'compact' && $openId !== null)
-                                    <x-ui.buttons.form wire:key="launchpad-compact-add" type="button" variant="tonal" size="icon" icon="add" title="افزودن برنامه"
-                                                       aria-label="افزودن برنامه" class="!h-8 !w-8 !p-0 !rounded-lg" loading="close" wire:click="close"/>
+                                    <x-ui.buttons.form wire:key="launchpad-compact-add" type="button" variant="tonal" size="sm-icon" icon="add" title="افزودن برنامه"
+                                                       aria-label="افزودن برنامه" loading="close" wire:click="close"/>
                                 @endif
                                 <x-ui.buttons.form variant="ai" :href="asset('build/assets/docs/launchpad-artifact-guide.md')" download class="no-underline">دانلود راهنمای ساخت برنامه</x-ui.buttons.form>
                                 <button
@@ -91,7 +96,7 @@
                             </div>
                         </x-slot:actions>
                         <x-slot:menu>
-                            <div x-on:click.stop>
+                            <div x-on:click.stop x-data="{ busy: 0 }" x-on:attach-busy.window="busy = Math.max(0, busy + ($event.detail.busy ? 1 : -1))" x-bind:inert="busy > 0">
                                 <x-ui.modals.menu-row icon="edit_note" label="نمای فشرده" role="menuitemradio" checked="$wire.activeTab === 'compact'" click="if ($wire.activeTab !== 'compact') { $wire.activeTab = 'compact'; $wire.toggleView('compact') }"/>
                                 <x-ui.modals.menu-row icon="table_rows" label="نمای کلاسیک" role="menuitemradio" checked="$wire.activeTab !== 'compact'" click="if ($wire.activeTab === 'compact') { $wire.activeTab = 'list'; $wire.toggleView('list') }"/>
                             </div>
@@ -120,7 +125,7 @@
                                 ['id' => 'info', 'icon' => 'info', 'label' => 'مشخصات', 'alpine' => 'tab = \'info\'', 'activeExpr' => 'tab === \'info\''],
                                 ['id' => 'access', 'icon' => 'lock_open', 'label' => 'دسترسی و داده', 'alpine' => 'tab = \'access\'', 'activeExpr' => 'tab === \'access\''],
                             ]"/>
-                            <div wire:key="launchpad-details-info" x-show="tab === 'info'" class="rounded-xl border border-[var(--md-sys-color-outline-variant)]/50 bg-[var(--md-sys-color-surface-container-low)] divide-y divide-[var(--md-sys-color-outline-variant)]/40">
+                            <div wire:key="launchpad-details-info" x-show="tab === 'info'" class="rounded-xl bg-[var(--md-sys-color-surface-container-highest)] divide-y divide-[var(--md-sys-color-outline-variant)]/40">
                                 @foreach($details['rows'] as $i => [$label, $value])
                                     <div wire:key="launchpad-details-row-{{ $i }}" class="flex items-start justify-between gap-4 px-4 py-2.5 text-sm">
                                         <span class="shrink-0 font-semibold text-[var(--md-sys-color-on-surface-variant)]">{{ $label }}</span>
@@ -129,7 +134,7 @@
                                 @endforeach
                             </div>
                             <div wire:key="launchpad-details-access" x-show="tab === 'access'" x-cloak class="flex flex-col gap-4">
-                            <div class="rounded-xl border border-[var(--md-sys-color-outline-variant)]/50 bg-[var(--md-sys-color-surface-container-low)] divide-y divide-[var(--md-sys-color-outline-variant)]/40">
+                            <div class="rounded-xl bg-[var(--md-sys-color-surface-container-highest)] divide-y divide-[var(--md-sys-color-outline-variant)]/40">
                                 @foreach($details['access'] as $i => [$label, $value])
                                     <div wire:key="launchpad-details-access-row-{{ $i }}" class="flex items-start justify-between gap-4 px-4 py-2.5 text-sm">
                                         <span class="shrink-0 font-semibold text-[var(--md-sys-color-on-surface-variant)]">{{ $label }}</span>
@@ -140,7 +145,7 @@
                             @if($details['source'])
                                 <div wire:key="launchpad-details-source" class="flex flex-col gap-2">
                                     <h4 class="text-sm font-bold text-[var(--md-sys-color-on-surface)]">منبع داده</h4>
-                                    <div class="rounded-xl border border-[var(--md-sys-color-outline-variant)]/50 bg-[var(--md-sys-color-surface-container-low)] divide-y divide-[var(--md-sys-color-outline-variant)]/40">
+                                    <div class="rounded-xl bg-[var(--md-sys-color-surface-container-highest)] divide-y divide-[var(--md-sys-color-outline-variant)]/40">
                                         @foreach($details['source'] as $i => [$label, $value])
                                             <div wire:key="launchpad-details-source-row-{{ $i }}" class="flex items-start justify-between gap-4 px-4 py-2.5 text-sm">
                                                 <span class="shrink-0 font-semibold text-[var(--md-sys-color-on-surface-variant)]">{{ $label }}</span>
@@ -176,13 +181,13 @@
                     @if($openId !== null && $viewToken !== null)
                         <div wire:key="launchpad-compact-viewer" class="contents">
                             <x-ui.modals.max-backdrop/>
-                            <div :class="{ 'max-widget': max || maxLeaving, 'max-widget-leaving': maxLeaving }" class="min-w-0 flex flex-col h-[calc(100dvh-60px)] md:h-[max(640px,calc(100dvh-80px))] overflow-hidden rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)]">
+                            <div :class="{ 'max-widget': max || maxLeaving, 'max-widget-leaving': maxLeaving }" class="min-w-0 flex flex-col h-[calc(100dvh-60px)] md:h-[max(640px,calc(100dvh-80px))] overflow-hidden rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm">
                                 <div wire:key="launchpad-compact-viewer-title" class="p-2 flex shrink-0 items-center justify-end gap-1">
                                     @if($openFresh !== [])
                                         @include('livewire.dashboard.launchpad.freshness')
                                     @endif
                                     <button type="button" wire:click="close" x-on:click="if (max) toggleMaximize()" aria-label="بازگشت به فهرست برنامه‌ها" title="بازگشت به فهرست برنامه‌ها"
-                                            class="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] active:scale-95">
+                                            class="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] active:scale-95">
                                         <span class="material-symbols-rounded text-base">arrow_forward</span>
                                     </button>
                                     <x-ui.modals.maximize-button/>
@@ -203,7 +208,7 @@
                             <div wire:key="launchpad-compact-create" class="flex flex-col gap-3">@include('livewire.dashboard.launchpad.create')</div>
                         </div>
                     @endif
-                    <aside wire:key="launchpad-compact-side" class="flex flex-col gap-2 lg:sticky lg:top-4 p-3 rounded-2xl bg-[color-mix(in_srgb,var(--md-sys-color-surface)_92%,transparent)] border border-[var(--md-sys-color-outline-variant)]/40">
+                    <aside wire:key="launchpad-compact-side" class="flex flex-col gap-2 lg:sticky lg:top-4 p-3 rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm">
                         @include('livewire.dashboard.launchpad.side')
                     </aside>
                 </div>

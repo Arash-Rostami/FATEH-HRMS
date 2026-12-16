@@ -3,6 +3,7 @@
 namespace Tests\Feature\Livewire\Dashboard;
 
 use App\Livewire\Dashboard\Ads\Main;
+use App\Livewire\Dashboard\Ads\Presentation\AdPresenter;
 use App\Models\Ad;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -44,6 +45,21 @@ class AdsTest extends TestCase
         }
         DB::purge('mysql');
         config(['database.default' => 'mysql']);
+    }
+
+    public function test_ads_list_pages_by_twelve_and_load_more_reveals_the_rest()
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        Ad::query()->delete();
+        Ad::factory()->count(14)->create(['active' => true]);
+
+        Livewire::actingAs($user)
+            ->test(Main::class)
+            ->assertSet('ads', fn($ads) => $ads->count() === 12)
+            ->assertSet('hasMoreAds', true)
+            ->call('loadMore')
+            ->assertSet('ads', fn($ads) => $ads->count() === 14)
+            ->assertSet('hasMoreAds', false);
     }
 
     public function test_ads_listing_and_filter_smoke()
@@ -174,18 +190,22 @@ class AdsTest extends TestCase
             ->assertSet('ads', fn($ads) => $ads->count() === 1 && $ads->contains('id', $archived->id) && !$ads->contains('id', $active->id));
     }
 
-    public function test_search_with_falsy_zero_string_does_not_narrow_listing()
+    public function test_search_matches_zero_with_or_without_surrounding_spaces()
     {
         $user = User::factory()->create(['status' => 'active']);
         Ad::query()->delete();
-        Ad::factory()->count(2)->create(['active' => true]);
+        $match = Ad::factory()->create(['active' => true, 'position' => 'Level 0', 'skill' => 'PHP', 'certificate' => 'Diploma']);
+        Ad::factory()->create(['active' => true, 'position' => 'Level One', 'skill' => 'PHP', 'certificate' => 'Diploma']);
 
         Livewire::actingAs($user)
             ->test(Main::class)
             ->assertSet('ads', fn($ads) => $ads->count() === 2)
             ->set('search', '0')
             ->assertHasNoErrors()
-            ->assertSet('ads', fn($ads) => $ads->count() === 2);
+            ->assertSet('ads', fn($ads) => $ads->modelKeys() === [$match->id])
+            ->set('search', ' 0 ')
+            ->assertHasNoErrors()
+            ->assertSet('ads', fn($ads) => $ads->modelKeys() === [$match->id]);
     }
 
     public function test_updated_search_hook_exits_focus_mode()
@@ -230,6 +250,22 @@ class AdsTest extends TestCase
             ->call('setFilter', 'archived')
             ->assertSet('open', null)
             ->assertSet('activeFilter', 'archived');
+    }
+
+    public function test_status_radio_change_exits_focus_mode_and_rejects_unknown_values()
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        Ad::query()->delete();
+        $ad = Ad::factory()->create(['active' => true]);
+
+        Livewire::actingAs($user)
+            ->test(Main::class)
+            ->set('open', $ad->id)
+            ->set('activeFilter', 'archived')
+            ->assertSet('open', null)
+            ->assertSet('activeFilter', 'archived')
+            ->set('activeFilter', 'bogus')
+            ->assertSet('activeFilter', 'active');
     }
 
     public function test_stats_active_count_matches_database()
@@ -376,5 +412,21 @@ class AdsTest extends TestCase
         $this->assertStringContainsString('ابزارهای بیشتر', $html);
         $this->assertStringContainsString("name: &#039;ads-legend&#039;", $html);
         $this->assertStringContainsString("name: &#039;ads-badge-legend&#039;", $html);
+    }
+
+    public function test_ad_presenter_keeps_only_filled_extra_fields_strips_tags_and_caps_the_delay()
+    {
+        $presenter = new AdPresenter();
+        $ad = Ad::factory()->make(['extra' => [
+            ['key' => 'مزایا', 'value' => '<b>بیمه</b>'],
+            ['key' => 'خالی', 'value' => ''],
+            'not-an-array',
+        ]]);
+
+        $this->assertSame([['key' => 'مزایا', 'value' => 'بیمه']], $presenter->extraFields($ad));
+        $this->assertSame([], $presenter->extraFields(Ad::factory()->make(['extra' => null])));
+        $this->assertEqualsWithDelta(0.25, $presenter->enterDelay(40), 0.0001);
+        $this->assertTrue($presenter->isFresh(Ad::factory()->make(['created_at' => now()])));
+        $this->assertFalse($presenter->isFresh(Ad::factory()->make(['created_at' => now()->subDays(3)])));
     }
 }

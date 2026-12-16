@@ -25,7 +25,7 @@
                 x-on:close-title-more.window="open = false"
                 class="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
             >
-                <span class="material-symbols-rounded text-lg">more_horiz</span>
+                <span class="material-symbols-rounded text-lg">apps</span>
             </button>
         </x-slot:trigger>
         <x-slot:content>

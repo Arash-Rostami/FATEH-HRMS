@@ -109,6 +109,30 @@ class ValidationServiceTest extends TestCase
         $this->assertNotContains('seat', $disabled);
     }
 
+    public function test_default_bookable_type_is_the_first_type_the_user_may_book_that_is_not_disabled(): void
+    {
+        $service = app(ValidationService::class);
+        $user = new User();
+        $this->actingAs($user);
+
+        $user->booking = ['all' => true];
+        $this->assertSame('seat', $service->defaultBookableType());
+
+        $user->booking = ['car' => true, 'meeting' => true];
+        $this->assertSame('car', $service->defaultBookableType());
+
+        $user->booking = ['car' => true, 'seat' => true];
+        $this->assertSame('seat', $service->defaultBookableType());
+
+        $user->booking = ['car' => true, 'meeting' => true];
+        $this->setPolicy('car', 'window_days', 0);
+        $this->setPolicy('car', 'window_hours', 0);
+        $this->assertSame('meeting', $service->defaultBookableType());
+
+        $user->booking = [];
+        $this->assertNull($service->defaultBookableType());
+    }
+
     public function test_validate_cancellation_throws_not_active_when_reservation_is_not_active(): void
     {
         $owner = User::factory()->create(['status' => 'active']);

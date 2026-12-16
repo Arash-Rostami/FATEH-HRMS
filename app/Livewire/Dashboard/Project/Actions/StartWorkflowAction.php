@@ -22,7 +22,7 @@ class StartWorkflowAction
             $steps = $wf->steps;
 
             if ($steps === []) {
-                throw ValidationException::withMessages(['steps' => 'چرخه باید حداقل یک مرحله داشته باشد.']);
+                throw ValidationException::withMessages(['steps' => 'چرخه باید حداقل یک مرحله داشته باشد']);
             }
 
             $filteredPerStep = Workflow::filterAssigneesBatch(
@@ -32,7 +32,7 @@ class StartWorkflowAction
 
             foreach ($steps as $index => $step) {
                 if ($filteredPerStep[$index] === []) {
-                    throw ValidationException::withMessages(["steps.{$index}.assignee_user_ids" => 'حداقل یک مسئول معتبر باید انتخاب شود.']);
+                    throw ValidationException::withMessages(["steps.{$index}.assignee_user_ids" => 'حداقل یک مسئول معتبر باید انتخاب شود']);
                 }
 
                 $steps[$index]['assignee_user_ids'] = $filteredPerStep[$index];

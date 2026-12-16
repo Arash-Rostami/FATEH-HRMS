@@ -28,4 +28,9 @@ class TasksTodo implements MenuBadge
 
         return $user !== null && Task::getTodoCount($user->id) > 0;
     }
+
+    public function rev(): ?string
+    {
+        return (string) Task::getTodoCount(auth()->id());
+    }
 }

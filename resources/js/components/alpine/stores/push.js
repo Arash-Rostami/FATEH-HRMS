@@ -275,17 +275,21 @@ export default (Alpine) => {
             }
         },
 
+        badgeText() {
+            return `(${String(this._count).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d])}) پیام جدید`;
+        },
+
         _badgeTitle() {
             this._baseTitle ??= document.title;
             this._count = (this._count || 0) + 1;
-            document.title = `(${String(this._count).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d])}) پیام جدید`;
+            Alpine.store('focus').render();
         },
 
         _resetTitle() {
             if (this._baseTitle === undefined) return;
-            document.title = this._baseTitle;
-            this._baseTitle = undefined;
             this._count = 0;
+            Alpine.store('focus').render();
+            this._baseTitle = undefined;
         },
 
         notify(title, body, scope = 'channel') {

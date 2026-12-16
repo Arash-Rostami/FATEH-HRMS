@@ -9,10 +9,14 @@
             x-on:close-title-more.window="open = false"
             class="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
         >
-            <span class="material-symbols-rounded text-lg">more_horiz</span>
+            <span class="material-symbols-rounded text-lg">apps</span>
         </button>
     </x-slot:trigger>
     <x-slot:content>
+        <x-ui.modals.menu-row icon="menu_book" label="کتابخانه" :href="route('knowledge', ['tab' => 'reports'])" wire:navigate/>
+        @unless(tenantOff('ai-report'))
+            <x-ui.modals.menu-row icon="article" label="گزارش ساز هوشمند" :href="route('ai-report')" wire:navigate/>
+        @endunless
         <div class="px-2 pt-1.5 pb-1" x-on:click.stop>
             <p class="mb-1 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">اندازهٔ آیکون‌ها و دکمه‌ها</p>
             <x-ui.buttons.chat-scale spread/>

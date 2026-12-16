@@ -4,6 +4,7 @@
     <div
         class="fixed inset-0 z-[100] overflow-hidden"
         x-show="{{ $show }}"
+        x-layer="{{ $show }}"
         x-cloak
         @keydown.escape.window.capture="if ({{ $show }} && $onTop) { $event.stopImmediatePropagation(); {{ $show }} = false }"
     >

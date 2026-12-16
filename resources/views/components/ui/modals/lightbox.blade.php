@@ -8,6 +8,7 @@
     <div
         x-cloak
         x-show="{{ $state }}"
+        x-layer="{{ $state }}"
         x-transition.opacity.duration.150ms
         class="fixed inset-0 {{ $z }} {{ $backdrop }}"
         @keydown.escape.window="{{ $state }} = false"

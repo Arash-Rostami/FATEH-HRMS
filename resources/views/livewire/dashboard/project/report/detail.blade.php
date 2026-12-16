@@ -20,7 +20,7 @@
             <p class="{{ $caption }} mb-1.5">برچسب‌ها</p>
             <div class="flex flex-wrap gap-1.5">
                 @foreach($d['labels'] as $label)
-                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[10px] font-bold border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)]"
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold"
                           style="background: var(--tool-{{ $label['tone'] }}-bg); color: var(--tool-{{ $label['tone'] }}-text);">
                         <span class="material-symbols-rounded text-[12px]">sell</span>
                         <span dir="auto">{{ $label['label'] }}</span>
@@ -36,7 +36,7 @@
             <div class="flex flex-wrap gap-1.5">
                 @foreach($row['meta_chips'] as $metaChip)
                     <span title="{{ $metaChip['label'] }}: {{ $metaChip['value'] }}"
-                          class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[10px] font-bold border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)] bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]">
+                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)]">
                         <span class="material-symbols-rounded text-[12px]">database</span>
                         <span class="max-w-[100px] truncate" dir="auto">{{ $metaChip['label'] }}</span>
                         <span class="max-w-[120px] truncate" dir="auto">{{ convertToPersian($metaChip['value']) }}</span>
@@ -60,7 +60,7 @@
     <div>
         <p class="{{ $caption }} mb-1.5">وضعیت فوریت</p>
         @if(in_array($uk, ['overdue', 'due', 'idle'], true))
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-bold border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)] {{ $urgClass }}">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold {{ $urgClass }} {{ $uk === 'idle' ? '!bg-[var(--md-sys-color-surface)]' : '' }}">
                 <span class="material-symbols-rounded text-[12px]">{{ $uk === 'idle' ? 'hourglass_top' : 'notification_important' }}</span>
                 <span>{{ $row['urgency']['label'] ?? '' }}</span>
             </span>
@@ -122,7 +122,7 @@
         <div>
             <p class="{{ $caption }} mb-1.5">تیکت مرتبط</p>
             <a href="{{ route('ths', ['open' => $ticketId]) }}" wire:navigate
-               class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)] bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] hover:brightness-110 transition w-fit">
+               class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] hover:brightness-110 transition w-fit">
                 <span class="material-symbols-rounded text-[12px]">support_agent</span>
                 <span>از تیکت #{{ convertToPersian($ticketId) }}</span>
             </a>
@@ -132,7 +132,7 @@
     <div class="md:col-span-2 flex items-center justify-end gap-2 pt-3 mt-1 border-t border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)]">
         <a href="{{ route('tasks', ['open' => $row['id']]) }}" wire:navigate
            class="inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] hover:brightness-110 active:scale-95 transition shadow-sm">
-            <span class="material-symbols-rounded text-[16px]">open_in_new</span>
+            <span class="material-symbols-rounded text-[16px]">dashboard</span>
             <span>باز کردن در برد وظایف</span>
         </a>
     </div>

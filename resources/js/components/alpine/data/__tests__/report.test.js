@@ -10,40 +10,66 @@ beforeEach(() => {
     global.Livewire = { hook: vi.fn(() => vi.fn()) }
 })
 
-describe('report.recordOpen', () => {
+describe('report.openReport', () => {
     test('ignores an item with no id', () => {
         const c = report()
-        c.recordOpen(null)
-        c.recordOpen({})
+        c.openReport(null)
+        c.openReport({})
         expect(c.recent).toEqual([])
+        expect(c.showModal).toBe(false)
     })
 
     test('unshifts a new item to the front', () => {
         const c = report()
-        c.recordOpen({ id: 1, title: 'a' })
-        c.recordOpen({ id: 2, title: 'b' })
+        c.openReport({ id: 1, title: 'a' })
+        c.openReport({ id: 2, title: 'b' })
         expect(c.recent.map(r => r.id)).toEqual([2, 1])
+        expect(c.activeReport).toEqual({ id: 2, title: 'b' })
+        expect(c.showModal).toBe(true)
     })
 
     test('re-opening an already-recent item moves it to the front instead of duplicating it', () => {
         const c = report()
-        c.recordOpen({ id: 1 })
-        c.recordOpen({ id: 2 })
-        c.recordOpen({ id: 1 })
+        c.openReport({ id: 1 })
+        c.openReport({ id: 2 })
+        c.openReport({ id: 1 })
         expect(c.recent.map(r => r.id)).toEqual([1, 2])
     })
 
     test('caps the list at RECENT_MAX (6), dropping the oldest', () => {
         const c = report()
-        for (let i = 1; i <= 7; i++) c.recordOpen({ id: i })
+        for (let i = 1; i <= 7; i++) c.openReport({ id: i })
         expect(c.recent).toHaveLength(6)
         expect(c.recent.map(r => r.id)).toEqual([7, 6, 5, 4, 3, 2])
     })
 
     test('persists the updated recent list to localStorage', () => {
         const c = report()
-        c.recordOpen({ id: 1 })
+        c.openReport({ id: 1 })
         expect(JSON.parse(localStorage.getItem(RECENT_KEY))).toEqual([{ id: 1, payload: { id: 1 } }])
+    })
+})
+
+describe('report.loadDescription', () => {
+    test('stores the light payload in recent and fetches the description when it is missing', async () => {
+        const c = report()
+        c.$wire = { reportDescription: vi.fn().mockResolvedValue('<p>full</p>') }
+        c.openReport({ id: 3, title: 't', description: null })
+        await Promise.resolve()
+        await Promise.resolve()
+
+        expect(JSON.parse(localStorage.getItem(RECENT_KEY))).toEqual([{ id: 3, payload: { id: 3, title: 't' } }])
+        expect(c.$wire.reportDescription).toHaveBeenCalledWith(3)
+        expect(c.activeReport.description).toBe('<p>full</p>')
+    })
+
+    test('does not fetch when the description is already present', async () => {
+        const c = report()
+        c.$wire = { reportDescription: vi.fn() }
+        c.openReport({ id: 4, description: '<p>x</p>' })
+        await Promise.resolve()
+
+        expect(c.$wire.reportDescription).not.toHaveBeenCalled()
     })
 })
 
@@ -53,6 +79,13 @@ describe('report.openRecent / clearRecent', () => {
         c.openRecent({ id: 1, payload: { id: 1, title: 'x' } })
         expect(c.activeReport).toEqual({ id: 1, title: 'x' })
         expect(c.showModal).toBe(true)
+    })
+
+    test('openRecent drops a description stored by an older version so it is re-fetched', () => {
+        const c = report()
+        c.openRecent({ id: 1, payload: { id: 1, title: 'x', description: 'old' } })
+
+        expect(c.activeReport.description).toBeUndefined()
     })
 
     test('openRecent falls back to the raw item when there is no payload wrapper', () => {
@@ -116,20 +149,30 @@ describe('report.init — mobile view enforcement', () => {
         return c
     }
 
-    test('below the mobile breakpoint, forces view to "list" and tells the server', () => {
+    test('shows list on a phone and restores the saved card view when widened', () => {
         Object.defineProperty(window, 'innerWidth', { configurable: true, value: 500 })
-        const c = freshReport('grid')
-        c.init()
-        expect(c.view).toBe('list')
-        expect(c.$wire.call).toHaveBeenCalledWith('toggleView', 'list')
+        const c = freshReport('card')
+        try {
+            c.init()
+            expect(c.effectiveView).toBe('list')
+            expect(c.view).toBe('card')
+
+            Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
+            window.dispatchEvent(new Event('resize'))
+            expect(c.effectiveView).toBe('card')
+            expect(c.$wire.call).not.toHaveBeenCalled()
+        } finally {
+            c.destroy()
+        }
     })
 
     test('at/above the breakpoint, the server view is left untouched', () => {
         Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
-        const c = freshReport('grid')
+        const c = freshReport('card')
         c.init()
-        expect(c.view).toBe('grid')
+        expect(c.effectiveView).toBe('card')
         expect(c.$wire.call).not.toHaveBeenCalled()
+        c.destroy()
     })
 })
 

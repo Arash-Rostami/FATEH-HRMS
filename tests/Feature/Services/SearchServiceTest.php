@@ -1215,6 +1215,16 @@ class SearchServiceTest extends TestCase
         $this->assertNotContains($draft->id, $found);
     }
 
+    public function test_navigation_route_and_url_items_carry_the_module_key_the_palette_prefetches(): void
+    {
+        $service = app(NavigationService::class);
+        $items = collect($service->search('dms'))->merge($service->search('پروفایل'))->merge($service->search('مکاتبات'));
+
+        $this->assertSame('dms', $items->firstWhere('id', 'dms')['module'] ?? null);
+        $this->assertSame('correspondence', $items->firstWhere('id', 'correspondence')['module'] ?? null);
+        $this->assertSame('profile', $items->first(fn ($item) => str_starts_with($item['action'], 'url:/profile'))['module'] ?? null);
+    }
+
     public function test_correspondence_navigation_entry_routes_to_the_module_and_obeys_its_tenant_switch(): void
     {
         $service = app(NavigationService::class);

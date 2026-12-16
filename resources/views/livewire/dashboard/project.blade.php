@@ -1,3 +1,4 @@
+@use('App\Services\Menu\BadgeLegendCatalog')
 <div dir="rtl" x-data="project()"
      x-on:keydown.escape.window="onEscape($event)"
      x-on:project-open-task.window="$wire.openProjectTask($event.detail.taskId)"
@@ -8,31 +9,22 @@
     >
 
     <div class="max-w-[88rem] mx-auto page-wrapper h-full flex flex-col">
+        <div class="contents" data-declutter-title>
         <x-ui.title icon="workspaces" title="پروژه‌ها" :count="$this->myProjectsTotal" countLabel="پروژه">
             <x-slot:actions>
                 <x-ui.buttons.module-links :tabs="[
                     ['id' => 'tasks', 'icon' => 'dashboard', 'label' => 'برد وظایف', 'route' => route('tasks')],
-                    ['id' => 'tasksheet', 'icon' => 'assignment_turned_in', 'label' => 'تسک‌شیت', 'route' => route('tasksheet'), 'blank' => true],
+                    ['id' => 'tasksheet', 'icon' => 'assignment_turned_in', 'label' => 'تسک‌شیت', 'route' => route('tasksheet')],
                 ]"/>
                 <x-ui.buttons.title-more guide="projects">
                     <x-slot:actions>
                         <x-ui.buttons.chat-scale/>
-                        <button
-                            type="button"
+                        <x-ui.buttons.form variant="tonal" size="sm-icon" icon="notifications"
                             @click="$dispatch('open-modal', { name: 'project-badge-legend' })"
-                            title="راهنمای نشانگر اعلان"
-                            class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                        >
-                            <span class="material-symbols-rounded text-lg">notifications</span>
-                        </button>
-                        <button
-                            type="button"
+                            title="راهنمای نشانگر اعلان" aria-label="راهنمای نشانگر اعلان"/>
+                        <x-ui.buttons.form variant="tonal" size="sm-icon" icon="help"
                             @click="$dispatch('open-modal', { name: 'project-legend' })"
-                            title="راهنمای پروژه‌ها"
-                            class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                        >
-                            <span class="material-symbols-rounded text-lg">help</span>
-                        </button>
+                            title="راهنمای پروژه‌ها" aria-label="راهنمای پروژه‌ها"/>
                     </x-slot:actions>
                     <x-slot:menu>
                         <div class="px-2 pt-1.5 pb-1" x-on:click.stop>
@@ -45,10 +37,11 @@
                 </x-ui.buttons.title-more>
             </x-slot:actions>
         </x-ui.title>
+        </div>
 
         <x-dashboard.modal.badge-legend
             name="project-badge-legend"
-            :items="[\App\Services\Menu\BadgeLegendCatalog::get('projects-controller'), \App\Services\Menu\BadgeLegendCatalog::get('projects-controller:edge')]"
+            :items="[BadgeLegendCatalog::get('projects-controller'), BadgeLegendCatalog::get('projects-controller:edge')]"
         />
 
         <x-ui.modals.dialog name="project-legend" title="راهنمای پروژه‌ها">
@@ -67,50 +60,29 @@
 
             @island(name: 'workspace', always: true)
                 <main class="flex-1 flex flex-col overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.2,0,0,1)] relative bg-[var(--md-sys-color-background)] md:flex"
-                      :class="{ 'hidden': !mobileShowChat }">
+                      :class="{ 'hidden': !mobileShowChat }" x-layer.mobile="mobileShowChat" x-layer-close="backToList()">
                     <div wire:ignore x-show="openingProject" x-cloak x-transition.opacity
                          class="absolute inset-0 z-30 bg-[var(--md-sys-color-surface-container-lowest)]/50 flex items-center justify-center">
                         <x-ui.loaders.spin-badge text="در حال باز کردن پروژه..."/>
                     </div>
                     @if($this->activeProject)
                         <div wire:key="pane-active" class="contents">
-                        <div class="relative z-20 flex-shrink-0 border-b max-md:border-b-0! px-3 md:px-5 py-3 transition-all duration-300 bg-[color-mix(in_srgb,var(--md-sys-color-surface)_92%,transparent)] border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_60%,transparent)] shadow-[0_8px_32px_color-mix(in_srgb,var(--md-sys-color-primary)_15%,transparent)]"
-                             :class="headerDeclutter ? 'h-0! py-0! overflow-hidden! border-b-0! shadow-none! pointer-events-none!' : ''">
+                        <div class="relative z-20 flex-shrink-0 px-3 md:px-5 py-3 transition-all duration-300 bg-[var(--md-sys-color-surface)] shadow-sm"
+                             :class="headerDeclutter ? 'h-0! py-0! overflow-hidden! shadow-none! pointer-events-none!' : ''">
                             @include('livewire.dashboard.project.header')
                         </div>
-                        <button type="button" x-on:click="toggleHeaderDeclutter()" :aria-pressed="headerDeclutter"
-                                :aria-label="headerDeclutter ? 'نمایش سربرگ' : 'خلوت‌سازی سربرگ'"
-                                :title="headerDeclutter ? 'نمایش سربرگ' : 'پنهان‌کردن سربرگ'"
-                                class="absolute top-4 end-5 z-30 h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] transition-all duration-200 ease-out active:scale-95"
-                                :class="headerDeclutter ? 'flex' : 'hidden'">
-                            <span class="material-symbols-rounded text-base rotate-90">unfold_more</span>
-                        </button>
-                        <button type="button" x-on:click="innerWidth < 768 ? backToList() : closeProject()" aria-label="بازگشت به فهرست پروژه‌ها" title="بازگشت به فهرست پروژه‌ها"
-                                class="absolute top-4 start-5 z-30 h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] transition-all duration-200 ease-out active:scale-95"
-                                :class="headerDeclutter ? 'flex' : 'hidden'">
-                            <span class="material-symbols-rounded text-base">arrow_forward</span>
-                        </button>
-
-                        @if($activeTab === 'teamChat' && $this->activeChannel)
-                            <a wire:key="project-open-channel-float" href="{{ route('channels', ['open' => $this->activeChannel->id]) }}" target="_blank" rel="noopener noreferrer"
-                               title="گروه پروژه در زبانهٔ تازه"
-                               class="absolute top-4 start-15 z-30 items-center justify-center w-8 h-8 rounded-xl shadow-sm bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] hover:brightness-110 transition-colors"
-                               :class="headerDeclutter ? 'flex md:hidden' : 'hidden'">
-                                <span class="material-symbols-rounded text-base">open_in_new</span>
-                            </a>
-                        @endif
-
-                        @if($activeTab === 'kanban')
-                            <a wire:key="project-open-taskboard-float" href="{{ route('tasks', array_filter(['project' => $this->activeProjectId, 'open' => $editingTaskId])) }}" target="_blank" rel="noopener noreferrer"
-                               title="برد کامل: بایگانی، واگذاری و حذف"
-                               class="absolute top-4 start-15 z-30 items-center justify-center w-8 h-8 rounded-xl shadow-sm bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] hover:brightness-110 transition-colors"
-                               :class="headerDeclutter ? 'flex md:hidden' : 'hidden'">
-                                <span class="material-symbols-rounded text-base">open_in_new</span>
-                            </a>
-                        @endif
+                        <x-ui.buttons.form wire:key="project-declutter-show" variant="tonal" size="sm-icon" icon="unfold_more" x-on:click="toggleHeaderDeclutter()" x-show="headerDeclutter" x-cloak
+                                x-bind:aria-pressed="headerDeclutter"
+                                x-bind:aria-label="headerDeclutter ? 'نمایش سربرگ' : 'خلوت‌سازی سربرگ'"
+                                x-bind:title="headerDeclutter ? 'نمایش سربرگ' : 'پنهان‌کردن سربرگ'"
+                                class="!absolute top-4 end-5 z-30 [&_span]:rotate-90"/>
+                        <x-ui.modals.maximize-button wire:key="project-declutter-maximize" x-show="headerDeclutter" x-cloak class="absolute top-4 end-[3.75rem] z-30"/>
+                        <x-ui.buttons.form wire:key="project-declutter-back" variant="tonal" size="sm-icon" icon="arrow_forward" x-on:click="innerWidth < 768 ? backToList() : closeProject()" x-show="headerDeclutter" x-cloak
+                                aria-label="بازگشت به فهرست پروژه‌ها" title="بازگشت به فهرست پروژه‌ها"
+                                class="!absolute top-4 start-5 z-30"/>
 
                         <div class="flex-1 min-h-0 flex flex-col overflow-hidden p-4 md:p-6">
-                            <div class="relative flex items-center gap-1.5 sm:gap-2 mb-4 sm:mb-6 flex-shrink-0"
+                            <div @class(['relative flex items-center gap-1.5 sm:gap-2 mb-4 sm:mb-6 flex-shrink-0', 'max-md:pe-10' => $this->presenter->reservesActionSlot($activeTab)])
                                  x-bind:class="{ 'pt-10': headerDeclutter }">
                                 <x-ui.buttons.tab-selector
                                     :active-tab="$activeTab"
@@ -118,33 +90,28 @@
                                     fast-switch
                                     :warm-ms="150"
                                     class="!mb-0"
-                                    :tabs="[
-                                        ['id' => 'workflow', 'icon' => 'conversion_path', 'label' => 'چرخهٔ کاری'],
-                                        ['id' => 'activity', 'icon' => 'timeline', 'label' => 'فعالیت‌ها و نظرات', 'description' => 'رویدادهای سیستمی وظایف به‌همراه نظرات باز؛ قابل مشاهده و مشارکت برای همهٔ اعضای پروژه', 'unread' => $this->tabDirty['activity'] ? 1 : 0],
-                                        ['id' => 'teamChat', 'icon' => 'forum', 'label' => 'چت زندهٔ تیم', 'description' => 'برای هماهنگی، به همهٔ اعضای پروژه پیام بفرستید.', 'unread' => $this->tabDirty['teamChat'] ? 1 : 0],
-                                        ['id' => 'projectCalendar', 'icon' => 'calendar_month', 'label' => 'تقویم', 'unread' => $this->tabDirty['projectCalendar'] ? 1 : 0],
-                                        ['id' => 'kanban', 'icon' => 'view_kanban', 'label' => 'برد وظایف', 'unread' => ($this->tabDirty['kanban'] ?? false) ? 1 : 0],
-                                        ['id' => 'report', 'icon' => 'summarize', 'label' => 'گزارش', 'unread' => ($this->tabDirty['report'] ?? false) ? 1 : 0],
-                                        ['id' => 'analytics', 'icon' => 'monitoring', 'label' => 'تحلیل‌ها', 'unread' => ($this->tabDirty['analytics'] ?? false) ? 1 : 0],
-                                    ]"
+                                    :tabs="$this->presenter->tabItems($this->tabDirty)"
                                 />
 
-                                @if($activeTab === 'teamChat' && $this->activeChannel)
-                                    <a wire:key="project-open-channel" href="{{ route('channels', ['open' => $this->activeChannel->id]) }}" target="_blank" rel="noopener noreferrer"
-                                       title="گروه پروژه در زبانهٔ تازه"
-                                       class="max-md:absolute max-md:top-1 max-md:end-0 md:ms-auto md:me-auto flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-xl shadow-sm bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] hover:brightness-110 transition-colors"
-                                       :class="headerDeclutter ? 'max-md:hidden' : ''">
-                                        <span class="material-symbols-rounded text-base">open_in_new</span>
-                                    </a>
+                                @if($activeTab === 'teamChat')
+                                    <div wire:key="project-chat-tab-tools" class="flex items-center gap-1 md:ms-auto md:me-auto max-md:contents">
+                                    @if($this->activeChannel)
+                                        <x-ui.buttons.form wire:key="project-open-channel" variant="tonal" size="sm-icon" icon="campaign"
+                                           :href="route('channels', ['open' => $this->activeChannel->id])" wire:navigate
+                                           title="باز کردن گروه پروژه" aria-label="باز کردن گروه پروژه"
+                                           class="max-md:absolute max-md:top-1 max-md:end-0"
+                                           x-bind:class="headerDeclutter ? 'max-md:!top-11' : ''"/>
+                                    @endif
+                                    @include('livewire.dashboard.messaging.pattern-picker')
+                                    </div>
                                 @endif
 
                                 @if($activeTab === 'kanban')
-                                    <a wire:key="project-open-taskboard" href="{{ route('tasks', array_filter(['project' => $this->activeProjectId, 'open' => $editingTaskId])) }}" target="_blank" rel="noopener noreferrer"
-                                       title="برد کامل: بایگانی، واگذاری و حذف"
-                                       class="max-md:absolute max-md:top-1 max-md:end-0 md:ms-auto md:me-auto flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-xl shadow-sm bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] hover:brightness-110 transition-colors"
-                                       :class="headerDeclutter ? 'max-md:hidden' : ''">
-                                        <span class="material-symbols-rounded text-base">open_in_new</span>
-                                    </a>
+                                    <x-ui.buttons.form wire:key="project-open-taskboard" variant="tonal" size="sm-icon" icon="dashboard"
+                                       :href="route('tasks', array_filter(['project' => $this->activeProjectId, 'open' => $editingTaskId]))" wire:navigate
+                                       title="برد کامل: بایگانی، واگذاری و حذف" aria-label="برد کامل: بایگانی، واگذاری و حذف"
+                                       class="max-md:absolute max-md:top-1 max-md:end-0 md:ms-auto md:me-auto"
+                                       x-bind:class="headerDeclutter ? 'max-md:!top-11' : ''"/>
                                 @endif
                             </div>
 
@@ -153,7 +120,7 @@
                             </div>
 
                             @if(isset($this->tabs[$activeTab]))
-                                <div id="project-tab-pane" wire:key="project-tab-pane" @scroll.passive="$store.activityReactionPicker.close()" class="no-anchor flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar">
+                                <div id="project-tab-pane" wire:key="project-tab-pane" @scroll.passive="$store.activityReactionPicker.close()" class="no-anchor flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar p-2 -m-2">
                                     <livewire:dynamic-component
                                         :component="$this->tabs[$activeTab]['component']"
                                         :wire:key="$this->tabs[$activeTab]['key']"
@@ -167,7 +134,7 @@
                     @else
                         <div wire:key="pane-empty" class="contents">
                             <x-ui.modals.maximize-button class="absolute top-3 left-3 z-20"/>
-                            <x-ui.empty icon="workspaces" title="پروژه‌ای انتخاب نشده" description="یک پروژه از فهرست کنار انتخاب کنید یا پروژهٔ جدیدی بسازید." fill/>
+                            <x-ui.empty icon="workspaces" title="پروژه‌ای انتخاب نشده" description="یک پروژه از فهرست کنار انتخاب کنید یا پروژهٔ جدیدی بسازید" fill/>
                         </div>
                     @endif
                 </main>

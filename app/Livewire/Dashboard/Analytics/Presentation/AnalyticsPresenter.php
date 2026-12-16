@@ -147,8 +147,9 @@ class AnalyticsPresenter
         if ($moduleKey === 'hr_m') {
             $base['scales']['x']['stacked'] = false;
             $base['scales']['y']['stacked'] = false;
-            $base['scales']['x']['beginAtZero'] = true;
-            $base['scales']['x']['max'] = 100;
+            $base['scales']['y']['beginAtZero'] = true;
+            $base['scales']['y']['max'] = 100;
+            $base['scales']['y']['ticks']['suffix'] = '٪';
         }
 
         return $base;
@@ -172,6 +173,7 @@ class AnalyticsPresenter
     private function baseOptions(): array
     {
         return [
+            'locale' => 'fa-IR',
             'plugins' => ['legend' => ['labels' => ['font' => self::FONT]]],
             'scales' => [
                 'x' => ['ticks' => ['font' => self::FONT]],

@@ -6,9 +6,10 @@
     @endphp
     <div wire:key="faq-list-{{ $faq->id }}" data-rf="faqs-{{ $faq->id }}"
          x-show="!onlySaved || $store.pinned.isPinned({{ $faq->id }}, 'faq')"
-         class="rounded-xl border border-[var(--md-sys-color-outline-variant)]/20 hover:border-[var(--md-sys-color-primary)]/30 bg-[var(--md-sys-color-surface-container-low)] shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden">
+         class="rounded-2xl shadow-sm bg-[var(--md-sys-color-surface)] transition-all duration-300 overflow-hidden group relative">
+        <x-ui.card-bar/>
         <div @click="toggle({{ $faq->id }}, $el)"
-             class="flex items-center gap-4 p-4 hover:bg-[var(--md-sys-color-surface-container)] transition-colors duration-300 group cursor-pointer">
+             class="flex items-center gap-4 p-4 hover:bg-[var(--md-sys-color-surface-container-low)] transition-colors duration-300 group cursor-pointer">
             <div class="shrink-0 p-2 rounded-lg bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] group-hover:bg-[var(--md-sys-color-primary)] group-hover:text-[var(--md-sys-color-on-primary)] transition-colors">
                 <span class="material-symbols-rounded text-[20px] leading-none">forum</span>
             </div>
@@ -19,21 +20,21 @@
                 <p class="text-xs leading-relaxed text-[var(--md-sys-color-on-surface-variant)] line-clamp-1 mt-1 text-justify"
                    x-html="highlight(@js($answerSnippet), $wire.search)">{{ $answerSnippet }}</p>
                 <div class="flex flex-wrap items-center gap-2 mt-2 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
-                    <span class="bg-[var(--md-sys-color-surface-variant)] px-2 py-0.5 rounded-md font-medium">{{ $faq->category }}</span>
+                    <span class="bg-[var(--md-sys-color-surface-variant)] px-2 py-0.5 rounded-lg font-medium">{{ $faq->category }}</span>
                     @if($faq->department)
                         <span class="flex items-center gap-1" title="{{ $faq->department->tooltipLabel() }}">
                             <span class="material-symbols-rounded text-[14px] leading-none">call</span>
                             {{ $faq->department->displayLabel() }}
                         </span>
                     @endif
-                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border {{ $badge['colorClasses'] }}">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg {{ $badge['colorClasses'] }}">
                         <span class="material-symbols-rounded text-[14px] leading-none {{ $badge['isUpdated'] ? 'text-[var(--md-sys-color-secondary)]' : '' }}">{{ $badge['icon'] }}</span>
                         <span dir="rtl" class="font-semibold">{{ $badge['label'] }}: {{ $badge['date'] }}</span>
                     </span>
                 </div>
             </div>
 
-            <span x-show="$store.pinned.isPinned({{ $faq->id }}, 'faq')" x-cloak class="material-symbols-rounded text-[18px] leading-none font-fill text-[var(--md-sys-color-primary)] shrink-0" aria-hidden="true">bookmark</span>
+            <span x-show="$store.pinned.isPinned({{ $faq->id }}, 'faq')" x-cloak class="material-symbols-rounded text-[14px] leading-none font-fill text-[var(--md-sys-color-primary)] shrink-0" aria-hidden="true">bookmark</span>
             <span class="material-symbols-rounded text-[var(--md-sys-color-on-surface-variant)] group-hover:text-[var(--md-sys-color-primary)] transition-transform duration-300 shrink-0"
                   :class="active === {{ $faq->id }} ? 'rotate-180' : ''">expand_more</span>
         </div>

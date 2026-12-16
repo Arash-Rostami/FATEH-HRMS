@@ -4,7 +4,7 @@
             'icon' => 'apps',
             'label' => 'نام برنامه یا سامانه',
             'tag' => 'الزامی',
-            'hint' => 'نام کامل سامانه‌ای که این اطلاعات ورود برای آن است (مثلاً «سامانه مالی»، «پورتال سازمان»). عنوان جستجوی سراسری و ستون اصلی جدول همین فیلد است. حداکثر ۲۵۵ نویسه.',
+            'hint' => 'نام کامل سامانه‌ای که این اطلاعات ورود برای آن است (مثلاً «سامانه مالی»، «پورتال سازمان»). عنوان جستجوی سراسری و ستون اصلی جدول همین فیلد است. حداکثر ۲۵۵ کاراکتر.',
         ],
         [
             'icon' => 'person',
@@ -96,7 +96,7 @@
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-surface-container-lowest)] border-t border-[var(--md-sys-color-outline-variant)]">
             <p class="text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-2">
                 <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">lightbulb</span>
-                سقفِ نام برنامه یا سامانه و نام کاربری {{ $d255 }} و سقفِ لینک {{ $d500 }} نویسه است؛ رمز محدودیتی ندارد.
+                سقفِ نام برنامه یا سامانه و نام کاربری {{ $d255 }} و سقفِ لینک {{ $d500 }} کاراکتر است؛ رمز محدودیتی ندارد.
             </p>
         </div>
     </div>

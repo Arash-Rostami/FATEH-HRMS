@@ -10,10 +10,11 @@
             @endphp
             <article wire:key="post-list-pin-{{ $pin->id }}" data-rf="posts-{{ $pin->id }}"
                 @click="$dispatch('select-post', { id: {{ $pin->id }} })"
-                class="{{ $halo }} flex items-center gap-4 p-3 bg-[var(--md-sys-color-surface-container-low)] hover:bg-[var(--md-sys-color-surface-container)] rounded-xl transition-all duration-300 border border-[var(--md-sys-color-secondary)]/30 hover:border-[var(--md-sys-color-primary)]/30 group cursor-pointer shadow-sm hover:shadow-md">
+                class="{{ $halo }} flex items-center gap-4 p-3 bg-[var(--md-sys-color-surface)] hover:bg-[var(--md-sys-color-surface)] rounded-2xl shadow-sm transition-all duration-300 group relative overflow-hidden cursor-pointer">
+                <x-ui.card-bar active-expr="panelOpen && {{ $this->selectedPost?->id === $pin->id ? 'true' : 'false' }}"/>
                 <div class="shrink-0 w-16 h-16 rounded-lg overflow-hidden bg-[var(--md-sys-color-surface-variant)] relative">
                     <img src="{{ $pin->image_url }}" alt="{{ superClean($pin->title, 200) }}" loading="lazy" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
-                    <span class="absolute top-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[var(--md-sys-color-secondary)] text-[var(--md-sys-color-on-secondary)] text-[9px] font-bold">
+                    <span class="absolute top-1 right-1 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-[var(--md-sys-color-secondary)] text-[var(--md-sys-color-on-secondary)] text-[10px] font-bold">
                         <span class="material-symbols-rounded text-[11px] leading-none">keep</span>
                         سنجاق
                     </span>
@@ -45,7 +46,8 @@
                 <article wire:key="post-list-{{ $post->id }}" data-rf="posts-{{ $post->id }}"
                     x-show="!onlySaved || $store.pinned.isPinned({{ $post->id }}, 'post')"
                     @click="$dispatch('select-post', { id: {{ $post->id }} })"
-                    class="{{ $halo }} flex items-center gap-4 p-3 bg-[var(--md-sys-color-surface-container-low)] hover:bg-[var(--md-sys-color-surface-container)] rounded-xl transition-all duration-300 border border-[var(--md-sys-color-outline-variant)]/20 hover:border-[var(--md-sys-color-primary)]/30 group cursor-pointer shadow-sm hover:shadow-md">
+                    class="{{ $halo }} flex items-center gap-4 p-3 bg-[var(--md-sys-color-surface)] hover:bg-[var(--md-sys-color-surface)] rounded-2xl shadow-sm transition-all duration-300 group relative overflow-hidden cursor-pointer">
+                    <x-ui.card-bar active-expr="panelOpen && {{ $this->selectedPost?->id === $post->id ? 'true' : 'false' }}"/>
                     <div class="shrink-0 w-16 h-16 rounded-lg overflow-hidden bg-[var(--md-sys-color-surface-variant)]">
                         <img src="{{ $post->image_url }}" alt="{{ superClean($post->title, 200) }}" loading="lazy" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
                     </div>
@@ -68,7 +70,7 @@
             @endforeach
         @elseif($this->pins->isEmpty() && $search !== '')
             <div wire:key="posts-search-empty-list" class="contents">
-                <x-ui.empty icon="search_off" title="نتیجه‌ای برای جستجو یافت نشد." variant="search" />
+                <x-ui.empty icon="search_off" title="نتیجه‌ای یافت نشد" variant="search" />
             </div>
         @elseif($this->pins->isEmpty())
             <div wire:key="posts-empty-list">
@@ -78,16 +80,11 @@
     </div>
 
     @if($this->hasMorePosts)
-        <div class="mt-8 mb-4 lg:mb-20 flex justify-center">
-            <x-ui.buttons.load-more
-                x-show="!onlySaved || !$store.pinned.isEmpty('post')"
-                action="loadMore"
-                text="نمایش بیشتر"
-                loading-text="در حال دریافت..."
-                icon="expand_more"
-                icon-size="text-xl"
-                class="text-xs font-bold px-5 py-2.5 rounded-xl bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border border-[var(--md-sys-color-outline-variant)]/40 shadow-sm hover:shadow-md hover:border-[var(--md-sys-color-primary)] hover:text-[var(--md-sys-color-primary)] active:scale-95 duration-300"
-            />
-        </div>
+        <x-ui.buttons.load-more
+            page
+            wire:key="posts-list-load-more"
+            x-show="!onlySaved || !$store.pinned.isEmpty('post')"
+            action="loadMore"
+        />
     @endif
 </section>

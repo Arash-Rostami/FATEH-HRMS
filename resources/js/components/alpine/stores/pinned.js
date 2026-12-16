@@ -1,4 +1,4 @@
-const SCOPES = ['contact', 'channel', 'message', 'channel-message', 'project', 'activity', 'menu', 'reservation', 'ai-report', 'correspondence', 'faq', 'post', 'report', 'gallery', 'media', 'media-pin'];
+const SCOPES = ['contact', 'channel', 'message', 'channel-message', 'project', 'activity', 'reservation', 'ai-report', 'correspondence', 'faq', 'post', 'report', 'gallery', 'media', 'media-pin'];
 
 const KEYS = {
     contact: 'pinned-contacts',
@@ -7,7 +7,6 @@ const KEYS = {
     'channel-message': 'pinned-channel-messages',
     project: 'pinned-projects',
     activity: 'pinned-activity',
-    menu: 'pinned-menu-items',
     reservation: 'pinned-reservations',
     'ai-report': 'pinned-ai-reports',
     correspondence: 'pinned-correspondence',
@@ -23,8 +22,8 @@ const SEED_KEY = 'pinned-channel-messages-seeded';
 
 export default function pinned(Alpine) {
     Alpine.store('pinned', {
-        sets: { contact: null, channel: null, message: null, 'channel-message': null, project: null, activity: null, menu: null, reservation: null, 'ai-report': null, correspondence: null, faq: null, post: null, report: null, gallery: null, media: null, 'media-pin': null },
-        lists: { contact: [], channel: [], message: [], 'channel-message': [], project: [], activity: [], menu: [], reservation: [], 'ai-report': [], correspondence: [], faq: [], post: [], report: [], gallery: [], media: [], 'media-pin': [] },
+        sets: { contact: null, channel: null, message: null, 'channel-message': null, project: null, activity: null, reservation: null, 'ai-report': null, correspondence: null, faq: null, post: null, report: null, gallery: null, media: null, 'media-pin': null },
+        lists: { contact: [], channel: [], message: [], 'channel-message': [], project: [], activity: [], reservation: [], 'ai-report': [], correspondence: [], faq: [], post: [], report: [], gallery: [], media: [], 'media-pin': [] },
 
         init() {
             for (let i = 0; i < SCOPES.length; i++) {
@@ -53,16 +52,11 @@ export default function pinned(Alpine) {
                 const saved = JSON.parse(localStorage.getItem(KEYS[scope]));
                 if (Array.isArray(saved)) {
                     const len = saved.length;
-                    const isMenu = scope === 'menu';
                     for (let i = 0; i < len; i++) {
                         const val = saved[i];
-                        if (isMenu) {
-                            if (val) set.add(String(val));
-                        } else {
-                            if (val === null || val === undefined) continue;
-                            const num = Number(val);
-                            if (Number.isFinite(num)) set.add(num);
-                        }
+                        if (val === null || val === undefined) continue;
+                        const num = Number(val);
+                        if (Number.isFinite(num)) set.add(num);
                     }
                 }
             } catch {}
@@ -83,7 +77,7 @@ export default function pinned(Alpine) {
         isPinned(id, scope = 'contact') {
             const s = this.sets[scope];
             if (!s) return false;
-            return s.has(scope === 'menu' ? String(id) : Number(id));
+            return s.has(Number(id));
         },
 
         _fresh(scope, fallback) {
@@ -102,7 +96,7 @@ export default function pinned(Alpine) {
 
             const rawSet = this._fresh(scope, current);
 
-            const key = scope === 'menu' ? String(id) : Number(id);
+            const key = Number(id);
             const nextSet = new Set(rawSet);
 
             if (nextSet.has(key)) {

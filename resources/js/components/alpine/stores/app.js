@@ -19,6 +19,7 @@ export default (Alpine) => {
         installed: isStandalone(),
         ios: isIos(),
         windows: /Windows/.test(navigator.userAgent ?? ''),
+        touch: !!window.matchMedia?.('(pointer: coarse)').matches,
         persisted: false,
         shaky: false,
         badgeSupported: 'setAppBadge' in navigator,

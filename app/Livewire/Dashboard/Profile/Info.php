@@ -105,5 +105,6 @@ class Info extends Component
         }
 
         $this->dispatch('toast', message: 'اطلاعات پروفایل با موفقیت ذخیره شد.', type: 'success');
+        $this->dispatch('profile-saved');
     }
 }

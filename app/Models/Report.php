@@ -62,6 +62,19 @@ class Report extends Model
         return ['user_id' => 'user', 'department_id' => 'department'];
     }
 
+    public function summary(): array
+    {
+        return $this->only(['id', 'title', 'file_type', 'thumbnail']) + [
+            'created_at_formatted' => toJalali($this->created_at, 'j F Y'),
+            'report_date_formatted' => $this->report_date ? toJalali($this->report_date, 'j F Y') : null,
+        ];
+    }
+
+    public function preview(): array
+    {
+        return $this->summary() + $this->only(['description']);
+    }
+
     protected function casts(): array
     {
         return [

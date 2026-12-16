@@ -1,6 +1,8 @@
 import watchIcons from '../icons/guard.js';
+import initTouchTitles from './core/touch-titles.js';
 
 watchIcons();
+initTouchTitles();
 
 const DB_NAME = 'auth-media';
 const DB_STORE = 'media';

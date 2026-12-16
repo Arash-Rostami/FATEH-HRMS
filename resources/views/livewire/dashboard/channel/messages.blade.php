@@ -23,7 +23,7 @@
 
         <div x-show="{{ count($chipNames) }} > 1" class="flex-1 min-w-0 flex items-center gap-1 md:gap-1.5">
             <button type="button" x-show="chipScroll.prev" x-cloak x-on:click="pageChips(1)" aria-label="نام‌های قبلی"
-                    class="flex-shrink-0 w-5 h-5 md:w-6 md:h-6 flex items-center justify-center rounded-md border border-[var(--md-sys-color-outline-variant)]/30 bg-[var(--md-sys-color-surface-container-low)] text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-primary)] hover:border-[var(--md-sys-color-primary)]/40 hover:bg-[var(--md-sys-color-surface-container)] transition-all duration-150 active:scale-95 shadow-xs">
+                    class="flex-shrink-0 w-5 h-5 md:w-6 md:h-6 flex items-center justify-center rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-surface-container)] transition-all duration-150 active:scale-95 shadow-xs bg-[var(--md-sys-color-surface-container-highest)]">
                 <span class="material-symbols-rounded text-[13px] md:text-[15px]">chevron_right</span>
             </button>
 
@@ -33,21 +33,21 @@
                     <button type="button" wire:key="chip-{{ $name }}" x-on:click="filterSender(@js($name))"
                             :class="activeSender === @js($name)
                                 ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-xs border-transparent font-semibold'
-                                : 'bg-[var(--md-sys-color-surface-container-low)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)]/30 hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--md-sys-color-outline-variant)]/60 font-medium'"
-                            class="flex-shrink-0 inline-flex items-center justify-center h-6 md:h-7 px-2.5 md:px-3 rounded-lg border text-[10px] md:text-[11px] leading-none tracking-tight whitespace-nowrap transition-all duration-150 select-none active:scale-95">
+                                : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)]/30 hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--md-sys-color-outline-variant)]/60 font-medium'"
+                            class="flex-shrink-0 inline-flex items-center justify-center h-6 md:h-7 px-2.5 md:px-3 rounded-lg text-[10px] md:text-[11px] leading-none tracking-tight whitespace-nowrap transition-all duration-150 select-none active:scale-95">
                         {{ $name }}
                     </button>
                 @endforeach
             </div>
 
             <button type="button" x-show="chipScroll.next" x-cloak x-on:click="pageChips(-1)" aria-label="نام‌های بعدی"
-                    class="flex-shrink-0 w-5 h-5 md:w-6 md:h-6 flex items-center justify-center rounded-md border border-[var(--md-sys-color-outline-variant)]/30 bg-[var(--md-sys-color-surface-container-low)] text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-primary)] hover:border-[var(--md-sys-color-primary)]/40 hover:bg-[var(--md-sys-color-surface-container)] transition-all duration-150 active:scale-95 shadow-xs">
+                    class="flex-shrink-0 w-5 h-5 md:w-6 md:h-6 flex items-center justify-center rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-surface-container)] transition-all duration-150 active:scale-95 shadow-xs bg-[var(--md-sys-color-surface-container-highest)]">
                 <span class="material-symbols-rounded text-[13px] md:text-[15px]">chevron_left</span>
             </button>
         </div>
 
         <button type="button" x-show="typeFilter || activeSender" x-cloak x-on:click="clearAllFilters()"
-                class="flex-shrink-0 inline-flex items-center gap-1 h-6 md:h-7 px-2 md:px-2.5 rounded-lg border border-dashed border-[var(--md-sys-color-outline-variant)]/60 bg-[var(--md-sys-color-surface-container-lowest)] text-[10px] md:text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-error)] hover:border-[var(--md-sys-color-error)]/50 hover:bg-[var(--md-sys-color-error-container)]/15 transition-all duration-150 active:scale-95">
+                class="flex-shrink-0 inline-flex items-center gap-1 h-6 md:h-7 px-2 md:px-2.5 rounded-lg text-[10px] md:text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-error)] hover:bg-[var(--md-sys-color-error-container)]/15 transition-all duration-150 active:scale-95 bg-[var(--md-sys-color-surface-container-highest)]">
             <span class="material-symbols-rounded text-[13px] md:text-[14px]">close</span>
             <span>همه</span>
         </button>
@@ -76,7 +76,7 @@
             icon="expand_less"
             wire:loading.attr="disabled"
             wire:target="loadOlder"
-            class="px-4 py-2 rounded-xl bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] text-xs font-semibold shadow-sm transition-all disabled:opacity-50" />
+            compact />
     </div>
 
     @php
@@ -104,7 +104,7 @@
             @if($msg['id'] === $this->newMessagesAnchorId)
                 <div wire:key="channel-new-messages" data-new-divider class="flex items-center gap-3 py-3" role="separator" aria-label="پیام‌های جدید">
                     <div class="flex-1 h-px bg-[linear-gradient(to_left,transparent,var(--md-sys-color-tertiary))]"></div>
-                    <span class="text-[10px] font-bold tracking-widest px-3 py-1.5 rounded-lg shadow-sm flex items-center gap-1.5 bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]" title="نخستین پیام خوانده‌نشده">
+                    <span class="text-[10px] font-bold tracking-widest px-2 py-0.5 rounded-lg flex items-center gap-1.5 bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]" title="نخستین پیام خوانده‌نشده">
                         <span class="material-symbols-rounded text-[12px]" aria-hidden="true">mark_chat_unread</span>پیام‌های جدید
                     </span>
                     <div class="flex-1 h-px bg-[linear-gradient(to_right,transparent,var(--md-sys-color-tertiary))]"></div>
@@ -183,7 +183,7 @@
                         <div @class([
                                   'relative msg-bubble touch-pan-y px-4 py-2.5 text-sm leading-relaxed break-words select-text cursor-default ' . $msg['bubble_radius'],
                                   'bubble-mine shadow-[0_3px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_28%,transparent),inset_0_1px_0_color-mix(in_srgb,white_12%,transparent)]' => $msg['is_mine'],
-                                  'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] shadow-[0_1px_6px_color-mix(in_srgb,var(--md-sys-color-shadow)_6%,transparent),inset_0_1px_0_color-mix(in_srgb,white_6%,transparent)]' => !$msg['is_mine'],
+                                  'text-[var(--md-sys-color-on-surface)] shadow-[0_1px_6px_color-mix(in_srgb,var(--md-sys-color-shadow)_6%,transparent),inset_0_1px_0_color-mix(in_srgb,white_6%,transparent)] bg-[var(--md-sys-color-surface-container-highest)]' => !$msg['is_mine'],
                                   'ring-2 ring-[var(--md-sys-color-tertiary)]' => $msg['mentions_you']
                               ])
                              :style="isEmojiOnly(@js($msg['forwarded_html'] === null ? $msg['body_html'] : '')) && 'font-size:2rem;background:none;border:none;box-shadow:none;padding:0'"
@@ -202,7 +202,7 @@
                             @include('livewire.dashboard.messaging.reply-quote', ['msg' => $msg])
                             @include('livewire.dashboard.messaging.forward-quote', ['msg' => $msg])
                             @if($msg['body_html'] !== '')
-                                <span dir="auto" class="block break-words [unicode-bidi:plaintext]" :style="fontStyle({{ $msg['id'] }})">{!! $msg['body_html'] !!}</span>
+                                <span dir="auto" class="block break-words [unicode-bidi:plaintext]" :style="isEmojiOnly(@js($msg['forwarded_html'] === null ? $msg['body_html'] : '')) ? fontFamilyStyle() : fontStyle({{ $msg['id'] }})">{!! $msg['body_html'] !!}</span>
                             @endif
                             @include('livewire.dashboard.messaging.message-attachments', ['msg' => $msg])
                             @include('livewire.dashboard.messaging.message-actions', ['msg' => $msg, 'canReact' => $this->abilities['post'], 'canWrite' => $this->abilities['post'], 'pinnedId' => $pin['id'] ?? null, 'canEnhance' => $aiOn && $this->abilities['post'], 'pinScope' => 'channel-message'])
@@ -340,7 +340,7 @@
             icon="expand_more"
             wire:loading.attr="disabled"
             wire:target="loadNewer"
-            class="px-4 py-2 rounded-xl bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] text-xs font-semibold shadow-sm transition-all disabled:opacity-50" />
+            compact />
     </div>
 
 </div>

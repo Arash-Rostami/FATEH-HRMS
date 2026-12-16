@@ -1,4 +1,4 @@
-<aside class="w-full lg:w-64 flex-shrink-0 flex flex-col gap-1 bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)] rounded-2xl p-3 shadow-sm sticky top-4 z-10">
+<aside class="w-full lg:w-64 flex-shrink-0 flex flex-col gap-1 bg-[var(--md-sys-color-surface)] rounded-2xl p-3 shadow-sm sticky top-4 z-10">
 
     <div class="flex items-center gap-3 px-3 pt-2 pb-4 border-b border-[var(--md-sys-color-outline-variant)]/40 mb-2">
         <div class="w-8 h-8 rounded-lg bg-[var(--md-sys-color-secondary-container)] flex items-center justify-center text-[var(--md-sys-color-on-secondary-container)]">
@@ -33,7 +33,7 @@
                 <span class="text-sm font-semibold flex items-center gap-1.5">
                     {{ $tab['label'] }}
                     @if($tab['isNew'] ?? false)
-                        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500 text-amber-950 dark:bg-amber-400">جدید</span>
+                        <x-ui.badge compact variant="warning" class="font-bold">جدید</x-ui.badge>
                     @endif
                 </span>
                 <span class="text-[10px] font-normal mt-1 {{ $activeTab === $key ? 'text-[var(--md-sys-color-on-primary)]/80' : 'opacity-60' }}">
@@ -42,7 +42,7 @@
             </div>
 
             @if($key === 'info' && $completion < 100)
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-lg
                             {{ $activeTab === $key
                                 ? 'bg-[var(--md-sys-color-on-primary)]/20 text-[var(--md-sys-color-on-primary)]'
                                 : 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]' }}">
@@ -61,16 +61,16 @@
     <div class="border-t border-[var(--md-sys-color-outline-variant)]/40 mt-2 pt-2 pb-1">
         <a href="{{ route('dashboard') }}"
            wire:navigate
-           title="بازگشت به داشبورد"
+           title="بازگشت به خانه"
            class="flex items-center gap-3 rounded-xl px-3 py-2.5 bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] hover:brightness-95 active:scale-[0.98] transition-all duration-200 mb-1">
             <span class="material-symbols-rounded text-xl flex-shrink-0">home</span>
             <span class="hidden sm:flex flex-col text-right leading-tight">
-                <span class="text-sm font-bold">داشبورد</span>
+                <span class="text-sm font-bold">خانه</span>
                 <span class="text-[10px] font-normal opacity-70 mt-0.5">بازگشت به خانه</span>
             </span>
         </a>
 
-        <div class="rounded-xl bg-[var(--md-sys-color-surface-variant)]/40 p-3 border border-[var(--md-sys-color-outline-variant)]/20">
+        <div class="rounded-xl bg-[var(--md-sys-color-surface-variant)]/40 p-3">
             <p class="text-[10px] font-bold text-[var(--md-sys-color-on-surface-variant)]/70 uppercase tracking-wider mb-1">
                 آخرین فعالیت:
             </p>

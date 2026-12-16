@@ -192,6 +192,31 @@ describe('calendar SMS memory', () => {
 })
 
 describe('calendarView — scroll-memory persistence', () => {
+    test('dayOnly stays false when selectedDate changes while the day view is open', () => {
+        const c = calendarView()
+        c.$wire = { view: 'day', get: vi.fn(() => 'day') }
+        c.$nextTick = vi.fn()
+        let onSelected
+        c.$watch = vi.fn((key, cb) => { if (key === '$wire.selectedDate') onSelected = cb })
+        c.init()
+        onSelected()
+        expect(c.dayOnly).toBe(false)
+        c.destroy()
+    })
+
+    test('dayOnly starts false and turns true when selectedDate changes', () => {
+        const c = calendarView()
+        c.$wire = { view: 'month', get: vi.fn(() => 'month') }
+        c.$nextTick = vi.fn()
+        let onSelected
+        c.$watch = vi.fn((key, cb) => { if (key === '$wire.selectedDate') onSelected = cb })
+        c.init()
+        expect(c.dayOnly).toBe(false)
+        onSelected()
+        expect(c.dayOnly).toBe(true)
+        c.destroy()
+    })
+
     test('saveScroll is a no-op without a bound $root', () => {
         const c = calendarView()
         expect(() => c.saveScroll('month')).not.toThrow()

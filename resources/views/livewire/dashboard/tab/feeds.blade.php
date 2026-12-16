@@ -43,12 +43,15 @@
             </button>
             </x-slot:actions>
             <x-slot:menu>
+                <x-ui.month-filter-menu :months="$months"/>
                 <x-ui.modals.menu-row icon="notifications" label="راهنمای نشانگر اعلان" click="open = false; $dispatch('open-modal', { name: 'feeds-badge-legend' })"/>
                 <x-ui.modals.menu-row icon="help" label="راهنمای اخبار و فیدها" click="open = false; $dispatch('open-modal', { name: 'feeds-legend' })"/>
             </x-slot:menu>
             </x-ui.buttons.title-more>
         </x-slot:actions>
     </x-ui.title>
+
+    @include('livewire.dashboard.messaging.reaction-picker', ['pickerPrefix' => 'f', 'pickerAction' => 'pk === \'fc\' ? $dispatch(\'feed-emoji\', { id: rid, emoji }) : $wire.toggleReaction(rid, emoji)'])
 
     <x-dashboard.modal.badge-legend
         name="feeds-badge-legend"
@@ -68,11 +71,11 @@
 
 
     <div x-show="view === 'filmstrip'" x-cloak class="flex-1 min-h-0 relative">
-        <x-ui.buttons.rail-arrows />
+        <x-ui.buttons.rail-arrows position="plate" />
         @include('livewire.dashboard.tab.feeds.timeline')
     </div>
 
-    <div x-show="view === 'magazine'" x-cloak class="flex-1 min-h-0 overflow-y-auto custom-scrollbar pb-6">
+    <div x-show="view === 'magazine'" x-cloak class="flex-1 min-h-0 md:overflow-y-auto custom-scrollbar pb-6">
         @include('livewire.dashboard.tab.feeds.magazine')
     </div>
 </x-ui.scroll-panel>

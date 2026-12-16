@@ -457,6 +457,16 @@ class FaqsTest extends TestCase
             ->assertDontSeeHtml("view = 'card'; active =");
     }
 
+    public function test_phone_shows_the_list_block_and_hides_the_card_block_by_css(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs($user)->test(Faqs::class)
+            ->assertSeeHtml('max-md:!block')
+            ->assertSeeHtml('max-md:hidden grid');
+    }
+
     public function test_presenter_builds_the_plain_copy_text(): void
     {
         $user = User::factory()->create(['status' => 'active']);

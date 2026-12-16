@@ -11,6 +11,8 @@ use Livewire\Component;
 
 class Notifications extends Component
 {
+    private const PER_PAGE_MAX = 100;
+
     public string $activeSection = 'notifications';
 
     public int $perPage = 10;
@@ -28,7 +30,7 @@ class Notifications extends Component
     #[Computed]
     public function notifications()
     {
-        return Auth::user()->notifications()->latest()->paginate($this->perPage);
+        return Auth::user()->notifications()->latest()->paginate(min(max($this->perPage, 10), self::PER_PAGE_MAX));
     }
 
     public function loadMore(): void

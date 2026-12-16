@@ -1,41 +1,22 @@
+@php($view = session('reports_view_mode', 'list') === 'card' ? 'card' : 'list')
+
 <div class="animate-fade w-full max-w-[88rem] mx-auto flex flex-col" dir="rtl" role="status" aria-label="در حال بارگذاری گزارشات">
-    <div class="flex flex-wrap items-center gap-2 mb-6">
-        <x-ui.loaders.skeleton.bar width="w-64" height="h-9"/>
-        <x-ui.loaders.skeleton.bar width="w-20" height="h-9"/>
-        <x-ui.loaders.skeleton.bar width="w-20" height="h-9"/>
-        <x-ui.loaders.skeleton.bar width="w-20" height="h-9"/>
-    </div>
+    @if($view === 'card')
+        <div class="hidden md:flex w-full items-center gap-6 overflow-hidden" style="height: clamp(420px, calc(100svh - 200px), 800px);">
+            @for($i = 0; $i < 4; $i++)
+                <x-ui.loaders.skeleton.card :lines="3" image="h-48" class="shrink-0 !w-[380px] h-[90%]"/>
+            @endfor
+        </div>
+    @endif
 
-    <div class="w-full hidden md:flex items-center gap-6" style="height: clamp(420px, calc(100svh - 200px), 800px);">
+    <div @class(['w-full flex flex-col gap-4', 'md:hidden' => $view === 'card'])>
         @for($i = 0; $i < 4; $i++)
-            <div class="shrink-0 w-[380px] h-[90%] flex flex-col rounded-2xl overflow-hidden shadow-sm border border-[var(--md-sys-color-outline-variant)]/20 bg-[var(--md-sys-color-surface)]">
-                <x-ui.loaders.skeleton.bar width="w-full" height="h-[60%]"/>
-                <div class="flex-1 flex flex-col justify-between px-5 py-4 border-t border-[var(--md-sys-color-outline-variant)]/30">
-                    <div class="flex flex-col gap-2">
-                        <x-ui.loaders.skeleton.bar width="w-4/5" height="h-4"/>
-                        <x-ui.loaders.skeleton.bar width="w-full" height="h-3"/>
-                        <x-ui.loaders.skeleton.bar width="w-3/5" height="h-3"/>
-                    </div>
-                    <div class="flex items-center justify-between pt-3 mt-3 border-t border-[var(--md-sys-color-outline-variant)]/20">
-                        <x-ui.loaders.skeleton.bar width="w-20" height="h-3"/>
-                        <x-ui.loaders.skeleton.bar width="w-16" height="h-7"/>
-                    </div>
-                </div>
-            </div>
-        @endfor
-    </div>
-
-    <div class="w-full flex md:hidden flex-col gap-4">
-        @for($i = 0; $i < 2; $i++)
-            <div class="w-full flex flex-col rounded-2xl overflow-hidden shadow-sm border border-[var(--md-sys-color-outline-variant)]/20 bg-[var(--md-sys-color-surface)]">
-                <x-ui.loaders.skeleton.bar width="w-full" height="h-40"/>
-                <div class="flex flex-col gap-2 px-5 py-4 border-t border-[var(--md-sys-color-outline-variant)]/30">
-                    <x-ui.loaders.skeleton.bar width="w-4/5" height="h-4"/>
+            <div @class(['flex flex-col md:flex-row items-center gap-4 p-4 rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm w-full', 'max-md:hidden' => $i > 2])>
+                <x-ui.loaders.skeleton.bar width="w-full md:w-32" height="h-56 md:h-24" class="!rounded-xl shrink-0"/>
+                <div class="flex-1 flex flex-col gap-2 w-full">
+                    <x-ui.loaders.skeleton.bar width="w-2/3" height="h-4"/>
                     <x-ui.loaders.skeleton.bar width="w-full" height="h-3"/>
-                    <div class="flex items-center justify-between pt-3 mt-1 border-t border-[var(--md-sys-color-outline-variant)]/20">
-                        <x-ui.loaders.skeleton.bar width="w-20" height="h-3"/>
-                        <x-ui.loaders.skeleton.bar width="w-16" height="h-7"/>
-                    </div>
+                    <x-ui.loaders.skeleton.bar width="w-1/3" height="h-3"/>
                 </div>
             </div>
         @endfor

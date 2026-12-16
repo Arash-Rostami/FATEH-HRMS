@@ -2,6 +2,8 @@ import persistentStateMixin from "../mixins/persistentState.js";
 
 const STORAGE_KEY = 'stopwatch-state';
 const DISMISSED_KEY = 'stopwatch_dismissed_reminder_id';
+const ALARM_CLAIM_KEY = 'stopwatch-alarm-claimed';
+const HIDDEN_CLAIM_DELAY_MS = 1500;
 const MISSED_GRACE_MS = 60000;
 const MAX_CUSTOM_MINS = 1440;
 
@@ -10,9 +12,12 @@ export default function stopwatch(mp3) {
         ...persistentStateMixin(),
         timer: {running: false, seconds: 300},
         armedUntil: null,
+        armedTotal: 300,
         armedReminderId: null,
         reminderTitle: null,
         missedNotice: false,
+        soundBlocked: false,
+        _alarmAttempt: 0,
         customMins: null,
         alarm: mp3,
         alarmInterval: null,
@@ -25,6 +30,8 @@ export default function stopwatch(mp3) {
             if (this.modal) {
                 this._windowStopwatchListener = () => this.mounted();
                 this._windowKeydownListener = (event) => {
+                    const top = this.$store?.toolStack?.top;
+                    if (top && !this.$root?.contains(top)) return;
                     if (event.key === "Escape" && !event.defaultPrevented && this.modal.classList.contains('flex')) { event.preventDefault(); this.minimize(); }
                 };
                 window.addEventListener('stopwatch', this._windowStopwatchListener);
@@ -55,11 +62,12 @@ export default function stopwatch(mp3) {
             if (remaining > 0) {
                 this._schedule();
             } else {
+                const deadline = this.armedUntil;
                 this.timer.running = false;
                 this.armedUntil = null;
                 if (this.armedReminderId !== null) this._saveState(DISMISSED_KEY, this.armedReminderId);
                 this.restore();
-                this.startAlarmLoop();
+                this.startAlarmLoop(deadline);
                 this.saveState();
             }
         },
@@ -72,6 +80,9 @@ export default function stopwatch(mp3) {
             this.armedReminderId = raw.armedReminderId ?? null;
             this.reminderTitle = raw.reminderTitle || null;
             this.missedNotice = !!raw.missedNotice;
+            this.armedTotal = Number.isFinite(raw.armedTotal) && raw.armedTotal > 0
+                ? raw.armedTotal
+                : Math.max(1, Number(raw.seconds) || 300);
 
             if (raw.running && Number.isFinite(raw.armedUntil)) {
                 const remaining = Math.round((raw.armedUntil - Date.now()) / 1000);
@@ -83,7 +94,7 @@ export default function stopwatch(mp3) {
                     if (this.armedReminderId !== null) this._saveState(DISMISSED_KEY, this.armedReminderId);
                     this.restore();
                     if (Date.now() - raw.armedUntil <= MISSED_GRACE_MS) {
-                        this.startAlarmLoop();
+                        this.startAlarmLoop(raw.armedUntil);
                     } else {
                         this.missedNotice = true;
                     }
@@ -104,6 +115,7 @@ export default function stopwatch(mp3) {
                 running: this.timer.running,
                 seconds: this.timer.seconds,
                 armedUntil: this.armedUntil,
+                armedTotal: this.armedTotal,
                 armedReminderId: this.armedReminderId,
                 minimized: this.minimized,
                 reminderTitle: this.reminderTitle,
@@ -127,6 +139,7 @@ export default function stopwatch(mp3) {
 
             const seconds = Math.max(0, Math.round((target - Date.now()) / 1000));
             this.timer.seconds = seconds;
+            this.armedTotal = seconds || 300;
             this.armedReminderId = id ?? null;
             this.reminderTitle = title;
             this.missedNotice = false;
@@ -136,40 +149,76 @@ export default function stopwatch(mp3) {
                 this.armedUntil = null;
                 if (this.armedReminderId !== null) this._saveState(DISMISSED_KEY, this.armedReminderId);
                 this.restore();
-                this.startAlarmLoop();
+                this.startAlarmLoop(target);
             } else {
                 this.timer.running = true;
-                this.armedUntil = Date.now() + seconds * 1000;
+                this.armedUntil = target;
                 this.minimized = true;
                 this.open = false;
             }
             this.saveState();
         },
-        startAlarmLoop() {
+        startAlarmLoop(deadline) {
             this.stopAlarm();
-            const a = new Audio(this.alarm);
-            a.loop = true;
-            this.alarmAudioInstance = a;
-            a.play().catch(() => {
-            });
-            this.alarmInterval = setInterval(() => this.stopAlarm(), 60000);
-            this.notifyAlarm();
+            this.soundBlocked = false;
+            const attempt = this._alarmAttempt;
+            const ring = () => {
+                if (attempt !== this._alarmAttempt || !this.claimAlarm(deadline)) return;
+
+                const a = new Audio(this.alarm);
+                a.loop = true;
+                this.alarmAudioInstance = a;
+                a.play().catch(() => {
+                    if (this.alarmAudioInstance === a) this.soundBlocked = true;
+                });
+                this.alarmInterval = setInterval(() => this.stopAlarm(), 60000);
+                this.notifyAlarm();
+            };
+
+            const dispatch = () => {
+                if (attempt !== this._alarmAttempt) return;
+                if (Number.isFinite(deadline) && navigator.locks?.request) {
+                    navigator.locks.request(ALARM_CLAIM_KEY, ring).catch(ring);
+                } else {
+                    ring();
+                }
+            };
+
+            if (document.hidden) setTimeout(dispatch, HIDDEN_CLAIM_DELAY_MS);
+            else dispatch();
+        },
+        claimAlarm(deadline) {
+            if (!Number.isFinite(deadline)) return true;
+            const occurrence = `${deadline}:`;
+            try {
+                if (localStorage.getItem(ALARM_CLAIM_KEY)?.startsWith(occurrence)) return false;
+                const claim = occurrence + Math.random().toString(36).slice(2);
+                localStorage.setItem(ALARM_CLAIM_KEY, claim);
+                return localStorage.getItem(ALARM_CLAIM_KEY) === claim;
+            } catch {
+                return true;
+            }
         },
         notifyAlarm() {
             if (typeof Notification === 'undefined') return;
             if (Notification.permission !== 'granted') return;
             const body = this.reminderTitle ? `یادآوری: ${this.reminderTitle}` : 'زمان تعیین‌شده به پایان رسید.';
-            new Notification('زمان تمام شد', {body});
+            try {
+                new Notification('زمان تمام شد', {body, tag: 'timer-alarm', renotify: true});
+            } catch {}
         },
         snooze(minutes = 5) {
             this.stopAlarm();
             this.missedNotice = false;
+            this.soundBlocked = false;
             this.timer.seconds = minutes * 60;
+            this.armedTotal = this.timer.seconds;
             this.timer.running = true;
             this.armedUntil = Date.now() + minutes * 60 * 1000;
             this.saveState();
         },
         stopAlarm() {
+            this._alarmAttempt++;
             if (this.alarmInterval) {
                 clearInterval(this.alarmInterval);
                 this.alarmInterval = null;
@@ -184,26 +233,32 @@ export default function stopwatch(mp3) {
             this.timer.running = !this.timer.running;
             this.armedUntil = this.timer.running ? (Date.now() + this.timer.seconds * 1000) : null;
             if (this.timer.running) {
+                this.armedTotal = Math.max(this.armedTotal, this.timer.seconds);
                 this.stopAlarm();
                 this.missedNotice = false;
+                this.soundBlocked = false;
             }
             this.saveState();
         },
         resetTimer() {
             this.timer.running = false;
             this.timer.seconds = 300;
+            this.armedTotal = 300;
             this.armedUntil = null;
             this.reminderTitle = null;
             this.missedNotice = false;
+            this.soundBlocked = false;
             this.stopAlarm();
             this.saveState();
         },
         setTimerPreset(s) {
             this.timer.seconds = Number(s) || 0;
+            this.armedTotal = this.timer.seconds;
             this.timer.running = false;
             this.armedUntil = null;
             this.reminderTitle = null;
             this.missedNotice = false;
+            this.soundBlocked = false;
             this.stopAlarm();
             this.saveState();
         },
@@ -219,6 +274,9 @@ export default function stopwatch(mp3) {
             const mm = Math.floor((s % 3600) / 60).toString().padStart(2, '0');
             const ss = Math.floor(s % 60).toString().padStart(2, '0');
             return hh > 0 ? `${hh}:${mm}:${ss}` : `${mm}:${ss}`;
+        },
+        displaySeconds(seconds) {
+            return this.formatSeconds(seconds).replace(/\d/g, digit => '۰۱۲۳۴۵۶۷۸۹'[digit]);
         },
         minimize() {
             this.minimized = true;
@@ -244,10 +302,12 @@ export default function stopwatch(mp3) {
             if (this.armedReminderId !== null) this._saveState(DISMISSED_KEY, this.armedReminderId);
             this.timer.running = false;
             this.timer.seconds = 300;
+            this.armedTotal = 300;
             this.armedUntil = null;
             this.armedReminderId = null;
             this.reminderTitle = null;
             this.missedNotice = false;
+            this.soundBlocked = false;
             this.minimized = false;
             this.clearState();
             this._schedule();

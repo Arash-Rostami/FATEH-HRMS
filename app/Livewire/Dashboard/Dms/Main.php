@@ -40,10 +40,11 @@ class Main extends Component
     #[Url(as: 'tab')]
     public string $activeTab = 'systematic';
     public string $search = '';
-    public ?string $activeFilter = 'all';
+    public string $activeFilter = 'all';
     public string $sort = 'updated';
     public string $sortDir = 'desc';
     public ?string $pendingFilter = null;
+    #[Locked]
     public int $perPage = 10;
     public bool $hasMorePages = true;
     #[Locked]
@@ -269,6 +270,7 @@ class Main extends Component
 
     public function mount(): void
     {
+        $this->activeTab = $this->validTab($this->activeTab);
         $this->appliedDateParts = $this->dateParts();
 
         if ($this->open && DMS::visibleToUser()->whereKey($this->open)->exists()) {
@@ -324,13 +326,17 @@ class Main extends Component
 
     public function placeholder(): View
     {
-        return view('livewire.dashboard.dms.placeholder')
+        return view('livewire.dashboard.dms.placeholder', [
+            'tab' => request()->query('tab', 'systematic'),
+        ])
             ->extends('layouts.app')
             ->section('content');
     }
 
     public function render()
     {
+        $this->activeTab = $this->validTab($this->activeTab);
+
         return view('livewire.dashboard.dms')
             ->extends('layouts.app')
             ->section('content');
@@ -350,7 +356,7 @@ class Main extends Component
 
     public function switchTab(string $tab): void
     {
-        $this->activeTab = $tab;
+        $this->activeTab = $this->validTab($tab);
         $this->search = "";
         $this->activeFilter = "all";
         $this->pendingFilter = null;
@@ -380,6 +386,11 @@ class Main extends Component
     protected function recordFocusType(): string
     {
         return 'dms';
+    }
+
+    private function validTab(string $tab): string
+    {
+        return in_array($tab, ['systematic', 'non_systematic'], true) ? $tab : 'systematic';
     }
 
     private function applyTabFilter(Builder $query): Builder

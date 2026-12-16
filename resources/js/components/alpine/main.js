@@ -20,12 +20,10 @@ import home from "./data/home.js";
 import heroDeck, { launchpadPage } from "./data/heroDeck.js";
 import shortcut from "./data/shortcut.js";
 import scrollManager from "./data/scrollManager.js";
-import mobile from "./data/mobile.js";
 import search from "./data/search.js";
 import menu from "./data/menu.js";
 import timer from "./data/timer.js";
 import settings from "./data/settings.js";
-import palette from "./data/palette.js";
 import fullscreen from "./data/fullscreen.js";
 import googleTranslate from "./data/googleTranslate.js";
 import occasion from "./data/occasion.js";
@@ -53,14 +51,17 @@ import status from "./data/status.js";
 import smsModal from "./data/sms.js";
 import tabSelector from "./data/tabSelector.js";
 import tagInput from "./data/tagInput.js";
+import attach from "./data/attach.js";
 import memberPicker from "./data/memberPicker.js";
 import fancyboxMixin from "./mixins/fancybox.js";
 import { consumeEscape, onTop } from "./mixins/maximize.js";
+import { layerDirective } from "../../core/layers.js";
 
 export default function initAlpine() {
     document.addEventListener('alpine:init', () => {
         Alpine.mapAttributes(consumeEscape)
         Alpine.magic('onTop', (el) => onTop(el))
+        Alpine.directive('layer', layerDirective)
         registerAppStore(Alpine)
         registerThemeStore(Alpine)
         registerBackgroundStore(Alpine)
@@ -84,12 +85,10 @@ export default function initAlpine() {
         Alpine.data('launchpadPage', launchpadPage)
         Alpine.data('shortcut', shortcut)
         Alpine.data('scrollManager', scrollManager)
-        Alpine.data('mobile', mobile)
         Alpine.data('search', search)
         Alpine.data('menu', menu)
         Alpine.data('timer', timer)
         Alpine.data('settings', settings)
-        Alpine.data('palette', palette)
         Alpine.data('fullscreen', fullscreen)
         Alpine.data('googleTranslate', googleTranslate)
         Alpine.data('occasion', occasion)
@@ -121,6 +120,7 @@ export default function initAlpine() {
         Alpine.data('smsModal', smsModal)
         Alpine.data('tabSelector', tabSelector)
         Alpine.data('tagInput', tagInput)
+        Alpine.data('attach', attach)
         Alpine.data('memberPicker', memberPicker)
         Alpine.data('fancyboxHost', () => ({ ...fancyboxMixin(), init() { this.initFancybox() } }))    })
 }

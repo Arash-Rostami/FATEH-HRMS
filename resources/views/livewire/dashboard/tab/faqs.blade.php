@@ -26,8 +26,10 @@
                 <x-slot:menu>
                     <div x-on:click.stop>
                         @unless(tenantOff('faq:card') || tenantOff('faq:list'))
+                            <div class="max-md:hidden">
                             <x-ui.modals.menu-row icon="grid_view" label="نمای کارتی" role="menuitemradio" checked="view === 'card'" click="if (view !== 'card') { view = 'card'; $wire.toggleView('card') }"/>
                             <x-ui.modals.menu-row icon="view_list" label="نمای فهرستی" role="menuitemradio" checked="view === 'list'" click="if (view !== 'list') { view = 'list'; $wire.toggleView('list') }"/>
+                            </div>
                         @endunless
                         <x-ui.modals.menu-row icon="bookmark" label="فقط نشان‌شده‌ها" checked="onlySaved" click="onlySaved = !onlySaved"/>
                     </div>
@@ -52,10 +54,12 @@
     @endphp
 
     <div
-        class="p-4 md:p-8 relative bg-[var(--md-sys-color-surface-container-lowest)]">
+        class="py-4 md:py-8 relative bg-[var(--md-sys-color-surface-container-lowest)]">
         <div wire:loading.delay
-             class="absolute inset-0 bg-[var(--md-sys-color-surface-container-lowest)]/50 z-50 flex items-center justify-center">
-            <x-ui.loaders.spin-badge text="در حال فیلتر کردن..."/>
+             class="absolute inset-0 bg-[var(--md-sys-color-surface-container-lowest)]/50 z-50 flex items-start justify-center">
+            <div class="sticky top-[40vh]">
+                <x-ui.loaders.spin-badge text="در حال فیلتر کردن..."/>
+            </div>
         </div>
 
         <x-ui.saved-empty scope="faq"/>
@@ -65,7 +69,7 @@
                  x-transition:enter="transition ease-out duration-300"
                  x-transition:enter-start="opacity-0 translate-y-4"
                  x-transition:enter-end="opacity-100 translate-y-0"
-                 class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
+                 class="max-md:hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
                 @forelse($this->faqs as $faq)
                     @include('livewire.dashboard.tab.faqs.cards')
                 @empty
@@ -76,28 +80,16 @@
             </div>
         @endunless
 
-        @unless(tenantOff('faq:list'))
-            <div wire:key="faq-view-list" x-show="view === 'list'" x-cloak
-                 x-transition:enter="transition ease-out duration-300"
-                 x-transition:enter-start="opacity-0 translate-y-4"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 class="space-y-3">
-                @include('livewire.dashboard.tab.faqs.list')
-            </div>
-        @endunless
+        <div wire:key="faq-view-list" x-show="view === 'list'"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 translate-y-4"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             class="max-md:!block space-y-3 {{ tenantOff('faq:list') ? 'md:hidden' : '' }}">
+            @include('livewire.dashboard.tab.faqs.list')
+        </div>
 
         @if($this->faqs->hasMorePages())
-            <div wire:key="faq-load-more" class="flex justify-center py-6">
-                <x-ui.buttons.load-more
-                    x-show="!onlySaved || !$store.pinned.isEmpty('faq')"
-                    action="loadMore"
-                    text="بارگذاری بیشتر"
-                    loading-text="در حال دریافت..."
-                    icon="expand_more"
-                    wire:island="faqs"
-                    class="font-medium text-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-surface)] px-5 py-2.5 rounded-xl border border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] hover:border-[var(--md-sys-color-primary)] shadow-sm hover:shadow-md"
-                />
-            </div>
+            <x-ui.buttons.load-more page wire:key="faq-load-more" x-show="!onlySaved || !$store.pinned.isEmpty('faq')" action="loadMore" wire:island="faqs" />
         @endif
     </div>
     @endisland

@@ -4,12 +4,14 @@
         class="animate-fade w-full max-w-[88rem] mx-auto relative space-y-6"
         dir="rtl">
 
-    @php($viewModes = [
-        ['value' => 'rail', 'icon' => 'view_carousel', 'title' => 'نمای ریلی'],
-        ['value' => 'launch', 'icon' => 'apps', 'title' => 'نمای شبکه‌ای'],
-    ])
+    @php
+        $viewModes = [
+            ['value' => 'rail', 'icon' => 'view_carousel', 'title' => 'نمای ریلی'],
+            ['value' => 'launch', 'icon' => 'apps', 'title' => 'نمای شبکه‌ای'],
+        ];
+    @endphp
 
-    <x-ui.title icon="open_in_new" title="لینک‌ها و مسیرهای دیجیتال سازمان" :count="$this->totalLinks" countLabel="لینک">
+    <x-ui.title icon="open_in_new" title="لینک‌های سازمان" :count="$this->totalLinks" countLabel="لینک">
         <x-slot:actions>
             <x-ui.buttons.title-more guide="links">
             <x-slot:actions>

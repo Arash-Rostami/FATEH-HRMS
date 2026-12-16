@@ -618,6 +618,41 @@ class TaskBoardTest extends TestCase
         $this->assertSame(2, $task->fresh()->replies()->count());
     }
 
+    public function test_reply_rejects_an_exe_attachment()
+    {
+        $creator = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $task = Task::factory()->ownedBy($creator)->withStatus('todo')->create();
+
+        Livewire::actingAs($creator)
+            ->test(Main::class)
+            ->call('editTask', $task->id)
+            ->set('taskReplyForm.body', '')
+            ->set('taskReplyForm.files', [UploadedFile::fake()->create('proof.exe', 10)])
+            ->call('postTaskReply')
+            ->assertHasErrors(['taskReplyForm.files.0']);
+
+        $this->assertSame(1, $task->fresh()->replies()->count());
+    }
+
+    public function test_reply_rejects_more_files_than_the_configured_cap()
+    {
+        $creator = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $task = Task::factory()->ownedBy($creator)->withStatus('todo')->create();
+        $files = collect(range(1, config('uploads.max_files.reply') + 1))
+            ->map(fn ($i) => UploadedFile::fake()->image("p{$i}.jpg"))
+            ->all();
+
+        Livewire::actingAs($creator)
+            ->test(Main::class)
+            ->call('editTask', $task->id)
+            ->set('taskReplyForm.body', '')
+            ->set('taskReplyForm.files', $files)
+            ->call('postTaskReply')
+            ->assertHasErrors(['taskReplyForm.files']);
+
+        $this->assertSame(1, $task->fresh()->replies()->count());
+    }
+
     public function test_remove_reply_attachment_drops_a_pending_upload()
     {
         $creator = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
@@ -1633,7 +1668,7 @@ class TaskBoardTest extends TestCase
         Livewire::actingAs($user)
             ->test(Main::class)
             ->assertSet('tasks.todo.0.urgency_state.kind', 'overdue')
-            ->assertSet('tasks.todo.0.urgency_state.label', '3 روز تأخیر');
+            ->assertSet('tasks.todo.0.urgency_state.label', convertToPersian('3 روز تأخیر'));
     }
 
     public function test_taskboard_suppresses_urgency_state_for_pending_tasks()
@@ -1995,7 +2030,7 @@ class TaskBoardTest extends TestCase
         Livewire::actingAs($user)
             ->test(Main::class)
             ->call('editTask', $task->id)
-            ->assertDontSee('formTab = \'history\'', false);
+            ->assertDontSee('data-tab-pill="history"', false);
     }
 
     public function test_history_tab_is_visible_in_the_modal_for_a_standalone_task(): void
@@ -2008,7 +2043,7 @@ class TaskBoardTest extends TestCase
         Livewire::actingAs($user)
             ->test(Main::class)
             ->call('editTask', $task->id)
-            ->assertSee('formTab = \'history\'', false)
+            ->assertSee('data-tab-pill="history"', false)
             ->assertSee('تاریخچه')
             ->assertSee('اولویت وظیفه به «فوری» تغییر کرد.');
     }
@@ -2315,10 +2350,17 @@ class TaskBoardTest extends TestCase
         Task::factory()->ownedBy($user)->withStatus('todo')->create(['labels' => ['urgent-fix']]);
         Task::factory()->ownedBy($user)->withStatus('todo')->create(['labels' => ['urgent-fix-followup']]);
 
-        Livewire::actingAs($user)
+        $html = Livewire::actingAs($user)
             ->test(Main::class)
             ->set('labelFilter', ['urgent-fix'])
-            ->assertSet('totalCount.todo', 1, 'JSON-contains matching must be exact, not a substring match');
+            ->assertSet('totalCount.todo', 1, 'JSON-contains matching must be exact, not a substring match')
+            ->assertSee('راهنمای برد وظایف')
+            ->html();
+
+        $labels = substr((string) strstr($html, 'taskboard-filter-labels'), 0, 4000);
+
+        $this->assertStringContainsString('urgent-fix', $labels);
+        $this->assertStringNotContainsString('rounded-[28%]', $labels);
     }
 
     public function test_label_filter_is_an_and_match_across_multiple_selected_labels(): void
@@ -2521,8 +2563,36 @@ class TaskBoardTest extends TestCase
 
         Livewire::actingAs($user)
             ->test(Main::class)
-            ->assertSeeHtml('<datalist id="task-label-suggestions">')
+            ->assertSeeHtml('id="task-label-suggestions"')
             ->assertSeeHtml('<option value="urgent-fix"></option>');
+    }
+
+    public function test_add_and_remove_task_label_trim_dedupe_normalise_script_cap_and_respect_read_only(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $component = Livewire::actingAs($user)->test(Main::class);
+
+        $component->call('addTaskLabel', '  فوری  ')->call('addTaskLabel', 'فوری')->call('addTaskLabel', '   ');
+        $this->assertSame(['فوری'], $component->get('form.labels'));
+
+        $component->call('addTaskLabel', 'خودكارسازي');
+        $this->assertSame(['فوری', 'خودکارسازی'], $component->get('form.labels'));
+
+        $component->set('isReadOnly', true)->call('addTaskLabel', 'x')->call('removeTaskLabel', 'فوری');
+        $this->assertSame(['فوری', 'خودکارسازی'], $component->get('form.labels'));
+
+        $component->set('isReadOnly', false);
+        foreach (range(1, 15) as $index) {
+            $component->call('addTaskLabel', "t{$index}");
+        }
+        $this->assertCount(10, $component->get('form.labels'));
+
+        $component->call('addTaskLabel', 'اضافه')->assertReturned(false)->assertHasErrors('form.labels');
+        $component->call('addTaskLabel', 'فوری')->assertReturned(true)->assertHasNoErrors();
+
+        $component->call('removeTaskLabel', 'فوری');
+        $this->assertCount(9, $component->get('form.labels'));
+        $this->assertSame('خودکارسازی', $component->get('form.labels')[0]);
     }
 
     public function test_priority_chip_returns_null_for_empty_or_unknown_priority(): void
@@ -3089,11 +3159,6 @@ class TaskBoardTest extends TestCase
         $presenter = new TaskBoardPresenter();
 
         $this->assertSame(
-            'rounded-xl bg-[var(--md-sys-color-surface)] shadow-[0_8px_24px_color-mix(in_srgb,var(--md-sys-color-shadow)_6%,transparent)]',
-            $presenter->toolbarSurface(),
-        );
-        $this->assertSame('shrink-0 ripple-effect', $presenter->toolbarButtonClass());
-        $this->assertSame(
             'ripple-effect w-7 h-7 rounded-lg transition-all duration-200 active:scale-95 flex items-center justify-center',
             $presenter->columnButtonBase(),
         );
@@ -3110,6 +3175,7 @@ class TaskBoardTest extends TestCase
 
         Livewire::actingAs($user)
             ->test(Main::class)
+            ->assertSee('toolsOpen', false)
             ->assertSee('toggleHeaderDeclutter()', false)
             ->assertSee('$store.density.toggle()', false)
             ->assertSee('wire:click="exportTasks"', false)
@@ -3117,9 +3183,8 @@ class TaskBoardTest extends TestCase
             ->assertSee('toggleFavoritesOnly()', false)
             ->assertSee('wire:click="toggleSelectionMode"', false)
             ->assertSee('wire:click="switchTab(', false)
-            ->assertSee('title="فیلتر بازه تاریخ"', false)
             ->assertSee('href="' . route('tasksheet') . '"', false)
-            ->assertSee('target="_blank"', false)
+            ->assertSee('title="فیلتر بازه تاریخ"', false)
             ->assertDontSee('kebabTrigger', false)
             ->assertDontSee('toggleMaximize()', false)
             ->assertSee('toggleMaximize(col($el))', false)
@@ -3935,7 +4000,7 @@ class TaskBoardTest extends TestCase
             ->call('createTask')
             ->assertHasNoErrors();
 
-        $this->assertMatchesRegularExpression('/rounded-sm text-\[10px\] font-bold leading-none[^>]*>\s*[۰-۹]/u', $component->html());
+        $this->assertMatchesRegularExpression('/rounded-lg text-\[10px\] font-bold whitespace-nowrap[^>]*>\s*[۰-۹]/u', $component->html());
     }
 
     public function test_user_picker_serves_candidates_with_the_modal_closed_for_the_delegate_popover(): void
@@ -3982,6 +4047,16 @@ class TaskBoardTest extends TestCase
         $secondWindow = $component->instance()->userPickerResults();
         $this->assertFalse($secondWindow['hasMore']);
         $this->assertSame($seededIds, array_column($secondWindow['candidates'], 'id'));
+    }
+
+    public function test_user_picker_limit_resets_when_the_search_or_department_changes(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+
+        Livewire::actingAs($user)->test(Main::class)->call('openCreateModal')
+            ->call('loadMoreUsers')->assertSet('userPickerLimit', 24)
+            ->set('userSearch', 'x')->assertSet('userPickerLimit', 12)
+            ->call('loadMoreUsers')->set('userDept', 'PKF')->assertSet('userPickerLimit', 12);
     }
 
     public function test_user_picker_search_matches_user_names_and_department_names_and_is_empty_for_garbage(): void
@@ -4484,9 +4559,10 @@ class TaskBoardTest extends TestCase
 
     public function test_placeholder_renders_the_view_shaped_skeleton_and_falls_back_to_card(): void
     {
-        $markers = ['list' => 'w-56 ms-auto', 'table' => 'w-24 h-9', 'timeline' => 'w-40 h-8', 'card' => 'min-w-[280px]'];
+        $markers = ['list' => 'w-56 h-3', 'table' => 'w-24 h-9', 'timeline' => 'w-40 h-8', 'card' => 'md:max-w-md'];
 
         foreach (['list', 'table', 'timeline', 'card', 'bogus'] as $view) {
+            request()->merge(['view' => $view]);
             $html = view('livewire.dashboard.taskboard.placeholder', ['view' => $view])->render();
             $shape = isset($markers[$view]) ? $view : 'card';
 

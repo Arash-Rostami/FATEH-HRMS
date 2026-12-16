@@ -8,19 +8,14 @@
         <div class="flex gap-2 flex-wrap w-full">
             @foreach($facet['options'] as $opt)
                 @php($active = ($facetFilters[$facet['key']] ?? null) === $opt['value'])
-                <button
+                <x-ui.buttons.form
+                    variant="none"
                     wire:key="resv-facet-{{ $facet['key'] }}-{{ $opt['value'] }}"
                     wire:click="setFacet('{{ $facet['key'] }}', '{{ $opt['value'] }}')"
-                    @class([
-                        'px-5 py-2.5 rounded-xl text-sm font-bold transition-all duration-300 border outline-none flex items-center gap-2',
-                        'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] border-transparent shadow-sm' => $active,
-                        'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-surface-variant)]' => !$active,
-                    ])
-                    style="{{ !$active ? 'border-color: color-mix(in srgb, var(--md-sys-color-outline-variant) 40%, transparent);' : '' }}"
-                >
-                    <span class="material-symbols-rounded text-[18px]">{{ $active ? 'check' : $facet['icon'] }}</span>
-                    <span class="whitespace-nowrap">{{ $opt['label'] }}</span>
-                </button>
+                    aria-pressed="{{ $active ? 'true' : 'false' }}"
+                    :icon="$active ? 'check' : $facet['icon']"
+                    class="h-10 px-4 gap-2 rounded-xl text-sm font-bold transition-colors whitespace-nowrap {{ $active ? 'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]' : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]' }}"
+                >{{ $opt['label'] }}</x-ui.buttons.form>
             @endforeach
         </div>
     </div>

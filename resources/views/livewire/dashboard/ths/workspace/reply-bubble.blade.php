@@ -36,7 +36,7 @@
                     @endphp
                     @if($isImage)
                         <a href="{{ $url }}" data-fancybox="reply-{{ $reply->id }}" data-caption="{{ $file['name'] ?? '' }}"
-                           class="block w-20 h-20 rounded-lg overflow-hidden border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]">
+                           class="block w-20 h-20 rounded-lg overflow-hidden bg-[var(--md-sys-color-surface-container-highest)]">
                             <img src="{{ $url }}" alt="{{ $file['name'] ?? '' }}" loading="lazy" class="w-full h-full object-cover">
                         </a>
                     @else

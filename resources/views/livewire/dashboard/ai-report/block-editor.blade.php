@@ -41,6 +41,6 @@
                 </div>
             </div>
         @endif
-        @error('blockDraft') <p wire:key="ai-report-block-error" class="text-xs text-[var(--md-sys-color-error)] animate-pulse">{{ $message }}</p> @enderror
+        @error('blockDraft') <p wire:key="ai-report-block-error" class="flex items-center gap-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p> @enderror
     </div>
 @endif

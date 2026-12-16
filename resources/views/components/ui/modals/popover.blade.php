@@ -20,6 +20,7 @@
     <template x-teleport="body">
         <div
             x-ref="panel"
+            x-layer.mobile="open"
             x-show="open" x-cloak dir="rtl"
             @click.away="if (!$refs.trigger.contains($event.target)) open = false"
             x-transition:enter="ease-out duration-200"

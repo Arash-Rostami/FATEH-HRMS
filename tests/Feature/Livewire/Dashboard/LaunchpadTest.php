@@ -465,6 +465,23 @@ class LaunchpadTest extends TestCase
         $this->assertSame($stored, $onDisk);
     }
 
+    public function test_a_second_pick_of_files_replaces_the_first_instead_of_appending(): void
+    {
+        Storage::fake('public');
+        Livewire::withoutLazyLoading();
+        $owner = $this->deptUser($this->dept('LPA'));
+
+        $component = Livewire::actingAs($owner)->test(Main::class)
+            ->call('switchTab', 'create')
+            ->set('form.files', [UploadedFile::fake()->createWithContent('first.html', '<b>1</b>'), UploadedFile::fake()->createWithContent('first.css', 'a{}')])
+            ->set('form.files', [UploadedFile::fake()->createWithContent('second.html', '<b>2</b>')]);
+
+        $files = $component->instance()->form->files;
+
+        $this->assertCount(1, $files);
+        $this->assertSame('second.html', $files[0]->getClientOriginalName());
+    }
+
     public function test_cap_blocks_create_but_not_replace(): void
     {
         Storage::fake('public');
@@ -2600,7 +2617,7 @@ B7n05Bmpzmfzd+I7+y+mec8=
             ->assertSeeHtml('arrow_downward')
             ->assertSee('افزودن برنامه')
             ->assertSeeHtml('wire:key="launchpad-compact-create"')
-            ->assertSee('ذخیره برنامه')
+            ->assertSee('ساخت هوشمند')
             ->assertDontSeeHtml('wire:key="launchpad-compact-add"')
             ->assertDontSeeHtml('wire:click="startCreate"');
     }

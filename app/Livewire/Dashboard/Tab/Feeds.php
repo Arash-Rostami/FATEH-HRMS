@@ -134,7 +134,7 @@ class Feeds extends Component
             'comments.user.profile',
             'comments.children.user.profile',
             'reactions',
-            'reactions.user',
+            'reactions.user.profile',
             'polls',
         ])
             ->withCount('comments')

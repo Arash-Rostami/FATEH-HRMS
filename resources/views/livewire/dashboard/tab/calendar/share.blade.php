@@ -2,25 +2,11 @@
     wire:model="isShareModalOpen"
     title="اشتراک‌گذاری رویداد"
     action="shareEvent"
+    content-class="modal-docked"
     confirm-text="اشتراک‌گذاری"
     cancel-text="انصراف"
 >
-    <div class="modal-inner-card !w-full !max-w-none !p-5 md:!p-6" dir="rtl"
-         x-data="{ ready: false }"
-         x-effect="if (show && !ready) { setTimeout(() => { if (show) ready = true }, 1000) } else if (!show) { ready = false }"
-         x-show="ready">
-
-        @php $event = $this->sharingEvent; @endphp
-
-        @if($event)
-            <div wire:key="calendar-share-summary" class="flex items-center gap-3 bg-[var(--md-sys-color-secondary-container)]/40 rounded-2xl p-4 border border-[var(--md-sys-color-outline-variant)]/30 mb-5">
-                <span class="material-symbols-rounded text-[var(--md-sys-color-secondary)]">share</span>
-                <div class="min-w-0">
-                    <p class="text-xs text-[var(--md-sys-color-on-surface-variant)] mb-0.5">رویداد</p>
-                    <p class="font-bold text-[var(--md-sys-color-on-surface)] truncate">{{ $event->title }}</p>
-                </div>
-            </div>
-        @endif
+    <div class="modal-inner-card !w-full !max-w-none !p-5 md:!p-6" dir="rtl">
 
         <label class="block text-sm font-bold text-[var(--md-sys-color-on-surface)] mb-2">همکاران</label>
 

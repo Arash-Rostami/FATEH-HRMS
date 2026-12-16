@@ -23,6 +23,7 @@ use App\Services\Menu\Indicators\UnseenAiReports;
 use App\Services\Menu\Indicators\UnseenLaunchpads;
 use App\Services\Menu\Indicators\UnseenMedia;
 use Illuminate\Support\Facades\Cache;
+use Throwable;
 
 class StateService
 {
@@ -65,7 +66,7 @@ class StateService
     public static function lit(int $userId, string $key): bool
     {
         $version = Cache::get(self::VERSION_KEY);
-        $map = $version === null ? null : Cache::get('menu_state:v'.(int) $version.":u{$userId}");
+        $map = $version === null ? null : Cache::get('menu_state:v'.(int) $version.":u{$userId}")['map'] ?? null;
 
         return ($map[$key] ?? true) !== false;
     }
@@ -95,31 +96,73 @@ class StateService
 
     public function get(): array
     {
+        return $this->state()['map'];
+    }
+
+    public function revs(): array
+    {
+        return auth()->user() === null ? [] : $this->state()['revs'];
+    }
+
+    public function snapshot(): array
+    {
+        $state = $this->state();
+
+        return ['map' => $state['map'], 'revs' => auth()->user() === null ? [] : $state['revs']];
+    }
+
+    private function state(): array
+    {
         $user = auth()->user();
         $version = self::version();
         $cacheKey = "menu_state:v{$version}:" . ($user ? "u{$user->id}" : 'guest');
 
-        return Cache::remember($cacheKey, now()->addHours(self::TTL_HOURS), function () use ($user) {
+        $state = Cache::remember($cacheKey, now()->addHours(self::TTL_HOURS), function () use ($user) {
             $instances = array_filter(
                 array_map(static fn (string $class) => app($class), $this->indicators),
                 static fn ($indicator) => !tenantOffName($indicator->getKey())
             );
 
             $resolved = [];
+            $revs = [];
             foreach ($instances as $indicator) {
-                $resolved[$indicator->getKey()] = $indicator->isActive();
+                $key = $indicator->getKey();
+                $resolved[$key] = $indicator->isActive();
+
+                if (!$resolved[$key] || !method_exists($indicator, 'rev')) {
+                    continue;
+                }
+
+                try {
+                    $rev = $indicator->rev();
+                } catch (Throwable $e) {
+                    report($e);
+                    continue;
+                }
+
+                if ($rev !== null) {
+                    $revs[$key] = (string) $rev;
+                }
             }
 
             if ($user) {
                 try {
                     $this->syncService->syncBatch($user, $instances, $resolved);
-                } catch (\Throwable $e) {
+                } catch (Throwable $e) {
                     report($e);
                 }
             }
 
-            return $resolved;
+            return ['map' => $resolved, 'revs' => $revs];
         });
+
+        if (isset($state['map'], $state['revs'])) {
+            return $state;
+        }
+
+        Cache::forget($cacheKey);
+
+        return $this->state();
     }
 
     public static function version(): int

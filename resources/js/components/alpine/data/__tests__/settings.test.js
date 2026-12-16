@@ -1,11 +1,24 @@
 import { describe, expect, test, vi, beforeEach } from 'vitest'
 import settings from '../settings.js'
+import chatBase from '../../mixins/chatBase.js'
+
+function focusStub() {
+    const focus = {
+        declutter: document.documentElement.classList.contains('declutter'),
+        setDeclutter: vi.fn((on) => {
+            focus.declutter = on
+            try { localStorage.setItem('menu-declutter', on ? 'true' : 'false') } catch {}
+        })
+    }
+    return focus
+}
 
 function make({ compact = false } = {}) {
     const s = settings()
     s.$store = {
         colVisibility: { maps: { dms: ['a', 'b'], ths: ['c'], reservation: [] }, reset: vi.fn() },
-        density: { compact, toggle: vi.fn() }
+        density: { compact, toggle: vi.fn() },
+        focus: focusStub()
     }
     return s
 }
@@ -87,17 +100,11 @@ describe('settings table panel', () => {
         expect(s.tableState.menuDeclutter).toBe(true)
     })
 
-    test('resetDeclutter writes false, removes html class and dispatches the event', () => {
+    test('resetDeclutter asks the focus store to turn declutter off', () => {
         localStorage.setItem('menu-declutter', 'true')
-        document.documentElement.classList.add('declutter')
-        const listener = vi.fn()
-        window.addEventListener('declutter', listener)
         const s = make()
         s.resetDeclutter()
-        window.removeEventListener('declutter', listener)
-        expect(localStorage.getItem('menu-declutter')).toBe('false')
-        expect(document.documentElement.classList.contains('declutter')).toBe(false)
-        expect(listener.mock.calls[0][0].detail.on).toBe(false)
+        expect(s.$store.focus.setDeclutter).toHaveBeenCalledWith(false)
         expect(s.tableState.menuDeclutter).toBe(false)
     })
 
@@ -120,7 +127,7 @@ describe('settings table panel', () => {
         s.resetTables()
         expect(localStorage.length).toBe(1)
         expect(localStorage.getItem('menu-declutter')).toBe('false')
-        expect(s.$store.colVisibility.reset.mock.calls.map(c => c[0])).toEqual(['dms', 'ths', 'reservation', 'taskboard', 'taskboard-table', 'taskboard-list', 'ai-report', 'correspondence', 'launchpad', 'media'])
+        expect(s.$store.colVisibility.reset.mock.calls.map(c => c[0])).toEqual(['dms', 'ths', 'reservation', 'taskboard', 'taskboard-table', 'taskboard-list', 'ai-report', 'correspondence', 'launchpad', 'media', 'release-request'])
         expect(s.$store.density.toggle).toHaveBeenCalledTimes(1)
     })
 
@@ -129,7 +136,7 @@ describe('settings table panel', () => {
         s.$store.colVisibility.maps['ai-report'] = ['owner', 'state']
         localStorage.setItem('table-tools:ai-report', 'true')
         s.refreshTableState()
-        expect(s.tableModules.map(m => m.id)).toEqual(['dms', 'ths', 'reservation', 'taskboard', 'taskboard-table', 'taskboard-list', 'ai-report', 'correspondence', 'launchpad', 'media'])
+        expect(s.tableModules.map(m => m.id)).toEqual(['dms', 'ths', 'reservation', 'taskboard', 'taskboard-table', 'taskboard-list', 'ai-report', 'correspondence', 'launchpad', 'media', 'release-request'])
         expect(s.tableState.modules['ai-report']).toEqual({ hiddenCols: 2, toolbarCollapsed: true, maximized: false })
 
         s.resetTableModule('ai-report')
@@ -213,7 +220,7 @@ describe('settings chat panel', () => {
         const s = make()
         s.refreshChatState()
 
-        expect(s.chat.channel).toEqual({ messageFont: 'default', isHighlighted: false, backgroundPattern: 'off', backgroundPatternType: 'mesh', mineOpacity: 100 })
+        expect(s.chat.channel).toEqual({ messageFont: 'default', isHighlighted: false, backgroundPattern: 'off', backgroundPatternType: 'mesh', mineOpacity: 100, fontStep: 0 })
         expect(s.chatSettings('channel')).toEqual({})
         s.saveChatSetting('channel', 'isHighlighted', true)
         expect(JSON.parse(localStorage.getItem('chat-settings:channel'))).toEqual({ isHighlighted: true })
@@ -282,8 +289,95 @@ describe('settings chat panel', () => {
         expect(s.sidebar).toEqual({ contact: false, channel: false, project: false, media: true })
     })
 
-    test('resetChat removes only the five display fields, the scale and the sidebar keys', () => {
-        localStorage.setItem('chat-settings:contact', JSON.stringify({ messageFont: 'vazirmatn', isHighlighted: true, backgroundPattern: 'on', backgroundPatternType: 'twill', mineOpacity: 55, fontSteps: { 3: 2 }, headerDeclutter: true }))
+    test('stepTextSize walks the shared per-module text step, clamps, and resetTextSize clears it', () => {
+        const s = make()
+        s.refreshChatState()
+
+        s.stepTextSize('contact', 1)
+        expect(JSON.parse(localStorage.getItem('chat-settings:contact')).fontSteps).toEqual({ all: 1 })
+        expect(s.chat.contact.fontStep).toBe(1)
+        expect(s.textSizeLabel('contact')).toBe('۱۱۰٪')
+
+        for (let i = 0; i < 10; i++) s.stepTextSize('channel', 1)
+        expect(JSON.parse(localStorage.getItem('chat-settings:channel')).fontSteps).toEqual({ all: 3 })
+        expect(s.chat.contact.fontStep).toBe(1)
+
+        s.stepTextSize('contact', -1)
+        expect(JSON.parse(localStorage.getItem('chat-settings:contact')).fontSteps).toEqual({})
+        expect(s.textSizeLabel('contact')).toBe('۱۰۰٪')
+
+        s.resetTextSize('channel')
+        expect(JSON.parse(localStorage.getItem('chat-settings:channel')).fontSteps).toEqual({})
+
+        localStorage.setItem('chat-settings:contact', JSON.stringify({ fontSteps: { all: 99 } }))
+        s.refreshChatState()
+        expect(s.chat.contact.fontStep).toBe(0)
+    })
+
+    test('syncs text size between open Profile and chat controls and handles a storage event', () => {
+        const s = make()
+        s.$store.focus = { active: true, declutter: false }
+        s.$nextTick = vi.fn()
+        s.$watch = vi.fn()
+        s.initFocusFromSnapshot = vi.fn()
+        s.clearVisuals = vi.fn()
+        s.init()
+        s.refreshChatState()
+        const controller = new AbortController()
+        const chat = chatBase('channel')
+        chat._loadChatSettings(controller.signal)
+
+        try {
+            chat.bumpFont(null, 1)
+            expect(s.chat.channel.fontStep).toBe(1)
+            expect(s.chat.contact.fontStep).toBe(0)
+            s.resetTextSize('channel')
+            expect(chat.fontStep()).toBe(0)
+
+            const key = 'chat-settings:channel'
+            localStorage.setItem(key, JSON.stringify({ fontSteps: { all: 2 }, messageFont: 'vazirmatn' }))
+            window.dispatchEvent(new StorageEvent('storage', { key, storageArea: localStorage }))
+            expect(s.chat.channel.fontStep).toBe(2)
+            expect(chat.fontStep()).toBe(2)
+
+            s.resetTextSize('channel')
+            expect(JSON.parse(localStorage.getItem(key))).toEqual({ fontSteps: {}, messageFont: 'vazirmatn' })
+
+            s.$store.focus.declutter = true
+            expect(s.layout.declutter).toBe(true)
+            s.$store.focus.declutter = false
+            expect(s.layout.declutter).toBe(false)
+        } finally {
+            controller.abort()
+            s.destroy()
+        }
+    })
+
+    test('init starts the chat scale listener with the settings abort signal', () => {
+        const s = make()
+        s.$store.focus = { active: true, declutter: false }
+        s.$nextTick = vi.fn()
+        s.$watch = vi.fn()
+        s.initFocusFromSnapshot = vi.fn()
+        s.clearVisuals = vi.fn()
+        s.initChatScale = vi.fn()
+
+        s.init()
+
+        try {
+            expect(s.initChatScale).toHaveBeenCalledTimes(1)
+            const signal = s.initChatScale.mock.calls[0][0]
+            expect(signal).toBeInstanceOf(AbortSignal)
+            expect(signal.aborted).toBe(false)
+            s.destroy()
+            expect(signal.aborted).toBe(true)
+        } finally {
+            s.destroy()
+        }
+    })
+
+    test('resetChat removes the display fields, the text size, the scale, the target and the sidebar keys', () => {
+        localStorage.setItem('chat-settings:contact', JSON.stringify({ messageFont: 'vazirmatn', isHighlighted: true, backgroundPattern: 'on', backgroundPatternType: 'twill', mineOpacity: 55, fontSteps: { 3: 2 }, headerDeclutter: true, scaleTarget: 'text' }))
         localStorage.setItem('chat-settings:channel', JSON.stringify({ messageFont: 'vazirmatn' }))
         localStorage.setItem('chat-ui-scale', '4')
         document.documentElement.style.setProperty('--chat-scale', '1.2')
@@ -292,9 +386,10 @@ describe('settings chat panel', () => {
 
         s.resetChat()
 
-        expect(JSON.parse(localStorage.getItem('chat-settings:contact'))).toEqual({ fontSteps: { 3: 2 }, headerDeclutter: true })
-        expect(localStorage.getItem('chat-settings:channel')).toBeNull()
+        expect(JSON.parse(localStorage.getItem('chat-settings:contact'))).toEqual({ headerDeclutter: true, scaleTarget: 'ui' })
+        expect(JSON.parse(localStorage.getItem('chat-settings:channel'))).toEqual({ scaleTarget: 'ui' })
         expect(localStorage.getItem('chat-ui-scale')).toBeNull()
+        expect(s.scaleTarget).toBe('ui')
         expect(document.documentElement.style.getPropertyValue('--chat-scale')).toBe('')
         expect(s.scaleIndex).toBe(2)
         ;['contact', 'channel', 'project', 'media'].forEach(id => expect(localStorage.getItem(`sb-collapsed:${id}`)).toBeNull())
@@ -314,22 +409,16 @@ describe('settings chat panel', () => {
 })
 
 describe('settings layout card', () => {
-    test('setDeclutter writes true or false, toggles the html class and dispatches the event', () => {
-        const listener = vi.fn()
-        window.addEventListener('declutter', listener)
+    test('setDeclutter delegates to the focus store and layout.declutter reads the store flag', () => {
         const s = make()
+        s.refreshLayoutState()
 
         s.setDeclutter(true)
-        expect(localStorage.getItem('menu-declutter')).toBe('true')
-        expect(document.documentElement.classList.contains('declutter')).toBe(true)
-        expect(listener.mock.calls[0][0].detail.on).toBe(true)
+        expect(s.$store.focus.setDeclutter).toHaveBeenLastCalledWith(true)
         expect(s.layout.declutter).toBe(true)
 
-        s.setDeclutter(false)
-        window.removeEventListener('declutter', listener)
-        expect(localStorage.getItem('menu-declutter')).toBe('false')
-        expect(document.documentElement.classList.contains('declutter')).toBe(false)
-        expect(listener.mock.calls[1][0].detail.on).toBe(false)
+        s.toggleDeclutter()
+        expect(s.$store.focus.setDeclutter).toHaveBeenLastCalledWith(false)
         expect(s.layout.declutter).toBe(false)
     })
 
@@ -383,41 +472,72 @@ describe('settings layout card', () => {
         s.toggleMenuSortAlpha()
         expect(localStorage.getItem('menu-sort-alpha')).toBe('false')
 
-        s.setBottomLabels('icons')
-        expect(localStorage.getItem('btm-labels')).toBe('icons')
-        expect(s.layout.labels).toBe('icons')
-
         s.setClockMode('en')
         expect(localStorage.getItem('timer-mode')).toBe('en')
         expect(s.layout.clock).toBe('en')
+
+        const announced = vi.fn()
+        document.addEventListener('prefs:modal-style', announced)
+        s.setModalStyle('iris')
+        expect(localStorage.getItem('modal-style')).toBe('iris')
+        expect(s.layout.modalStyle).toBe('iris')
+        s.setModalStyle('classic')
+        expect(localStorage.getItem('modal-style')).toBeNull()
+        expect(s.layout.modalStyle).toBe('classic')
+        s.setDialogStyle('zoom')
+        expect(localStorage.getItem('dialog-style')).toBe('zoom')
+        expect(s.layout.dialogStyle).toBe('zoom')
+        s.setDialogStyle('iris')
+        expect(localStorage.getItem('dialog-style')).toBe('zoom')
+        s.setSimpleModals(true)
+        expect(localStorage.getItem('modal-simple')).toBe('true')
+        expect(s.layout.simpleModals).toBe(true)
+        s.setSimpleModals(false)
+        expect(localStorage.getItem('modal-simple')).toBeNull()
+        expect(announced).toHaveBeenCalledTimes(5)
+        document.removeEventListener('prefs:modal-style', announced)
     })
 
     test('refreshLayoutState reads the stored values and falls back on unknown ones', () => {
         localStorage.setItem('menu-view-mode', '"grouped"')
         localStorage.setItem('menu-sort-alpha', 'true')
-        localStorage.setItem('menu-declutter', 'true')
-        localStorage.setItem('btm-labels', 'smart')
         localStorage.setItem('timer-mode', 'en')
+        document.documentElement.classList.add('declutter')
         const s = make()
         s.refreshLayoutState()
-        expect(s.layout).toEqual({ viewMode: 'grouped', sortAlpha: true, declutter: true, labels: 'smart', clock: 'en' })
+        expect(s.layout).toEqual({ viewMode: 'grouped', sortAlpha: true, declutter: true, clock: 'en', modalStyle: 'classic', dialogStyle: 'classic', simpleModals: false })
 
         localStorage.setItem('menu-view-mode', '{bad')
-        localStorage.setItem('btm-labels', 'weird')
         localStorage.removeItem('timer-mode')
         s.refreshLayoutState()
-        expect(s.layout).toMatchObject({ viewMode: 'grid', labels: 'all', clock: 'fa' })
+        expect(s.layout).toMatchObject({ viewMode: 'grid', clock: 'fa' })
     })
 
-    test('layoutChoices expose the three choice lists with their setters and fields', () => {
+    test('the simple-modals switch is read from storage and saved only as true', () => {
+        localStorage.setItem('modal-simple', 'true')
+        const s = make()
+        s.refreshLayoutState()
+        expect(s.layout.simpleModals).toBe(true)
+
+        s.setSimpleModals(false)
+        expect(localStorage.getItem('modal-simple')).toBeNull()
+        s.refreshLayoutState()
+        expect(s.layout.simpleModals).toBe(false)
+
+        s.setSimpleModals(1)
+        expect(localStorage.getItem('modal-simple')).toBe('true')
+    })
+
+    test('layoutChoices expose the choice lists with their setters and fields', () => {
         const s = make()
 
         expect(s.layoutChoices.map(c => [c.setter, c.field, c.options.map(o => o.value)])).toEqual([
             ['setMenuViewMode', 'viewMode', ['grid', 'list', 'grouped']],
-            ['setBottomLabels', 'labels', ['all', 'icons', 'smart']],
-            ['setClockMode', 'clock', ['fa', 'en']]
+            ['setClockMode', 'clock', ['fa', 'en']],
+            ['setModalStyle', 'modalStyle', ['classic', 'iris', 'diag', 'blinds']],
+            ['setDialogStyle', 'dialogStyle', ['classic', 'unfold', 'makeway', 'zoom']]
         ])
-        expect(s.layoutChoices[2].options.map(o => o.label)).toEqual(['فارسی', 'انگلیسی'])
+        expect(s.layoutChoices[1].options.map(o => o.label)).toEqual(['فارسی', 'انگلیسی'])
         s.layoutChoices.forEach(c => c.options.forEach(o => expect(o.label).toBeTruthy()))
     })
 
@@ -425,29 +545,31 @@ describe('settings layout card', () => {
         const s = make()
         s.refreshLayoutState()
         s.setMenuViewMode('cards')
-        s.setBottomLabels('tiny')
         s.setClockMode('ar')
+        s.setModalStyle('curtain')
+        s.setDialogStyle('curtain')
         expect(localStorage.getItem('menu-view-mode')).toBeNull()
-        expect(localStorage.getItem('btm-labels')).toBeNull()
         expect(localStorage.getItem('timer-mode')).toBeNull()
-        expect(s.layout).toMatchObject({ viewMode: 'grid', labels: 'all', clock: 'fa' })
+        expect(localStorage.getItem('modal-style')).toBeNull()
+        expect(localStorage.getItem('dialog-style')).toBeNull()
+        expect(s.layout).toMatchObject({ viewMode: 'grid', clock: 'fa', modalStyle: 'classic', dialogStyle: 'classic' })
     })
 
-    test('resetLayout removes the four keys and turns declutter off', () => {
+    test('resetLayout removes the layout keys and turns declutter off', () => {
         localStorage.setItem('menu-view-mode', '"list"')
         localStorage.setItem('menu-sort-alpha', 'true')
-        localStorage.setItem('btm-labels', 'icons')
         localStorage.setItem('timer-mode', 'en')
-        localStorage.setItem('menu-declutter', 'true')
+        localStorage.setItem('modal-style', 'diag')
+        localStorage.setItem('dialog-style', 'unfold')
+        localStorage.setItem('modal-simple', 'true')
         document.documentElement.classList.add('declutter')
         const s = make()
 
         s.resetLayout()
 
-        ;['menu-view-mode', 'menu-sort-alpha', 'btm-labels', 'timer-mode'].forEach(key => expect(localStorage.getItem(key)).toBeNull())
-        expect(localStorage.getItem('menu-declutter')).toBe('false')
-        expect(document.documentElement.classList.contains('declutter')).toBe(false)
-        expect(s.layout).toEqual({ viewMode: 'grid', sortAlpha: false, declutter: false, labels: 'all', clock: 'fa' })
+        ;['menu-view-mode', 'menu-sort-alpha', 'timer-mode', 'modal-style', 'dialog-style', 'modal-simple'].forEach(key => expect(localStorage.getItem(key)).toBeNull())
+        expect(s.$store.focus.setDeclutter).toHaveBeenCalledWith(false)
+        expect(s.layout).toEqual({ viewMode: 'grid', sortAlpha: false, declutter: false, clock: 'fa', modalStyle: 'classic', dialogStyle: 'classic', simpleModals: false })
     })
 
     test('blocked storage never throws', () => {
@@ -460,7 +582,6 @@ describe('settings layout card', () => {
             s.setMenuViewMode('list')
             s.toggleMenuSortAlpha()
             s.setDeclutter(true)
-            s.setBottomLabels('smart')
             s.setClockMode('en')
             s.resetLayout()
         }).not.toThrow()
@@ -469,8 +590,8 @@ describe('settings layout card', () => {
         remove.mockRestore()
     })
 
-    test('export covers the menu, bottom-nav and clock keys', async () => {
-        const keys = ['menu-view-mode', 'menu-sort-alpha', 'btm-labels', 'timer-mode']
+    test('export covers the menu and clock keys', async () => {
+        const keys = ['menu-view-mode', 'menu-sort-alpha', 'timer-mode']
         keys.forEach(key => localStorage.setItem(key, '1'))
         let blob
         URL.createObjectURL = vi.fn((b) => { blob = b; return 'blob:x' })

@@ -1,6 +1,7 @@
 <x-ui.modals.action
     wire:model="isManageMembersOpen"
     title="مدیریت اعضای گروه"
+    content-class="modal-docked"
     action="saveManageMembers"
     confirm-text="ذخیره"
     cancel-text="انصراف"
@@ -19,7 +20,7 @@
 
         <div wire:key="channel-writers-pane" x-show="$wire.memberTab === 'writers'" x-cloak>
             <label class="block text-sm font-bold text-[var(--md-sys-color-on-surface)] mb-2">تنظیم اجازهٔ نوشتن اعضا</label>
-            <p class="mb-2 text-xs leading-6 text-[var(--md-sys-color-on-surface-variant)]">اعضای انتخاب‌شده اجازهٔ نوشتن دارند. اگر انتخاب عضوی را بردارید، پس از ذخیره با نقش «همراه» در گروه می‌ماند و همچنان می‌تواند پیام‌ها را بخواند و جست‌وجو کند. برای بازگرداندن اجازهٔ نوشتن، او را دوباره انتخاب کنید و «ذخیره» را بزنید. مالک و مدیران همیشه اجازهٔ نوشتن دارند.</p>
+            <p class="max-md:hidden mb-2 text-xs leading-6 text-[var(--md-sys-color-on-surface-variant)]">اعضای انتخاب‌شده اجازهٔ نوشتن دارند. اگر انتخاب عضوی را بردارید، پس از ذخیره با نقش «همراه» در گروه می‌ماند و همچنان می‌تواند پیام‌ها را بخواند و جست‌وجو کند. برای بازگرداندن اجازهٔ نوشتن، او را دوباره انتخاب کنید و «ذخیره» را بزنید. مالک و مدیران همیشه اجازهٔ نوشتن دارند.</p>
 
             <x-dashboard.member-picker wire:key="channel-writers-candidates" model="writerIds" :candidates="$this->writerCandidates" height="h-[50vh] md:h-64" :dept-options="$this->deptOptions" empty-title="در حال حاضر عضوی برای تغییر اجازهٔ نوشتن وجود ندارد."/>
         </div>

@@ -1,11 +1,20 @@
 @props(['label', 'name', 'disabled' => false, 'icon' => null, 'searchable' => false, 'options' => [], 'emptyText' => 'موردی یافت نشد', 'columnHint' => null, 'pageSize' => 50, 'mark' => false])
-@php($objectMode = $searchable && filled($options) && !is_string(\Illuminate\Support\Arr::first($options)))
+@php
+    $objectMode = $searchable && filled($options) && !is_string(\Illuminate\Support\Arr::first($options));
+@endphp
 
 <div
     class="relative group w-full md3-input-group"
     @if($searchable)
         x-data="{
-        open: false, pos: {}, search: '', typing: false, pageSize: {{ (int) $pageSize }}, shown: {{ (int) $pageSize }},
+        open: false, pos: {}, search: '',
+        anchored: window.CSS?.supports?.('anchor-name', '--a') ?? false,
+        anchorName: '--sel-{{ substr(md5($name), 0, 8) }}',
+        get menuStyle() {
+            return this.anchored
+                ? { position: 'fixed', zIndex: 9999, positionAnchor: this.anchorName, top: 'anchor(bottom)', left: 'anchor(left)', width: 'anchor-size(width)' }
+                : { position: 'fixed', zIndex: 9999, top: this.pos.bottom + 'px', left: this.pos.left + 'px', width: this.pos.width + 'px' };
+        }, typing: false, pageSize: {{ (int) $pageSize }}, shown: {{ (int) $pageSize }},
         selected: @entangle($attributes->wire('model')->value() ?? ''),
         options: @js($options),
         objectMode: @js($objectMode),
@@ -53,18 +62,22 @@
         <select
             name="{{ $name }}" id="{{ $name }}"
             {{ $disabled ? 'disabled' : '' }}
-            {!! $attributes->merge(['class' => 'md3-input peer appearance-none transition-all duration-300 ' . ($icon ? 'pr-10' : '')]) !!}
+            {!! $attributes->merge(['class' => 'md3-input peer appearance-none transition-all duration-300 ' . ($icon ? 'pr-10' : '') . ($errors->has($name) ? ' md3-input-error' : '')]) !!}
         >{{ $slot }}</select>
     @else
         <input
             type="text"
+            x-ref="field"
+            :style="anchored ? { anchorName: anchorName } : {}"
             x-model="search"
+            @scroll.window.capture.passive="if (open) pos = $refs.field.getBoundingClientRect()"
+            @resize.window.passive="if (open) pos = $refs.field.getBoundingClientRect()"
             @input="typing = true; refresh()"
             @focus="typing = false; refresh(); pos = $el.getBoundingClientRect(); open = true"
             @click.away="if (!$event.target.closest('[data-select-menu]')) open = false"
-            placeholder="{{ $label }}"
+            placeholder="انتخاب کنید"
             autocomplete="off"
-            {!! $attributes->whereDoesntStartWith('wire:model')->merge(['class' => 'md3-input peer appearance-none transition-all duration-300 ' . ($icon ? 'pr-10' : '')]) !!}
+            {!! $attributes->whereDoesntStartWith('wire:model')->merge(['class' => 'md3-input md3-select peer appearance-none transition-all duration-300 ' . ($icon ? 'pr-10' : '') . ($errors->has($name) ? ' md3-input-error' : '')]) !!}
         />
 
         <template x-teleport="body">
@@ -79,8 +92,8 @@
                 x-transition:leave="transition ease-in duration-150"
                 x-transition:leave-start="opacity-100 translate-y-0 scale-100"
                 x-transition:leave-end="opacity-0 translate-y-2 scale-[0.98]"
-                :style="{ position:'fixed', zIndex:9999, top:pos.bottom+'px', left:pos.left+'px', width:pos.width+'px' }"
-                class="mt-2 bg-[color-mix(in_srgb,var(--md-sys-color-surface)_85%,transparent)] backdrop-blur-xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)] rounded-2xl shadow-[0_12px_40px_color-mix(in_srgb,var(--md-sys-color-primary)_12%,transparent)] max-h-64 overflow-y-auto custom-scrollbar text-right overflow-hidden"
+                :style="menuStyle"
+                class="mt-2 bg-[color-mix(in_srgb,var(--md-sys-color-surface)_85%,transparent)] backdrop-blur-xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)] rounded-xl shadow-[0_12px_40px_color-mix(in_srgb,var(--md-sys-color-primary)_12%,transparent)] max-h-64 overflow-y-auto custom-scrollbar text-right overflow-hidden"
             >
                 <div class="flex flex-col p-1.5 gap-0.5">
                     <template x-for="(opt, index) in visible" :key="objectMode ? opt.value : opt">
@@ -95,8 +108,8 @@
                             <!-- Option Item -->
                             <div
                                 @click="select(opt)"
-                                :class="(objectMode ? selected === opt.value : selected === opt) ? 'bg-[color-mix(in_srgb,var(--md-sys-color-primary)_12%,transparent)] text-[var(--md-sys-color-primary)] font-bold' : 'text-[var(--md-sys-color-on-surface)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_8%,transparent)] hover:text-[var(--md-sys-color-primary)] font-medium'"
-                                class="flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer text-[13px] transition-all duration-200 ease-out select-none"
+                                :class="(objectMode ? selected === opt.value : selected === opt) ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] font-bold' : 'text-[var(--md-sys-color-on-surface)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] font-medium'"
+                                class="flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer text-[13px] transition-all duration-200 ease-out select-none"
                             >
                                 <span class="truncate" x-text="objectMode ? opt.label : opt"></span>
 
@@ -111,7 +124,7 @@
                         text="نمایش بیشتر"
                         x-show="matches.length > shown"
                         x-cloak
-                        class="mx-auto my-1 px-4 py-2 rounded-xl text-xs font-medium bg-[var(--md-sys-color-surface-variant)]/50 text-[var(--md-sys-color-on-surface-variant)]"
+                        compact
                     />
                 </div>
             </div>
@@ -124,11 +137,11 @@
                 x-transition:enter="transition ease-out duration-200"
                 x-transition:enter-start="opacity-0 translate-y-2 scale-[0.98]"
                 x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                :style="{ position:'fixed', zIndex:9999, top:pos.bottom+'px', left:pos.left+'px', width:pos.width+'px' }"
-                class="mt-2 bg-[color-mix(in_srgb,var(--md-sys-color-surface)_85%,transparent)] backdrop-blur-xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)] rounded-2xl shadow-sm px-4 py-8 flex flex-col items-center justify-center text-center"
+                :style="menuStyle"
+                class="mt-2 bg-[color-mix(in_srgb,var(--md-sys-color-surface)_85%,transparent)] backdrop-blur-xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)] rounded-xl shadow-sm px-4 py-8 flex flex-col items-center justify-center text-center"
             >
                 <span class="material-symbols-rounded text-[28px] text-[var(--md-sys-color-on-surface-variant)] opacity-40 mb-2">search_off</span>
-                <span class="inline-flex items-center justify-center px-3 py-1.5 rounded-lg bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_60%,transparent)] text-[12px] font-medium text-[var(--md-sys-color-on-surface-variant)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] shadow-sm" x-text="'{{ $emptyText }}'"></span>
+                <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-lg bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_60%,transparent)] text-[12px] font-medium text-[var(--md-sys-color-on-surface-variant)] shadow-sm" x-text="'{{ $emptyText }}'"></span>
             </div>
         </template>
     @endif
@@ -136,17 +149,17 @@
     @if(!$searchable)
         <label for="{{ $name }}" @if($columnHint) title="فیلد پایگاه داده: {{ $columnHint }}" @endif class="md3-label transition-all duration-300 {{ $icon ? 'peer-placeholder-shown:right-10 peer-focus:right-4' : 'right-4' }}">{{ $label }}@if($mark)<span class="text-[var(--md-sys-color-error)]"> *</span>@endif</label>
     @else
-        <label @if($columnHint) title="فیلد پایگاه داده: {{ $columnHint }}" @endif class="md3-label transition-all duration-300 {{ $icon ? 'peer-placeholder-shown:right-10 peer-focus:right-4' : 'right-4' }} pointer-events-none">{{ $label }}@if($mark)<span class="text-[var(--md-sys-color-error)]"> *</span>@endif</label>
+        <label @if($columnHint) title="فیلد پایگاه داده: {{ $columnHint }}" @endif class="md3-label transition-all duration-300 right-4 pointer-events-none">{{ $label }}@if($mark)<span class="text-[var(--md-sys-color-error)]"> *</span>@endif</label>
     @endif
 
     <!-- Caret Icon -->
     <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-[var(--md-sys-color-on-surface-variant)] group-focus-within:text-[var(--md-sys-color-primary)] transition-colors duration-300">
-        <span class="material-symbols-rounded transition-transform duration-300 ease-out" @if($searchable) :class="open ? 'rotate-180' : ''" @endif>expand_more</span>
+        <span class="material-symbols-rounded transition-transform duration-300 ease-out {{ $searchable ? '' : 'group-focus-within:rotate-180' }}" @if($searchable) :class="open ? 'rotate-180' : ''" @endif>expand_more</span>
     </div>
 
     <!-- Error Message -->
     @error($name)
-    <p class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in">
+    <p wire:key="forms-{{ $name }}-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in">
         <span class="material-symbols-rounded text-[14px]">error</span>
         {{ $message }}
     </p>

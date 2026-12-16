@@ -1,6 +1,6 @@
 import persistentStateMixin from "../mixins/persistentState.js";
 
-const RECIPIENT_KEY = 'tasksheet_last_recipient';
+const RECIPIENT_KEY = 'tasksheet_last_recipients';
 
 export default function tasksheet(readOnly = false) {
     return {
@@ -10,14 +10,14 @@ export default function tasksheet(readOnly = false) {
 
         init() {
             const remembered = this._loadState(RECIPIENT_KEY);
-            if (!readOnly && remembered && Number(this.$wire.shareRecipientId) !== remembered) {
-                this.$wire.set('shareRecipientId', remembered);
+            if (!readOnly && Array.isArray(remembered) && remembered.length && !this.$wire.shareRecipientIds.length) {
+                this.$wire.set('shareRecipientIds', remembered);
             }
             window.addEventListener('afterprint', () => { this.printMode = false; });
         },
 
-        rememberRecipient(id) {
-            this._saveState(RECIPIENT_KEY, Number(id));
+        rememberRecipient(ids) {
+            this._saveState(RECIPIENT_KEY, Array.from(ids, Number));
         },
 
         isExpanded(group, key) {

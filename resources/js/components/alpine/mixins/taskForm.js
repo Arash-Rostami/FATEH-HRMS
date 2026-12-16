@@ -1,5 +1,3 @@
-const MAX_LABELS = 10;
-
 let checklistUid = 0;
 
 function equalWeights(n) {
@@ -33,21 +31,14 @@ export default function taskFormMixin() {
         formTab: "content",
         foldLabels: true,
         foldChecklist: true,
-        newLabel: "",
         newChecklistItem: "",
-        labels: [],
         checklist: [],
         existingAttachments: [],
         checklistDragIndex: null,
         editingChecklistIndex: null,
 
-        _labelSet: null,
-
         syncFormArrays() {
             const wire = this.$wire?.form || {};
-            this.labels = Array.isArray(wire.labels) ? wire.labels.slice() : [];
-            this._labelSet = new Set(this.labels);
-
             const src = Array.isArray(wire.checklist) ? wire.checklist : [];
             const len = src.length;
             const list = new Array(len);
@@ -75,6 +66,11 @@ export default function taskFormMixin() {
 
             this.checklist = list;
             this.existingAttachments = Array.isArray(wire.existingAttachments) ? wire.existingAttachments.slice() : [];
+        },
+
+        get labels() {
+            const labels = this.$wire?.form?.labels;
+            return Array.isArray(labels) ? labels : [];
         },
 
         get labelsCount() {
@@ -132,25 +128,6 @@ export default function taskFormMixin() {
 
         get infoBadge() {
             return this.labelsCount;
-        },
-
-        addLabelItem() {
-            const val = this.newLabel.trim();
-            this.newLabel = "";
-            if (!val || this.labels.length >= MAX_LABELS || this._labelSet.has(val)) return;
-
-            this.labels.push(val);
-            this._labelSet.add(val);
-            this.$wire?.set("form.labels", this.labels.slice(), false);
-        },
-
-        removeLabel(index) {
-            const val = this.labels[index];
-            if (val === undefined) return;
-
-            this.labels.splice(index, 1);
-            this._labelSet.delete(val);
-            this.$wire?.set("form.labels", this.labels.slice(), false);
         },
 
         addChecklist() {

@@ -1,13 +1,14 @@
+@php
+    $d = $this->activeDate;
+    $typeCounts = $presenter->eventTypeCounts($this->selectedDayEvents);
+    $typeKeys = array_keys($typeCounts);
+@endphp
 <div
-    wire:key="day-panel-{{ $this->activeDate['gregorian'] ?? 'default' }}"
+    wire:key="day-panel-{{ $pane }}-{{ $this->activeDate['gregorian'] ?? 'default' }}"
     x-data="{ activeFilter: 'all' }"
+    x-effect="@js($typeKeys).includes(activeFilter) || (activeFilter = 'all')"
     class="h-full flex flex-col p-4 md:p-6 overflow-hidden bg-transparent select-none"
 >
-    @php
-        $d = $this->activeDate;
-        $typeCounts = $presenter->eventTypeCounts($this->selectedDayEvents);
-    @endphp
-
     <div class="flex items-center justify-between mb-4 pb-4 shrink-0 gap-4 border-b border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)]">
         <div class="flex items-center gap-4 min-w-0">
             <div class="relative flex items-center justify-center shrink-0">
@@ -28,7 +29,7 @@
             </div>
         </div>
 
-        <div class="flex flex-col items-center justify-center min-w-[3.25rem] px-3.5 py-2 bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-high)_75%,transparent)] backdrop-blur-md border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_45%,transparent)] shadow-[0_2px_10px_-2px_color-mix(in_srgb,var(--md-sys-color-shadow)_8%,transparent),inset_0_1px_0_0_color-mix(in_srgb,var(--md-sys-color-on-surface)_8%,transparent)] rounded-2xl shrink-0">
+        <div class="flex flex-col items-center justify-center min-w-[3.25rem] px-3.5 py-2 bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-high)_75%,transparent)] backdrop-blur-md shadow-[0_2px_10px_-2px_color-mix(in_srgb,var(--md-sys-color-shadow)_8%,transparent),inset_0_1px_0_0_color-mix(in_srgb,var(--md-sys-color-on-surface)_8%,transparent)] rounded-xl shrink-0">
             <span class="text-base font-black text-[var(--md-sys-color-primary)] leading-none tabular-nums tracking-tight">
                 {{ convertToPersian(count($this->selectedDayEvents)) }}
             </span>
@@ -37,15 +38,15 @@
 
     {{-- Enhancement 1: Auto-appearing Client-Side Filter Pills (only shows when multiple event types exist) --}}
     @if(count($typeCounts) > 1)
-        <div class="flex items-center gap-1.5 mb-3.5 shrink-0 overflow-x-auto scrollbar-hide pb-0.5">
+        <div wire:key="calendar-type-filter-{{ $pane }}" class="flex items-center gap-1.5 mb-3.5 shrink-0 overflow-x-auto scrollbar-hide pb-0.5">
             <button type="button" x-on:click="activeFilter = 'all'"
-                    :class="activeFilter === 'all' ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-xs' : 'bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-high)_65%,transparent)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-highest)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)]'"
+                    :class="(activeFilter === 'all' || !@js($typeKeys).includes(activeFilter)) ?'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-xs' : 'bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-high)_65%,transparent)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-highest)]'"
                     class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all duration-200 shrink-0">
                 همه ({{ convertToPersian(count($this->selectedDayEvents)) }})
             </button>
             @foreach($typeCounts as $type => $typeCount)
                 <button type="button" x-on:click="activeFilter = '{{ $type }}'"
-                        :class="activeFilter === '{{ $type }}' ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-xs' : 'bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-high)_65%,transparent)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-highest)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)]'"
+                        :class="activeFilter === '{{ $type }}' ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-xs' : 'bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-high)_65%,transparent)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-highest)]'"
                         class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all duration-200 shrink-0">
                     {{ match($type) { 'birthday' => 'تولد', 'anniversary' => 'سالگرد', 'holiday' => 'تعطیلات', 'reminder' => 'یادآور', default => 'رویداد' } }}
                     <span class="opacity-75 text-[10px]">({{ convertToPersian($typeCount) }})</span>
@@ -61,11 +62,11 @@
                 $eventType = $event['type'] ?? 'default';
             @endphp
             <div
-                wire:key="event-{{ $event['id'] }}"
+                wire:key="event-{{ $pane }}-{{ $event['id'] }}"
                 data-rf="calendar-{{ $event['id'] }}"
-                x-show="activeFilter === 'all' || activeFilter === '{{ $eventType }}'"
+                x-show="activeFilter === 'all' || activeFilter === '{{ $eventType }}' || !@js($typeKeys).includes(activeFilter)"
                 x-transition.opacity.duration.200ms
-                class="group relative overflow-hidden bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-low)_70%,transparent)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-surface-container)_90%,transparent)] backdrop-blur-md rounded-xl p-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] hover:border-[color-mix(in_srgb,var(--md-sys-color-primary)_35%,transparent)] shadow-[0_2px_8px_-2px_color-mix(in_srgb,var(--md-sys-color-shadow)_6%,transparent),inset_0_1px_0_0_color-mix(in_srgb,var(--md-sys-color-on-surface)_5%,transparent)] hover:shadow-[0_10px_28px_-6px_color-mix(in_srgb,var(--md-sys-color-primary)_16%,transparent)] hover:-translate-y-[1px] slide-up"
+                class="group relative overflow-hidden bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-low)_70%,transparent)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-surface-container)_90%,transparent)] backdrop-blur-md rounded-2xl p-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-sm slide-up"
                 style="animation-delay: {{ $loop->index * 0.05 }}s"
             >
                 <div class="absolute inset-0 bg-gradient-to-br from-[color-mix(in_srgb,var(--md-sys-color-primary)_7%,transparent)] via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
@@ -77,11 +78,11 @@
                                 <x-ui.avatar :existingImage="$event['avatar']" alt="" class="!rounded-[28%] w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"/>
                             </span>
                             @if(($event['type'] ?? '') === 'birthday')
-                                <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-[var(--tool-amethyst-container,var(--md-sys-color-tertiary-container))] text-[var(--tool-amethyst-on-container,var(--md-sys-color-on-tertiary-container))] rounded-xl flex items-center justify-center border border-[var(--md-sys-color-surface)] shadow-md">
+                                <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-[var(--tool-amethyst-container,var(--md-sys-color-tertiary-container))] text-[var(--tool-amethyst-on-container,var(--md-sys-color-on-tertiary-container))] rounded-lg flex items-center justify-center border border-[var(--md-sys-color-surface)] shadow-md">
                                     <span class="material-symbols-rounded text-[12px]" style="font-variation-settings: 'FILL' 1;">cake</span>
                                 </div>
                             @elseif(($event['type'] ?? '') === 'anniversary')
-                                <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-[var(--tool-gold-container,var(--md-sys-color-secondary-container))] text-[var(--tool-gold-on-container,var(--md-sys-color-on-secondary-container))] rounded-xl flex items-center justify-center border border-[var(--md-sys-color-surface)] shadow-md">
+                                <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-[var(--tool-gold-container,var(--md-sys-color-secondary-container))] text-[var(--tool-gold-on-container,var(--md-sys-color-on-secondary-container))] rounded-lg flex items-center justify-center border border-[var(--md-sys-color-surface)] shadow-md">
                                     <span class="material-symbols-rounded text-[12px]" style="font-variation-settings: 'FILL' 1;">celebration</span>
                                 </div>
                             @endif
@@ -114,17 +115,17 @@
                                 @if($event['can_sms'] ?? false)
                                     <div class="shrink-0 flex items-center" x-data="{ smsData: {{ json_encode(['scope' => 'calendar', 'id' => $event['user_id'], 'name' => $event['sms_name'], 'type' => $event['type'], 'key' => $event['sms_key']]) }} }">
                                         <x-ui.buttons.form
-                                            wire:key="calendar-detail-sms-{{ $event['id'] }}"
+                                            wire:key="calendar-detail-sms-{{ $pane }}-{{ $event['id'] }}"
                                             variant="none" size="icon" icon="sms"
                                             title="ارسال پیامک تبریک" aria-label="ارسال پیامک تبریک"
-                                            class="shrink-0 !w-7 !h-7 !rounded-lg border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_60%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-surface)_50%,transparent)] text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary)] hover:text-[var(--md-sys-color-on-primary)] hover:border-transparent shadow-xs transition-all duration-200 [&>span]:!text-[15px]"
+                                            class="shrink-0 !w-7 !h-7 !rounded-lg text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary)] hover:text-[var(--md-sys-color-on-primary)] shadow-xs transition-all duration-200 [&>span]:!text-[15px] bg-[var(--md-sys-color-surface-container-highest)]"
                                             x-cloak x-show="!smsAlreadySent(smsData.key)"
                                             x-on:click.stop="$dispatch('open-sms', smsData)"
                                         />
                                         <span
                                             x-cloak x-show="smsAlreadySent(smsData.key)"
                                             title="پیامک تبریک ارسال شده است"
-                                            class="inline-flex items-center gap-0.5 text-[10px] font-bold text-[var(--md-sys-color-primary)] bg-[color-mix(in_srgb,var(--md-sys-color-primary-container)_45%,transparent)] border border-[color-mix(in_srgb,var(--md-sys-color-primary)_18%,transparent)] px-2 py-1 rounded-lg"
+                                            class="inline-flex items-center gap-0.5 text-[10px] font-bold text-[var(--md-sys-color-primary)] bg-[color-mix(in_srgb,var(--md-sys-color-primary-container)_45%,transparent)] px-2 py-0.5 rounded-lg"
                                         >
                                             <span class="material-symbols-rounded text-[12px]">check</span>
                                             <span>ارسال شد</span>
@@ -133,13 +134,13 @@
                                 @endif
 
                                 @if($rangeLabel !== '')
-                                    <span class="text-[10px] font-bold text-[var(--md-sys-color-primary)] bg-[color-mix(in_srgb,var(--md-sys-color-primary-container)_65%,transparent)] border border-[color-mix(in_srgb,var(--md-sys-color-primary)_18%,transparent)] px-2.5 py-1 rounded-lg shrink-0 tracking-wide">
+                                    <span class="text-[10px] font-bold text-[var(--md-sys-color-primary)] bg-[color-mix(in_srgb,var(--md-sys-color-primary-container)_65%,transparent)] px-2 py-0.5 rounded-lg shrink-0 tracking-wide">
                                         {{ $rangeLabel }}
                                     </span>
                                 @endif
 
                                 @if(($event['type'] ?? '') === 'reminder' && ($event['is_snoozed'] ?? false))
-                                    <span class="flex items-center gap-1 text-[10px] font-bold text-[var(--md-sys-color-on-surface-variant)] bg-[var(--md-sys-color-surface-container-highest)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] px-2 py-1 rounded-lg shrink-0" title="اعلان موقتاً خاموش است">
+                                    <span class="flex items-center gap-1 text-[10px] font-bold text-[var(--md-sys-color-on-surface-variant)] bg-[var(--md-sys-color-surface-container-highest)] px-2 py-0.5 rounded-lg shrink-0" title="اعلان موقتاً خاموش است">
                                         <span class="material-symbols-rounded text-[12px]">snooze</span>
                                         {{ convertToPersian($event['snoozed_hours']) }} ساعت اعلان خاموش
                                     </span>
@@ -168,7 +169,7 @@
                         @endif
 
                         @if(!empty($event['is_reservation_linked']))
-                            <div class="inline-flex items-center gap-1.5 flex-wrap text-[10px] font-bold text-[var(--md-sys-color-tertiary)] bg-[color-mix(in_srgb,var(--md-sys-color-tertiary-container)_55%,transparent)] border border-[color-mix(in_srgb,var(--md-sys-color-tertiary)_20%,transparent)] px-2.5 py-1 rounded-md mt-3">
+                            <div class="inline-flex items-center gap-1.5 flex-wrap text-[10px] font-bold text-[var(--md-sys-color-tertiary)] bg-[color-mix(in_srgb,var(--md-sys-color-tertiary-container)_55%,transparent)] px-2 py-0.5 rounded-lg mt-3">
                                 <span class="material-symbols-rounded text-[13px] shrink-0">event_seat</span>
                                 <span>از طریق رزرو</span>
                                 @if(!empty($event['long_hold_end_date']))
@@ -178,8 +179,8 @@
                         @endif
 
                         {{-- Enhancement 2: Subtle opacity fade on desktop hover/focus when owner actions overlap --}}
-                        <div class="flex items-center flex-wrap gap-2 mt-3 pt-2.5 border-t border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_22%,transparent)] transition-opacity duration-200 {{ $event['is_owner'] ? 'max-md:pb-9 md:group-hover:opacity-20 md:group-focus-within:opacity-20' : '' }}">
-                            <div class="flex items-center gap-1 text-[10px] font-medium text-[var(--md-sys-color-on-surface-variant)] bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-high)_75%,transparent)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] px-2 py-0.5 rounded-md">
+                        <div class="flex items-center flex-wrap gap-2 mt-3 pt-2.5 border-t border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_22%,transparent)] transition-opacity duration-200 {{ $event['is_owner'] ? 'max-md:pb-14 md:group-hover:opacity-20 md:group-focus-within:opacity-20' : '' }}">
+                            <div class="flex items-center gap-1 text-[10px] font-medium text-[var(--md-sys-color-on-surface-variant)] px-2 py-0.5 rounded-lg bg-[var(--md-sys-color-surface-container-highest)]">
                                 @if($event['private'])
                                     <span class="material-symbols-rounded text-[12px] opacity-80">lock</span>
                                     <span>خصوصی</span>
@@ -190,7 +191,7 @@
                             </div>
 
                             @if(!empty($event['remind_hours']))
-                                <div class="flex items-center gap-1 text-[10px] font-medium text-[var(--md-sys-color-error)] bg-[color-mix(in_srgb,var(--md-sys-color-error-container)_45%,transparent)] border border-[color-mix(in_srgb,var(--md-sys-color-error)_20%,transparent)] px-2 py-0.5 rounded-md"
+                                <div class="flex items-center gap-1 text-[10px] font-medium text-[var(--md-sys-color-error)] bg-[color-mix(in_srgb,var(--md-sys-color-error-container)_45%,transparent)] px-2 py-0.5 rounded-lg"
                                      title="یادآوری {{ convertToPersian($event['remind_hours']) }} ساعت قبل">
                                     <span class="material-symbols-rounded text-[12px]">alarm</span>
                                     <span>{{ convertToPersian($event['remind_hours']) }} ساعت قبل</span>
@@ -198,7 +199,7 @@
                             @endif
 
                             @if(!empty($event['is_shared']))
-                                <div class="flex items-center gap-1 text-[10px] font-medium text-[var(--md-sys-color-secondary)] bg-[color-mix(in_srgb,var(--md-sys-color-secondary-container)_50%,transparent)] border border-[color-mix(in_srgb,var(--md-sys-color-secondary)_20%,transparent)] px-2 py-0.5 rounded-md">
+                                <div class="flex items-center gap-1 text-[10px] font-medium text-[var(--md-sys-color-secondary)] bg-[color-mix(in_srgb,var(--md-sys-color-secondary-container)_50%,transparent)] px-2 py-0.5 rounded-lg">
                                     <span class="material-symbols-rounded text-[12px]">group</span>
                                     <span>
                                         مشترک
@@ -218,13 +219,13 @@
                         <x-ui.buttons.copy
                             :text="route('dashboard', ['tab' => 'calendar', 'open' => $event['id']])"
                             message="لینک رویداد کپی شد"
-                            class="bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_90%,transparent)] backdrop-blur-md border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_45%,transparent)] !rounded-xl shadow-md hover:scale-105 transition-transform"
+                            class="bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_90%,transparent)] backdrop-blur-md !rounded-lg shadow-md hover:scale-105 transition-transform"
                         />
                         <a
-                            href="{{ route('reservation') }}"
-                            class="flex items-center gap-1.5 px-3 py-1.5 bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_90%,transparent)] backdrop-blur-md border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_45%,transparent)] rounded-xl text-[var(--md-sys-color-tertiary)] shadow-md hover:bg-[var(--md-sys-color-tertiary)] hover:text-[var(--md-sys-color-on-tertiary)] hover:border-transparent transition-all duration-200 text-[11px] font-bold"
+                            href="{{ route('reservation') }}" wire:navigate
+                            class="flex items-center gap-1.5 px-3 py-1.5 bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_90%,transparent)] backdrop-blur-md rounded-xl text-[var(--md-sys-color-tertiary)] shadow-md hover:bg-[var(--md-sys-color-tertiary)] hover:text-[var(--md-sys-color-on-tertiary)] transition-all duration-200 text-[11px] font-bold"
                         >
-                            <span class="material-symbols-rounded text-[15px]">open_in_new</span>
+                            <span class="material-symbols-rounded text-[15px]">event_available</span>
                             <span>مشاهده رزرو</span>
                         </a>
                     </div>
@@ -233,25 +234,25 @@
                         <x-ui.buttons.copy
                             :text="route('dashboard', ['tab' => 'calendar', 'open' => $event['id']])"
                             message="لینک رویداد کپی شد"
-                            class="bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_90%,transparent)] backdrop-blur-md border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_45%,transparent)] !rounded-xl shadow-md hover:scale-105 transition-transform"
+                            class="bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_90%,transparent)] backdrop-blur-md !rounded-lg shadow-md hover:scale-105 transition-transform"
                         />
                         <button
                             wire:click="openShareModal({{ $event['id'] }})"
-                            class="w-8 h-8 inline-flex items-center justify-center bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_90%,transparent)] backdrop-blur-md border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_45%,transparent)] rounded-xl text-[var(--md-sys-color-secondary)] shadow-md hover:bg-[var(--md-sys-color-secondary)] hover:text-[var(--md-sys-color-on-secondary)] hover:border-transparent hover:scale-105 transition-all duration-200"
+                            class="w-10 h-10 md:w-8 md:h-8 inline-flex items-center justify-center bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_90%,transparent)] backdrop-blur-md rounded-xl md:rounded-lg text-[var(--md-sys-color-secondary)] shadow-md hover:bg-[var(--md-sys-color-secondary)] hover:text-[var(--md-sys-color-on-secondary)] hover:scale-105 transition-all duration-200"
                             title="اشتراک‌گذاری"
                         >
                             <span class="material-symbols-rounded text-[16px]">share</span>
                         </button>
                         <button
                             wire:click="editEvent({{ $event['id'] }})"
-                            class="w-8 h-8 inline-flex items-center justify-center bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_90%,transparent)] backdrop-blur-md border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_45%,transparent)] rounded-xl text-[var(--md-sys-color-primary)] shadow-md hover:bg-[var(--md-sys-color-primary)] hover:text-[var(--md-sys-color-on-primary)] hover:border-transparent hover:scale-105 transition-all duration-200"
+                            class="w-10 h-10 md:w-8 md:h-8 inline-flex items-center justify-center bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_90%,transparent)] backdrop-blur-md rounded-xl md:rounded-lg text-[var(--md-sys-color-primary)] shadow-md hover:bg-[var(--md-sys-color-primary)] hover:text-[var(--md-sys-color-on-primary)] hover:scale-105 transition-all duration-200"
                             title="ویرایش"
                         >
                             <span class="material-symbols-rounded text-[16px]">edit</span>
                         </button>
                         <button
                             wire:click="confirmDelete({{ $event['id'] }})"
-                            class="w-8 h-8 inline-flex items-center justify-center bg-[color-mix(in_srgb,var(--md-sys-color-error-container)_85%,transparent)] backdrop-blur-md border border-[color-mix(in_srgb,var(--md-sys-color-error)_25%,transparent)] rounded-xl text-[var(--md-sys-color-on-error-container)] shadow-md hover:bg-[var(--md-sys-color-error)] hover:text-[var(--md-sys-color-on-error)] hover:border-transparent hover:scale-105 transition-all duration-200"
+                            class="w-10 h-10 md:w-8 md:h-8 inline-flex items-center justify-center bg-[color-mix(in_srgb,var(--md-sys-color-error-container)_85%,transparent)] backdrop-blur-md rounded-xl md:rounded-lg text-[var(--md-sys-color-on-error-container)] shadow-md hover:bg-[var(--md-sys-color-error)] hover:text-[var(--md-sys-color-on-error)] hover:scale-105 transition-all duration-200"
                             title="حذف"
                         >
                             <span class="material-symbols-rounded text-[16px]">delete</span>
@@ -260,7 +261,7 @@
                 @endif
             </div>
         @empty
-            <div wire:key="calendar-day-empty" class="contents">
+            <div wire:key="calendar-day-empty-{{ $pane }}" class="contents">
                 <x-ui.empty icon="calendar_today" title="رویدادی یافت نشد" description="برای این روز هنوز هیچ برنامه ای ثبت نکرده‌اید." variant="list" :fill="true" />
             </div>
         @endforelse

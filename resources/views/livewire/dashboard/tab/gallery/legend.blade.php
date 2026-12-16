@@ -13,7 +13,7 @@
 
     $timelineRows = [
         ['icon' => 'view_carousel', 'color' => 'primary', 'label' => 'نمای خط زمانی', 'text' => 'گالری‌ها با پیمایش افقی نمایش داده می‌شوند. دکمهٔ «نمایش یا پنهان‌کردن نوار تاریخ» خط زمان را پنهان یا نمایان می‌کند. تاریخ رویداد زیر نشان هر کارت قرار دارد و با نگه‌داشتن نشانگر روی کارت، نوع محتوا نیز مشخص می‌شود. در رایانه، کارت انتخاب‌شده بزرگ‌تر است؛ در موبایل کارت‌ها هم‌اندازه‌اند.'],
-        ['icon' => 'calendar_month', 'color' => 'secondary', 'label' => 'فیلتر ماه', 'text' => 'با دکمهٔ تقویم، یکی از ماه‌های موجود را انتخاب کنید. برای دیدن دوبارهٔ همهٔ مجموعه‌ها، «همه ماه‌ها» را بزنید.'],
+        ['icon' => 'calendar_month', 'color' => 'secondary', 'label' => 'فیلتر ماه', 'text' => 'با دکمهٔ تقویم، یکی از ماه‌های موجود را انتخاب کنید. برای دیدن دوبارهٔ همهٔ مجموعه‌ها، «همه ماه‌ها» را بزنید. در گوشی، منوی «ابزارهای بیشتر» (آیکون شبکهٔ کوچک) کنار عنوان را باز کنید و با پیکان‌ها ماه را عوض کنید.'],
         ['icon' => 'bolt', 'color' => 'tertiary', 'label' => 'حالت تمرکز', 'text' => 'وقتی از پالت دستور مستقیم به یک گالری می‌روید، فقط همان رکورد نمایش داده می‌شود؛ دکمهٔ «نمایش همه» فهرست کامل را برمی‌گرداند.'],
         ['icon' => 'bookmark', 'color' => 'secondary', 'label' => 'نشان کردن گالری', 'text' => 'در هر دو نمای گالری، «نشان کردن» روی کارت در دسترس است. برای دیدن مواردی که نشان کرده‌اید، «فقط نشان‌شده‌ها» را روشن کنید. نشان‌ها در همین مرورگر می‌مانند.'],
         ['icon' => 'grid_view', 'color' => 'tertiary', 'label' => 'نمای دیوار', 'text' => 'با دکمهٔ نمای دیوار، گالری‌ها در ستون‌های فشرده نمایش داده می‌شوند. عنوان و تاریخ زیر تصویر و تعداد تصاویر بیشتر با نشان «+N» مشخص می‌شود. نام واحد با نگه‌داشتن نشانگر روی تصویر ظاهر می‌شود. برای مشاهدهٔ فایل‌ها در اندازهٔ کامل، تصویر را انتخاب کنید. پیکان‌های چپ و راست فقط در نمای خط زمانی در دسترس‌اند.'],
@@ -23,13 +23,13 @@
         'ادمین می‌تواند گالری را بدون حذف مخفی کند؛ گالری مخفی در فهرست، جستجو و لینک مستقیم دیده نمی‌شود.',
         'هر کارت تا ۳ تصویر را نشان می‌دهد. عدد کنار «+» تعداد فایل‌های دیگر است. روی تصویر بزنید تا عکس‌ها و ویدیوهای همان مجموعه باز شوند.',
         'ویدیوها با بردنِ نشانگر موس روی کارت، پیش‌نمایش پخش می‌شوند و مدت‌زمانشان در گوشه نمایش داده می‌شود.',
-        'با رسیدن به انتهای فهرست، مجموعه‌های بعدی خودکار نمایش داده می‌شوند.',
+        'برای دیدن مجموعه‌های بعدی، در انتهای فهرست «نمایش بیشتر» را بزنید.',
         'عنوان و توضیحاتِ طولانی روی کارت با دکمهٔ «مشاهده بیشتر» کامل باز می‌شوند.',
     ];
 @endphp
 
 <div x-data="{ tab: 'access' }">
-    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
         @foreach($tabs as $tab)
             <button
                 type="button"
@@ -55,7 +55,7 @@
                     'amethyst' => 'bg-[var(--tool-amethyst-bg)] text-[var(--tool-amethyst-color)]',
                 };
             @endphp
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $row['icon'] }}</span>
                 </div>
@@ -77,7 +77,7 @@
                     'tertiary' => 'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]',
                 };
             @endphp
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $row['icon'] }}</span>
                 </div>

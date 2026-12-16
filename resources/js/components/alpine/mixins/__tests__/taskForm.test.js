@@ -51,11 +51,11 @@ describe('taskFormMixin.syncFormArrays — checklist sanitization + equalWeights
         expect(uids[1]).toBeLessThan(uids[2]);
     });
 
-    test('labels/existingAttachments are copied, not kept as the same array reference as $wire.form', () => {
-        const wireLabels = ['a', 'b'];
-        const c = freshTaskForm({ labels: wireLabels });
-        expect(c.labels).toEqual(wireLabels);
-        expect(c.labels).not.toBe(wireLabels);
+    test('existingAttachments are copied, not kept as the same array reference as $wire.form', () => {
+        const wireAttachments = [{}, {}];
+        const c = freshTaskForm({ existingAttachments: wireAttachments });
+        expect(c.existingAttachments).toEqual(wireAttachments);
+        expect(c.existingAttachments).not.toBe(wireAttachments);
     });
 });
 
@@ -101,55 +101,14 @@ describe('taskFormMixin badge getters', () => {
     });
 });
 
-describe('taskFormMixin label CRUD', () => {
-    test('addLabelItem trims, adds, and syncs form.labels via $wire.set; newLabel is always cleared afterward', () => {
-        const c = freshTaskForm();
-        c.newLabel = '  urgent  ';
+describe('taskFormMixin labels getter', () => {
+    test('labels mirrors the server-owned $wire.form.labels live, so a server add/remove shows without a re-sync', () => {
+        const c = freshTaskForm({ labels: ['a'] });
+        expect(c.labels).toEqual(['a']);
 
-        c.addLabelItem();
-
-        expect(c.labels).toEqual(['urgent']);
-        expect(c.newLabel).toBe('');
-        expect(c.$wire.set).toHaveBeenCalledWith('form.labels', ['urgent'], false);
-    });
-
-    test('ignores a blank/whitespace-only label, but still clears newLabel', () => {
-        const c = freshTaskForm();
-        c.newLabel = '   ';
-        c.addLabelItem();
-        expect(c.labels).toEqual([]);
-        expect(c.newLabel).toBe('');
-        expect(c.$wire.set).not.toHaveBeenCalled();
-    });
-
-    test('ignores a duplicate label already present', () => {
-        const c = freshTaskForm({ labels: ['urgent'] });
-        c.newLabel = 'urgent';
-        c.addLabelItem();
-        expect(c.labels).toEqual(['urgent']);
-        expect(c.$wire.set).not.toHaveBeenCalled();
-    });
-
-    test('ignores a new label once MAX_LABELS (10) is already reached', () => {
-        const ten = Array.from({ length: 10 }, (_, i) => `l${i}`);
-        const c = freshTaskForm({ labels: ten });
-        c.newLabel = 'eleventh';
-        c.addLabelItem();
-        expect(c.labels).toHaveLength(10);
-        expect(c.$wire.set).not.toHaveBeenCalled();
-    });
-
-    test('removeLabel removes by index and syncs form.labels; an out-of-range index is a no-op', () => {
-        const c = freshTaskForm({ labels: ['a', 'b', 'c'] });
-
-        c.removeLabel(1);
-        expect(c.labels).toEqual(['a', 'c']);
-        expect(c.$wire.set).toHaveBeenCalledWith('form.labels', ['a', 'c'], false);
-
-        c.$wire.set.mockClear();
-        c.removeLabel(99);
-        expect(c.labels).toEqual(['a', 'c']);
-        expect(c.$wire.set).not.toHaveBeenCalled();
+        c.$wire.form.labels = ['a', 'b'];
+        expect(c.labels).toEqual(['a', 'b']);
+        expect(c.labelsCount).toBe(2);
     });
 });
 

@@ -71,6 +71,52 @@ trait ManagesTaskModal
         $this->userPickerLimit += 12;
     }
 
+    public function addTaskLabel(string $value): bool
+    {
+        $label = mb_substr(trim(str_replace(['ي', 'ك'], ['ی', 'ک'], $value)), 0, 30);
+
+        $this->resetErrorBag('form.labels');
+
+        if ($this->isReadOnly || $label === '') {
+            return false;
+        }
+
+        if (in_array($label, $this->form->labels, true)) {
+            return true;
+        }
+
+        if (count($this->form->labels) >= 10) {
+            $this->addError('form.labels', 'حداکثر تعداد برچسب پر است');
+
+            return false;
+        }
+
+        $this->form->labels[] = $label;
+
+        return true;
+    }
+
+    public function removeTaskLabel(string $value): void
+    {
+        if ($this->isReadOnly) {
+            return;
+        }
+
+        $this->resetErrorBag('form.labels');
+
+        $this->form->labels = array_values(array_filter($this->form->labels, fn($label) => $label !== $value));
+    }
+
+    public function updatedUserSearch(): void
+    {
+        $this->userPickerLimit = 12;
+    }
+
+    public function updatedUserDept(): void
+    {
+        $this->userPickerLimit = 12;
+    }
+
     public function resetUserPicker(): void
     {
         $this->userSearch = '';

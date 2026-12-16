@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Lazy;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -54,6 +55,12 @@ class Main extends Component
             'expiringTokens' => app(StateService::class)->get()['profile-controller'] ?? false,
             'badgeLegendGroups' => BadgeLegendCatalog::grouped(),
         ])->extends('layouts.app')->section('content');
+    }
+
+    #[On('profile-saved')]
+    public function refreshHeader(): void
+    {
+        unset($this->user);
     }
 
     public function setTab(string $tab): void

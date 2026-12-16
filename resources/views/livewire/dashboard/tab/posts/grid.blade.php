@@ -12,9 +12,9 @@
                 @endphp
                 <article wire:key="post-{{ $post->id }}" data-rf="posts-{{ $post->id }}"
                          x-show="!onlySaved || $store.pinned.isPinned({{ $post->id }}, 'post')"
-                         class="{{ $halo }} group relative flex flex-col bg-[var(--md-sys-color-surface)] rounded-2xl overflow-hidden shadow-sm border border-[var(--md-sys-color-outline-variant)]/20 transition-all duration-300 hover:shadow-[0_8px_24px_color-mix(in_srgb,var(--md-sys-color-primary)_12%,transparent)] hover:-translate-y-1 hover:border-[var(--md-sys-color-primary)]/30"
+                         class="{{ $halo }} group relative flex flex-col bg-[var(--md-sys-color-surface)] rounded-2xl overflow-hidden shadow-sm transition-all duration-300"
                 >
-                    <div class="absolute top-0 left-0 right-0 h-[3px] bg-[var(--md-sys-color-primary)] z-20 {{ $isUnread ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100' }} transition-transform duration-300 origin-center shadow-[0_2px_8px_color-mix(in_srgb,var(--md-sys-color-primary)_60%,transparent)]"></div>
+                    <x-ui.card-bar active-expr="{{ $isUnread ? 'true' : 'false' }} || (panelOpen && {{ $this->selectedPost?->id === $post->id ? 'true' : 'false' }})"/>
 
                     <div class="relative h-52 overflow-hidden cursor-pointer bg-[var(--md-sys-color-surface-variant)]"
                          wire:click="selectPost({{ $post->id }})">
@@ -32,15 +32,15 @@
                         <div class="flex items-center justify-between mb-4">
                             <div class="flex items-center gap-2">
                                 <div
-                                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] border border-[var(--md-sys-color-secondary)]/20 shadow-sm transition-all duration-200">
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] shadow-sm transition-all duration-200">
                                     <span class="text-[11px] font-semibold tracking-wide">اخبار</span>
                                 </div>
 
                                 @if($isFresh)
                                     <div @class([
-                                            'inline-flex items-center gap-1.5 px-3 py-1 rounded-md border shadow-sm transition-all duration-200 scale-75',
-                                            'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)]/40' => $isSeen,
-                                            'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--md-sys-color-primary)]/30' => ! $isSeen,
+                                            'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg shadow-sm transition-all duration-200',
+                                            'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]' => $isSeen,
+                                            'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]' => ! $isSeen,
                                         ])>
                                         @if($isSeen)
                                             <span
@@ -79,7 +79,7 @@
                             class="pt-4 mt-auto border-t border-[var(--md-sys-color-outline-variant)]/20 flex items-center justify-between">
                             <button
                                 @click="$dispatch('select-post', { id: {{ $post->id }} })"
-                                class="flex items-center gap-2 text-xs font-bold text-[var(--md-sys-color-primary)] transition-all hover:gap-3 px-3 py-1.5 rounded-full hover:bg-[var(--md-sys-color-primary-container)]/30"
+                                class="flex items-center gap-2 text-xs font-bold text-[var(--md-sys-color-primary)] transition-all hover:gap-3 px-3 py-1.5 rounded-xl hover:bg-[var(--md-sys-color-primary-container)]/30"
                             >
                                 <span>ادامه مطلب</span>
                                 <span class="material-symbols-rounded text-base flip-rtl">arrow_left_alt</span>
@@ -91,7 +91,7 @@
             @endforeach
         @elseif($search !== '')
             <div wire:key="posts-search-empty" class="contents">
-                <x-ui.empty icon="search_off" title="نتیجه‌ای برای جستجو یافت نشد." variant="search" />
+                <x-ui.empty icon="search_off" title="نتیجه‌ای یافت نشد" variant="search" />
             </div>
         @else
             <div wire:key="posts-empty-grid" class="col-span-full">
@@ -101,18 +101,12 @@
     </div>
 
     @if($this->hasMorePosts)
-        <div class="mt-8 mb-4 lg:mb-20 flex justify-center">
-            <x-ui.buttons.load-more
-                x-show="!onlySaved || !$store.pinned.isEmpty('post')"
-                action="loadMore"
-                text="نمایش بیشتر"
-                loading-text="در حال دریافت..."
-                icon="expand_more"
-                icon-size="text-xl"
-                wire:island="posts"
-                class="text-xs font-bold px-5 py-2.5 rounded-xl bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border border-[var(--md-sys-color-outline-variant)]/40 shadow-sm hover:shadow-md hover:border-[var(--md-sys-color-primary)] hover:text-[var(--md-sys-color-primary)] active:scale-95 duration-300"
-            />
-        </div>
+        <x-ui.buttons.load-more
+            page
+            wire:key="posts-grid-load-more"
+            x-show="!onlySaved || !$store.pinned.isEmpty('post')"
+            action="loadMore"
+        />
     @endif
 
 </section>

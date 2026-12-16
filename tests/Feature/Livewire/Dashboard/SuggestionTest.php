@@ -1731,6 +1731,24 @@ class SuggestionTest extends TestCase
         $this->assertNotNull($suggestion->attachment);
     }
 
+    public function test_submit_rejects_an_exe_attachment(): void
+    {
+        Storage::fake('public');
+        $user = $this->deptUser('TST', 'expert');
+
+        Livewire::actingAs($user)
+            ->test(Main::class)
+            ->set('form.title', 'Exe attachment probe')
+            ->set('form.descriptionSelf', 'Valid description for the exe attachment probe.')
+            ->set('form.purpose', ['cost'])
+            ->set('form.rule', ['simplify'])
+            ->set('form.attachment', UploadedFile::fake()->create('probe.exe', 10))
+            ->call('submit')
+            ->assertHasErrors(['form.attachment']);
+
+        $this->assertNull(Suggestion::where('title', 'Exe attachment probe')->first());
+    }
+
     public function test_attention_required_true_for_home_dept_head_at_under_review_false_for_other_dept_and_ceo(): void
     {
         $home = $this->deptUser('TST', 'expert');

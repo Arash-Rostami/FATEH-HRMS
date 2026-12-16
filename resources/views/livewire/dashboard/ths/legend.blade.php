@@ -15,7 +15,7 @@
         ],
         'head' => [
             'note' => 'شما مدیر واحد دریافت‌کنندهٔ تیکت هستید.',
-            ['icon' => 'visibility', 'color' => 'primary', 'label' => 'فهرست شما', 'text' => 'در «تاریخچه»، «نیاز به اقدام من» تیکت‌های باز واحد و تیکت‌های در حال رسیدگی شما را نشان می‌دهد. با «تیکت‌های واحد من» همهٔ تیکت‌های واحد را ببینید و بر اساس وضعیت جدا کنید. افراد هم‌رتبه، همگی مدیر واحد محسوب می‌شوند.'],
+            ['icon' => 'visibility', 'color' => 'primary', 'label' => 'فهرست شما', 'text' => 'در «تاریخچه»، از پنل «نمایش تیکت‌ها»، «نیاز به اقدام من» تیکت‌های باز واحد و تیکت‌های در حال رسیدگی شما را نشان می‌دهد. با «تیکت‌های واحد من» همهٔ تیکت‌های واحد را ببینید و بر اساس وضعیت جدا کنید. افراد هم‌رتبه، همگی مدیر واحد محسوب می‌شوند.'],
             ['icon' => 'bolt', 'color' => 'tertiary', 'label' => 'کارهای شما', 'text' => 'در «پاسخ و پیگیری»، مسئول رسیدگی تعیین کنید، پیام بدهید یا تیکت را ببندید. برای ارجاع به واحد دیگر یا بازگشت به صف، دلیل بنویسید؛ درخواست‌دهنده هم آن را می‌بیند. ثبت اثربخشی اختیاری است.'],
             ['icon' => 'notifications', 'color' => 'secondary', 'label' => 'اعلان', 'text' => 'نشان کارتابل برای تیکت بازِ بدون مسئول در واحد یا تیکتی که خودتان مسئول آن هستید روشن می‌ماند. اگر درخواست‌دهنده یا مسئول باشید، پاسخ تازه در زنگوله هم اعلام می‌شود.'],
         ],
@@ -34,10 +34,10 @@
             'notes' => [
                 'شناسهٔ تیکت شامل کد واحد، سال و ماه میلادی و شماره است؛ مانند TN-۲۶۰۸-۰۰۰۱. کد پشتیبانی عمومی T است. دکمهٔ کپی کنار شناسه، آن را برای استفاده در پیام یا پیگیری کپی می‌کند.',
                 'در «جزئیات»، موضوع، شرح و فایل‌ها را بخوانید. پیام بالای صفحه می‌گوید مرحلهٔ بعد چیست و چه کسی باید اقدام کند. نوار وضعیت هم مراحل ثبت، رسیدگی و بسته‌شدن را نشان می‌دهد.',
-                'دکمهٔ «توضیحات» کنار زبانه‌ها، مشخصات تیکت و همهٔ پیوست‌ها را باز می‌کند؛ مسئول، واحد مقصد، مهلت، تاریخ‌ها و امتیازها در همین بخش هستند.',
+                'مشخصات تیکت (مسئول، واحد مقصد، مهلت، تاریخ‌ها و امتیازها) پایین «جزئیات» در پنل «مشخصات تیکت» است. دکمه‌های تعیین مسئول، ارجاع و بازگشت به صف داخل پنل بستهٔ «اقدام‌ها و مشخصات تیکت» بالای «پاسخ و پیگیری» هستند.',
                 'اگر مهلت تعیین شده باشد، فهرست زمان باقی‌مانده یا تأخیر را نشان می‌دهد. پس از بسته‌شدن، مشخص می‌شود رسیدگی پیش از مهلت تمام شده یا با تأخیر.',
                 'عبارت «معمولاً حدود ... روز» بر اساس تیکت‌های قبلی است؛ زمان قطعی پایان رسیدگی نیست. اگر سابقه کافی نباشد، این برآورد نمایش داده نمی‌شود.',
-                'در موبایل، پنجرهٔ تیکت از پایین باز می‌شود و با کشیدن دستگیره به پایین بسته می‌شود. در رایانه، وقتی در حال تایپ نیستید، با کلید M اندازهٔ پنجره را تغییر دهید و با Esc بخش بازشده را ببندید.',
+                'در موبایل، پنجرهٔ تیکت با کشیدن دستگیره به پایین بسته می‌شود. در رایانه، وقتی در حال تایپ نیستید، با کلید M اندازهٔ پنجره را تغییر دهید و با Esc بخش بازشده را ببندید.',
             ],
         ],
         'workflow' => [
@@ -60,52 +60,30 @@
             'notes' => [
                 'دکمهٔ رنگ کنار هر ردیف کمک می‌کند تیکت را راحت‌تر پیدا کنید. رنگ فقط در مرورگر خودتان ذخیره می‌شود و وضعیت تیکت را عوض نمی‌کند.',
                 'با دکمهٔ زنگ کنار تیکت، برای خودتان یادآور تنظیم کنید. اگر یادآوری داشته باشید، همان دکمه برای ویرایش آن باز می‌شود.',
-                'از ابزارهای بالای جدول، ستون‌ها، فاصلهٔ ردیف‌ها و ترتیب نمایش را تنظیم کنید. از دکمهٔ جستجو و فیلتر، تیکت موردنظر را پیدا کنید یا فقط یک وضعیت را ببینید.',
-                'در حالت بزرگ‌شده، دکمهٔ «بارگذاری بیشتر» دیده نمی‌شود. برای دریافت ردیف‌های بیشتر ابتدا جدول را به اندازهٔ قبلی برگردانید.',
+                'از ابزارهای بالای جدول، ستون‌ها، فاصلهٔ ردیف‌ها و ترتیب نمایش را تنظیم کنید. از جستجو، تیکت موردنظر را پیدا کنید و از پنل «نمایش تیکت‌ها» فقط یک وضعیت را ببینید.',
+                'برای دیدن ردیف‌های بیشتر، از حالت بزرگ‌نمایی جدول خارج شوید و «نمایش بیشتر» را بزنید.',
                 'کنار نام مسئول، نشان حضور او را می‌بینید. مرخصی یا مأموریت فقط برای اطلاع شماست و مانع انتخاب او به‌عنوان مسئول نمی‌شود.',
             ],
         ],
     ];
+
+    $pillTabs = array_map(fn ($p) => $p + ['alpine' => "tab = '{$p['id']}'", 'activeExpr' => "tab === '{$p['id']}'"], $pills);
+
+    $roleTabs = array_map(fn ($r) => $r + ['alpine' => "role = '{$r['id']}'", 'activeExpr' => "role === '{$r['id']}'"], [
+        ['id' => 'requester', 'icon' => 'person', 'label' => 'درخواست‌دهنده'],
+        ['id' => 'head', 'icon' => 'shield_person', 'label' => 'مدیر واحد'],
+        ['id' => 'assignee', 'icon' => 'engineering', 'label' => 'مسئول رسیدگی'],
+    ]);
+
+    $noteTabs = array_values(array_map(fn ($key, $g) => ['id' => $key, 'icon' => $g['icon'], 'label' => $g['label'], 'alpine' => "note = '{$key}'", 'activeExpr' => "note === '{$key}'"], array_keys($noteGroups), $noteGroups));
 @endphp
 
 <div x-data="{ tab: 'roles', role: 'requester', note: 'display' }">
     <p class="mb-4 text-xs leading-6 text-[var(--md-sys-color-on-surface-variant)]">تیکت یعنی یک درخواست پشتیبانی که می‌توانید پاسخ‌ها و مراحل رسیدگی به آن را پیگیری کنید.</p>
-    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
-        @foreach($pills as $pill)
-            <button
-                type="button"
-                @click="tab = '{{ $pill['id'] }}'"
-                :class="tab === '{{ $pill['id'] }}'
-                    ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-md'
-                    : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60'"
-                class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-bold transition-all duration-200"
-            >
-                <span class="material-symbols-rounded text-[17px]">{{ $pill['icon'] }}</span>
-                {{ $pill['label'] }}
-            </button>
-        @endforeach
-    </div>
+    <x-ui.buttons.tab-selector wire:key="ths-legend-tabs" class="!w-full !mb-5 [&>button]:flex-1 [&>button]:justify-center" :tabs="$pillTabs"/>
 
     <div x-show="tab === 'roles'" x-cloak>
-        <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
-            @foreach([
-                ['id' => 'requester', 'icon' => 'person', 'label' => 'درخواست‌دهنده'],
-                ['id' => 'head', 'icon' => 'shield_person', 'label' => 'مدیر واحد'],
-                ['id' => 'assignee', 'icon' => 'engineering', 'label' => 'مسئول رسیدگی'],
-            ] as $r)
-                <button
-                    type="button"
-                    @click="role = '{{ $r['id'] }}'"
-                    :class="role === '{{ $r['id'] }}'
-                        ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-md'
-                        : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60'"
-                    class="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl text-[12px] font-bold transition-all duration-200"
-                >
-                    <span class="material-symbols-rounded text-[17px]">{{ $r['icon'] }}</span>
-                    {{ $r['label'] }}
-                </button>
-            @endforeach
-        </div>
+        <x-ui.buttons.tab-selector wire:key="ths-legend-roles" class="!w-full !mb-4 [&>button]:flex-1 [&>button]:justify-center" :tabs="$roleTabs"/>
 
         @foreach($rows as $roleId => $sections)
             <div x-show="role === '{{ $roleId }}'" x-cloak class="space-y-3">
@@ -118,7 +96,7 @@
                             'secondary' => 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]',
                         };
                     @endphp
-                    <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+                    <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                         <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses }}">
                             <span class="material-symbols-rounded text-[16px]">{{ $s['icon'] }}</span>
                         </div>
@@ -133,28 +111,14 @@
     </div>
 
     <div x-show="tab === 'notes'" x-cloak>
-        <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
-            @foreach($noteGroups as $key => $group)
-                <button
-                    type="button"
-                    @click="note = '{{ $key }}'"
-                    :class="note === '{{ $key }}'
-                        ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-md'
-                        : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60'"
-                    class="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl text-[12px] font-bold transition-all duration-200"
-                >
-                    <span class="material-symbols-rounded text-[17px]">{{ $group['icon'] }}</span>
-                    {{ $group['label'] }}
-                </button>
-            @endforeach
-        </div>
+        <x-ui.buttons.tab-selector wire:key="ths-legend-notes" class="!w-full !mb-4 [&>button]:flex-1 [&>button]:justify-center" :tabs="$noteTabs"/>
 
         @foreach($noteGroups as $key => $group)
             <div x-show="note === '{{ $key }}'" x-cloak class="space-y-2">
                 @foreach($group['notes'] as $note)
                     <div class="flex items-start gap-2 px-1">
                         <span class="material-symbols-rounded text-[15px] mt-0.5 text-[var(--md-sys-color-on-surface-variant)] opacity-70">info</span>
-                        <p class="text-[11.5px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">{{ $note }}</p>
+                        <p class="text-[11px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">{{ $note }}</p>
                     </div>
                 @endforeach
             </div>

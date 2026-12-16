@@ -13,6 +13,15 @@ use Illuminate\Support\Str;
 use Morilog\Jalali\CalendarUtils;
 use Morilog\Jalali\Jalalian;
 
+if (!function_exists('uploadMimes')) {
+    function uploadMimes(string ...$groups): string
+    {
+        return collect($groups)
+            ->map(fn (string $group): string => config("uploads.mimes.{$group}") ?: throw new InvalidArgumentException("Unknown upload mime group [{$group}]"))
+            ->implode(',');
+    }
+}
+
 if (!function_exists('convertToPersian')) {
     function convertToPersian(mixed $value): ?string
     {

@@ -12,6 +12,8 @@ use Livewire\Component;
 
 class Tickets extends Component
 {
+    private const PER_PAGE_MAX = 100;
+
     public string $activeSection = 'ths';
 
     public int $perPage = 10;
@@ -36,7 +38,7 @@ class Tickets extends Component
             ->withCount('replies')
             ->where('requester_id', auth()->id())
             ->latest('id')
-            ->paginate($this->perPage);
+            ->paginate(min(max($this->perPage, 10), self::PER_PAGE_MAX));
     }
 
     public function loadMore(): void
@@ -50,7 +52,7 @@ class Tickets extends Component
         return ReleaseRequest::query()
             ->where('user_id', auth()->id())
             ->latest()
-            ->paginate($this->supportPerPage);
+            ->paginate(min(max($this->supportPerPage, 10), self::PER_PAGE_MAX));
     }
 
     public function loadMoreSupport(): void

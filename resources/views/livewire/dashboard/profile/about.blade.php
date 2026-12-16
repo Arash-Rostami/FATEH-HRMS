@@ -1,9 +1,8 @@
-@use('Illuminate\Support\Str')
 <div class="space-y-6" dir="rtl">
-    <div class="bg-[var(--md-sys-color-surface-container-low)] rounded-2xl p-4 md:p-6 border border-[var(--md-sys-color-outline-variant)] shadow-sm">
+    <div class="bg-[var(--md-sys-color-surface)] rounded-2xl p-4 md:p-6 shadow-sm">
 
         <h3 class="text-[var(--md-sys-color-on-surface-variant)] mb-6 leading-relaxed">
-            اطلاعات زیر در بخش "درباره من" در پروفایل شما برای سایر همکاران نمایش داده خواهد شد. این اطلاعات به سایر همکاران جدید شما کمک می‌کند تا با شما بهتر آشنا شوند.
+            اطلاعات زیر در بخش «درباره من» در پروفایل شما برای سایر همکاران نمایش داده خواهد شد. این اطلاعات به سایر همکاران جدید شما کمک می‌کند تا با شما بهتر آشنا شوند.
         </h3>
 
         <form wire:submit.prevent="save" class="space-y-5">
@@ -12,7 +11,7 @@
                     wire:model="form.bio"
                     name="form.bio"
                     label="معرفی کوتاه"
-                    placeholder="در چند جمله خودتان و زمینهٔ کارتان را معرفی کنید."
+                    hint="در چند جمله خودتان و زمینهٔ کارتان را معرفی کنید."
                     rows="4"
                     icon="auto_stories"
                     :maximizable="true"
@@ -24,7 +23,7 @@
                     wire:model="form.movies"
                     name="form.movies"
                     label="فیلم، سریال و تئاتر"
-                    placeholder="برای نمونه، فیلم‌های تاریخی یا سریال‌های کمدی"
+                    hint="برای نمونه، فیلم‌های تاریخی یا سریال‌های کمدی"
                     icon="movie"
                 />
 
@@ -32,7 +31,7 @@
                     wire:model="form.music"
                     name="form.music"
                     label="موسیقی و پادکست"
-                    placeholder="سبک موسیقی، خواننده یا پادکست دلخواهتان"
+                    hint="سبک موسیقی، خواننده یا پادکست دلخواهتان"
                     icon="headphones"
                 />
 
@@ -40,7 +39,7 @@
                     wire:model="form.hobbies"
                     name="form.hobbies"
                     label="سرگرمی‌ها و علایق"
-                    placeholder="برای نمونه، عکاسی، کتاب‌خوانی یا باغبانی"
+                    hint="برای نمونه، عکاسی، کتاب‌خوانی یا باغبانی"
                     icon="palette"
                 />
 
@@ -48,7 +47,7 @@
                     wire:model="form.food"
                     name="form.food"
                     label="غذا و خوراکی"
-                    placeholder="غذاهای مورد علاقه یا عادت‌های غذایی شما"
+                    hint="غذاهای مورد علاقه یا عادت‌های غذایی شما"
                     icon="restaurant"
                 />
 
@@ -56,7 +55,7 @@
                     wire:model="form.sports"
                     name="form.sports"
                     label="ورزش و تفریح"
-                    placeholder="برای نمونه، دوچرخه‌سواری یا کوه‌پیمایی"
+                    hint="برای نمونه، دوچرخه‌سواری یا کوه‌پیمایی"
                     icon="directions_bike"
                 />
 
@@ -75,12 +74,12 @@
             <div class="flex items-center justify-end pt-4 border-t border-[var(--md-sys-color-outline-variant)]">
                 <x-ui.buttons.form
                     type="submit"
+                    variant="primary"
                     loading="save"
                     loading-text="در حال ذخیره..."
-                    icon="save"
-                    class="px-6 py-2.5 rounded-xl font-bold hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] hover:shadow-md duration-300"
+                    icon="task_alt"
                 >
-                    ذخیره اطلاعات
+                    ذخیره
                 </x-ui.buttons.form>
             </div>
         </form>

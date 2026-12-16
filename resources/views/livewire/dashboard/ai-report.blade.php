@@ -12,7 +12,7 @@
     <div class="max-w-[88rem] mx-auto page-wrapper flex flex-col gap-4 print:gap-3">
 
         <div class="print:hidden">
-        <x-ui.title icon="auto_awesome" :ai="true" :title="$activeTab === 'table' ? 'گزارش ساز هوشمند (جدول گزارش‌ها)' : 'گزارش ساز هوشمند'" :count="$this->total" countLabel="گزارش">
+        <x-ui.title icon="auto_awesome" :ai="true" title="گزارش‌ساز" :count="$this->total" countLabel="گزارش">
             <x-slot:actions>
                 <x-ui.buttons.module-links :active="$activeTab" :tabs="[
                     ['id' => 'report', 'icon' => 'edit_note', 'label' => 'گزارش و فرم', 'condition' => $activeTab !== 'compose', 'click' => '$wire.switchTab(\'report\')'],
@@ -33,43 +33,30 @@
                     />
 
                     @if($report !== null)
-                        <x-ui.buttons.form wire:key="ai-report-new-button" type="button" variant="tonal" size="icon" icon="add" title="گزارش جدید"
-                                            aria-label="گزارش جدید" class="!h-8 !w-8 !p-0 !rounded-lg" wire:click="close"
+                        <x-ui.buttons.form wire:key="ai-report-new-button" type="button" variant="tonal" size="sm-icon" icon="add" title="گزارش جدید"
+                                            aria-label="گزارش جدید" wire:click="close"
                                             x-on:click="$dispatch('ai-report-open')"/>
                     @endif
 
                     @if($report !== null && $activeTab !== 'table' && $presenter->canShare($report))
-                        <x-ui.buttons.form wire:key="ai-report-share-button" type="button" variant="tonal" size="icon" icon="forward_to_inbox"
-                                           title="اشتراک‌گذاری با همکاران" aria-label="اشتراک‌گذاری با همکاران" class="!h-8 !w-8 !p-0 !rounded-lg"
-                                           wire:click="openShare"
-                                           @click="$dispatch('open-modal', { name: 'ai-report-share' })"/>
+                        <x-ui.buttons.form wire:key="ai-report-share-button" type="button" variant="tonal" size="sm-icon" icon="forward_to_inbox"
+                                           title="اشتراک‌گذاری با همکاران" aria-label="اشتراک‌گذاری با همکاران"
+                                           wire:click="openShare"/>
                     @endif
 
                     @if($report !== null && $activeTab !== 'table' && $report->status === AiReport::STATUS_READY)
-                        <x-ui.buttons.form wire:key="ai-report-print-button" type="button" variant="tonal" size="icon" icon="print" title="چاپ یا ذخیرهٔ PDF؛ در پنجرهٔ چاپ «ذخیره به‌صورت PDF» را بزنید"
-                                            aria-label="چاپ یا ذخیره PDF: در پنجرهٔ چاپ، مقصد «ذخیره به‌صورت PDF» را انتخاب کنید" class="!h-8 !w-8 !p-0 !rounded-lg" x-on:click="window.print()"/>
-                        <x-ui.buttons.form wire:key="ai-report-copy-button" type="button" variant="tonal" size="icon" icon="content_copy"
-                                           title="رونوشت متن و ارقام" aria-label="رونوشت متن و ارقام" class="print:hidden !h-8 !w-8 !p-0 !rounded-lg"
+                        <x-ui.buttons.form wire:key="ai-report-print-button" type="button" variant="tonal" size="sm-icon" icon="print" title="چاپ یا ذخیرهٔ PDF؛ در پنجرهٔ چاپ «ذخیره به‌صورت PDF» را بزنید"
+                                            aria-label="چاپ یا ذخیره PDF: در پنجرهٔ چاپ، مقصد «ذخیره به‌صورت PDF» را انتخاب کنید" x-on:click="window.print()"/>
+                        <x-ui.buttons.form wire:key="ai-report-copy-button" type="button" variant="tonal" size="sm-icon" icon="content_copy"
+                                           title="رونوشت متن و ارقام" aria-label="رونوشت متن و ارقام" class="print:hidden"
                                            x-data="aiReportCopy" data-toast="متن و ارقام گزارش رونوشت شد."
                                            x-on:click="copy()"/>
                     @endif
 
-                    <button
-                        type="button"
-                        @click="$dispatch('open-modal', { name: 'ai-report-badge-legend' })"
-                        title="راهنمای نشانگر اعلان" aria-label="راهنمای نشانگر اعلان"
-                        class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                    >
-                        <span class="material-symbols-rounded text-lg">notifications</span>
-                    </button>
-                    <button
-                        type="button"
-                        @click="$dispatch('open-modal', { name: 'ai-report-legend' })"
-                        title="راهنمای گزارش ساز هوشمند" aria-label="راهنمای گزارش ساز هوشمند"
-                        class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                    >
-                        <span class="material-symbols-rounded text-lg">help</span>
-                    </button>
+                    <x-ui.buttons.form type="button" variant="tonal" size="sm-icon" icon="notifications" title="راهنمای نشانگر اعلان" aria-label="راهنمای نشانگر اعلان"
+ @click="$dispatch('open-modal', { name: 'ai-report-badge-legend' })"/>
+                    <x-ui.buttons.form type="button" variant="tonal" size="sm-icon" icon="help" title="راهنمای گزارش ساز هوشمند" aria-label="راهنمای گزارش ساز هوشمند"
+ @click="$dispatch('open-modal', { name: 'ai-report-legend' })"/>
                 </div>
                 </x-slot:actions>
                 <x-slot:menu>
@@ -81,7 +68,7 @@
                         <x-ui.modals.menu-row wire:key="ai-report-menu-new" icon="add" label="گزارش جدید" click="open = false; $wire.close(); $dispatch('ai-report-open')"/>
                     @endif
                     @if($report !== null && $activeTab !== 'table' && $presenter->canShare($report))
-                        <x-ui.modals.menu-row wire:key="ai-report-menu-share" icon="forward_to_inbox" label="اشتراک‌گذاری با همکاران" click="open = false; $wire.openShare(); $dispatch('open-modal', { name: 'ai-report-share' })"/>
+                        <x-ui.modals.menu-row wire:key="ai-report-menu-share" icon="forward_to_inbox" label="اشتراک‌گذاری با همکاران" click="open = false; $wire.openShare()"/>
                     @endif
                     @if($report !== null && $activeTab !== 'table' && $report->status === AiReport::STATUS_READY)
                         <x-ui.modals.menu-row wire:key="ai-report-menu-print" icon="print" label="چاپ یا ذخیره PDF" click="open = false; window.print()"/>
@@ -108,25 +95,25 @@
 
         @if($report !== null && $presenter->canShare($report))
             <div wire:key="ai-report-share-dialog" class="contents">
-                <x-ui.modals.dialog name="ai-report-share" title="اشتراک‌گذاری با همکاران">
-                    <div wire:key="ai-report-share-picker" class="flex flex-col gap-3">
+                <x-ui.modals.action wire:model="shareOpen" title="اشتراک‌گذاری با همکاران" action="share"
+                                    content-class="modal-docked" confirm-text="ارسال" cancel-text="انصراف">
+                    <div wire:key="ai-report-share-picker" class="modal-inner-card !w-full !max-w-none !p-5 md:!p-6 flex flex-col gap-3" dir="rtl">
                         @if($shareOpen)
                             <div wire:key="ai-report-share-members" class="contents">
-                                <x-dashboard.member-picker model="shareRecipients" :candidates="$this->recipientCandidates" mode="multi" bulk :dept-options="$this->deptOptions"/>
+                                <x-dashboard.member-picker model="shareRecipients" :candidates="$this->recipientCandidates" mode="multi" bulk :limit="config('ai.report.max_recipients')" :dept-options="$this->deptOptions"/>
                             </div>
                         @endif
-                        <p class="text-[10.5px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">تا {{ $limits['recipients'] }} همکار را انتخاب کنید و «ارسال» را بزنید. این کار گزارش را هم ذخیره می‌کند. برای برداشتن دسترسی یک همکار، تیک کنار نام او را بردارید و دوباره «ارسال» را بزنید. برای پایان اشتراک، همهٔ تیک‌ها را بردارید و «ارسال» را بزنید. دسترسی مالک و مدیران دارای مجوز برقرار می‌ماند.</p>
-                        <p class="text-[10.5px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">برای تغییر عنوان، ویرایش دستی یا بازگشت به نسخهٔ قبل، ابتدا دسترسی گیرندگان را بردارید. اصلاح با هوش مصنوعی یک گزارش تازه و خصوصی برای شما می‌سازد.</p>
-                        <x-ui.buttons.form loading="share" wire:click="share">ارسال</x-ui.buttons.form>
+                        <p class="text-xs leading-6 text-[var(--md-sys-color-on-surface-variant)]">تا {{ $limits['recipients'] }} همکار را انتخاب کنید و «ارسال» را بزنید. این کار گزارش را هم ذخیره می‌کند. برای برداشتن دسترسی یک همکار، تیک کنار نام او را بردارید و دوباره «ارسال» را بزنید. برای پایان اشتراک، همهٔ تیک‌ها را بردارید و «ارسال» را بزنید. دسترسی مالک و مدیران دارای مجوز برقرار می‌ماند.</p>
+                        <p class="text-xs leading-6 text-[var(--md-sys-color-on-surface-variant)]">برای تغییر عنوان، ویرایش دستی یا بازگشت به نسخهٔ قبل، ابتدا دسترسی گیرندگان را بردارید. اصلاح با هوش مصنوعی یک گزارش تازه و خصوصی برای شما می‌سازد.</p>
                     </div>
-                </x-ui.modals.dialog>
+                </x-ui.modals.action>
             </div>
         @endif
 
         @if($report !== null && $owner && $presenter->canRevert($report))
             <div wire:key="ai-report-block-editor-dialog" class="contents">
                 <x-ui.modals.action wire:model="blockEditorOpen" title="ویرایش دستی بخش" action="saveBlock"
-                                    confirm-text="ذخیرهٔ بخش" cancel-text="انصراف">
+                                    content-class="modal-docked" confirm-text="ذخیرهٔ بخش" cancel-text="انصراف">
                     <div class="modal-inner-card !w-full !max-w-none !p-5 md:!p-6" dir="rtl">
                         @include('livewire.dashboard.ai-report.block-editor')
                     </div>
@@ -167,13 +154,13 @@
                 @unless($readOnly)
                     @if($this->hasGenerating && ($report === null || $report->status !== AiReport::STATUS_GENERATING))
                         <aside wire:key="ai-report-list-polling"
-                               class="flex flex-col gap-2 lg:sticky lg:top-4 p-3 rounded-2xl bg-[color-mix(in_srgb,var(--md-sys-color-surface)_92%,transparent)] border border-[var(--md-sys-color-outline-variant)]/40 print:hidden">
+                               class="flex flex-col gap-2 lg:sticky lg:top-4 p-3 rounded-2xl bg-[var(--md-sys-color-surface)] print:hidden shadow-sm">
                             @include('livewire.dashboard.ai-report.list')
                             <div wire:key="ai-report-list-poll-anchor" wire:poll.visible.{{ config('ai.report.poll_seconds') }}s="pollList" class="sticky bottom-0 h-px pointer-events-none"></div>
                         </aside>
                     @else
                         <aside wire:key="ai-report-list-idle"
-                               class="flex flex-col gap-2 lg:sticky lg:top-4 p-3 rounded-2xl bg-[color-mix(in_srgb,var(--md-sys-color-surface)_92%,transparent)] border border-[var(--md-sys-color-outline-variant)]/40 print:hidden">
+                               class="flex flex-col gap-2 lg:sticky lg:top-4 p-3 rounded-2xl bg-[var(--md-sys-color-surface)] print:hidden shadow-sm">
                             @include('livewire.dashboard.ai-report.list')
                         </aside>
                     @endif

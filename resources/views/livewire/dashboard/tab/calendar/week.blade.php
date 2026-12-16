@@ -51,7 +51,7 @@
                 <div
                     wire:key="week-span-{{ $s['id'] }}"
                     @click="$wire.reservationHint()"
-                    class="flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold shadow-sm cursor-pointer select-none bg-[color-mix(in_srgb,var(--tool-sage-bg,var(--md-sys-color-tertiary-container))_70%,transparent)] text-[var(--tool-sage-color,var(--md-sys-color-on-tertiary-container))] border border-[color-mix(in_srgb,var(--tool-sage-color,var(--md-sys-color-tertiary))_40%,transparent)]"
+                    class="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold shadow-sm cursor-pointer select-none bg-[color-mix(in_srgb,var(--tool-sage-bg,var(--md-sys-color-tertiary-container))_70%,transparent)] text-[var(--tool-sage-color,var(--md-sys-color-on-tertiary-container))]"
                     style="grid-column: {{ 2 + $s['col_start'] }} / span {{ $s['col_span'] }}"
                     title="{{ $s['title'] }}"
                 >

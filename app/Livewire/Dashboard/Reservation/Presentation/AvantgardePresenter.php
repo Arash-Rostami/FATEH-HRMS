@@ -31,7 +31,7 @@ class AvantgardePresenter
     {
         return [
             ['id' => 'booking', 'icon' => 'event_available', 'label' => 'رزرو'],
-            ['id' => 'grid', 'icon' => 'schedule', 'label' => 'تاریخچه من'],
+            ['id' => 'grid', 'icon' => 'schedule', 'label' => 'تاریخچه'],
         ];
     }
 

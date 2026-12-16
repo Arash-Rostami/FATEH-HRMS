@@ -13,11 +13,12 @@
                 <div class="flex flex-wrap gap-2">
                     @foreach($values as $value)
                         <button
-                            wire:click="$set('activeFilter', '{{ $key }}|{{ $value }}')"
-                            class="px-4 py-2 rounded-xl text-sm font-medium transition-colors border"
-                            :class="$wire.activeFilter === '{{ $key }}|{{ $value }}'
-                                ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent'
-                                : 'bg-transparent text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)] hover:bg-[var(--md-sys-color-surface-variant)]'"
+                            wire:key="dms-filter-chip-{{ $key }}-{{ $loop->index }}"
+                            wire:click="$set('activeFilter', @js($key . '|' . $value))"
+                            class="whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors"
+                            :class="$wire.activeFilter === @js($key . '|' . $value)
+                                ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
+                                : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] bg-[var(--md-sys-color-surface-container-highest)]'"
                         >{{ $value }}</button>
                     @endforeach
                 </div>

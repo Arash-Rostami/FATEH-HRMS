@@ -11,60 +11,56 @@
 
     @if($activeSection === 'ths')
     <div wire:key="profile-tickets-section-ths" class="space-y-5 mt-5">
-    <x-ui.table tbodyClass="divide-y divide-[var(--md-sys-color-outline-variant)]/40">
+    <x-ui.table>
         <x-slot:head>
             <tr>
-                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-right font-bold first:rounded-tr-2xl">شناسه</th>
-                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-right font-bold">موضوع</th>
+                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-start font-bold">شناسه</th>
+                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-start font-bold">موضوع</th>
                 <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-center font-bold">وضعیت</th>
-                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-right font-bold hidden lg:table-cell">مسئول</th>
+                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-start font-bold hidden lg:table-cell">مسئول</th>
                 <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-center font-bold hidden sm:table-cell">پاسخ‌ها</th>
-                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-right font-bold hidden md:table-cell">تاریخ</th>
-                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-center font-bold last:rounded-tl-2xl">اقدام</th>
+                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-start font-bold hidden md:table-cell">تاریخ</th>
+                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-center font-bold">اقدام</th>
             </tr>
         </x-slot:head>
 
         @forelse($this->tickets as $ticket)
                     @php($stat = $presenter->statusMeta($ticket->status))
-                    <tr wire:key="profile-ticket-{{ $ticket->id }}" class="hover:bg-[var(--md-sys-color-primary)]/[0.03] transition-colors">
-                        <td class="px-4 md:px-6 py-4 font-mono text-[13px] text-[var(--md-sys-color-on-surface)]" dir="ltr">
+                    <tr wire:key="profile-ticket-{{ $ticket->id }}" class="transition-colors duration-200 hover:bg-[var(--md-sys-color-surface-container-low)]">
+                        <td class="border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 text-start align-middle font-mono text-[13px] text-[var(--md-sys-color-on-surface)]" dir="ltr">
                             {{ $presenter->formatId($ticket->toArray()) }}
                         </td>
 
-                        <td class="px-4 md:px-6 py-4">
+                        <td class="border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 text-start align-middle">
                             <span class="block truncate max-w-[220px] font-medium text-[13px] text-[var(--md-sys-color-on-surface)]"
                                   title="{{ $ticket->request_subject }}">
                                 {{ Str::limit($ticket->request_subject, 40) }}
                             </span>
                         </td>
 
-                        <td data-col="status" class="px-4 md:px-6 py-4 text-center">
+                        <td data-col="status" class="border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 text-center align-middle">
                             @if($stat)
-                                <div dir="ltr" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[11px] font-bold tracking-wide {{ $stat['textColor'] }} {{ $stat['bg'] }}">
+                                <div dir="ltr" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold tracking-wide whitespace-nowrap {{ $stat['textColor'] }} {{ $stat['bg'] }}">
                                     <span class="material-symbols-rounded text-[14px] {{ $stat['pulse'] ? 'animate-pulse' : '' }} {{ $stat['spin'] ? 'animate-spin' : '' }}">{{ $stat['icon'] }}</span>
                                     {{ $stat['title'] }}
                                 </div>
                             @endif
                         </td>
 
-                        <td class="px-4 md:px-6 py-4 hidden lg:table-cell text-[13px] text-[var(--md-sys-color-on-surface-variant)]">
+                        <td class="border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 hidden lg:table-cell text-start align-middle text-[13px] text-[var(--md-sys-color-on-surface-variant)]">
                             {{ $ticket->assignee?->name ?? '—' }}
                         </td>
 
-                        <td class="px-4 md:px-6 py-4 hidden sm:table-cell text-center text-[13px] text-[var(--md-sys-color-on-surface-variant)]">
+                        <td class="border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 hidden sm:table-cell text-center align-middle text-[13px] text-[var(--md-sys-color-on-surface-variant)]">
                             {{ convertToPersian($ticket->replies_count) }}
                         </td>
 
-                        <td class="px-4 md:px-6 py-4 hidden md:table-cell text-[13px] text-[var(--md-sys-color-on-surface-variant)]" dir="ltr">
+                        <td class="border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 hidden md:table-cell text-start align-middle text-[13px] text-[var(--md-sys-color-on-surface-variant)]" dir="ltr">
                             {{ toJalali($ticket->created_at, 'j F Y') }}
                         </td>
 
-                        <td class="px-4 md:px-6 py-4 text-center">
-                            <a href="{{ route('ths', ['open' => $ticket->id]) }}"
-                               class="inline-flex items-center justify-center p-2 rounded-xl text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                               title="باز کردن تیکت">
-                                <span class="material-symbols-rounded text-[20px]">visibility</span>
-                            </a>
+                        <td class="border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 text-center align-middle">
+                            <x-ui.buttons.form :href="route('ths', ['open' => $ticket->id])" wire:navigate variant="ghost" size="sm-icon" icon="visibility" title="باز کردن تیکت" aria-label="باز کردن تیکت"/>
                         </td>
                     </tr>
                 @empty
@@ -81,43 +77,36 @@
     </x-ui.table>
 
     @if($this->tickets->hasMorePages())
-        <div wire:key="profile-tickets-load-more" class="flex justify-center pb-2 pt-2">
-            <x-ui.buttons.load-more
-                action="loadMore"
-                text="بارگذاری بیشتر"
-                loading-text="در حال دریافت..."
-                icon="expand_more"
-                class="rounded-xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] px-5 py-2.5 font-medium text-[var(--md-sys-color-primary)] shadow-sm transition hover:border-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] hover:shadow-md"/>
-        </div>
+        <x-ui.buttons.load-more page wire:key="profile-tickets-load-more" action="loadMore" />
     @endif
     </div>
     @endif
 
     @if($activeSection === 'support')
     <div wire:key="profile-tickets-section-support" class="space-y-5 mt-5">
-    <x-ui.table tbodyClass="divide-y divide-[var(--md-sys-color-outline-variant)]/40">
+    <x-ui.table>
         <x-slot:head>
             <tr>
-                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-right font-bold first:rounded-tr-2xl">نوع</th>
-                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-right font-bold">عنوان</th>
+                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-start font-bold">نوع</th>
+                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-start font-bold">عنوان</th>
                 <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-center font-bold">وضعیت</th>
-                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-right font-bold hidden md:table-cell">تاریخ</th>
-                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-right font-bold last:rounded-tl-2xl">پاسخ</th>
+                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-start font-bold hidden md:table-cell">تاریخ</th>
+                <th class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-start font-bold">پاسخ</th>
             </tr>
         </x-slot:head>
 
         @forelse($this->supportRequests as $item)
             @php($type = $supportPresenter->typeMeta($item->type))
             @php($stat = $supportPresenter->statusMeta($item->status))
-            <tr wire:key="profile-support-{{ $item->id }}" class="hover:bg-[var(--md-sys-color-primary)]/[0.03] transition-colors align-top">
-                <td class="px-4 md:px-6 py-4">
-                    <span dir="ltr" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold" style="background: color-mix(in srgb, {{ $type['color'] }} 15%, transparent); color: {{ $type['color'] }};">
+            <tr wire:key="profile-support-{{ $item->id }}" class="transition-colors duration-200 hover:bg-[var(--md-sys-color-surface-container-low)]">
+                <td class="border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 text-start align-middle">
+                    <span dir="ltr" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold tracking-wide whitespace-nowrap" style="background: color-mix(in srgb, {{ $type['color'] }} 15%, transparent); color: {{ $type['color'] }};">
                         <span class="material-symbols-rounded text-[13px]">{{ $type['icon'] }}</span>
                         {{ $type['label'] }}
                     </span>
                 </td>
 
-                <td class="px-4 md:px-6 py-4 max-w-[280px]">
+                <td class="border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 text-start align-middle max-w-[280px]">
                     <span class="block truncate font-medium text-[13px] text-[var(--md-sys-color-on-surface)]" title="{{ $item->title }}">{{ $item->title }}</span>
                     @if(filled($item->response))
                         <span class="flex items-center gap-1 text-[11px] mt-1" style="color: {{ $stat['responseColor'] }};">
@@ -127,18 +116,18 @@
                     @endif
                 </td>
 
-                <td class="px-4 md:px-6 py-4 text-center">
-                    <span dir="ltr" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[11px] font-bold tracking-wide" style="background: color-mix(in srgb, {{ $stat['color'] }} 15%, transparent); color: {{ $stat['color'] }};">
+                <td class="border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 text-center align-middle">
+                    <span dir="ltr" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold tracking-wide whitespace-nowrap" style="background: color-mix(in srgb, {{ $stat['color'] }} 15%, transparent); color: {{ $stat['color'] }};">
                         <span class="material-symbols-rounded text-[14px]">{{ $stat['icon'] }}</span>
                         {{ $stat['label'] }}
                     </span>
                 </td>
 
-                <td class="px-4 md:px-6 py-4 hidden md:table-cell text-[13px] text-[var(--md-sys-color-on-surface-variant)]" dir="ltr">
+                <td class="border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 hidden md:table-cell text-start align-middle text-[13px] text-[var(--md-sys-color-on-surface-variant)]" dir="ltr">
                     {{ toJalali($item->created_at, 'j F Y') }}
                 </td>
 
-                <td class="px-4 md:px-6 py-4 max-w-[220px]">
+                <td class="border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 text-start align-middle max-w-[220px]">
                     @if(filled($item->response))
                         <span class="block text-[12px] leading-relaxed text-[var(--md-sys-color-on-surface-variant)] line-clamp-2" title="{{ $item->response }}">{{ $item->response }}</span>
                     @else
@@ -160,14 +149,7 @@
     </x-ui.table>
 
     @if($this->supportRequests->hasMorePages())
-        <div wire:key="profile-support-load-more" class="flex justify-center pb-2 pt-2">
-            <x-ui.buttons.load-more
-                action="loadMoreSupport"
-                text="بارگذاری بیشتر"
-                loading-text="در حال دریافت..."
-                icon="expand_more"
-                class="rounded-xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] px-5 py-2.5 font-medium text-[var(--md-sys-color-primary)] shadow-sm transition hover:border-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] hover:shadow-md"/>
-        </div>
+        <x-ui.buttons.load-more page wire:key="profile-support-load-more" action="loadMoreSupport" />
     @endif
     </div>
     @endif

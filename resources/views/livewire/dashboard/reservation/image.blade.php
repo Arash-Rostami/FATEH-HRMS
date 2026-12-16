@@ -4,8 +4,9 @@
 @php($blocked = $this->bookingBlockReason !== null || $outside)
 @php($delay = ($cardIndex ?? 0) * 0.04)
 <div wire:key="resource-{{ $resource->id }}" data-rf="resource-{{ $resource->id }}"
-     class="group bg-[var(--md-sys-color-surface)] rounded-2xl border border-[var(--md-sys-color-outline-variant)] shadow-[var(--md-sys-elevation-1)] hover:shadow-[0_20px_40px_color-mix(in_srgb,var(--md-sys-color-primary)_12%,transparent)] hover:-translate-y-1.5 transition-all duration-500 flex flex-col overflow-hidden relative h-full animate-slide-up-fade"
-     style="border-color: color-mix(in srgb, var(--md-sys-color-outline-variant) 40%, transparent); animation-delay: {{ $delay }}s;">
+     class="group bg-[var(--md-sys-color-surface)] rounded-2xl transition-all duration-500 flex flex-col overflow-hidden relative h-full animate-slide-up-fade shadow-sm"
+     style="animation-delay: {{ $delay }}s;">
+    <x-ui.card-bar/>
 
     <div x-data="{ imageError: false }"
          class="w-full h-56 relative bg-[var(--md-sys-color-surface-container-highest)] overflow-hidden shrink-0">
@@ -23,7 +24,7 @@
                     data-type="image"
                     data-fancybox="reservation-card-{{ $resource->id }}"
                     data-caption="{{ $resource->name }}"
-                    class="absolute top-4 left-4 w-10 h-10 rounded-xl bg-black/20 hover:bg-black/40 border border-white/10 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300 z-20 shadow-xl"
+                    class="absolute top-4 left-4 w-10 h-10 rounded-xl bg-black/20 hover:bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:!opacity-100 translate-y-2 group-hover:translate-y-0 focus-visible:translate-y-0 [@media(hover:none)]:!translate-y-0 transition-all duration-300 z-20"
                     title="بزرگنمایی"
             >
                 <span class="material-symbols-rounded text-[22px]">zoom_in</span>
@@ -45,7 +46,7 @@
 
         <div class="absolute bottom-4 right-5 left-5 z-10 flex justify-start">
             <div
-                class="inline-flex items-center gap-2 px-2 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white shadow-lg max-w-full">
+                class="inline-flex items-center gap-2 px-2 py-1.5 bg-black/40 rounded-lg text-white max-w-full">
                 <span class="text-sm font-medium tracking-wide truncate">
                 {{ $resource->name }}
                 </span>
@@ -68,7 +69,7 @@
             <div class="flex flex-nowrap gap-2 overflow-x-auto pb-2 custom-scrollbar mask-fade-right">
                 @foreach($resource->formatted_metadata as $item)
                     <div
-                        class="inline-flex items-center gap-2 shrink-0 text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] bg-[var(--md-sys-color-surface-container-low)] px-3 py-1.5 rounded-lg border border-[var(--md-sys-color-outline-variant)]/20 shadow-sm transition-transform active:scale-95">
+                        class="inline-flex items-center gap-2 shrink-0 text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] px-2.5 py-1 rounded-lg whitespace-nowrap bg-[var(--md-sys-color-surface-container-highest)]">
                         <span class="material-symbols-rounded text-[15px] text-[var(--md-sys-color-primary)]">
                             {{ $item->icon ?? 'label' }}
                         </span>
@@ -88,16 +89,17 @@
                 </div>
             @endif
 
-            <x-ui.buttons.submit
+            <x-ui.buttons.form
+                type="submit"
                 x-on:click="{{ confirmDialog('book', 'تأیید رزرو', 'مورد رزرو: ' . $resource->name . chr(10) . \App\Livewire\Dashboard\Reservation\Presentation\ReservationSummaryPresenter::summary($this, $resource), $resource->id) }}"
                 :disabled="$blocked"
-                :target="'book('.$resource->id.')'"
-                :text="!(ResourceType::tryFrom($activeTab)?->isFullDay() ?? true) ? 'ثبت زمان ('.convertToPersian($startTime).' - '.convertToPersian($endTime).')' : 'ثبت رزرو کامل'"
-                loadingText="در حال ثبت..."
+                :loading="'book('.$resource->id.')'"
+                loading-text="در حال ثبت..."
                 icon="add_circle"
-                iconSize="text-[20px]"
-                class="w-full h-13 rounded-2xl font-black text-[13px] shadow-lg shadow-[var(--md-sys-color-primary)]/20 hover:shadow-xl hover:brightness-110"
-            />
+                class="w-full"
+            >
+                {{ !(ResourceType::tryFrom($activeTab)?->isFullDay() ?? true) ? 'ثبت زمان ('.convertToPersian($startTime).' - '.convertToPersian($endTime).')' : 'ثبت رزرو کامل' }}
+            </x-ui.buttons.form>
         </div>
     </div>
 </div>

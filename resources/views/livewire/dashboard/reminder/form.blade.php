@@ -12,19 +12,19 @@
 
                     <x-ui.forms.textarea label="یادداشت" name="form.notes" wire:model="form.notes" rows="2"/>
 
+                    <x-ui.forms.date label="تاریخ سررسید" prefix="form.due" :startYear="jNow()" :endYear="jNow() + 5" :spaced="false"/>
+
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <x-ui.forms.date label="تاریخ سررسید" prefix="form.due" :startYear="jNow()" :endYear="jNow() + 5"/>
                         <x-ui.forms.input label="ساعت" name="form.dueTime" type="time" wire:model="form.dueTime" mark/>
+                        <x-ui.forms.select label="تکرار" name="form.recurs" wire:model="form.recurs">
+                            @foreach(\App\Enums\ReminderRecurrence::cases() as $case)
+                                <option value="{{ $case->value }}">{{ $case->label() }}</option>
+                            @endforeach
+                        </x-ui.forms.select>
                     </div>
 
-                    <x-ui.forms.select label="تکرار" name="form.recurs" wire:model="form.recurs">
-                        @foreach(\App\Enums\ReminderRecurrence::cases() as $case)
-                            <option value="{{ $case->value }}">{{ $case->label() }}</option>
-                        @endforeach
-                    </x-ui.forms.select>
-
-                    <p class="text-xs font-semibold text-[var(--md-sys-color-on-surface-variant)]">روش‌های اطلاع‌رسانی</p>
-                    <div class="flex items-center gap-4 text-xs flex-wrap">
+                    <p class="text-right px-1 text-xs font-semibold text-[var(--md-sys-color-on-surface-variant)]">روش‌های اطلاع‌رسانی</p>
+                    <div class="flex items-center justify-start gap-x-5 gap-y-2 px-1 text-xs flex-wrap">
                         @foreach($channelToggles as $ch)
                             <label class="flex items-center gap-1.5 {{ ($ch['disabled'] ?? false) ? 'opacity-40' : '' }}">
                                 <x-ui.forms.checkbox :name="($ch['disabled'] ?? false) ? null : $ch['name']" :disabled="$ch['disabled'] ?? false"/>

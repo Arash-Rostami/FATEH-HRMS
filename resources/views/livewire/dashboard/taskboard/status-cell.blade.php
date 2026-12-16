@@ -3,10 +3,10 @@
         <div wire:key="{{ $kp }}-status-edit" class="contents">
             <x-ui.modals.popover alignment="top-0 right-0 origin-top-right">
                 <x-slot:trigger>
-                    <span class="{{ $statusChip }} cursor-pointer hover:brightness-110 active:scale-95 transition" title="تغییر وضعیت">
-                        <span class="material-symbols-rounded text-[12px]">{{ $statusCfg['tabIcon'] }}</span>
-                        <span>{{ $statusCfg['title'] }}</span>
-                        <span class="material-symbols-rounded text-[12px]">expand_more</span>
+                    <span title="تغییر وضعیت" class="inline-flex">
+                        <x-ui.decor.status-pill :state="$statusCfg" :icon="$statusCfg['tabIcon']" class="cursor-pointer hover:brightness-110 active:scale-95 transition">
+                            <span class="material-symbols-rounded text-[12px]">expand_more</span>
+                        </x-ui.decor.status-pill>
                     </span>
                 </x-slot:trigger>
                 <x-slot:content>
@@ -18,10 +18,7 @@
             </x-ui.modals.popover>
         </div>
     @else
-        <span wire:key="{{ $kp }}-status-readonly" class="{{ $statusChip }}" title="{{ $statusCfg['title'] }}">
-            <span class="material-symbols-rounded text-[12px]">{{ $statusCfg['tabIcon'] }}</span>
-            <span>{{ $statusCfg['title'] }}</span>
-        </span>
+        <x-ui.decor.status-pill wire:key="{{ $kp }}-status-readonly" :state="$statusCfg" :icon="$statusCfg['tabIcon']"/>
     @endif
     @if($m['isPendingApproval'])
         <span wire:key="{{ $kp }}-pending-approval" class="{{ $c['cb'] }} {{ $c['tone']['sec'] }}" title="انجام‌شده؛ در انتظار تأیید مدیر پروژه{{ $m['lastTouchedBy'] ? ' · ویرایش: ' . $m['lastTouchedBy']['user_name'] . ' · ' . $m['lastTouchedBy']['ago'] : '' }}">

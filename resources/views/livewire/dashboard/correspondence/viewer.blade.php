@@ -31,7 +31,7 @@
             </x-ui.notice-card>
         </div>
     @elseif($letter && $registryOnly)
-        <div wire:key="correspondence-registry-card" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm p-4 flex flex-col gap-1">
+        <div wire:key="correspondence-registry-card" class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm shadow-sm p-4 flex flex-col gap-1">
             <p class="font-bold"><bdi>{{ $row['subject'] }}</bdi></p>
             <p class="text-sm text-[var(--md-sys-color-on-surface-variant)]">
                 {{ $row['status_label'] }} · <bdi>{{ $row['type'] }}</bdi>
@@ -41,7 +41,7 @@
             <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">دبیرخانه فقط مشخصات نامه را می‌بیند، نه متن آن.</p>
         </div>
     @elseif($letter)
-        <div wire:key="correspondence-paper-wrap" x-data="letterPreviewScale()" data-size="{{ $paper['size'] ?? 'a4' }}" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm p-3 md:p-5 flex justify-start overflow-hidden print:block print:p-0 print:border-0 print:shadow-none print:overflow-visible">
+        <div wire:key="correspondence-paper-wrap" x-data="letterPreviewScale()" data-size="{{ $paper['size'] ?? 'a4' }}" class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm shadow-sm p-3 md:p-5 flex justify-start overflow-hidden print:block print:p-0 print:border-0 print:shadow-none print:overflow-visible">
             @include('livewire.dashboard.correspondence.paper', ['letter' => $letter, 'presenter' => $presenter, 'd' => $paper])
         </div>
     @else
@@ -66,7 +66,7 @@
                 @if($v['pdf'])
                     <x-ui.buttons.form wire:key="correspondence-pdf-download" :href="route('correspondence.pdf', $letter->id)" rel="nofollow" class="no-underline">دانلود PDF</x-ui.buttons.form>
                 @endif
-                <x-ui.buttons.form wire:key="correspondence-print" type="button" variant="tonal" size="icon" icon="print" title="چاپ یا ذخیره PDF" aria-label="چاپ یا ذخیره PDF" class="!h-8 !w-8 !p-0 !rounded-lg" x-on:click="print()"/>
+                <x-ui.buttons.form wire:key="correspondence-print" type="button" variant="tonal" size="sm-icon" icon="print" title="چاپ یا ذخیره PDF" aria-label="چاپ یا ذخیره PDF" x-on:click="print()"/>
                 @if($v['deadline'] !== '')
                     <span wire:key="correspondence-viewer-deadline" class="text-xs {{ $letter->deadline_at?->isPast() ? 'text-[var(--md-sys-color-error)]' : 'text-[var(--md-sys-color-on-surface-variant)]' }}">مهلت <bdi>{{ $v['deadline'] }}</bdi>@if($v['deadline_note'] !== '') · {{ $v['deadline_note'] }}@endif</span>
                 @endif
@@ -87,7 +87,7 @@
             @endif
 
             @if($v['progress'])
-                <div wire:key="correspondence-progress" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-3 flex flex-col gap-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                <div wire:key="correspondence-progress" class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-3 flex flex-col gap-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
                     @if($v['progress']['remaining'] !== null)
                         <p wire:key="correspondence-progress-remaining" class="font-bold">{{ convertToPersian($v['progress']['remaining']) }} امضا باقی مانده</p>
                     @endif
@@ -104,7 +104,7 @@
             @endif
 
             @if($v['versions'] !== [])
-                <div wire:key="correspondence-versions" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-3 flex flex-col gap-2">
+                <div wire:key="correspondence-versions" class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-3 flex flex-col gap-2">
                     <div class="flex items-center justify-between gap-2">
                         <p class="text-sm font-bold">نسخه‌ها</p>
                         @unless($beside)
@@ -126,7 +126,7 @@
             @endif
 
             @if($v['events'] !== [])
-                <div wire:key="correspondence-timeline" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-3 flex flex-col gap-1">
+                <div wire:key="correspondence-timeline" class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-3 flex flex-col gap-1">
                     @if($v['events_hidden'] > 0)
                         <p wire:key="correspondence-timeline-hidden" class="text-xs text-[var(--md-sys-color-on-surface-variant)]">{{ convertToPersian($v['events_hidden']) }} رویداد قدیمی‌تر نمایش داده نمی‌شود.</p>
                     @endif
@@ -137,14 +137,14 @@
             @endif
 
             @if($v['comment'])
-                <div wire:key="correspondence-comment" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-3 flex flex-col gap-2">
+                <div wire:key="correspondence-comment" class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-3 flex flex-col gap-2">
                     <x-ui.forms.textarea label="نظر" name="commentText" wire:model="commentText"/>
-                    <x-ui.buttons.form type="button" variant="tonal" icon="send" loading="commentLetter" wire:click="commentLetter">ثبت نظر</x-ui.buttons.form>
+                    <x-ui.buttons.form type="button" variant="tonal" icon="task_alt" loading="commentLetter" wire:click="commentLetter">ثبت نظر</x-ui.buttons.form>
                 </div>
             @endif
 
             @if($v['delivery'] !== [] || $v['manual'])
-                <div wire:key="correspondence-delivery" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-3 flex flex-col gap-2">
+                <div wire:key="correspondence-delivery" class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-3 flex flex-col gap-2">
                     <p class="text-sm font-bold">تحویل به گیرنده پس از تأیید</p>
                     <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">پس از تأیید نهایی، نامه را برای هر گیرنده بفرستید یا تحویل خارج از سامانه را ثبت کنید. تا پایان اعتبار یا لغو پیوند، هرکس آن را داشته باشد می‌تواند نامه را بدون ورود به سامانه باز کند. اگر گیرنده پیوند را برای شخص دیگری بفرستد، او هم می‌تواند نامه را ببیند.</p>
                     @foreach($v['delivery'] as $item)
@@ -209,7 +209,7 @@
             @endif
 
             @if($beside)
-                <div wire:key="correspondence-diff-beside" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-3 flex flex-col gap-2">
+                <div wire:key="correspondence-diff-beside" class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-3 flex flex-col gap-2">
                     <p class="text-sm font-bold">تغییرات نسبت به نسخهٔ قبل</p>
                     @include('livewire.dashboard.correspondence.diff', ['toggle' => false])
                 </div>
@@ -238,7 +238,7 @@
                 @endif
                 @if($v['route'])
                     <x-ui.buttons.form wire:key="correspondence-route-open" type="button" variant="primary" icon="forward_to_inbox" x-on:click="openModal('correspondence-route')">ارجاع</x-ui.buttons.form>
-                    <x-ui.buttons.form wire:key="correspondence-close-incoming" type="button" variant="tonal" icon="task_alt" loading="closeLetter" x-on:click="{{ confirmDialog('closeLetter', 'بستن', 'رسیدگی به نامه تمام شده و بسته شود؟ پس از بستن، ویرایش و ارجاع دوبارهٔ آن ممکن نیست.') }}">بستن</x-ui.buttons.form>
+                    <x-ui.buttons.form wire:key="correspondence-close-incoming" type="button" variant="tonal" icon="check" loading="closeLetter" x-on:click="{{ confirmDialog('closeLetter', 'بستن', 'رسیدگی به نامه تمام شده و بسته شود؟ پس از بستن، ویرایش و ارجاع دوبارهٔ آن ممکن نیست.') }}">بستن</x-ui.buttons.form>
                     <x-ui.buttons.form wire:key="correspondence-void-incoming" type="button" variant="ghost" loading="voidLetter" x-on:click="{{ confirmDialog('voidLetter', 'ابطال', 'این نامه باطل شود؟ شمارهٔ آن محفوظ می‌ماند.', null, 'dispatch', 'danger') }}">ابطال</x-ui.buttons.form>
                 @endif
                 @if($v['correct'] && !$correcting)
@@ -247,7 +247,7 @@
             </div>
 
             @if($v['correct'] && $correcting)
-                <div wire:key="correspondence-registration-panel" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-3 flex flex-col gap-2">
+                <div wire:key="correspondence-registration-panel" class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-3 flex flex-col gap-2">
                     <x-ui.forms.input label="{{ __('resources/correspondence/strings.fields.subject') }}" name="correction.subject" wire:model="correction.subject"/>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <x-ui.forms.input label="شماره نامهٔ فرستنده" name="correction.their_number" dir="ltr" wire:model="correction.their_number"/>
@@ -255,14 +255,14 @@
                     </div>
                     <x-ui.forms.input label="فرستنده" name="correction.sender" wire:model="correction.sender"/>
                     <div class="flex flex-wrap gap-2">
-                        <x-ui.buttons.form type="button" variant="primary" icon="check" loading="correctRegistration" wire:click="correctRegistration">ثبت اصلاح</x-ui.buttons.form>
+                        <x-ui.buttons.form type="button" variant="primary" icon="task_alt" loading="correctRegistration" wire:click="correctRegistration">ثبت اصلاح</x-ui.buttons.form>
                         <x-ui.buttons.form type="button" variant="ghost" wire:click="cancelCorrection">انصراف</x-ui.buttons.form>
                     </div>
                 </div>
             @endif
 
             @if($v['wet'])
-                <div wire:key="correspondence-wet-steps" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-3 flex flex-wrap items-center gap-2">
+                <div wire:key="correspondence-wet-steps" class="rounded-2xl bg-[var(--md-sys-color-surface)] p-3 flex flex-wrap items-center gap-2">
                     <p class="text-sm font-bold w-full">امضای دستی</p>
                     <p class="text-xs text-[var(--md-sys-color-on-surface-variant)] w-full">ابتدا نامه را چاپ کنید و «چاپ شد» را بزنید. پس از گرفتن امضا روی کاغذ، «امضای دستی ثبت شد» را بزنید.</p>
                     <x-ui.buttons.form type="button" variant="tonal" icon="{{ $v['printed'] ? 'task_alt' : 'print' }}" loading="markPrinted" wire:click="markPrinted" :disabled="$v['printed']">۱. چاپ شد</x-ui.buttons.form>
@@ -355,7 +355,7 @@
             @endforeach
 
             @if($v['approve'])
-                <div wire:key="correspondence-mobile-bar" class="md:hidden fixed inset-x-0 bottom-20 z-20 print:hidden border-t border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] px-4 py-3 flex items-center justify-between gap-2">
+                <div wire:key="correspondence-mobile-bar" class="md:hidden fixed inset-x-0 bottom-7 z-20 print:hidden border-t border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] px-4 py-3 flex items-center justify-between gap-2">
                     <div class="min-w-0">
                         <p class="text-sm font-bold truncate"><bdi>{{ $row['subject'] }}</bdi></p>
                         <p class="text-xs text-[var(--md-sys-color-on-surface-variant)] truncate"><bdi>{{ $row['number'] ?: '—' }}</bdi> · <bdi>{{ $row['awaiting'] }}</bdi></p>

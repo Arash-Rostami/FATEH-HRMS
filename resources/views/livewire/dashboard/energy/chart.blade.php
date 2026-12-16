@@ -3,7 +3,7 @@
          @keydown.escape.window="onEscape($event)">
     @if(empty($latestTest))
         <div wire:key="energy-chart-empty"
-            class="flex flex-col items-center justify-center min-h-[400px] rounded-2xl border border-[var(--md-sys-color-outline-variant)]/50 bg-[var(--md-sys-color-surface)] p-8 text-center shadow-sm"
+            class="flex flex-col items-center justify-center min-h-[400px] rounded-2xl bg-[var(--md-sys-color-surface)] p-8 text-center shadow-sm"
             role="status" aria-label="داده‌ای موجود نیست">
             <span class="material-symbols-rounded text-6xl text-[var(--md-sys-color-on-surface-variant)] mb-4"
                   aria-hidden="true">query_stats</span>
@@ -21,11 +21,12 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-6 items-start flex-1 min-h-[300px] w-full">
             <div class="order-2 lg:order-1 h-full w-full">
 
-                <div data-widget="history" :class="{ 'max-widget': maximizedWidget === 'history' }" class="w-full h-full rounded-2xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface)] shadow-sm flex flex-col">
+                <div data-widget="history" :class="{ 'max-widget': maximizedWidget === 'history' }" class="group relative overflow-hidden w-full h-full rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm flex flex-col">
+                    <x-ui.card-bar/>
                     <header
                         class="px-5 py-4 border-b border-[var(--md-sys-color-outline-variant)]/30 flex items-center gap-3 bg-[var(--md-sys-color-surface)] rounded-t-2xl">
                         <div
-                            class="flex size-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-secondary-container)]/60 text-[var(--md-sys-color-on-secondary-container)]">
+                            class="flex size-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-secondary-container)]/60 text-[var(--md-sys-color-on-secondary-container)]">
                             <span class="material-symbols-rounded text-base" aria-hidden="true">trending_up</span>
                         </div>
                         <h2 class="text-sm font-semibold text-[var(--md-sys-color-on-surface)]">روند ۱۸ ماه اخیر</h2>
@@ -44,7 +45,8 @@
 
             <div class="order-1 lg:order-2 h-full w-full flex flex-col gap-5 lg:gap-6">
 
-                <div data-widget="score" :class="{ 'max-widget': maximizedWidget === 'score' }" class="w-full flex-1 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/40 p-5 lg:p-8 overflow-hidden shadow-sm flex flex-col items-center text-center relative justify-center bg-[var(--md-sys-color-surface)]">
+                <div data-widget="score" :class="{ 'max-widget': maximizedWidget === 'score' }" class="group w-full flex-1 rounded-2xl p-5 lg:p-8 overflow-hidden shadow-sm flex flex-col items-center text-center relative justify-center bg-[var(--md-sys-color-surface)]">
+                    <x-ui.card-bar/>
                     <x-ui.modals.maximize-button toggle="toggleMaximize('score')" state="maximizedWidget === 'score'" size="widget"/>
 
                     <div
@@ -67,10 +69,28 @@
                                 <div class="absolute inset-0 rounded-full border-2 border-white/20"></div>
                             </div>
                             <h3 class="text-lg font-bold text-[var(--md-sys-color-on-surface)]">شاخص کل عملکرد</h3>
-                            <p class="text-sm font-medium mt-2 px-4 py-1.5 rounded-full bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] inline-flex items-center gap-2">
+                            <p class="text-sm font-medium mt-2 px-4 py-1.5 rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] inline-flex items-center gap-2">
                                 <span class="size-2 rounded-full bg-[var(--md-sys-color-primary)] animate-pulse"></span>
                                 {{ $presenter->getOverallMessage($overall) }}
                             </p>
+                            @php
+                                $trend = $presenter->trendHint($personalHistory);
+                                $cooldown = $presenter->cooldownHint($latestTest['completed_at'] ?? null);
+                            @endphp
+                            <div wire:key="energy-score-hints" class="mt-3 flex flex-wrap items-center justify-center gap-2">
+                                @if($trend)
+                                    <span wire:key="energy-score-trend" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]">
+                                        <span class="material-symbols-rounded text-[14px]" aria-hidden="true">{{ $trend['icon'] }}</span>
+                                        {{ $trend['text'] }}
+                                    </span>
+                                @endif
+                                @if($cooldown)
+                                    <span wire:key="energy-score-cooldown" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]">
+                                        <span class="material-symbols-rounded text-[14px]" aria-hidden="true">hourglass_bottom</span>
+                                        {{ $cooldown }}
+                                    </span>
+                                @endif
+                            </div>
                         </div>
                     </div>
 
@@ -83,9 +103,9 @@
                                 $sectionTitle = $presenter->formatSectionTitle($sections[$dim] ?? $dim);
                             @endphp
                             <div
-                                class="flex flex-col items-center justify-center gap-1 group bg-[var(--md-sys-color-surface-variant)]/20 p-3 rounded-2xl">
+                                class="flex flex-col items-center justify-center gap-1 group bg-[var(--md-sys-color-surface)] p-3 rounded-2xl shadow-sm">
                                 <div
-                                    class="flex size-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-variant)]/50 text-[var(--md-sys-color-on-surface-variant)] group-hover:bg-[var(--md-sys-color-primary-container)] group-hover:text-[var(--md-sys-color-on-primary-container)] transition-colors">
+                                    class="flex size-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)]/50 text-[var(--md-sys-color-on-surface-variant)] group-hover:bg-[var(--md-sys-color-primary-container)] group-hover:text-[var(--md-sys-color-on-primary-container)] transition-colors">
                                     <span class="material-symbols-rounded text-base"
                                           aria-hidden="true">{{ $presenter->getIcon($dim) }}</span>
                                 </div>
@@ -99,12 +119,13 @@
 
                 @if($isManager && count($teamMembersData))
                     <div wire:key="energy-team-panel" class="w-full flex flex-col">
-                        <div data-widget="team" :class="{ 'max-widget': maximizedWidget === 'team' }" class="w-full rounded-2xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden flex flex-col">
+                        <div data-widget="team" :class="{ 'max-widget': maximizedWidget === 'team' }" class="group relative w-full rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden flex flex-col">
+                            <x-ui.card-bar/>
                             <header
                                 class="px-5 py-3 border-b border-[var(--md-sys-color-outline-variant)]/30 flex items-center justify-between bg-[var(--md-sys-color-primary)]/60 top-0 z-10 rounded-t-2xl">
                                 <div class="flex items-center gap-2">
                                     <div
-                                        class="flex size-7 items-center justify-center rounded-xl bg-[var(--md-sys-color-primary-container)]/60 text-[var(--md-sys-color-on-primary-container)]">
+                                        class="flex size-7 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary-container)]/60 text-[var(--md-sys-color-on-primary-container)]">
                                         <span class="material-symbols-rounded text-sm"
                                               aria-hidden="true">group</span>
                                     </div>
@@ -113,7 +134,7 @@
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <span
-                                        class="inline-flex items-center rounded-md bg-[var(--md-sys-color-primary-container)] px-2 py-0.5 text-[11px] font-bold text-[var(--md-sys-color-on-primary-container)]">
+                                        class="inline-flex items-center rounded-lg bg-[var(--md-sys-color-primary-container)] px-2.5 py-1 text-[11px] font-bold text-[var(--md-sys-color-on-primary-container)]">
                                         {{ convertToPersian((string) count($teamMembersData)) }} نفر
                                     </span>
                                     <x-ui.modals.maximize-button toggle="toggleMaximize('team')" state="maximizedWidget === 'team'" size="widget"/>
@@ -129,7 +150,7 @@
                                                 title="{{ $member['name'] }}">{{ $member['name'] }}</td>
                                             <td class="px-5 py-3 text-left w-16">
                                                 <span
-                                                    class="inline-flex min-w-[28px] h-6 items-center justify-center rounded-full px-2 text-xs font-bold shadow-[0_2px_4px_rgba(0,0,0,0.1)]"
+                                                    class="inline-flex min-w-[28px] h-6 items-center justify-center rounded-lg px-2 text-xs font-bold"
                                                     style="background-color: var({{ $presenter->getScoreColorVar($member['scores']['overall'] ?? 0) }}, var(--md-sys-color-primary)); color: var({{ str_replace('color-', 'color-on-', $presenter->getScoreColorVar($member['scores']['overall'] ?? 0)) }}, var(--md-sys-color-on-primary));">
                                                     {{ isset($member['scores']['overall']) ? convertToPersian($member['scores']['overall']) : '-' }}
                                                 </span>
@@ -145,9 +166,10 @@
             </div>
 
             <div class="order-3 h-full w-full">
-                <div data-widget="radar" :class="{ 'max-widget': maximizedWidget === 'radar' }" class="w-full h-full rounded-2xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface)] shadow-sm flex flex-col">
+                <div data-widget="radar" :class="{ 'max-widget': maximizedWidget === 'radar' }" class="group relative overflow-hidden w-full h-full rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm flex flex-col">
+                    <x-ui.card-bar/>
                     <header class="px-5 py-4 border-b border-[var(--md-sys-color-outline-variant)]/30 flex items-center gap-3 bg-[var(--md-sys-color-surface)] rounded-t-2xl">
-                        <div class="flex size-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-tertiary-container)]/60 text-[var(--md-sys-color-on-tertiary-container)]">
+                        <div class="flex size-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-tertiary-container)]/60 text-[var(--md-sys-color-on-tertiary-container)]">
                             <span class="material-symbols-rounded text-base" aria-hidden="true">radar</span>
                         </div>
                         <h2 class="text-sm font-semibold text-[var(--md-sys-color-on-surface)]">مقایسه سازمانی</h2>
@@ -164,62 +186,35 @@
         </div>
 
         @if(count($personalHistory))
-            <div wire:key="energy-history-panel" class="rounded-2xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden"
-                 x-data="{ open: false }">
-                <button type="button" @click="open = !open" :aria-expanded="open"
-                        class="w-full px-5 py-4 flex flex-wrap items-center gap-3 text-right">
-                    <div class="flex size-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] shrink-0">
-                        <span class="material-symbols-rounded text-base" aria-hidden="true">history</span>
-                    </div>
-                    <h2 class="text-sm font-semibold text-[var(--md-sys-color-on-surface)]">پاسخ‌نامه‌های من</h2>
-                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">
-                        {{ convertToPersian((string) count($personalHistory)) }}
-                    </span>
-                    @php
-                        $extremes = $presenter->historyExtremes($personalHistory);
-                        $bestEntry = $extremes['best'];
-                        $worstEntry = $extremes['worst'];
-                    @endphp
-                    <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-[var(--md-sys-color-primary-container)]/60 text-[var(--md-sys-color-on-primary-container)]"
-                          title="بهترین امتیاز کل پاسخ‌نامه‌های شما">
-                        <span class="material-symbols-rounded text-[13px]" aria-hidden="true">arrow_upward</span>
-                        بهترین کل: {{ convertToPersian((string) $bestEntry['overall']) }} ({{ toJalali($bestEntry['completed_at'], 'j F Y') }})
-                    </span>
-                    @if(count($personalHistory) > 1)
-                        <span wire:key="energy-history-worst" class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-[var(--md-sys-color-error-container)]/60 text-[var(--md-sys-color-on-error-container)] opacity-90"
-                              title="کمترین امتیاز کل پاسخ‌نامه‌های شما">
-                            <span class="material-symbols-rounded text-[13px]" aria-hidden="true">arrow_downward</span>
-                            کم‌امتیازترین: {{ convertToPersian((string) $worstEntry['overall']) }} ({{ toJalali($worstEntry['completed_at'], 'j F Y') }})
-                        </span>
-                    @endif
-                    <span class="material-symbols-rounded text-[18px] text-[var(--md-sys-color-on-surface-variant)] transition-transform duration-200 mr-auto"
-                          :class="open && 'rotate-180'">expand_more</span>
-                </button>
-                <div x-show="open" x-collapse x-cloak class="px-5 pb-5 space-y-2">
+            <x-ui.tools-panel wire:key="energy-history-panel" icon="history" title="پاسخ‌نامه‌های من"
+                              :hint="$presenter->historyHint($personalHistory)" class="!overflow-visible">
+                <div class="space-y-2">
                     @foreach($personalHistory as $entry)
-                        <div class="rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30 bg-[var(--md-sys-color-surface-container-low)] p-4">
+                        <div class="rounded-xl bg-[var(--md-sys-color-surface-container-highest)] p-4">
                             <div class="flex items-center justify-between gap-2 mb-2">
                                 <span class="text-[12px] font-bold text-[var(--md-sys-color-on-surface)]">
                                     {{ toJalali($entry['completed_at'], 'j F Y') }}
                                 </span>
-                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
+                                <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
                                     کل: {{ convertToPersian((string) $entry['overall']) }}
                                 </span>
                             </div>
-                            <p class="text-[11.5px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">
-                                @foreach($entry['choices'] as $cat => $text)
-                                    @if($text)
-                                        <span class="inline-block me-3">
-                                            <b>{{ $presenter->formatSectionTitle($sections[$cat] ?? $cat) }}:</b>
-                                            {{ $text }}
-                                        </span>
-                                    @endif
+                            <div class="text-[11.5px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">
+                                @foreach($entry['choices'] as $cat => $options)
+                                    <div>
+                                        <b>{{ $presenter->formatSectionTitle($sections[$cat] ?? $cat) }}:</b>
+                                        <ul class="list-disc ps-5">
+                                            @foreach($options as $option)
+                                                <li>{{ $option }}</li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
                                 @endforeach
-                            </p>
+                            </div>
                         </div>
                     @endforeach
                 </div>
-            </div>
+            </x-ui.tools-panel>
         @endif
 
         </div>

@@ -18,7 +18,7 @@
         ['icon' => 'bookmark', 'color' => 'secondary', 'label' => 'نشان کردن پرسش', 'text' => 'در بخش پاسخ، «نشان کردن» را بزنید. برای دیدن پرسش‌هایی که نشان کرده‌اید، «فقط نشان‌شده‌ها» را روشن کنید. نشان‌ها در همین مرورگر می‌مانند.'],
         ['icon' => 'content_copy', 'color' => 'tertiary', 'label' => 'کپی پرسش و پاسخ', 'text' => 'در بخش پاسخ، «کپی» را بزنید تا بتوانید متن سادهٔ پرسش و پاسخ را جای دیگری بچسبانید.'],
         ['icon' => 'edit_calendar', 'color' => 'secondary', 'label' => 'برچسب ثبت/به‌روزرسانی', 'text' => 'برچسبِ هر کارت می‌گوید پرسش «ثبت» شده (هرگز ویرایش نشده، با تاریخ ایجاد) یا «به‌روزرسانی» شده (حداقل یک‌بار ویرایش، با تاریخ آخرین ویرایش و رنگ متفاوت).'],
-        ['icon' => 'view_list', 'color' => 'primary', 'label' => 'بارگذاری بیشتر', 'text' => 'فهرست با ' . convertToPersian('10') . ' ردیف شروع می‌شود و دکمهٔ «بارگذاری بیشتر» هر بار ' . convertToPersian('10') . ' ردیف دیگر می‌آورد. در حالت تمرکز، اندازهٔ صفحه به ' . convertToPersian('50') . ' ردیف افزایش می‌یابد.'],
+        ['icon' => 'view_list', 'color' => 'primary', 'label' => 'نمایش بیشتر', 'text' => 'فهرست با ' . convertToPersian('10') . ' پرسش شروع می‌شود و «نمایش بیشتر» هر بار ' . convertToPersian('10') . ' پرسش دیگر نشان می‌دهد. در حالت تمرکز، هر صفحه تا ' . convertToPersian('50') . ' پرسش دارد.'],
     ];
 
     $notes = [
@@ -30,7 +30,7 @@
 @endphp
 
 <div x-data="{ tab: 'search' }">
-    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
         @foreach($tabs as $tab)
             <button
                 type="button"
@@ -56,7 +56,7 @@
                     'error' => 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]',
                 };
             @endphp
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $s['icon'] }}</span>
                 </div>
@@ -78,7 +78,7 @@
                     'error' => 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]',
                 };
             @endphp
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $s['icon'] }}</span>
                 </div>

@@ -15,7 +15,7 @@
                 'primary' => 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]',
             };
         @endphp
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses }}">
                 <span class="material-symbols-rounded text-[16px]">{{ $row['icon'] }}</span>
             </div>
@@ -61,7 +61,7 @@
         </div>
         <div class="flex items-start gap-2 px-1">
             <span class="material-symbols-rounded text-[15px] mt-0.5 text-[var(--md-sys-color-on-surface-variant)] opacity-70">event</span>
-            <p class="text-[11.5px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">برای دیدن سندهای بیشتر در بازهٔ دلخواه، اول فیلتر تاریخ را اعمال کنید و بعد «بارگذاری بیشتر» را بزنید.</p>
+            <p class="text-[11.5px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">بازهٔ تاریخ را انتخاب کنید. برای دیدن اسناد بیشتر در همان بازه، «نمایش بیشتر» را بزنید.</p>
         </div>
     </div>
 </div>

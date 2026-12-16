@@ -71,7 +71,7 @@ class Main extends Component
     #[\Livewire\Attributes\Session]
     #[Url(as: 'tab')]
     public string $activeTab = 'my-tasks';
-    public int $perPage = 4;
+    public int $perPage = TaskBoardPresenter::CARD_PER_PAGE;
     #[Url(as: 'view', except: 'card')]
     public string $viewMode = 'card';
     #[Locked]

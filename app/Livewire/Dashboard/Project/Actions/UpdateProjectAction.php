@@ -46,7 +46,7 @@ class UpdateProjectAction
 
         if (!$candidate || !$project->isVisibleTo($candidate)) {
             throw ValidationException::withMessages([
-                'projectForm.ownerId' => 'مالک جدید باید عضو فعال این پروژه باشد.',
+                'projectForm.ownerId' => 'مالک جدید باید عضو فعال این پروژه باشد',
             ]);
         }
 
@@ -61,7 +61,7 @@ class UpdateProjectAction
 
         if ($current && $current->updated_at->timestamp !== $form->updatedAt) {
             throw ValidationException::withMessages([
-                'form' => 'پروژه پس از باز شدن این فرم تغییر کرده است. صفحه را تازه کنید و تغییرهایتان را دوباره وارد کنید.',
+                'form' => 'پروژه پس از باز شدن این فرم تغییر کرده است. صفحه را تازه کنید و تغییرهایتان را دوباره وارد کنید',
             ]);
         }
     }

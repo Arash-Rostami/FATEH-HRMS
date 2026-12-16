@@ -8,9 +8,10 @@ export const normalize = (value) => (value ?? '').toString().trim().toLowerCase(
     .replace(KAF_REGEX, 'ک')
     .replace(ZWNJ_REGEX, ' ');
 
-export default function memberPicker({ model, rows = [], server = false, mode = 'multi', page = PAGE_SIZE, disabled = false, hasNone = false, deptModel = '', searchModel = '' } = {}) {
+export default function memberPicker({ model, rows = [], server = false, mode = 'multi', page = PAGE_SIZE, disabled = false, hasNone = false, deptModel = '', searchModel = '', collapsed = false, limit = 0, labels = {}, noneLabel = '' } = {}) {
     const meta = rows.map((row) => ({
         id: String(row.id),
+        name: String(row.name ?? ''),
         dept: String(row.dept ?? ''),
         key: normalize(row.name),
     }));
@@ -20,6 +21,8 @@ export default function memberPicker({ model, rows = [], server = false, mode = 
         memberQuery: '',
         dept: '',
         onlySelected: false,
+        open: !collapsed,
+        seen: { ...labels },
         shown: page,
         busy: false,
         disabled,
@@ -30,6 +33,7 @@ export default function memberPicker({ model, rows = [], server = false, mode = 
         firstId: null,
         matched: 0,
         selected: {},
+        capped: false,
         loaded: [],
         more: false,
 
@@ -51,7 +55,8 @@ export default function memberPicker({ model, rows = [], server = false, mode = 
             });
         },
 
-        sync(ids, more, disabled = this.disabled) {
+        sync(ids, more, disabled = this.disabled, names = {}) {
+            Object.assign(this.seen, names);
             this.loaded = ids.map(String);
             this.more = more;
             this.disabled = disabled;
@@ -73,10 +78,29 @@ export default function memberPicker({ model, rows = [], server = false, mode = 
             for (const id of this.selectedIds) selected[id] = true;
 
             this.selected = selected;
+            this.capped = limit > 0 && this.selectedIds.length >= limit;
+        },
+
+        isLocked(id) {
+            return this.capped && !this.selected[id];
         },
 
         get selectedCount() {
             return this.server ? this.selectedIds.length : this.selectedIds.filter((id) => known[id]).length;
+        },
+
+        get selectedNames() {
+            const lookup = { ...this.seen };
+
+            for (const row of this.meta) lookup[row.id] = row.name;
+
+            return this.selectedIds.map((id) => lookup[id]).filter(Boolean);
+        },
+
+        get selectionLabel() {
+            if (noneLabel && this.selectedIds.length === 0) return noneLabel;
+
+            return `${this.selectedCount} انتخاب شده`;
         },
 
         get currentDept() {
@@ -133,6 +157,8 @@ export default function memberPicker({ model, rows = [], server = false, mode = 
         },
 
         get allSelected() {
+            if (limit > 0 && this.currentDept === '' && this.selectedIds.length >= limit) return true;
+
             const dept = this.currentDept;
             let total = 0;
 

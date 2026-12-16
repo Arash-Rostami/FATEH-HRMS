@@ -129,7 +129,7 @@ class TabsTest extends TestCase
         }
     }
 
-    public function test_bottom_nav_splits_tabs_across_both_paging_pages()
+    public function test_rail_lists_every_tab_including_the_last()
     {
         $user = User::factory()->create(['status' => 'active']);
 

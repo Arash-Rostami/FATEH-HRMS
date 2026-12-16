@@ -25,12 +25,7 @@ class RatingForm extends Form
             'score.integer' => 'یکی از امتیازهای ۱ تا ۵ را انتخاب کنید.',
             'score.min' => 'کمترین امتیاز ۱ است.',
             'score.max' => 'بیشترین امتیاز ۵ است.',
-            'comment.max' => 'توضیح را در حداکثر ۱۰۰۰ نویسه بنویسید.',
+            'comment.max' => 'توضیح را در حداکثر ۱۰۰۰ کاراکتر بنویسید.',
         ];
-    }
-
-    public function validated(): void
-    {
-        $this->validate();
     }
 }

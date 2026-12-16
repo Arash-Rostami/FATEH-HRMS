@@ -20,7 +20,7 @@
             <input type="file" accept="{{ $accept }}" class="hidden" @change="pickMedia('{{ $kind }}', $event)">
         </label>
         <button x-show="{{ $url }}" x-cloak @click="clearMedia('{{ $kind }}')"
-                class="w-8 h-8 rounded-xl flex items-center justify-center text-gray-500 hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                class="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 hover:text-red-500 hover:bg-red-500/10 transition-colors"
                 title="{{ $removeTitle }}">
             <span class="material-symbols-rounded text-[18px]">delete</span>
         </button>

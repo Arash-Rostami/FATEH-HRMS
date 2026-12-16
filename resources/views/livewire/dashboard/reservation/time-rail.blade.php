@@ -1,11 +1,12 @@
     <div
         wire:key="reservation-avantgarde-time-rail-{{ $this->activeTab }}-{{ $this->open ?? 'none' }}-{{ $this->date }}-{{ md5(json_encode($timeRail['busyIdx'])) }}"
-        class="rounded-2xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface)] p-4"
+        class="rounded-2xl bg-[var(--md-sys-color-surface)] p-4 shadow-sm"
         x-data="reservationTimeRail(@js($timeRail['slots']), @js($timeRail['busyIdx']), {{ $timeRail['nowIdx'] ?? 'null' }}, {{ $timeRail['startIdx'] }}, {{ $timeRail['endIdx'] }})"
         x-on:mousemove.window="onMove"
         x-on:touchmove.window="onMove"
         x-on:mouseup.window="onUp"
         x-on:touchend.window="onUp"
+        x-on:touchcancel.window="onCancel"
     >
         <label class="text-[11px] uppercase tracking-widest font-bold text-[var(--md-sys-color-primary)] flex items-center gap-2 mb-4">
             <span class="material-symbols-rounded text-[16px]">schedule</span>
@@ -29,7 +30,7 @@
             @endif
 
             <div
-                class="absolute top-1/2 w-6 h-6 rounded-sm bg-[var(--md-sys-color-primary)] border-2 border-[var(--md-sys-color-surface)] ring-1 ring-[color-mix(in_srgb,var(--md-sys-color-primary)_50%,transparent)] shadow-[0_8px_20px_color-mix(in_srgb,var(--md-sys-color-primary)_35%,transparent)] -translate-y-1/2 translate-x-1/2 cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]/60"
+                class="absolute top-1/2 w-6 h-6 rounded-lg bg-[var(--md-sys-color-primary)] -translate-y-1/2 translate-x-1/2 cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]/60"
                 :class="dragging === 'start' ? 'scale-110' : ''"
                 :style="`right: ${pct(startIdx)}%;`"
                 role="slider" aria-label="ساعت شروع" tabindex="0"
@@ -40,7 +41,7 @@
                 x-on:keydown.arrow-right.prevent="nudge('start', -1)"
             ></div>
             <div
-                class="absolute top-1/2 w-6 h-6 rounded-sm bg-[var(--md-sys-color-primary)] border-2 border-[var(--md-sys-color-surface)] ring-1 ring-[color-mix(in_srgb,var(--md-sys-color-primary)_50%,transparent)] shadow-[0_8px_20px_color-mix(in_srgb,var(--md-sys-color-primary)_35%,transparent)] -translate-y-1/2 translate-x-1/2 cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]/60"
+                class="absolute top-1/2 w-6 h-6 rounded-lg bg-[var(--md-sys-color-primary)] -translate-y-1/2 translate-x-1/2 cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]/60"
                 :class="dragging === 'end' ? 'scale-110' : ''"
                 :style="`right: ${pct(endIdx)}%;`"
                 role="slider" aria-label="ساعت پایان" tabindex="0"
@@ -59,10 +60,10 @@
         </div>
 
         <div class="flex justify-between items-center gap-2 mt-3 text-[13px] font-black">
-            <span class="px-3 py-1.5 rounded-[14px] bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] ring-1 ring-[color-mix(in_srgb,var(--md-sys-color-primary)_25%,transparent)]" x-text="fa(slots[startIdx] ?? '')"></span>
-            <span class="flex-1 text-center min-w-0 px-3 py-1.5 rounded-[14px] text-[11px] font-bold truncate ring-1"
-                :class="conflict() ? 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)] ring-[color-mix(in_srgb,var(--md-sys-color-error)_30%,transparent)]' : 'bg-[var(--md-sys-color-surface-container-low)] text-[var(--md-sys-color-on-surface-variant)] ring-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)]'"
+            <span class="px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]" x-text="fa(slots[startIdx] ?? '')"></span>
+            <span class="flex-1 text-center min-w-0 px-2.5 py-1 rounded-lg text-[11px] font-bold truncate"
+                :class="conflict() ? 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]' : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]'"
                 x-text="conflict() ? 'تداخل با رزرو فعلی' : 'مدت: ' + duration()"></span>
-            <span class="px-3 py-1.5 rounded-[14px] bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] ring-1 ring-[color-mix(in_srgb,var(--md-sys-color-primary)_25%,transparent)]" x-text="fa(slots[endIdx] ?? '')"></span>
+            <span class="px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]" x-text="fa(slots[endIdx] ?? '')"></span>
         </div>
     </div>

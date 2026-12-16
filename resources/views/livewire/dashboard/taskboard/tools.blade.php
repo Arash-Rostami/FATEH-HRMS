@@ -1,8 +1,11 @@
 <div class="relative flex w-full flex-col gap-3">
-    <section class="relative z-30 {{ $presenter->toolbarSurface() }} transition-all duration-300"
-             :class="headerDeclutter ? 'h-0! py-0! overflow-hidden! pointer-events-none! shadow-none!' : ''">
-        <div class="flex w-full flex-col">
-            <div class="flex w-full items-center justify-end px-3 py-2 lg:px-4">
+    <x-ui.buttons.form wire:key="taskboard-tools-declutter" variant="tonal" size="sm-icon" icon="unfold_more" x-on:click="toggleHeaderDeclutter()" x-bind:aria-pressed="headerDeclutter"
+                       aria-label="نمایش نوار ابزار" title="نمایش نوار ابزار"
+                       x-show="headerDeclutter" x-cloak class="self-end [&_span]:rotate-90"/>
+
+    <x-ui.tools-panel wire:key="taskboard-tools-panel" x-show="!headerDeclutter" x-cloak class="z-30 !overflow-visible [&>div:first-child]:inset-x-4" hintShort="برای جستجو و فیلتر، دکمه پایین را بزنید" hint="ابزارهای اولیه در همین بخش در دسترس هستند؛ برای جستجو، فیلترها و سایر امکانات، روی دکمه پایین صفحه کلیک کنید.">
+        <div class="flex w-full flex-col gap-3">
+            <div class="flex w-full items-center justify-end">
                     <x-ui.table.tools :maximize="false" class="!w-auto">
                         @if($viewMode === 'card')
                             <div wire:key="taskboard-tools-card" class="contents">
@@ -29,53 +32,41 @@
                         <span aria-hidden="true" class="mx-1 h-4 w-px shrink-0 bg-[var(--md-sys-color-outline-variant)]/40 max-sm:hidden"></span>
 
                         @if($viewMode !== 'timeline')
-                            <button type="button" wire:key="taskboard-tools-selection"
-                                    wire:click="toggleSelectionMode"
-                                    title="انتخاب گروهی" aria-label="انتخاب گروهی" aria-pressed="{{ $selectionMode ? 'true' : 'false' }}"
-                                    class="inline-flex items-center justify-center gap-0.5 p-1 rounded-lg transition-colors normal-case {{ $selectionMode ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]' : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]' }}">
-                                <span class="material-symbols-rounded text-[18px] leading-none">{{ $selectionMode ? 'close' : 'checklist' }}</span>
+                            <x-ui.buttons.form wire:key="taskboard-tools-selection" variant="ghost" size="sm-icon" :icon="$selectionMode ? 'close' : 'checklist'"
+                                               wire:click="toggleSelectionMode" title="انتخاب گروهی" aria-label="انتخاب گروهی" aria-pressed="{{ $selectionMode ? 'true' : 'false' }}"
+                                               class="{{ $selectionMode ? '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' : '' }}">
                                 @if($selectionMode)
-                                    <span wire:key="taskboard-selection-count" class="text-[10px] font-bold leading-none">{{ convertToPersian(count($selectedTasks ?? [])) }}</span>
+                                    <span wire:key="taskboard-selection-count" class="absolute -top-1.5 -left-1.5 rounded-lg bg-[var(--md-sys-color-tertiary)] px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-[var(--md-sys-color-on-tertiary)]">{{ convertToPersian(count($selectedTasks ?? [])) }}</span>
                                 @endif
-                            </button>
+                            </x-ui.buttons.form>
                         @endif
 
-                        <button type="button"
-                                wire:click="exportTasks" wire:loading.attr="disabled" wire:target="exportTasks"
-                                title="خروجی اکسل همهٔ وظایف من" aria-label="خروجی اکسل همهٔ وظایف من"
-                                class="inline-flex items-center justify-center p-1 rounded-lg transition-colors normal-case text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]">
-                            <span class="material-symbols-rounded text-[18px] leading-none">download</span>
-                        </button>
+                        <x-ui.buttons.form wire:key="taskboard-tools-export" variant="ghost" size="sm-icon" icon="download" wire:click="exportTasks" loading="exportTasks"
+                                           title="خروجی اکسل همهٔ وظایف من" aria-label="خروجی اکسل همهٔ وظایف من"/>
 
                         <span aria-hidden="true" class="mx-1 h-4 w-px shrink-0 bg-[var(--md-sys-color-outline-variant)]/40 max-sm:hidden"></span>
 
-                        <button type="button"
-                                wire:click="switchTab('{{ $this->isMyTasks ? 'assigned-tasks' : 'my-tasks' }}')"
-                                title="{{ $this->isMyTasks ? 'نمایش وظایف محول‌شده' : 'نمایش وظایف من' }}"
-                                aria-label="{{ $this->isMyTasks ? 'نمایش وظایف محول‌شده' : 'نمایش وظایف من' }}"
-                                class="inline-flex items-center justify-center p-1 rounded-lg transition-colors normal-case {{ $this->isMyTasks ? 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]' : 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]' }}">
-                            <span class="material-symbols-rounded text-[18px] leading-none">{{ $this->isMyTasks ? 'person' : 'assignment_ind' }}</span>
-                        </button>
+                        <x-ui.buttons.form wire:key="taskboard-tools-mine" variant="ghost" size="sm-icon" :icon="$this->isMyTasks ? 'person' : 'assignment_ind'"
+                                           wire:click="switchTab('{{ $this->isMyTasks ? 'assigned-tasks' : 'my-tasks' }}')"
+                                           :title="$this->isMyTasks ? 'نمایش وظایف محول‌شده' : 'نمایش وظایف من'" :aria-label="$this->isMyTasks ? 'نمایش وظایف محول‌شده' : 'نمایش وظایف من'"
+                                           class="{{ $this->isMyTasks ? '' : '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' }}"/>
 
                         @include('livewire.dashboard.taskboard.today')
 
+                        <x-ui.buttons.form wire:key="taskboard-tools-tasksheet" variant="ghost" size="sm-icon" icon="assignment_turned_in" :href="route('tasksheet')" wire:navigate
+                                           title="تسک‌شیت" aria-label="تسک‌شیت"/>
+
                         @if(in_array($viewMode, ['card', 'list', 'table'], true))
-                            <button type="button" wire:key="taskboard-tools-pin"
-                                    @click="toggleFavoritesOnly()" :aria-pressed="showFavoritesOnly"
-                                    :title="showFavoritesOnly ? 'نمایش همهٔ وظایف' : 'فقط وظایف سنجاق‌شده'"
-                                    :aria-label="showFavoritesOnly ? 'نمایش همهٔ وظایف' : 'فقط وظایف سنجاق‌شده'"
-                                    :class="showFavoritesOnly ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]' : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]'"
-                                    class="inline-flex items-center justify-center p-1 rounded-lg transition-colors normal-case">
-                                <span class="material-symbols-rounded text-[18px] leading-none" :class="{ 'font-fill': showFavoritesOnly }">push_pin</span>
-                            </button>
+                            <x-ui.buttons.form wire:key="taskboard-tools-pin" variant="ghost" size="sm-icon" icon="push_pin" @click="toggleFavoritesOnly()" ::aria-pressed="showFavoritesOnly"
+                                               title="فقط وظایف سنجاق‌شده" ::title="showFavoritesOnly ? 'نمایش همهٔ وظایف' : 'فقط وظایف سنجاق‌شده'" ::aria-label="showFavoritesOnly ? 'نمایش همهٔ وظایف' : 'فقط وظایف سنجاق‌شده'"
+                                               ::class="showFavoritesOnly ? '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' : ''"/>
                         @endif
                     </x-ui.table.tools>
             </div>
 
             <x-ui.forms.filters placeholder="جستجو در وظایف..." searchModel="search"
                                 activeCondition="this.$wire.get('activeFilterCount') > 0"
-                                clearAction="this.$wire.call('clearFilters'); this.$wire.set('search', '')"
-                                :declutterHide="true">
+                                clearAction="this.$wire.call('clearFilters'); this.$wire.set('search', '')">
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 px-1 py-2">
                     <div class="min-w-0">
                         <x-ui.forms.select
@@ -185,71 +176,6 @@
                         </div>
                     @endif
 
-                    @if(count($this->labelOptions))
-                        <div
-                            wire:key="taskboard-filter-labels"
-                            class="relative min-w-0 md3-input-group"
-                            x-data="{ open: false }"
-                            @click.away="open = false"
-                        >
-                            <button
-                                type="button"
-                                @click="open = !open"
-                                :aria-expanded="open"
-                                class="md3-input flex w-full appearance-none items-center pr-10 text-right text-sm"
-                            >
-                                <span class="truncate">
-                                    {{ count($labelFilter) ? 'برچسب‌ها (' . count($labelFilter) . ')' : 'برچسب‌ها' }}
-                                </span>
-                            </button>
-
-                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-[var(--md-sys-color-on-surface-variant)]">
-                                <span class="material-symbols-rounded text-[20px]">
-                                    sell
-                                </span>
-                            </div>
-
-                            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[var(--md-sys-color-on-surface-variant)]">
-                                <span
-                                    class="material-symbols-rounded text-[18px]"
-                                    :class="{ 'rotate-180': open }"
-                                >
-                                    expand_more
-                                </span>
-                            </div>
-
-                            <div
-                                x-show="open"
-                                x-cloak
-                                class="absolute z-40 mt-1 w-full overflow-hidden rounded-lg border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-high)] shadow-xl"
-                            >
-                                <div class="max-h-60 overflow-y-auto custom-scrollbar">
-                                    @foreach($this->labelOptions as $label)
-                                        @php($isChecked = in_array($label, $labelFilter, true))
-
-                                        <button
-                                            type="button"
-                                            wire:click="toggleLabelFilter({{ \Illuminate\Support\Js::from($label) }})"
-                                            @class([
-                                                'flex w-full items-center gap-2 px-3 py-2.5 text-right text-xs',
-                                                'bg-[var(--md-sys-color-primary-container)]/50 text-[var(--md-sys-color-on-surface)] font-medium' => $isChecked,
-                                                'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container)]' => !$isChecked,
-                                            ])
-                                        >
-                                            <span class="material-symbols-rounded text-[17px]">
-                                                {{ $isChecked ? 'check_box' : 'check_box_outline_blank' }}
-                                            </span>
-
-                                            <span class="min-w-0 truncate" dir="auto">
-                                                {{ $label }}
-                                            </span>
-                                        </button>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
-                    @endif
-
                     @if(count($this->schemeOptions))
                         <div wire:key="taskboard-filter-scheme" class="min-w-0">
                             <x-ui.forms.select
@@ -344,18 +270,17 @@
                             </x-ui.forms.select>
                         </div>
                     @endif
+
+                    @if(count($this->labelOptions))
+                        <div wire:key="taskboard-filter-labels" class="min-w-0 sm:col-span-2">
+                            <x-dashboard.member-picker model="labelFilter" live size="sm" :search="false" :collapsed="false" listLabel="برچسب‌ها" noResult="برچسبی یافت نشد" icon="sell" :avatars="false" height="max-h-44"
+                                                       :candidates="collect($this->labelOptions)->map(fn ($label) => ['id' => $label, 'name' => $label])->all()"/>
+                        </div>
+                    @endif
                 </div>
             </x-ui.forms.filters>
         </div>
-    </section>
-
-    <button type="button" x-on:click="toggleHeaderDeclutter()" :aria-pressed="headerDeclutter"
-            :aria-label="headerDeclutter ? 'نمایش نوار ابزار' : 'خلوت‌سازی سربرگ'"
-            :title="headerDeclutter ? 'نمایش نوار ابزار' : 'پنهان‌کردن نوار ابزار'"
-            class="absolute top-2 md:-top-8 end-5 z-30 h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] transition-all duration-200 ease-out active:scale-95"
-            :class="headerDeclutter ? 'flex' : 'hidden'">
-        <span class="material-symbols-rounded text-base rotate-90">unfold_more</span>
-    </button>
+    </x-ui.tools-panel>
 
     <div
         x-show="!swipeHintDismissed && $wire.viewMode === 'card'"
@@ -363,7 +288,7 @@
         @click="dismissSwipeHint()"
         role="button"
         aria-label="بستن راهنما"
-        class="mx-auto flex w-max cursor-pointer items-center gap-2 rounded-xl shadow-[0_2px_8px_color-mix(in_srgb,var(--md-sys-color-shadow)_4%,transparent)] bg-[var(--md-sys-color-surface-container)] px-3.5 py-1.5 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] md:hidden"
+        class="mx-auto flex w-max cursor-pointer items-center gap-2 rounded-lg bg-[var(--md-sys-color-surface-container-highest)] px-2.5 py-1 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] md:hidden"
     >
         <span class="material-symbols-rounded text-[14px]">
             chevron_right

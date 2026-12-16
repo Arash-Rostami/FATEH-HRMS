@@ -125,6 +125,7 @@ class NavigationService
                 'subtitle' => 'گزارش‌های رسمی و اسناد بخش‌ها',
                 'icon' => 'video_library',
                 'action' => 'route:knowledge',
+                'module' => 'knowledge',
                 'keywords' => [
                     'report', 'reports', 'analytic', 'analysis', 'statistic', 'data', 'chart', 'metric', 'kpi', 'dashboard',
                     'library', 'knowledge',
@@ -139,6 +140,7 @@ class NavigationService
                 'subtitle' => 'صوت و ویدیوی آموزشی',
                 'icon' => 'video_library',
                 'action' => 'url:/knowledge?tab=media',
+                'module' => 'knowledge',
                 'keywords' => [
                     'media', 'video', 'audio', 'podcast', 'course', 'lesson', 'training', 'knowledge',
                     'رسانه', 'ویدیو', 'ویدئو', 'فیلم', 'صوت', 'پادکست', 'آموزش', 'دوره', 'جلسه', 'آموزشی', 'دانش سازمانی',
@@ -150,6 +152,7 @@ class NavigationService
                 'subtitle' => 'ساخت گزارش ساختاریافته از درخواست و فایل‌ها با هوش مصنوعی',
                 'icon' => 'article',
                 'action' => 'route:ai-report',
+                'module' => 'ai-report',
                 'keywords' => [
                     'ai', 'ai report', 'smart report', 'generate report', 'gpt', 'llm', 'assistant', 'summary', 'summarize', 'analyze file',
                     'گزارش ساز هوشمند', 'گزارش ساز', 'گزارش هوشمند', 'هوش مصنوعی', 'گزارش‌ساز', 'ساخت گزارش', 'تولید گزارش', 'خلاصه', 'خلاصه‌سازی', 'تحلیل فایل', 'گزارش مدیریتی', 'دستیار هوشمند',
@@ -161,6 +164,7 @@ class NavigationService
                 'subtitle' => 'نوشتن، امضا و ارسال نامه‌های اداری و ثبت نامه‌های دریافتی',
                 'icon' => 'mail',
                 'action' => 'route:correspondence',
+                'module' => 'correspondence',
                 'keywords' => [
                     'correspondence', 'letter', 'letters', 'memo', 'sign letter', 'inbox letter',
                     'مکاتبات', 'نامه', 'نامه نگاری', 'نامه‌نگاری', 'نامه اداری', 'امضای نامه', 'دبیرخانه', 'نامه دریافتی',
@@ -172,6 +176,7 @@ class NavigationService
                 'subtitle' => 'برنامه‌های تعاملی HTML سازمان',
                 'icon' => 'rocket_launch',
                 'action' => 'route:launchpad',
+                'module' => 'launchpad',
                 'keywords' => [
                     'launchpad', 'app', 'apps', 'html', 'static app', 'interactive', 'mini app',
                     'پیشخوان', 'پیشخوان برنامه‌ها', 'برنامه', 'برنامه‌ها', 'اپ', 'برنامه تعاملی', 'برنامه‌های سازمانی',
@@ -221,6 +226,7 @@ class NavigationService
                 'subtitle' => 'مخزن متمرکز اسناد رسمی با امضا و پیگیری',
                 'icon' => 'folder_managed',
                 'action' => 'route:dms',
+                'module' => 'dms',
                 'keywords' => [
                     'dms', 'document', 'documents', 'file', 'files', 'archive', 'record', 'records', 'signature', 'workflow',
                     'اسناد', 'سند', 'اسناد رسمی', 'فایل', 'فایل‌ها', 'آرشیو', 'مخزن', 'نامه', 'نامه رسمی', 'امضا',
@@ -233,6 +239,7 @@ class NavigationService
                 'subtitle' => 'درخواست‌های پشتیبانی و دسترسی به واحد فنی',
                 'icon' => 'support_agent',
                 'action' => 'route:ths',
+                'module' => 'ths',
                 'keywords' => [
                     'ths', 'ticket', 'tickets', 'support', 'helpdesk', 'issue', 'incident', 'request', 'service desk',
                     'تیکت', 'پشتیبانی', 'درخواست', 'درخواست پشتیبانی', 'مشکل', 'خطا', 'گزارش مشکل', 'واحد فنی',
@@ -245,6 +252,7 @@ class NavigationService
                 'subtitle' => 'رزرو میز، پارکینگ، خودرو و جلسات کاری',
                 'icon' => 'meeting_room',
                 'action' => 'route:reservation',
+                'module' => 'reservation',
                 'keywords' => [
                     'reservation', 'booking', 'book', 'reserve', 'desk', 'parking', 'car', 'meeting', 'room', 'space',
                     'رزرو', 'رزرو میز', 'رزرو پارکینگ', 'رزرو خودرو', 'رزرو ماشین', 'رزرو جلسه', 'اتاق',
@@ -257,6 +265,7 @@ class NavigationService
                 'subtitle' => 'مدیریت وظایف و پروژه‌ها با متد کانبان',
                 'icon' => 'view_kanban',
                 'action' => 'route:tasks',
+                'module' => 'taskboard',
                 'keywords' => [
                     'task', 'tasks', 'board', 'kanban', 'project', 'todo', 'to do', 'workflow', 'sprint', 'agile',
                     'تسک', 'وظیفه', 'وظایف', 'پروژه', 'بورد', 'کانبان', 'کار', 'کارها', 'انجام', 'پیگیری',
@@ -269,6 +278,7 @@ class NavigationService
                 'subtitle' => 'فضای کاری تیمی با گفتگو، تقویم و گزارش',
                 'icon' => 'workspaces',
                 'action' => 'route:projects',
+                'module' => 'project',
                 'keywords' => [
                     'project', 'projects', 'workspace', 'team', 'collaboration', 'kanban', 'board', 'report', 'activity',
                     'پروژه', 'پروژه‌ها', 'فضای کاری', 'تیمی', 'همکاری', 'کار تیمی', 'کانبان', 'برد', 'گزارش پروژه', 'فعالیت', 'فعالیت‌ها و نظرات', 'گفتگوی تیمی', 'چت زنده تیم',
@@ -304,6 +314,7 @@ class NavigationService
                 'subtitle' => 'گفتگوی زنده و خصوصی با همکاران',
                 'icon' => 'perm_contact_calendar',
                 'action' => 'route:contact',
+                'module' => 'contact',
                 'keywords' => [
                     'contact', 'contacts', 'chat', 'message', 'messages', 'internal', 'messenger', 'dm', 'conversation',
                     'پیام', 'پیام‌رسان', 'چت', 'گفتگو', 'گفت‌وگو', 'مخاطب', 'داخلی', 'همکار', 'همکاران',
@@ -316,6 +327,7 @@ class NavigationService
                 'subtitle' => 'گروه‌های موضوعی و سازمانی',
                 'icon' => 'campaign',
                 'action' => 'route:channels',
+                'module' => 'channel',
                 'keywords' => [
                     'channel', 'channels', 'room', 'topic', 'broadcast', 'group', 'announce', 'feed',
                     'کانال', 'کانال‌ها', 'گروه', 'موضوعی', 'گروهی', 'پخش', 'اعلام', 'موضوع', 'کانال اطلاع‌رسانی',
@@ -327,6 +339,7 @@ class NavigationService
                 'subtitle' => 'خودارزیابی در چهار بُعد بدن، احساسات، ذهن، روح',
                 'icon' => 'energy',
                 'action' => 'route:energy',
+                'module' => 'energy',
                 'keywords' => [
                     'energy', 'questionnaire', 'survey', 'self assessment', 'self-assessment', 'wellbeing', 'well-being',
                     'انرژی', 'پرسشنامه', 'پرسش‌نامه', 'خودارزیابی', 'ارزیابی', 'سلامت', 'سلامت روان', 'روحیه',
@@ -352,6 +365,7 @@ class NavigationService
                 'subtitle' => 'نمودارهای ترکیب جمعیتی، صلاحیت، سلامت واحد و مشارکت',
                 'icon' => 'monitoring',
                 'action' => 'route:analytics',
+                'module' => 'analytics',
                 'keywords' => [
                     'analytics', 'chart', 'charts', 'hr analytics', 'demographics', 'engagement', 'dashboard', 'statistics',
                     'تحلیل', 'تحلیل‌ها', 'آمار', 'نمودار', 'نمودارها', 'منابع انسانی', 'جمعیت‌شناسی', 'مشارکت',
@@ -365,6 +379,7 @@ class NavigationService
                 'subtitle' => 'ویرایش اطلاعات حساب و مشاهده وضعیت همکاران',
                 'icon' => 'badge',
                 'action' => 'url:/profile',
+                'module' => 'profile',
                 'keywords' => [
                     'profile', 'account', 'user', 'me', 'settings', 'setting', 'avatar', 'my profile', 'account settings',
                     'پروفایل', 'حساب', 'کاربر', 'من', 'تنظیمات', 'تنظیمات حساب', 'عکس', 'آواتار', 'وضعیت', 'همکار',
@@ -377,6 +392,7 @@ class NavigationService
                 'subtitle' => 'آشنایی استخدام‌شدگان جدید با شرکت و راهنماها',
                 'icon' => 'apartment',
                 'action' => 'url:/profile?tab=onboarding',
+                'module' => 'profile',
                 'keywords' => [
                     'onboarding', 'new hire', 'orientation', 'welcome', 'guide', 'first day', 'boarding',
                     'آنبوردینگ', 'استخدام', 'استخدام جدید', 'جدید', 'ورود', 'ورود به شرکت', 'آشنایی', 'معارفه',
@@ -389,6 +405,7 @@ class NavigationService
                 'subtitle' => 'بارگذاری و مدیریت مدارک هویتی و پرسنلی',
                 'icon' => 'cloud_upload',
                 'action' => 'url:/profile?tab=documents',
+                'module' => 'profile',
                 'keywords' => [
                     'documents', 'document', 'upload', 'download', 'identity', 'id', 'personnel', 'attachments',
                     'مدارک', 'اسناد', 'بارگذاری', 'آپلود', 'دانلود', 'پرسنلی', 'هویت', 'شناسنامه', 'کارت ملی',
@@ -401,6 +418,7 @@ class NavigationService
                 'subtitle' => 'نام کاربری و رمز عبور سامانه‌ها در کیف پول امن',
                 'icon' => 'vpn_key',
                 'action' => 'url:/profile?tab=credentials',
+                'module' => 'profile',
                 'keywords' => [
                     'credentials', 'password', 'username', 'login', 'access', 'secret', 'vault', 'credential vault',
                     'سامانه', 'رمز', 'رمز عبور', 'نام کاربری', 'دسترسی', 'امن', 'کیف پول', 'کیف پول رمز', 'ورود',
@@ -413,6 +431,7 @@ class NavigationService
                 'subtitle' => 'کاتالوگ مهارت‌ها، تأییدیه همکاران و درخواست مهارت جدید',
                 'icon' => 'bolt',
                 'action' => 'url:/profile?tab=skills',
+                'module' => 'profile',
                 'keywords' => [
                     'skills', 'skill', 'talent', 'talent pool', 'endorsement', 'endorse', 'catalog', 'expertise',
                     'مهارت', 'مهارت‌ها', 'استعداد', 'تأییدیه', 'تایید مهارت', 'کاتالوگ', 'تخصص', 'توانمندی',

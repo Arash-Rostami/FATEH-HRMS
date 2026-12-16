@@ -1,15 +1,15 @@
 const STYLE_ID = 'dms-col-visibility-style';
-const DOMAINS = ['dms', 'ths', 'reservation', 'taskboard', 'taskboard-table', 'taskboard-list', 'ai-report', 'correspondence', 'launchpad', 'media', 'home'];
+const DOMAINS = ['dms', 'ths', 'reservation', 'taskboard', 'taskboard-table', 'taskboard-list', 'ai-report', 'correspondence', 'launchpad', 'media', 'release-request', 'home'];
 const HOME_BLOCKS = ['deck', 'shortcuts', 'guide', 'modules'];
 const HOME_ORDER_KEY = 'home-order';
-const KEYS = { home: 'home-col-hidden', dms: 'dms-col-hidden', ths: 'ths-col-hidden', reservation: 'reservation-col-hidden', taskboard: 'taskboard-col-hidden', 'taskboard-table': 'taskboard-table-col-hidden', 'taskboard-list': 'taskboard-list-col-hidden', 'ai-report': 'ai-report-col-hidden', correspondence: 'correspondence-col-hidden', launchpad: 'launchpad-col-hidden', media: 'media-col-hidden' };
-const SCOPES = { home: '.home-page', dms: '.dms-doc-table', ths: '.ths-ticket-table', reservation: '.reservation-command-table', taskboard: '.taskboard-card', 'taskboard-table': '.taskboard-table', 'taskboard-list': '.taskboard-list', 'ai-report': '.ai-report-table', correspondence: '.correspondence-table', launchpad: '.launchpad-table', media: '.media-episode-table' };
+const KEYS = { home: 'home-col-hidden', dms: 'dms-col-hidden', ths: 'ths-col-hidden', reservation: 'reservation-col-hidden', taskboard: 'taskboard-col-hidden', 'taskboard-table': 'taskboard-table-col-hidden', 'taskboard-list': 'taskboard-list-col-hidden', 'ai-report': 'ai-report-col-hidden', correspondence: 'correspondence-col-hidden', launchpad: 'launchpad-col-hidden', media: 'media-col-hidden', 'release-request': 'release-request-col-hidden' };
+const SCOPES = { home: '.home-page', dms: '.dms-doc-table', ths: '.ths-ticket-table', reservation: '.reservation-command-table', taskboard: '.taskboard-card', 'taskboard-table': '.taskboard-table', 'taskboard-list': '.taskboard-list', 'ai-report': '.ai-report-table', correspondence: '.correspondence-table', launchpad: '.launchpad-table', media: '.media-episode-table', 'release-request': '.release-request-table' };
 
 let styleEl = null;
 
 export default function colVisibility(Alpine) {
     Alpine.store('colVisibility', {
-        maps: { dms: [], ths: [], reservation: [], taskboard: [], 'taskboard-table': [], 'taskboard-list': [], 'ai-report': [], correspondence: [], launchpad: ['description', 'dates'], media: [], home: [] },
+        maps: { dms: [], ths: [], reservation: [], taskboard: [], 'taskboard-table': [], 'taskboard-list': [], 'ai-report': [], correspondence: [], launchpad: ['description', 'dates'], media: [], 'release-request': [], home: [] },
         homeOrder: [],
         _renderRaf: null,
 

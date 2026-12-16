@@ -5,7 +5,10 @@
 
 @php($navbarIsHome = request()->routeIs('dashboard') && request('tab', 'home') === 'home')
 
-<div x-data='menu({ canAdmin: @json(canAdmin()), disabledReservationTypes: @json(disabledReservationTypes()), menuState: @json($menuState), aiAssistant: @json(aiAssistantOn()), aiViews: @json($aiViews), agentModules: @json($agentModules)@if(config('app.off')), off: @json(tenantOffKeys())@endif })'
+@inject('shortcutPresenter', \App\Livewire\Dashboard\Tab\Presentation\TabPresenter::class)
+@inject('reservationRules', \App\Services\Reservation\ValidationService::class)
+
+<div x-data='menu({ canAdmin: @json(canAdmin()), disabledReservationTypes: @json(disabledReservationTypes()), reservationDefault: @json($reservationRules->defaultBookableType()), shortcutKeys: @json(array_column($shortcutPresenter->shortcuts(), 'key')), menuState: @json($menuState), menuRevs: @json($menuRevs), aiAssistant: @json(aiAssistantOn()), aiViews: @json($aiViews), agentModules: @json($agentModules)@if(config('app.off')), off: @json(tenantOffKeys())@endif })'
      id="navbar"
      @resize.window="updatePerPage"
      :class="isVisible ? 'translate-y-0' : '-translate-y-[60px] lg:-translate-y-[80px]'"
@@ -14,10 +17,11 @@
     <nav x-cloak
          dir="rtl"
          :class="$store.focus.active ? 'focus-dim' : ''"
-         class="bg-[var(--toolbar-bg,var(--md-sys-color-primary))] text-[var(--md-sys-color-on-primary)] px-3 lg:px-6 flex justify-between items-center h-16 border-b border-[var(--md-sys-color-on-primary)]/10 shrink-0">
+         class="bg-[var(--toolbar-bg,var(--md-sys-color-primary))] text-[var(--md-sys-color-on-primary)] px-3 lg:px-6 flex justify-between items-center h-16 border-b border-[var(--md-sys-color-on-primary)]/10 shrink-0 [.declutter_&]:hidden">
 
         {{-- Menu Modal --}}
         <x-dashboard.modal.menu/>
+        <x-dashboard.modal.sheet/>
 
         @inject('headerScene', \App\Livewire\Dashboard\Navbar\Presentation\HeaderScenePresenter::class)
         @if ($headerScene->name() !== '')
@@ -35,13 +39,13 @@
 
         <div class="w-3/5 md:w-full flex justify-center max-w-xs md:max-w-md mx-2 md:mx-4">
             <div class="relative w-full">
-                <div data-declutter-hide class="flex items-center justify-center h-[40px] w-full gap-2 md:gap-3 px-3 md:px-4 rounded-[12px] bg-[var(--md-sys-color-on-primary)]/10 transition-all duration-300 hover:bg-[var(--md-sys-color-on-primary)]/15 cursor-pointer group relative"
+                <div data-declutter-hide class="flex items-center justify-center h-[40px] w-full gap-2 md:gap-3 px-3 md:px-4 rounded-xl bg-[var(--md-sys-color-on-primary)]/10 transition-all duration-300 hover:bg-[var(--md-sys-color-on-primary)]/15 cursor-pointer group relative"
                      @click="$dispatch('open-command-palette')">
                     <span class="material-symbols-rounded text-[20px] opacity-80 group-hover:opacity-100 transition-opacity">search</span>
                     <span class="hidden md:inline text-xs opacity-60 group-hover:opacity-80 transition-opacity font-medium">جستجو...</span>
                     <div dir="ltr" class="hidden md:flex items-center gap-1 mr-auto opacity-60 group-hover:opacity-100 transition-opacity">
-                        <span class="px-1.5 py-0.5 rounded-md bg-[var(--md-sys-color-on-primary)]/15 text-[9px] font-mono">Ctrl</span>
-                        <span class="px-1.5 py-0.5 rounded-md bg-[var(--md-sys-color-on-primary)]/15 text-[9px] font-mono">K</span>
+                        <span class="px-1.5 py-0.5 rounded-lg bg-[var(--md-sys-color-on-primary)]/15 text-[9px] font-mono">Ctrl</span>
+                        <span class="px-1.5 py-0.5 rounded-lg bg-[var(--md-sys-color-on-primary)]/15 text-[9px] font-mono">K</span>
                     </div>
                     <x-ui.modals.tooltip text="جستجو (Ctrl+K)" position="bottom" />
                 </div>
@@ -58,18 +62,18 @@
 
         <div data-declutter-hide class="hidden xl:flex justify-start items-center gap-1.5 lg:gap-2 mr-auto">
             <div class="hidden 2xl:flex items-center gap-2">
-                <div class="flex items-center justify-center h-[40px] min-w-[140px] gap-2 px-3 rounded-[12px] bg-[var(--md-sys-color-on-primary)]/10 transition-all duration-300 hover:bg-[var(--md-sys-color-on-primary)]/15">
+                <div class="flex items-center justify-center h-[40px] min-w-[140px] gap-2 px-3 rounded-xl bg-[var(--md-sys-color-on-primary)]/10 transition-all duration-300 hover:bg-[var(--md-sys-color-on-primary)]/15">
                     <livewire:dashboard.navbar.weather/>
                 </div>
             </div>
 
             <div class="flex items-center gap-2">
                 <div x-data="timer" x-cloak
-                     class="flex items-center justify-center h-[40px] min-w-[140px] gap-2 px-3 rounded-[12px] bg-[var(--md-sys-color-on-primary)]/10  transition-all duration-300 hover:bg-[var(--md-sys-color-on-primary)]/15">
+                     class="flex items-center justify-center h-[40px] min-w-[140px] gap-2 px-3 rounded-xl bg-[var(--md-sys-color-on-primary)]/10  transition-all duration-300 hover:bg-[var(--md-sys-color-on-primary)]/15">
                     <x-dashboard.navbars.top.clock/>
                 </div>
 
-                <div class="flex items-center justify-center h-[40px] min-w-[140px] gap-2 px-3 rounded-[12px] bg-[var(--md-sys-color-on-primary)]/10  transition-all duration-300 hover:bg-[var(--md-sys-color-on-primary)]/15">
+                <div class="flex items-center justify-center h-[40px] min-w-[140px] gap-2 px-3 rounded-xl bg-[var(--md-sys-color-on-primary)]/10  transition-all duration-300 hover:bg-[var(--md-sys-color-on-primary)]/15">
                     <livewire:dashboard.navbar.status-switcher/>
                 </div>
             </div>
@@ -160,4 +164,16 @@
         </div>
         <x-ui.modals.confirmation />
     </nav>
+
+    <div class="absolute inset-x-0 top-0 h-16 z-10 flex items-center justify-center pointer-events-none transition-opacity duration-300 [.declutter_&]:hidden [#navbar:has(nav:is(:hover,:focus-within))_&]:opacity-0">
+        <x-dashboard.navbars.top.focus-badge/>
+    </div>
+
+    <div dir="rtl" class="absolute inset-x-0 top-0 h-14 z-10 px-3 hidden flex-row-reverse items-center pointer-events-none [.declutter_&]:flex">
+        <x-dashboard.navbars.top.focus-badge class="ml-auto"/>
+        <div class="w-px mx-1"></div>
+        <div class="w-10 shrink-0"></div>
+    </div>
+
+    <x-dashboard.navbars.top.declutter />
 </div>

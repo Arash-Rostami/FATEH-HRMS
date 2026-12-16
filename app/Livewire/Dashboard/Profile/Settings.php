@@ -16,6 +16,8 @@ class Settings extends Component
 
     public string $activeSection = 'appearance';
 
+    public bool $styleDemo = false;
+
     private const SECTIONS = ['appearance', 'notifications', 'chat', 'app', 'tables', 'focus'];
 
     private const MAX_RESOLVE_IDS = 50;
@@ -41,7 +43,8 @@ class Settings extends Component
                 ->whereIn('id', $ids)
                 ->pluck('name', 'id')
                 ->all(),
-            'contact' => User::whereIn('id', $ids)
+            'contact' => User::visibleOnBoard()
+                ->whereIn('id', $ids)
                 ->where('id', '!=', Auth::id())
                 ->pluck('name', 'id')
                 ->all(),

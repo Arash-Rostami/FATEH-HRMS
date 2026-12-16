@@ -280,15 +280,20 @@ class LetterForm extends Form
         [$this->parties[$index], $this->parties[$target]] = [$this->parties[$target], $this->parties[$index]];
     }
 
-    public function addTag(string $value): void
+    public function addTag(string $value): bool
     {
-        $this->tags = LetterRules::tags([...$this->tags, mb_substr($value, 0, 256)]);
+        $value = mb_substr($value, 0, 256);
+        $clean = LetterRules::tags([$value])[0] ?? null;
+        $duplicate = $clean !== null && in_array($clean, $this->tags, true);
+        $before = count($this->tags);
+        $this->tags = LetterRules::tags([...$this->tags, $value]);
+
+        return $duplicate || count($this->tags) > $before || $before < 12;
     }
 
-    public function removeTag(int $index): void
+    public function removeTag(string $value): void
     {
-        unset($this->tags[$index]);
-        $this->tags = array_values($this->tags);
+        $this->tags = array_values(array_filter($this->tags, fn($tag) => $tag !== $value));
     }
 
     public function applySuggestions(): void
@@ -418,7 +423,7 @@ class LetterForm extends Form
 
         return [
             'subject.required' => 'موضوع نامه را بنویسید.',
-            'subject.max' => 'موضوع نباید بیش از ۲۰۰ نویسه باشد.',
+            'subject.max' => 'موضوع نباید بیش از ۲۰۰ کاراکتر باشد.',
             'type.in' => 'نوع نامه را از فهرست انتخاب کنید.',
             'blocks.max' => 'حداکثر :max بخش می‌توانید به متن نامه اضافه کنید. بخش‌های اضافی را بردارید.',
             'parties.max' => 'حداکثر :max نفر می‌توانید به نامه اضافه کنید. افراد اضافی را از فهرست بردارید.',

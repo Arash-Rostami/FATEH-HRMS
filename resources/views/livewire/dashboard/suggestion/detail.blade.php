@@ -68,7 +68,7 @@
                 @if($p->attachmentUrl())
                     @if($p->attachmentIsImage())
                         <a wire:key="suggestion-attachment-image-link" href="{{ $p->attachmentUrl() }}" data-fancybox="suggestion-attachment" data-caption="پیوست"
-                           class="shrink-0 block w-16 h-16 rounded-lg overflow-hidden border border-[var(--md-sys-color-outline-variant)] shadow-sm hover:brightness-90 transition-all">
+                           class="shrink-0 block w-16 h-16 rounded-xl overflow-hidden hover:brightness-90 transition-all">
                             <img src="{{ $p->attachmentUrl() }}" alt="پیوست" loading="lazy" class="w-full h-full object-cover">
                         </a>
                     @else
@@ -108,8 +108,7 @@
     </div>
 
     {{-- ══ WORKFLOW ══ --}}
-    <div class="rounded-2xl p-5 shadow-sm bg-[var(--md-sys-color-surface)]
-                border border-[var(--md-sys-color-outline-variant)]">
+    <div class="rounded-2xl p-5 shadow-sm bg-[var(--md-sys-color-surface)]">
 
         <x-ui.title icon="account_tree" title="روند بررسی پیشنهاد"/>
 
@@ -167,10 +166,10 @@
 
         {{-- META --}}
         <div class="rounded-2xl overflow-hidden bg-[var(--md-sys-color-surface)]
-                    border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_25%,transparent)]
-                    shadow-[0_1px_3px_rgba(0,0,0,0.06),0_1px_2px_rgba(0,0,0,0.04)]
-                    hover:shadow-[0_4px_12px_rgba(0,0,0,0.08),0_2px_4px_rgba(0,0,0,0.06)]
-                    transition-all duration-300">
+                   
+                   
+                   
+                    transition-all duration-300 shadow-sm">
 
             <div class="px-5 md:px-6 pt-5">
                 <x-ui.title icon="info" title="اطلاعات تکمیلی"/>
@@ -206,7 +205,7 @@
                                 @switch($row['type'])
 
                                     @case('bool')
-                                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold tracking-wide
+                                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-bold tracking-wide
                                             {{ $row['value'] === 'بله'
                                                 ? 'bg-[var(--md-sys-color-primary)]/10 text-[var(--md-sys-color-primary)] ring-1 ring-[var(--md-sys-color-primary)]/20'
                                                 : 'bg-[var(--md-sys-color-surface-variant)]/60 text-[var(--md-sys-color-on-surface-variant)] ring-1 ring-[var(--md-sys-color-outline)]/10' }}">
@@ -218,7 +217,7 @@
                                         @break
 
                                     @case('warning')
-                                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold tracking-wide
+                                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-bold tracking-wide
                                                      bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/20">
                                             <span class="material-symbols-rounded text-[13px]">warning_amber</span>
                                             {{ str_replace('⚠', '', $row['value']) }}
@@ -337,8 +336,7 @@
 
     {{-- ══ REVIEWS ══ --}}
     @if($p->suggestion()->reviews->isNotEmpty())
-        <div wire:key="suggestion-reviews" class="rounded-2xl p-5 shadow-sm bg-[var(--md-sys-color-surface)]
-                border border-[var(--md-sys-color-outline-variant)]">
+        <div wire:key="suggestion-reviews" class="rounded-2xl p-5 shadow-sm bg-[var(--md-sys-color-surface)]">
             <x-ui.title icon="rate_review" title="نظرها"/>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
                 @foreach($p->reviewItems() as $item)
@@ -394,7 +392,7 @@
                                     @if($item['review']->referral)
                                         <div wire:key="suggestion-review-referral" class="flex flex-wrap gap-1 mr-auto cursor-help" title="واحدهای مسئول اجرا">
                                             @foreach($item['referral_labels'] as $rl)
-                                                <span class="inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-sm leading-none
+                                                <span class="inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-lg leading-none
                                                          bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]
                                                          ring-1 ring-[var(--md-sys-color-primary)]/30"
                                                       title="{{ $rl['tooltip'] }}">
@@ -438,8 +436,7 @@
 
     {{-- ══ MARK IMPLEMENTATION COMPLETE ══ --}}
     @if($this->canMarkComplete)
-        <div wire:key="suggestion-complete-section" class="rounded-2xl p-5 shadow-sm bg-[var(--md-sys-color-surface)]
-                    border border-[var(--md-sys-color-outline-variant)]">
+        <div wire:key="suggestion-complete-section" class="rounded-2xl p-5 shadow-sm bg-[var(--md-sys-color-surface)]">
             <x-ui.title icon="task_alt" title="تکمیل اقدام واحد"/>
             <p class="mt-3 text-sm leading-7 text-[var(--md-sys-color-on-surface-variant)]">
                 پیشنهاد برای اجرا به واحد شما سپرده شده است. فقط پس از انجام کار خواسته‌شده، تکمیل را ثبت کنید. با ثبت همهٔ واحدهای مسئول، پیشنهاد «پایان‌یافته» می‌شود.
@@ -448,7 +445,7 @@
                 <x-ui.buttons.form type="button"
                         loading="markComplete"
                         x-on:click="{{ confirmDialog('markComplete', 'تکمیل اقدام', 'اقدام واحد شما به عنوان تکمیل‌شده ثبت شود؟') }}"
-                        icon="check_circle"
+                        icon="task_alt"
                         class="px-5 py-2.5 rounded-xl text-sm font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] hover:opacity-90">
                     ثبت تکمیل اقدام
                 </x-ui.buttons.form>
@@ -458,8 +455,7 @@
 
     {{-- ══ DEPT FEEDBACK ══ --}}
     @if($this->canGiveFeedback)
-        <div wire:key="suggestion-feedback-section" class="rounded-2xl p-5 shadow-sm bg-[var(--md-sys-color-surface)]
-                    border border-[var(--md-sys-color-outline-variant)]">
+        <div wire:key="suggestion-feedback-section" class="rounded-2xl p-5 shadow-sm bg-[var(--md-sys-color-surface)]">
 
             <x-ui.title icon="add_comment" title="ثبت نظر"/>
             <p class="mt-3 text-xs leading-6 text-[var(--md-sys-color-on-surface-variant)]">نظر را از طرف واحد خود ثبت می‌کنید. دلیل موافقت یا مخالفت را بنویسید؛ «بدون نظر قطعی» به معنی تأیید پیشنهاد نیست.</p>
@@ -476,8 +472,11 @@
                                       has-[:checked]:border-[var(--md-sys-color-primary)]
                                       has-[:checked]:bg-[color-mix(in_srgb,var(--md-sys-color-primary-container)_60%,transparent)]">
 
-                            <input type="radio" wire:model="feedbackForm.feedback" value="{{ $val }}"
-                                   class="w-4 h-4 accent-[var(--md-sys-color-primary)]">
+                            <span class="relative inline-flex items-center justify-center w-5 h-5 shrink-0">
+                                <input type="radio" wire:model="feedbackForm.feedback" value="{{ $val }}"
+                                       class="peer m-0 appearance-none w-5 h-5 rounded-md border-2 border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_80%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_40%,transparent)] checked:border-[var(--md-sys-color-primary)] checked:bg-[var(--md-sys-color-primary)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[color-mix(in_srgb,var(--md-sys-color-primary)_20%,transparent)] transition-all duration-300 ease-out cursor-pointer">
+                                <span class="material-symbols-rounded absolute text-[var(--md-sys-color-on-primary)] text-[15px] font-black scale-0 opacity-0 peer-checked:scale-100 peer-checked:opacity-100 pointer-events-none transition-all duration-300 ease-out">check</span>
+                            </span>
 
                             <span class="material-symbols-rounded text-sm font-fill
                                          {{ 'text-[var(--md-sys-color-' . $fs[1] . ')]' }}">
@@ -501,7 +500,7 @@
 
                 <x-ui.forms.textarea label="توضیح نظر واحد" name="comment" :rows="4" wire:model="feedbackForm.comment" :maximizable="true"/>
 
-                <x-ui.buttons.form icon="send" loading="submitFeedback"
+                <x-ui.buttons.form icon="task_alt" loading="submitFeedback"
                         x-on:click="{{ confirmDialog('submitFeedback', 'ثبت نظر', 'نظر شما برای این پیشنهاد ثبت شود؟') }}">
                     ثبت نظر
                 </x-ui.buttons.form>
@@ -512,8 +511,7 @@
 
     {{-- ══ CEO DECISION ══ --}}
     @if($this->canDecide)
-        <div wire:key="suggestion-decision-section" class="rounded-2xl p-5 shadow-sm bg-[var(--md-sys-color-surface)]
-                    border border-[var(--md-sys-color-outline-variant)]">
+        <div wire:key="suggestion-decision-section" class="rounded-2xl p-5 shadow-sm bg-[var(--md-sys-color-surface)]">
 
             <x-ui.title icon="gavel" title="تصمیم نهایی"/>
             <p class="mt-3 text-xs leading-6 text-[var(--md-sys-color-on-surface-variant)]">«نیاز به تکمیل» پیشنهاد را برای توضیح بیشتر به مدیر واحد پیشنهاددهنده برمی‌گرداند. در صورت پذیرش، می‌توانید همین حالا مسئول اجرا و کار او را مشخص کنید.</p>
@@ -533,8 +531,11 @@
                                       {{ 'has-[:checked]:border-[var(--md-sys-color-' . $on . ')]' }}
                                       has-[:checked]:scale-[1.02]">
 
-                            <input type="radio" wire:model.live="decisionForm.decision" value="{{ $val }}"
-                                   class="w-4 h-4 accent-[var(--md-sys-color-primary)]">
+                            <span class="relative inline-flex items-center justify-center w-5 h-5 shrink-0">
+                                <input type="radio" wire:model.live="decisionForm.decision" value="{{ $val }}"
+                                       class="peer m-0 appearance-none w-5 h-5 rounded-md border-2 border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_80%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_40%,transparent)] checked:border-[var(--md-sys-color-primary)] checked:bg-[var(--md-sys-color-primary)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[color-mix(in_srgb,var(--md-sys-color-primary)_20%,transparent)] transition-all duration-300 ease-out cursor-pointer">
+                                <span class="material-symbols-rounded absolute text-[var(--md-sys-color-on-primary)] text-[15px] font-black scale-0 opacity-0 peer-checked:scale-100 peer-checked:opacity-100 pointer-events-none transition-all duration-300 ease-out">check</span>
+                            </span>
 
                             <span class="text-sm font-bold {{ 'text-[var(--md-sys-color-' . $on . ')]' }}">
                                 {{ $lbl }}
@@ -565,7 +566,7 @@
                 />
 
                 @if($decisionForm->decision === 'accepted')
-                    <div wire:key="suggestion-decision-referral" class="rounded-xl overflow-hidden border border-[var(--md-sys-color-outline-variant)]">
+                    <div wire:key="suggestion-decision-referral" class="rounded-xl overflow-hidden bg-[var(--md-sys-color-surface-variant)]/20">
 
                         <div class="flex items-center gap-2 px-4 py-3 bg-[var(--md-sys-color-surface-variant)]">
                             <span class="material-symbols-rounded text-base text-[var(--md-sys-color-primary)]">
@@ -579,18 +580,26 @@
                             </span>
                         </div>
 
-                        <div class="p-3 bg-[var(--md-sys-color-surface)]">
-                            <x-ui.forms.select label="واحدهای مسئول اجرا" name="decisionForm.referralDepts" wire:model.live="decisionForm.referralDepts" multiple class="max-h-60">
-                                @foreach($this->allDepartments as $code => $name)
-                                    <option value="{{ $code }}" title="{{ $this->allDepartmentTooltips[$code] ?? '' }}">{{ $name }}</option>
-                                @endforeach
-                            </x-ui.forms.select>
+                        <div class="p-3">
+                            <label class="text-sm font-bold text-[var(--md-sys-color-on-surface)] mb-2 block">واحدهای مسئول اجرا</label>
+                            <x-dashboard.member-picker
+                                wire:key="suggestion-detail-referral-picker"
+                                model="decisionForm.referralDepts"
+                                :candidates="collect($this->allDepartments)->map(fn ($label, $code) => ['id' => $code, 'name' => $label, 'title' => $this->allDepartmentTooltips[$code] ?? null])->values()->all()"
+                                height="h-60"
+                                live
+                                placeholder="جستجوی واحد..."
+                                list-label="نمایش فهرست واحدها"
+                                no-result="واحدی با این نام یافت نشد"
+                                empty-title="واحدی برای ارجاع وجود ندارد."
+                            />
+                            @error('decisionForm.referralDepts') <p wire:key="suggestion-detail-referral-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p> @enderror
                             <p class="mt-2 text-xs leading-6 text-[var(--md-sys-color-on-surface-variant)]">اگر واحدی انتخاب نکنید، پیشنهاد فقط پذیرفته می‌شود و منتظر ثبت اجرای واحدها نمی‌ماند. با انتخاب واحدها، پایان اجرا پس از اعلام تکمیل همهٔ آن‌ها ثبت می‌شود.</p>
                         </div>
 
                         @if($decisionForm->referralDepts)
                             <div wire:key="suggestion-referral-note"
-                                class="p-4 border-t border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)]">
+                                class="p-4 border-t border-[var(--md-sys-color-outline-variant)]">
                                 <x-ui.forms.textarea
                                     label="دستورالعمل اقدام"
                                     name="referralActions"

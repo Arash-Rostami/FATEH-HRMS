@@ -11,6 +11,7 @@ use App\Models\Read;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Js;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -114,9 +115,9 @@ class DmsTest extends TestCase
 
         Livewire::actingAs($reader)
             ->test(Main::class)
-            ->call('switchTab', 'non-systematic')
+            ->call('switchTab', 'non_systematic')
             ->assertHasNoErrors()
-            ->assertSet('activeTab', 'non-systematic');
+            ->assertSet('activeTab', 'non_systematic');
     }
 
     public function test_read_count_caption_shows_after_reading_and_stays_hidden_before(): void
@@ -222,6 +223,40 @@ class DmsTest extends TestCase
             ->assertSet('docIds', [$matching->id]);
     }
 
+    public function test_a_forged_active_tab_is_normalised_on_the_next_render(): void
+    {
+        $reader = $this->deptUser('PS', 'expert');
+
+        Livewire::actingAs($reader)
+            ->test(Main::class)
+            ->set('activeTab', 'bogus')
+            ->assertSet('activeTab', 'systematic');
+    }
+
+    public function test_invalid_tab_falls_back_to_systematic_and_apostrophe_tag_renders_escaped(): void
+    {
+        $reader = $this->deptUser('PS', 'expert');
+        $value = "O'Brien-" . uniqid();
+
+        DMS::factory()->create([
+            'status' => 'live',
+            'type' => true,
+            'owners' => ['ALL'],
+            'users' => [],
+            'extra' => [],
+            'tags' => ['team' => $value],
+        ]);
+
+        Livewire::actingAs($reader)
+            ->test(Main::class)
+            ->call('switchTab', 'non_systematic')
+            ->assertSet('activeTab', 'non_systematic')
+            ->call('switchTab', 'bogus')
+            ->assertSet('activeTab', 'systematic')
+            ->assertSee(str_replace("'", '\\' . 'u0027', $value), false)
+            ->assertDontSee("'team|{$value}'", false);
+    }
+
     public function test_clearing_filter_restores_all_docs()
     {
         $reader = $this->deptUser('PS', 'expert');
@@ -276,7 +311,7 @@ class DmsTest extends TestCase
             ->assertHasNoErrors()
             ->html();
 
-        $this->assertStringContainsString(":class=\"\$wire.activeFilter === 'type|دستورالعمل'", $html);
+        $this->assertStringContainsString(":class=\"\$wire.activeFilter === " . Js::from('type|دستورالعمل'), $html);
         $this->assertStringNotContainsString(":class=\"activeFilter === 'type|دستورالعمل'", $html);
     }
 
@@ -1354,6 +1389,7 @@ class DmsTest extends TestCase
         Livewire::withoutLazyLoading();
 
         Livewire::actingAs($reader)->test(Main::class)
+            ->assertSeeHtml('dms-recent-panel')
             ->assertSee('x-show="recent.length"', false)
             ->assertSee('اخیراً مشاهده‌شده')
             ->assertSee('clearRecent()', false)
@@ -1392,8 +1428,8 @@ class DmsTest extends TestCase
             ->set('search', 'VER-002')
             ->assertSee('VER-002 - 3.0')
             ->assertDontSee('title="تاریخ ایجاد و به‌روزرسانی"', false)
-            ->assertDontSee('ایجاد:')
-            ->assertDontSee('به‌روزرسانی:');
+            ->assertDontSee('<span>ایجاد:', false)
+            ->assertDontSee('<span>به‌روزرسانی:', false);
     }
 
     public function test_details_cell_renders_popover_when_multiple_extra_details(): void
@@ -1410,7 +1446,7 @@ class DmsTest extends TestCase
 
         Livewire::actingAs($reader)->test(Main::class)
             ->set('search', 'DET-001')
-            ->assertSee('title="نمایش جزییات"', false)
+            ->assertSee('title="نمایش جزئیات"', false)
             ->assertSee($v1)
             ->assertSee($v2)
             ->assertDontSee('بدون جزییات');
@@ -1430,7 +1466,7 @@ class DmsTest extends TestCase
         Livewire::actingAs($reader)->test(Main::class)
             ->set('search', 'DET-002')
             ->assertSee($v)
-            ->assertSee('title="نمایش جزییات"', false)
+            ->assertSee('title="نمایش جزئیات"', false)
             ->assertDontSee('بدون جزییات');
     }
 
@@ -1447,7 +1483,7 @@ class DmsTest extends TestCase
         Livewire::actingAs($reader)->test(Main::class)
             ->set('search', 'DET-003')
             ->assertSee('بدون جزییات')
-            ->assertDontSee('title="نمایش جزییات"', false);
+            ->assertDontSee('title="نمایش جزئیات"', false);
     }
 
     public function test_description_cell_renders_revision_popover_when_revision_set(): void
@@ -1703,7 +1739,6 @@ class DmsTest extends TestCase
 
         $partial = Livewire::actingAs($reader)
             ->test(Main::class)
-            ->set('perPage', 100)
             ->call('loadInitialDocs')
             ->set('fromYear', 1405)->set('fromMonth', 5)
             ->call('applyDateSpan')
@@ -1715,7 +1750,6 @@ class DmsTest extends TestCase
 
         $invalid = Livewire::actingAs($reader)
             ->test(Main::class)
-            ->set('perPage', 100)
             ->call('loadInitialDocs')
             ->set('fromYear', 1405)->set('fromMonth', 7)->set('fromDay', 31)
             ->set('toYear', 1405)->set('toMonth', 8)->set('toDay', 1)
@@ -1736,8 +1770,7 @@ class DmsTest extends TestCase
         [$ty, $tm, $td] = $this->jalaliParts(now());
 
         $component = Livewire::actingAs($reader)
-            ->test(Main::class)
-            ->set('perPage', 1000)
+            ->test(Main::class, ['perPage' => 1000])
             ->set('fromYear', $ty)->set('fromMonth', $tm)->set('fromDay', $td)
             ->set('toYear', $ty)->set('toMonth', $tm)->set('toDay', $td)
             ->call('applyDateSpan')
@@ -1765,8 +1798,7 @@ class DmsTest extends TestCase
         [$ty, $tm, $td] = $this->jalaliParts(now());
 
         $component = Livewire::actingAs($reader)
-            ->test(Main::class)
-            ->set('perPage', 1)
+            ->test(Main::class, ['perPage' => 1])
             ->set('fromYear', $fy)->set('fromMonth', $fm)->set('fromDay', $fd)
             ->set('toYear', $ty)->set('toMonth', $tm)->set('toDay', $td)
             ->call('applyDateSpan')
@@ -1832,7 +1864,8 @@ class DmsTest extends TestCase
 
         $html = Livewire::actingAs($reader)->test(Main::class)->html();
 
-        $this->assertStringContainsString('wire:key="dms-row-open" href=', $html);
+        $this->assertStringContainsString('wire:key="dms-row-open"', $html);
+        $this->assertStringContainsString("wire:click=\"incrementRead({$doc->id})\"", $html);
         $this->assertStringNotContainsString("confirmAndSend({$doc->id}", $html);
     }
 
@@ -1922,8 +1955,10 @@ class DmsTest extends TestCase
 
         $this->assertStringContainsString('مدیریت اسناد</h2>', $html);
         $this->assertStringNotContainsString('مدیریت اسناد (اسناد)', $html);
-        $this->assertStringContainsString('href="' . route('dms', ['tab' => 'non_systematic']) . '"', $html);
-        $this->assertStringNotContainsString('href="' . route('dms', ['tab' => 'systematic']) . '"', $html);
+        $strip = (string) strstr($html, 'wire:key="dms-title-links"', false);
+        $strip = substr($strip, 0, (int) strpos($strip, 'dms-menu-links'));
+        $this->assertStringContainsString('href="' . route('dms', ['tab' => 'non_systematic']) . '"', $strip);
+        $this->assertStringNotContainsString('href="' . route('dms', ['tab' => 'systematic']) . '"', $strip);
 
         Livewire::withoutLazyLoading();
         $records = Livewire::actingAs($user)->test(Main::class)->set('activeTab', 'non_systematic')->html();

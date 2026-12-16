@@ -18,6 +18,8 @@ class CorrespondenceBadge implements MenuBadge
 
     private const PAGE = 40;
 
+    private ?Collection $eligible = null;
+
     public function getBody(): string
     {
         return 'نامه‌ای منتظر امضای شماست یا با شما به اشتراک گذاشته شده که هنوز آن را باز نکرده‌اید.';
@@ -41,14 +43,22 @@ class CorrespondenceBadge implements MenuBadge
             return false;
         }
 
-        if (Correspondence::query()
+        $this->eligible = Correspondence::query()
             ->where('awaiting_user_id', $user->id)
             ->where('status', Correspondence::STATUS_SHARED)
-            ->exists()) {
-            return true;
-        }
+            ->get(['id', 'updated_at'])
+            ->concat($this->find($user->id))
+            ->concat($this->incoming($user->id))
+            ->unique('id');
 
-        return $this->find($user->id)->isNotEmpty() || $this->incoming($user->id);
+        return $this->eligible->isNotEmpty();
+    }
+
+    public function rev(): ?string
+    {
+        $letters = $this->eligible ?? collect();
+
+        return $letters->count().'|'.$letters->max(fn (Correspondence $letter): int => (int) $letter->updated_at?->getTimestamp());
     }
 
     private function find(int $userId): Collection
@@ -77,7 +87,7 @@ class CorrespondenceBadge implements MenuBadge
                 ->orderByDesc('id')
                 ->offset($page * self::PAGE)
                 ->limit(self::PAGE)
-                ->get(['id', 'status', 'awaiting_user_id', 'route_mode', 'parties', 'shared_at', 'created_at']);
+                ->get(['id', 'status', 'awaiting_user_id', 'route_mode', 'parties', 'shared_at', 'created_at', 'updated_at']);
 
             $hits = $rows->filter(
                 fn (Correspondence $letter): bool => CorrespondencePresenter::waitingForMe($letter, $userId) || $this->unseenForMe($letter, $userId)
@@ -100,7 +110,7 @@ class CorrespondenceBadge implements MenuBadge
         return $this->unopened($letter, $userId);
     }
 
-    private function incoming(int $userId): bool
+    private function incoming(int $userId): Collection
     {
         return Correspondence::query()
             ->whereIn('status', [Correspondence::STATUS_RECEIVED, Correspondence::STATUS_ROUTED])
@@ -108,8 +118,8 @@ class CorrespondenceBadge implements MenuBadge
             ->whereJsonContains('parties', ['user_id' => $userId])
             ->orderByDesc('id')
             ->limit(self::PAGE)
-            ->get(['id', 'status', 'parties'])
-            ->contains(fn (Correspondence $letter): bool => $this->unopened($letter, $userId));
+            ->get(['id', 'status', 'parties', 'updated_at'])
+            ->filter(fn (Correspondence $letter): bool => $this->unopened($letter, $userId));
     }
 
     private function unopened(Correspondence $letter, int $userId): bool

@@ -5,7 +5,7 @@
     $department = $profile?->department;
 @endphp
 
-<div x-show="showInfo"
+<div x-show="showInfo" x-layer="showInfo"
      x-transition:enter="animate-slide-fade-from-left"
      x-transition:leave="animate-slide-fade-to-left"
      x-on:click.outside="if (!$event.target.closest('.fancybox__dialog, .fancybox__container')) showInfo = false"
@@ -39,7 +39,7 @@
     </div>
 
     <div x-show="!filesOpen" class="flex flex-1 min-h-0 flex-col gap-3 p-4 overflow-y-auto contact-scrollbar">
-        <div class="flex flex-col items-center gap-2.5 rounded-2xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] bg-[var(--md-sys-color-surface-container-low)] p-4 text-center">
+        <div class="flex flex-col items-center gap-2.5 rounded-2xl bg-[var(--md-sys-color-surface)] p-4 text-center shadow-sm">
             <div class="flex rounded-[28%] shadow-md ring-2 ring-[color-mix(in_srgb,var(--md-sys-color-primary)_20%,transparent)]">
                 <x-dashboard.user-avatar :user="$contact" size="xl"/>
             </div>
@@ -53,7 +53,7 @@
 
         <div class="space-y-2">
             @if($department)
-                <div class="flex items-center gap-3 rounded-xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] bg-[var(--md-sys-color-surface-container-low)] px-3 py-2.5">
+                <div class="flex items-center gap-3 rounded-xl px-3 py-2.5 bg-[var(--md-sys-color-surface-container-highest)]">
                     <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
                         <span class="material-symbols-rounded text-base" aria-hidden="true">apartment</span>
                     </div>
@@ -67,7 +67,7 @@
             @endif
 
             @if($contact->email)
-                <div class="flex items-center gap-3 rounded-xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] bg-[var(--md-sys-color-surface-container-low)] px-3 py-2.5">
+                <div class="flex items-center gap-3 rounded-xl px-3 py-2.5 bg-[var(--md-sys-color-surface-container-highest)]">
                     <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
                         <span class="material-symbols-rounded text-base" aria-hidden="true">email</span>
                     </div>
@@ -81,7 +81,7 @@
             @endif
 
             @if($profile?->cellphone)
-                <div class="flex items-center gap-3 rounded-xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] bg-[var(--md-sys-color-surface-container-low)] px-3 py-2.5">
+                <div class="flex items-center gap-3 rounded-xl px-3 py-2.5 bg-[var(--md-sys-color-surface-container-highest)]">
                     <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
                         <span class="material-symbols-rounded text-base" aria-hidden="true">phone</span>
                     </div>

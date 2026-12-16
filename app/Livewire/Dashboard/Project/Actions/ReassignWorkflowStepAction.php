@@ -31,11 +31,11 @@ class ReassignWorkflowStepAction
             $filtered = Workflow::filterAssignees($newIds, $project, PHP_INT_MAX);
 
             if (count($filtered) > 20) {
-                throw ValidationException::withMessages(['assignee_user_ids' => 'حداکثر ۲۰ نفر قابل انتخاب است.']);
+                throw ValidationException::withMessages(['assignee_user_ids' => 'حداکثر ۲۰ نفر قابل انتخاب است']);
             }
 
             if ($filtered === []) {
-                throw ValidationException::withMessages(['assignee_user_ids' => 'حداقل یک مسئول معتبر باید انتخاب شود.']);
+                throw ValidationException::withMessages(['assignee_user_ids' => 'حداقل یک مسئول معتبر باید انتخاب شود']);
             }
 
             $step = $wf->currentStep();

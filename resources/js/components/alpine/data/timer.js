@@ -1,4 +1,10 @@
 const FORMATTERS = {};
+const normalizeMode = (mode) => mode === 'en' ? 'en' : 'fa';
+
+function savedMode() {
+    try { return normalizeMode(localStorage.getItem('timer-mode')); }
+    catch { return 'fa'; }
+}
 
 function formattersFor(mode) {
     if (!FORMATTERS[mode]) {
@@ -19,20 +25,33 @@ export default function timer() {
     return {
         time: '',
         date: '',
-        mode: localStorage.getItem('timer-mode') || 'fa',
+        mode: savedMode(),
 
         init() {
             this.updateTime();
             this._tick = setInterval(() => this.updateTime(), 1000);
+            this._storageClock = (event) => {
+                if (event.key === 'timer-mode' || event.key === null) this.applyMode(event.newValue);
+            };
+            this._clockPreference = (event) => this.applyMode(event.detail);
+            window.addEventListener('storage', this._storageClock);
+            window.addEventListener('prefs:clock-mode', this._clockPreference);
         },
 
         destroy() {
             clearInterval(this._tick);
+            window.removeEventListener('storage', this._storageClock);
+            window.removeEventListener('prefs:clock-mode', this._clockPreference);
         },
 
         toggleMode() {
-            this.mode = this.mode === 'fa' ? 'en' : 'fa';
-            localStorage.setItem('timer-mode', this.mode);
+            this.applyMode(this.mode === 'fa' ? 'en' : 'fa');
+            try { localStorage.setItem('timer-mode', this.mode); }
+            catch {}
+        },
+
+        applyMode(mode) {
+            this.mode = normalizeMode(mode);
             this.updateTime();
         },
 

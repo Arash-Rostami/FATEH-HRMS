@@ -16,7 +16,7 @@
                     'text-[var(--md-sys-color-primary)]' => !$msg['is_mine']
                 ])>بازارسال‌شده</p>
             @if($msg['forwarded_html'] !== '')
-                <span dir="auto" class="block break-words text-sm [unicode-bidi:plaintext]">{!! $msg['forwarded_html'] !!}</span>
+                <span dir="auto" class="block break-words [unicode-bidi:plaintext]" :style="typeof isEmojiOnly === 'function' ? (isEmojiOnly(@js($msg['forwarded_html'])) ? fontFamilyStyle() : fontStyle({{ $msg['id'] }})) : ''">{!! $msg['forwarded_html'] !!}</span>
             @endif
         </div>
     </div>

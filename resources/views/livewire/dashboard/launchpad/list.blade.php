@@ -5,10 +5,10 @@
         @foreach($filters as $key => $label)
             <button type="button" wire:key="launchpad-filter-{{ $key }}" wire:click="setFilter('{{ $key }}')"
                     :aria-pressed="$wire.filter === '{{ $key }}'"
-                    class="px-4 py-2 rounded-xl text-sm font-medium transition-colors border inline-flex items-center gap-1.5"
+                    class="px-4 py-2 rounded-xl text-sm font-medium transition-colors inline-flex items-center gap-1.5"
                     :class="$wire.filter === '{{ $key }}'
-                        ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent'
-                        : 'bg-transparent text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)] hover:bg-[var(--md-sys-color-surface-variant)]'">
+                        ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
+                        : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] bg-[var(--md-sys-color-surface-container-highest)]'">
                 {{ $label }}
             </button>
         @endforeach
@@ -19,10 +19,10 @@
             @foreach($statusFilters as $key => $label)
                 <button type="button" wire:key="launchpad-status-filter-{{ $key }}" wire:click="setStatusFilter('{{ $key }}')"
                         :aria-pressed="$wire.statusFilter === '{{ $key }}'"
-                        class="px-4 py-2 rounded-xl text-sm font-medium transition-colors border inline-flex items-center gap-1.5"
+                        class="px-4 py-2 rounded-xl text-sm font-medium transition-colors inline-flex items-center gap-1.5"
                         :class="$wire.statusFilter === '{{ $key }}'
-                            ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent'
-                            : 'bg-transparent text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)] hover:bg-[var(--md-sys-color-surface-variant)]'">
+                            ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
+                            : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] bg-[var(--md-sys-color-surface-container-highest)]'">
                     {{ $label }}
                 </button>
             @endforeach
@@ -35,10 +35,10 @@
                 @foreach($choices as $key => $label)
                     <button type="button" wire:key="launchpad-{{ $slug }}-filter-{{ $key }}" wire:click="{{ $setter }}('{{ $key }}')"
                             :aria-pressed="$wire.{{ $prop }} === '{{ $key }}'"
-                            class="px-4 py-2 rounded-xl text-sm font-medium transition-colors border inline-flex items-center gap-1.5"
+                            class="px-4 py-2 rounded-xl text-sm font-medium transition-colors inline-flex items-center gap-1.5"
                             :class="$wire.{{ $prop }} === '{{ $key }}'
-                                ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent'
-                                : 'bg-transparent text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)] hover:bg-[var(--md-sys-color-surface-variant)]'">
+                                ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
+                                : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] bg-[var(--md-sys-color-surface-container-highest)]'">
                         {{ $label }}
                     </button>
                 @endforeach
@@ -48,7 +48,7 @@
 </x-ui.forms.filters>
 <x-ui.modals.max-backdrop/>
 <div :class="{ 'max-widget': max || maxLeaving, 'max-widget-leaving': maxLeaving }">
-<x-ui.table cardClass="relative rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm" wrapClass="w-full overflow-x-auto min-h-[300px]" tableClass="launchpad-table min-w-full w-full border-separate border-spacing-0 text-sm">
+<x-ui.table cardClass="relative rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm" wrapClass="w-full overflow-x-auto min-h-[300px]" tableClass="launchpad-table min-w-full w-full border-separate border-spacing-0 text-sm">
     <x-slot:head><tr>
         <th scope="col" class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 font-bold text-start first:rounded-tr-2xl"><x-ui.table.sort-label column="title" :sort="$sort" :sortDir="$sortDir">نام برنامه</x-ui.table.sort-label></th>
         <th scope="col"data-col="department" class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 font-bold text-start hidden md:table-cell">دپارتمان</th>
@@ -86,31 +86,31 @@
             <td data-col="dates" class="border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 align-middle text-start hidden md:table-cell"><bdi class="block whitespace-nowrap">دسترسی: {{ $row['access'] }}</bdi><bdi class="block whitespace-nowrap">نگهداری: {{ $row['expiry'] }}</bdi></td>
             <td class="border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 align-middle text-center"><div class="flex flex-wrap justify-center gap-1">
                 @if($item->kind === 'link' && $row['block'] === null)
-                    <x-ui.buttons.form wire:key="launchpad-open-link" variant="tonal" size="icon" icon="open_in_new" title="باز کردن برنامه" href="{{ route('launchpad.go', $row['id']) }}" target="_blank" rel="noopener"/>
+                    <x-ui.buttons.form wire:key="launchpad-open-link" variant="ghost" size="sm-icon" class="max-md:!w-6 max-md:!h-6 max-md:[&_span]:!text-[16px]" icon="open_in_new" title="باز کردن برنامه" href="{{ route('launchpad.go', $row['id']) }}" target="_blank" rel="noopener"/>
                 @elseif($item->kind === 'link')
-                    <x-ui.buttons.form wire:key="launchpad-open-link-off" variant="tonal" size="icon" icon="open_in_new" title="برنامه فعلاً در دسترس نیست" disabled/>
+                    <x-ui.buttons.form wire:key="launchpad-open-link-off" variant="ghost" size="sm-icon" class="max-md:!w-6 max-md:!h-6 max-md:[&_span]:!text-[16px]" icon="open_in_new" title="برنامه فعلاً در دسترس نیست" disabled/>
                 @else
-                    <x-ui.buttons.form wire:key="launchpad-open-static" variant="tonal" size="icon" icon="open_in_new" title="باز کردن برنامه" wire:click="open({{ $row['id'] }})" x-on:click="if (max) toggleMaximize()"/>
+                    <x-ui.buttons.form wire:key="launchpad-open-static" variant="ghost" size="sm-icon" class="max-md:!w-6 max-md:!h-6 max-md:[&_span]:!text-[16px]" icon="open_in_new" title="باز کردن برنامه" wire:click="open({{ $row['id'] }})" x-on:click="if (max) toggleMaximize()"/>
                 @endif
                 @if(in_array($row['id'], $options, true))
-                    <span wire:key="launchpad-workspace-remove"><x-ui.buttons.form variant="primary" size="icon" icon="bookmark_remove" title="حذف از فضای کاری" loading="removeOption" wire:click="removeOption({{ $row['id'] }})"/></span>
+                    <span wire:key="launchpad-workspace-remove"><x-ui.buttons.form variant="primary" size="sm-icon" class="max-md:!w-6 max-md:!h-6 max-md:[&_span]:!text-[16px]" icon="bookmark_remove" title="حذف از فضای کاری" loading="removeOption" wire:click="removeOption({{ $row['id'] }})"/></span>
                 @elseif($row['pinnable'])
-                    <span wire:key="launchpad-workspace-add"><x-ui.buttons.form variant="tonal" size="icon" icon="dashboard_customize" title="{{ $row['workspace_title'] }}" :disabled="$row['block'] !== null" loading="addOption" wire:click="addOption({{ $row['id'] }})"/></span>
+                    <span wire:key="launchpad-workspace-add"><x-ui.buttons.form variant="ghost" size="sm-icon" class="max-md:!w-6 max-md:!h-6 max-md:[&_span]:!text-[16px]" icon="dashboard_customize" title="{{ $row['workspace_title'] }}" :disabled="$row['block'] !== null" loading="addOption" wire:click="addOption({{ $row['id'] }})"/></span>
                 @else
-                    <span wire:key="launchpad-workspace-add-link"><x-ui.buttons.form variant="danger" size="icon" icon="dashboard_customize" title="افزودن به فضای کاری" wire:click="addOption({{ $row['id'] }})"/></span>
+                    <span wire:key="launchpad-workspace-add-link"><x-ui.buttons.form variant="danger" size="sm-icon" class="max-md:!w-6 max-md:!h-6 max-md:[&_span]:!text-[16px]" icon="dashboard_customize" title="افزودن به فضای کاری" wire:click="addOption({{ $row['id'] }})"/></span>
                 @endif
                 @if($row['refresh'])
-                    <span wire:key="launchpad-refresh-action"><x-ui.buttons.form variant="tonal" size="icon" icon="sync" title="دریافت اطلاعات تازه" loading="refreshNow" wire:click="refreshNow({{ $row['id'] }})"/></span>
+                    <span wire:key="launchpad-refresh-action"><x-ui.buttons.form variant="ghost" size="sm-icon" class="max-md:!w-6 max-md:!h-6 max-md:[&_span]:!text-[16px]" icon="sync" title="دریافت اطلاعات تازه" loading="refreshNow" wire:click="refreshNow({{ $row['id'] }})"/></span>
                 @endif
-                <span wire:key="launchpad-details-action"><x-ui.buttons.form variant="tonal" size="icon" icon="info" title="جزئیات برنامه" loading="showDetails" x-on:click="if (max) toggleMaximize()" wire:click="showDetails({{ $row['id'] }})"/></span>
+                <span wire:key="launchpad-details-action"><x-ui.buttons.form variant="ghost" size="sm-icon" class="max-md:!w-6 max-md:!h-6 max-md:[&_span]:!text-[16px]" icon="info" title="جزئیات برنامه" loading="showDetails" x-on:click="if (max) toggleMaximize()" wire:click="showDetails({{ $row['id'] }})"/></span>
                 @if($row['can_manage'] && $row['live'])
-                    <span wire:key="launchpad-row-deactivate"><x-ui.buttons.form variant="tonal" size="icon" icon="visibility_off" title="غیرفعال‌سازی" loading="deactivate" x-on:click="if (max) toggleMaximize(); {{ confirmDialog('deactivate', 'غیرفعال‌سازی برنامه', 'برنامه برای دیگران بسته می‌شود؛ هر زمان می‌توانید دوباره آن را فعال کنید.', $row['id'], 'dispatch', 'danger') }}"/></span>
+                    <span wire:key="launchpad-row-deactivate"><x-ui.buttons.form variant="ghost" size="sm-icon" class="max-md:!w-6 max-md:!h-6 max-md:[&_span]:!text-[16px]" icon="visibility_off" title="غیرفعال‌سازی" loading="deactivate" x-on:click="if (max) toggleMaximize(); {{ confirmDialog('deactivate', 'غیرفعال‌سازی برنامه', 'برنامه برای دیگران بسته می‌شود؛ هر زمان می‌توانید دوباره آن را فعال کنید.', $row['id'], 'dispatch', 'danger') }}"/></span>
                 @elseif($row['can_manage'])
-                    <span wire:key="launchpad-row-activate"><x-ui.buttons.form variant="tonal" size="icon" icon="visibility" title="فعال‌سازی از امروز" loading="activate" wire:click="activate({{ $row['id'] }})"/></span>
+                    <span wire:key="launchpad-row-activate"><x-ui.buttons.form variant="ghost" size="sm-icon" class="max-md:!w-6 max-md:!h-6 max-md:[&_span]:!text-[16px]" icon="visibility" title="فعال‌سازی از امروز" loading="activate" wire:click="activate({{ $row['id'] }})"/></span>
                 @endif
                 @if($row['can_manage'])
-                    <span wire:key="launchpad-edit-action"><x-ui.buttons.form variant="tonal" size="icon" icon="edit" title="ویرایش برنامه" loading="openEdit" x-on:click="if (max) toggleMaximize()" wire:click="openEdit({{ $row['id'] }})"/></span>
-                    <span wire:key="launchpad-delete-action"><x-ui.buttons.form variant="tonal" size="icon" icon="delete" title="حذف برنامه" loading="delete" x-on:click="if (max) toggleMaximize(); {{ confirmDialog('delete', 'حذف برنامه', 'برنامه، فایل‌ها و تنظیمات اتصال آن برای همیشه حذف می‌شوند و مخاطبان دیگر به آن دسترسی نخواهند داشت. برنامه حذف شود؟', $row['id'], 'dispatch', 'danger') }}"/></span>
+                    <span wire:key="launchpad-edit-action"><x-ui.buttons.form variant="ghost" size="sm-icon" class="max-md:!w-6 max-md:!h-6 max-md:[&_span]:!text-[16px]" icon="edit" title="ویرایش برنامه" loading="openEdit" x-on:click="if (max) toggleMaximize()" wire:click="openEdit({{ $row['id'] }})"/></span>
+                    <span wire:key="launchpad-delete-action"><x-ui.buttons.form variant="ghost" size="sm-icon" class="max-md:!w-6 max-md:!h-6 max-md:[&_span]:!text-[16px]" icon="delete" title="حذف برنامه" loading="delete" x-on:click="if (max) toggleMaximize(); {{ confirmDialog('delete', 'حذف برنامه', 'برنامه، فایل‌ها و تنظیمات اتصال آن برای همیشه حذف می‌شوند و مخاطبان دیگر به آن دسترسی نخواهند داشت. برنامه حذف شود؟', $row['id'], 'dispatch', 'danger') }}"/></span>
                 @endif
             </div></td>
         </tr>
@@ -124,5 +124,5 @@
 </x-ui.table>
 </div>
 @if($this->rows->count() > $listLimit)
-    <div wire:key="launchpad-load-more" class="contents"><x-ui.buttons.load-more action="loadMore" text="نمایش بیشتر" loading-text="در حال بارگذاری…" class="mx-auto my-1 px-4 py-2 rounded-xl text-xs font-medium bg-[var(--md-sys-color-surface-variant)]/50 text-[var(--md-sys-color-on-surface-variant)]"/></div>
+    <div wire:key="launchpad-load-more" class="contents"><x-ui.buttons.load-more compact action="loadMore" /></div>
 @endif

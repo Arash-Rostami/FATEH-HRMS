@@ -15,7 +15,7 @@
              : 'border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-surface-variant)_25%,transparent)] hover:border-[color-mix(in_srgb,var(--md-sys-color-primary)_25%,transparent)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-surface-variant)_40%,transparent)]'">
 
         <button type="button" @click="toggle()" :title="playing ? 'توقف پخش' : 'پخش'"
-                class="relative z-30 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-sm transition-transform duration-200 hover:scale-105 active:scale-95">
+                class="relative z-30 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-sm transition-transform duration-200 hover:scale-105 active:scale-95">
             <span x-show="playing" x-cloak class="material-symbols-rounded text-[20px] leading-none">pause</span>
             <span x-show="!playing" class="material-symbols-rounded text-[20px] leading-none">play_arrow</span>
         </button>
@@ -34,17 +34,17 @@
 
         <div class="relative z-30 flex items-center gap-0.5">
             <button type="button" @click="toggleMute(); volOpen = true" @mouseenter="libraryOpen = false; volOpen = true; clearTimeout(_volT)" @mouseleave="_volT = setTimeout(() => volOpen = false, 150)" :title="muted ? 'باصدا کردن' : 'بی‌صدا کردن'"
-                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--md-sys-color-on-surface-variant)] transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-surface-variant)_12%,transparent)] hover:text-[var(--md-sys-color-primary)] active:scale-90">
+                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[var(--md-sys-color-on-surface-variant)] transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-surface-variant)_12%,transparent)] hover:text-[var(--md-sys-color-primary)] active:scale-90">
                 <span class="material-symbols-rounded text-[16px] leading-none" x-text="muted || volume == 0 ? 'volume_off' : 'volume_up'"></span>
             </button>
 
             <button type="button" @click="libraryOpen = !libraryOpen" title="انتخاب قطعه"
-                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--md-sys-color-on-surface-variant)] transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-surface-variant)_12%,transparent)] hover:text-[var(--md-sys-color-primary)] active:scale-90">
+                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[var(--md-sys-color-on-surface-variant)] transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-surface-variant)_12%,transparent)] hover:text-[var(--md-sys-color-primary)] active:scale-90">
                 <span class="material-symbols-rounded text-[16px] leading-none">library_music</span>
             </button>
 
             <button x-show="isCustom" x-cloak type="button" @click="reset()" title="بازگشت به قطعه پیش‌فرض"
-                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--md-sys-color-on-surface-variant)] transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--md-sys-color-error)_12%,transparent)] hover:text-[var(--md-sys-color-error)] active:scale-90">
+                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[var(--md-sys-color-on-surface-variant)] transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--md-sys-color-error)_12%,transparent)] hover:text-[var(--md-sys-color-error)] active:scale-90">
                 <span class="material-symbols-rounded text-[16px] leading-none">restart_alt</span>
             </button>
         </div>
@@ -86,7 +86,7 @@
          x-transition:leave-end="opacity-0 translate-y-2 scale-95"
          @mouseenter="volOpen = true; clearTimeout(_volT)" @mouseleave="_volT = setTimeout(() => volOpen = false, 150)" @click.outside="volOpen = false"
          class="absolute bottom-full right-0 z-30 flex origin-bottom pb-2">
-        <div class="flex h-8 w-28 items-center rounded-full border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_85%,transparent)] px-3.5 shadow-lg backdrop-blur-xl">
+        <div class="flex h-8 w-28 items-center rounded-xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_85%,transparent)] px-3.5 shadow-lg backdrop-blur-xl">
             <input type="range" min="0" max="1" step="0.05" :value="volume"
                    @input="setVolume($event.target.value)" @change="persist()"
                    class="h-1 w-full cursor-pointer accent-[var(--md-sys-color-primary)]">

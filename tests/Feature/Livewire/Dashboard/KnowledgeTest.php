@@ -62,6 +62,18 @@ class KnowledgeTest extends TestCase
         return Department::factory()->create(['code' => $code, 'name' => $code, 'description' => $code]);
     }
 
+    public function test_reports_pane_uses_the_shared_history_panel_and_the_post_slideover_cover_close(): void
+    {
+        Livewire::withoutLazyLoading();
+
+        Livewire::actingAs($this->user())->test(Reports::class)
+            ->assertSeeHtml('گزارش‌های اخیر')
+            ->assertSeeHtml('x-show="recent.length"')
+            ->assertSeeHtml('x-on:click="showModal = false"')
+            ->assertSeeHtml('absolute right-4 top-4 z-20 sm:right-6 sm:top-6')
+            ->assertSeeHtml('x-ref="zoom"');
+    }
+
     public function test_the_reports_pane_title_has_no_media_or_self_link_and_the_media_pane_links_back(): void
     {
         Livewire::actingAs($this->user())->test(Knowledge::class)
@@ -497,10 +509,27 @@ class KnowledgeTest extends TestCase
 
         Livewire::withoutLazyLoading();
         $component = Livewire::actingAs($user)->test(Reports::class)
-            ->call('focusRecord', $report->id);
+            ->call('focusRecord', $report->id)
+            ->assertDispatched('open-knowledge-report', report: $report->preview());
 
         $this->assertTrue($component->instance()->showModal);
         $this->assertSame($report->id, $component->instance()->activeReportId);
+    }
+
+    public function test_report_summary_omits_the_description_and_the_description_is_fetched_only_for_visible_reports()
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $report = Report::factory()->create(['user_id' => $user->id, 'active' => true, 'description' => '<p>متن کامل</p>']);
+        $expired = Report::factory()->create(['user_id' => $user->id, 'active' => true, 'expires_at' => now()->subDay()->toDateString()]);
+
+        $this->assertArrayNotHasKey('description', $report->summary());
+        $this->assertArrayHasKey('description', $report->preview());
+
+        Livewire::withoutLazyLoading();
+        $component = Livewire::actingAs($user)->test(Reports::class);
+
+        $this->assertSame($report->description, $component->instance()->reportDescription($report->id));
+        $this->assertSame('', $component->instance()->reportDescription($expired->id));
     }
 
     public function test_focus_record_ignores_inactive_report()
@@ -510,7 +539,8 @@ class KnowledgeTest extends TestCase
 
         Livewire::withoutLazyLoading();
         $component = Livewire::actingAs($user)->test(Reports::class)
-            ->call('focusRecord', $report->id);
+            ->call('focusRecord', $report->id)
+            ->assertNotDispatched('open-knowledge-report');
 
         $this->assertFalse($component->instance()->showModal);
         $this->assertNull($component->instance()->activeReportId);
@@ -534,7 +564,8 @@ class KnowledgeTest extends TestCase
         $report = Report::factory()->create(['user_id' => $user->id, 'active' => true]);
 
         Livewire::withoutLazyLoading();
-        $component = Livewire::actingAs($user)->test(Reports::class, ['open' => $report->id]);
+        $component = Livewire::actingAs($user)->test(Reports::class, ['open' => $report->id])
+            ->assertDispatched('open-knowledge-report', report: $report->preview());
 
         $this->assertTrue($component->instance()->showModal);
         $this->assertSame($report->id, $component->instance()->activeReportId);

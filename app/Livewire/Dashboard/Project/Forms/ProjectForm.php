@@ -50,9 +50,9 @@ class ProjectForm extends Form
     public ?int $updatedAt = null;
 
     public const EXTRA_KEY_MESSAGES = [
-        'regex' => 'کلید تنظیم فقط می‌تواند شامل حروف کوچک لاتین، عدد و زیرخط باشد.',
-        'distinct' => 'کلید تنظیم نباید تکراری باشد.',
-        'not_in' => 'این نام مربوط به یکی از تنظیمات بالای فرم است؛ همان قسمت را تغییر دهید.',
+        'regex' => 'کلید تنظیم فقط می‌تواند شامل حروف کوچک لاتین، عدد و زیرخط باشد',
+        'distinct' => 'کلید تنظیم نباید تکراری باشد',
+        'not_in' => 'این نام مربوط به یکی از تنظیمات بالای فرم است؛ همان قسمت را تغییر دهید',
     ];
 
     public static function extraKeyRules(): array
@@ -93,22 +93,22 @@ class ProjectForm extends Form
     protected function messages(): array
     {
         return [
-            'name.required' => 'وارد کردن نام پروژه الزامی است.',
-            'name.max' => 'نام پروژه نباید بیش از ۲۵۵ کاراکتر باشد.',
-            'deadlineMonth.min' => 'ماه باید بین ۱ تا ۱۲ باشد.',
-            'deadlineMonth.max' => 'ماه باید بین ۱ تا ۱۲ باشد.',
-            'deadlineDay.min' => 'روز باید بین ۱ تا ۳۱ باشد.',
-            'deadlineDay.max' => 'روز باید بین ۱ تا ۳۱ باشد.',
-            'labels.max' => 'حداکثر ۳۰ برچسب مجاز است.',
-            'labels.*.max' => 'برچسب نباید بیش از :max کاراکتر باشد.',
-            'autoArchiveDays.min' => 'تعداد روز باید حداقل ۱ باشد.',
-            'slaHours.min' => 'مهلت پیش‌فرض باید حداقل ۱ ساعت باشد.',
+            'name.required' => 'وارد کردن نام پروژه الزامی است',
+            'name.max' => 'نام پروژه نباید بیش از ۲۵۵ کاراکتر باشد',
+            'deadlineMonth.min' => 'ماه باید بین ۱ تا ۱۲ باشد',
+            'deadlineMonth.max' => 'ماه باید بین ۱ تا ۱۲ باشد',
+            'deadlineDay.min' => 'روز باید بین ۱ تا ۳۱ باشد',
+            'deadlineDay.max' => 'روز باید بین ۱ تا ۳۱ باشد',
+            'labels.max' => 'حداکثر ۳۰ برچسب مجاز است',
+            'labels.*.max' => 'برچسب نباید بیش از :max کاراکتر باشد',
+            'autoArchiveDays.min' => 'تعداد روز باید حداقل ۱ باشد',
+            'slaHours.min' => 'مهلت پیش‌فرض باید حداقل ۱ ساعت باشد',
             'customSchema.*.key.regex' => 'نام انگلیسی فقط می‌تواند شامل حروف کوچک انگلیسی، عدد و زیرخط (_) باشد؛ مانند order_number.',
-            'customSchema.*.key.distinct' => 'برای هر قسمت، نام انگلیسی متفاوتی بنویسید.',
-            'customSchema.*.key.max' => 'نام انگلیسی نباید بیش از :max کاراکتر باشد.',
-            'customSchema.*.label.max' => 'عنوان نباید بیش از :max کاراکتر باشد.',
+            'customSchema.*.key.distinct' => 'برای هر قسمت، نام انگلیسی متفاوتی بنویسید',
+            'customSchema.*.key.max' => 'نام انگلیسی نباید بیش از :max کاراکتر باشد',
+            'customSchema.*.label.max' => 'عنوان نباید بیش از :max کاراکتر باشد',
             ...collect(self::EXTRA_KEY_MESSAGES)->mapWithKeys(fn($message, $rule) => ["extraSettings.*.key.$rule" => $message])->all(),
-            'extraSettings.*.value.max' => 'مقدار تنظیم نباید بیش از :max کاراکتر باشد.',
+            'extraSettings.*.value.max' => 'مقدار تنظیم نباید بیش از :max کاراکتر باشد',
         ];
     }
 }

@@ -1,8 +1,10 @@
 <form wire:key="ths-reply-composer"
       wire:submit.prevent="postReply"
+      x-on:attach-busy="uploading = $event.detail.busy"
       x-data="{
           len: 0,
-          grow(el) { el.style.height = 'auto'; el.style.height = Math.min(160, el.scrollHeight) + 'px'; },
+          uploading: false,
+          grow(el) { el.style.height = 'auto'; el.style.height = Math.min(120, el.scrollHeight) + 'px'; },
           insertQuick(text) {
               const ta = this.$refs.ta;
               ta.value = (ta.value.trim() ? ta.value.replace(/\s*$/, '') + '\n' : '') + text;
@@ -11,35 +13,14 @@
           }
       }"
       x-effect="len = ($wire.replyForm.body || '').length"
-      class="max-h-[40vh] flex flex-col gap-2 px-4 sm:px-6 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] border-t border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)] backdrop-blur-sm bg-[color-mix(in_srgb,var(--md-sys-color-surface)_90%,transparent)]">
-
-    @error('replyForm.body')
-        <p role="alert" class="shrink-0 flex items-center gap-1.5 text-[11px] text-[var(--md-sys-color-error)]">
-            <span class="material-symbols-rounded text-[13px]">error_outline</span>
-            {{ $message }}
-        </p>
-    @enderror
-    @error('replyForm.files')
-        <p role="alert" class="shrink-0 flex items-center gap-1.5 text-[11px] text-[var(--md-sys-color-error)]">
-            <span class="material-symbols-rounded text-[13px]">error_outline</span>
-            {{ $message }}
-        </p>
-    @enderror
-    @error('replyForm.files.*')
-        <p role="alert" class="shrink-0 flex items-center gap-1.5 text-[11px] text-[var(--md-sys-color-error)]">
-            <span class="material-symbols-rounded text-[13px]">error_outline</span>
-            {{ $message }}
-        </p>
-    @enderror
+      class="max-h-[40vh] flex flex-col gap-1.5 px-4 sm:px-5 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] bg-[var(--md-sys-color-surface)]">
 
     @if($this->canReroute || $this->canRelease)
-        <div wire:key="ths-quick-replies" class="shrink-0 flex gap-1.5 overflow-x-auto scrollbar-hide pb-0.5" role="group" aria-label="پاسخ سریع">
+        <div wire:key="ths-quick-replies" class="shrink-0 flex gap-1.5 overflow-x-auto scrollbar-hide" role="group" aria-label="پاسخ سریع">
             @foreach($presenter->quickReplies() as $quick)
-                <button type="button" data-q="{{ $quick }}" x-on:click="insertQuick($el.dataset.q)"
-                        class="shrink-0 inline-flex items-center gap-1 min-h-[32px] px-2.5 rounded-full text-[11px] font-semibold bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] border border-transparent hover:border-[var(--md-sys-color-primary)] hover:text-[var(--md-sys-color-primary)] transition-colors">
-                    <span class="material-symbols-rounded text-[14px]">bolt</span>
+                <x-ui.buttons.form type="button" variant="ai" size="sm" data-q="{{ $quick }}" x-on:click="insertQuick($el.dataset.q)" class="shrink-0 whitespace-nowrap">
                     {{ $quick }}
-                </button>
+                </x-ui.buttons.form>
             @endforeach
         </div>
     @endif
@@ -47,59 +28,57 @@
     @if(count($replyForm->files))
         <div wire:key="ths-reply-staged"
              aria-label="فایل‌های آماده برای ارسال ({{ convertToPersian(count($replyForm->files)) }})"
-             class="shrink min-h-[44px] max-h-[76px] overflow-y-auto overscroll-contain custom-scrollbar flex flex-wrap content-start items-center gap-1.5 px-3 py-2 rounded-xl bg-[color-mix(in_srgb,var(--md-sys-color-surface-variant)_50%,transparent)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]">
+             class="shrink min-h-[28px] max-h-[76px] overflow-y-auto overscroll-contain custom-scrollbar flex flex-wrap content-start items-center gap-1.5 px-1">
             @foreach($replyForm->files as $i => $file)
                 <div wire:key="staged-ths-reply-file-{{ $i }}"
-                     class="inline-flex items-center gap-1.5 ps-2 pe-1 py-1 rounded-lg max-w-[180px] bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)] animate-bubble-in">
+                     class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg max-w-[180px] animate-bubble-in bg-[var(--tool-gold-bg)] text-[var(--tool-gold-text)]">
                     @if(str_starts_with($file->getMimeType() ?? '', 'image/'))
-                        <img src="{{ $file->temporaryUrl() }}" class="w-5 h-5 rounded-md object-cover flex-shrink-0" alt="">
+                        <img src="{{ $file->temporaryUrl() }}" class="w-4 h-4 rounded object-cover flex-shrink-0" alt="">
                     @else
-                        <span class="material-symbols-rounded text-[13px] flex-shrink-0 text-[var(--md-sys-color-on-surface-variant)]">description</span>
+                        <span class="material-symbols-rounded text-[12px] flex-shrink-0">attach_file</span>
                     @endif
-                    <span class="text-[10px] font-semibold truncate text-[var(--md-sys-color-on-surface)]">{{ $file->getClientOriginalName() }}</span>
+                    <span class="text-[10px] font-bold truncate">{{ $file->getClientOriginalName() }}</span>
                     <button type="button" wire:click="removeReplyAttachment({{ $i }})" aria-label="حذف فایل"
-                            class="flex-shrink-0 w-[22px] h-[22px] rounded-full flex items-center justify-center hover:bg-[var(--md-sys-color-error-container)] hover:text-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-surface-variant)] transition-colors">
-                        <span class="material-symbols-rounded text-[12px]">close</span>
+                            class="flex-shrink-0 w-4 h-4 rounded-lg flex items-center justify-center hover:bg-[var(--md-sys-color-error-container)] hover:text-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-surface-variant)] transition-colors">
+                        <span class="material-symbols-rounded text-[11px]">close</span>
                     </button>
                 </div>
             @endforeach
         </div>
     @endif
 
-    <div class="shrink-0 flex items-end gap-1.5">
-        <div class="flex-1 min-w-0 relative rounded-xl bg-[var(--md-sys-color-surface-variant)] border transition-colors duration-200"
-             :class="($wire.replyForm.body && $wire.replyForm.body.length > 0) || $wire.replyForm.files.length > 0
-                 ? 'border-[var(--md-sys-color-primary)]'
-                 : 'border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)]'">
-            <textarea x-ref="ta" data-ths-composer dir="rtl"
-                      wire:model.defer="replyForm.body"
-                      wire:loading.attr="disabled" wire:target="postReply"
-                      x-init="$nextTick(() => { grow($el); if (window.matchMedia('(min-width:640px)').matches) $el.focus() })"
-                      x-on:input="len = $el.value.length; grow($el)"
-                      x-on:keydown.ctrl.enter.prevent="if ($el.value.trim() || $wire.replyForm.files.length) $el.form.requestSubmit()"
-                      x-on:keydown.meta.enter.prevent="if ($el.value.trim() || $wire.replyForm.files.length) $el.form.requestSubmit()"
-                      rows="1" maxlength="4000" placeholder="پاسخ خود را بنویسید..." aria-label="متن پاسخ"
-                      class="block w-full bg-transparent px-3 pt-2.5 pb-5 text-[13px] leading-relaxed resize-none focus:outline-none min-h-[44px] max-h-[160px] text-[var(--md-sys-color-on-surface)] disabled:opacity-60 placeholder:text-[color-mix(in_srgb,var(--md-sys-color-on-surface-variant)_50%,transparent)]"></textarea>
-            <span x-text="len.toLocaleString('fa-IR') + ' / ' + (4000).toLocaleString('fa-IR')"
-                  :class="len > 3900 ? 'text-[var(--md-sys-color-error)]' : 'text-[color-mix(in_srgb,var(--md-sys-color-on-surface-variant)_60%,transparent)]'"
-                  class="absolute bottom-1 start-3 text-[10px] font-medium tabular-nums pointer-events-none" dir="ltr" aria-live="polite"></span>
-        </div>
+    <div class="shrink-0 flex items-center gap-2">
+        <textarea x-ref="ta" data-ths-composer dir="rtl"
+                  wire:model.defer="replyForm.body"
+                  wire:loading.attr="disabled" wire:target="postReply"
+                  x-init="$nextTick(() => { grow($el); if (window.matchMedia('(min-width:640px)').matches) $el.focus() })"
+                  x-on:input="len = $el.value.length; grow($el)"
+                  x-on:keydown.ctrl.enter.prevent="if (!uploading && ($el.value.trim() || $wire.replyForm.files.length)) $el.form.requestSubmit()"
+                  x-on:keydown.meta.enter.prevent="if (!uploading && ($el.value.trim() || $wire.replyForm.files.length)) $el.form.requestSubmit()"
+                  rows="1" maxlength="4000" placeholder="پاسخ خود را بنویسید..." aria-label="متن پاسخ"
+                  class="md3-fill flex-1 min-w-0 rounded-xl border-0 px-3 py-2.5 text-sm resize-none min-h-[40px] max-h-[120px] focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-surface)] disabled:opacity-60"></textarea>
 
-        <label aria-label="افزودن پیوست" title="پیوست"
-               class="flex-shrink-0 w-11 h-11 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center cursor-pointer transition-all hover:brightness-95 active:scale-90 bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)]">
-            <span class="material-symbols-rounded text-[18px]">attach_file</span>
-            <input type="file" multiple wire:model="replyForm.files" class="hidden"/>
-        </label>
-
-        <x-ui.buttons.form type="submit" loading="postReply" aria-label="ارسال پاسخ" title="ارسال پاسخ"
-                x-bind:disabled="!$wire.replyForm.body.trim() && !$wire.replyForm.files.length"
-                class="flex-shrink-0 w-11 h-11 sm:w-10 sm:h-10 p-0 rounded-xl hover:brightness-110 hover:-translate-y-0.5 disabled:hover:translate-y-0"
-                x-bind:class="($wire.replyForm.body && $wire.replyForm.body.trim().length > 0) || $wire.replyForm.files.length > 0
-                    ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_30%,transparent)]'
-                    : 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)]'">
-            <span wire:loading.remove wire:target="postReply" class="material-symbols-rounded text-[18px] font-fill rotate-180">send</span>
+        <x-ui.forms.attach compact wire:model="replyForm.files" title="پیوست"
+                           button-class="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer transition-all hover:brightness-95 active:scale-90 bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-surface-variant)] disabled:opacity-60"
+                           :accept="uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'opendoc')"
+                           :max-kb="config('uploads.document')"
+                           :max-files="config('uploads.max_files.reply')"
+                           mimes="PDF، Word، Excel و تصویر"
+                           :files="$replyForm->files"
+                           :error="collect($errors->get('replyForm.files*'))->flatten()->all()" />
+        <x-ui.buttons.form type="submit" variant="primary" size="icon" loading="postReply" aria-label="ارسال پاسخ" title="ارسال پاسخ"
+                x-bind:disabled="uploading || (!$wire.replyForm.body.trim() && !$wire.replyForm.files.length)"
+                class="flex-shrink-0">
+            <span wire:loading.remove wire:target="postReply" class="material-symbols-rounded text-lg rotate-180">send</span>
         </x-ui.buttons.form>
     </div>
+
+    @error('replyForm.body')
+        <p wire:key="ths-reply-error-body" role="alert" class="shrink-0 flex items-center gap-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in">
+            <span class="material-symbols-rounded text-[14px]">error</span>
+            {{ $message }}
+        </p>
+    @enderror
 
     @if($this->canReroute || $this->canRelease)
         <p wire:key="ths-reply-note-visible" class="shrink-0 flex items-center gap-1.5 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
@@ -108,12 +87,12 @@
         </p>
     @endif
 
-    <p class="shrink-0 hidden sm:flex items-center justify-between gap-2 text-[10px] text-[var(--md-sys-color-on-surface-variant)] opacity-60" aria-hidden="true">
-        <span x-text="(4000 - len).toLocaleString('fa-IR') + ' نویسه باقی‌مانده'"></span>
-        <span class="inline-flex items-center gap-1.5">
-            <kbd class="px-1.5 py-0.5 rounded-md bg-[var(--md-sys-color-surface-variant)] font-sans text-[9px] font-bold">Ctrl+Enter</kbd> ارسال
+    <p x-show="len > 0" x-cloak class="shrink-0 flex items-center justify-between gap-2 px-1 text-[10px] text-[var(--md-sys-color-on-surface-variant)]" aria-live="polite">
+        <span class="tabular-nums" :class="len > 3900 ? 'text-[var(--md-sys-color-error)]' : ''" x-text="len.toLocaleString('fa-IR') + ' / ' + (4000).toLocaleString('fa-IR') + ' · ' + (4000 - len).toLocaleString('fa-IR') + ' کاراکتر باقی‌مانده'"></span>
+        <span class="hidden sm:inline-flex items-center gap-1.5" aria-hidden="true">
+            <kbd class="font-sans font-bold">Ctrl+Enter</kbd> ارسال
             <span class="opacity-40">•</span>
-            <kbd class="px-1.5 py-0.5 rounded-md bg-[var(--md-sys-color-surface-variant)] font-sans text-[9px] font-bold">Shift+Enter</kbd> خط جدید
+            <kbd class="font-sans font-bold">Shift+Enter</kbd> خط جدید
             <span class="opacity-40">•</span>
             فایل را اینجا بکشید
         </span>

@@ -1,36 +1,10 @@
 <x-ui.forms.filters
     placeholder="جست‌وجو در شرح وظایف…"
     searchModel="search"
-    activeCondition="this.$wire.get('search') !== ''"
-    clearAction="this.$wire.set('search', '')"
+    activeCondition="this.$wire.get('search') !== '' || this.$wire.get('activeDept') !== this.$wire.get('homeDept')"
+    clearAction="this.$wire.set('search', ''); this.$wire.setDept(this.$wire.get('homeDept'))"
     filterTitle="واحدها"
     :open="true"
-    island="authorities"
 >
-    <div class="overflow-x-auto pb-2"
-        >
-        <div class="flex items-center gap-2 min-w-max">
-            @foreach($this->departments as $dept)
-                @php( $isActive = $activeDept === $dept->code)
-                <button
-                    wire:click="setDept('{{ $dept->code }}')"
-                    title="{{ $dept->tooltipLabel() }}"
-                    @class([
-                        'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium border transition-all duration-200 whitespace-nowrap active:scale-[0.97]',
-                        'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent shadow-sm' => $isActive,
-                        'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-surface-variant)] hover:border-[var(--md-sys-color-outline)]' => !$isActive,
-                    ])
-                >
-                    <span
-                        class="material-symbols-rounded text-[18px]">{{ $isActive ? 'corporate_fare' : 'domain' }}</span>
-                    {{ $dept->displayLabel() }}
-                    <span @class([
-                        'text-[10px] font-bold font-mono px-1.5 py-0.5 rounded-md',
-                        'bg-[var(--md-sys-color-on-primary)]/20 text-[var(--md-sys-color-on-primary)]' => $isActive,
-                        'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)]' => !$isActive,
-                    ])>{{ $dept->code }}</span>
-                </button>
-            @endforeach
-        </div>
-    </div>
+    <x-ui.buttons.tab-selector wire:key="authority-dept-tabs" class="!mb-0" :tabs="$presenter->departmentTabs($this->departments)"/>
 </x-ui.forms.filters>

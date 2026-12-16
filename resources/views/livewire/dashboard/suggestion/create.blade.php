@@ -13,7 +13,7 @@
                 <h2 class="text-xl font-bold bg-[var(--md-sys-color-primary-container)]">
                     ثبت پیشنهاد جدید
                 </h2>
-                <p class="text-[11px] mt-0.5" style="color: color-mix(in srgb, var(--md-sys-color-on-primary-container) 65%, transparent)">
+                <p class="max-md:hidden text-[11px] mt-0.5" style="color: color-mix(in srgb, var(--md-sys-color-on-primary-container) 65%, transparent)">
                     مشکل فعلی، راه‌حل و فایدهٔ پیشنهادتان را توضیح دهید.
                 </p>
             </div>
@@ -35,22 +35,29 @@
         <x-ui.forms.card>
             <x-ui.title icon="description" title="اطلاعات پایه"/>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <div class="md:col-span-2 space-y-4">
-                    <x-ui.forms.input label="عنوان پیشنهاد" name="form.title" icon="label" wire:model="form.title" mark/>
-                    <x-ui.forms.textarea label="شرح پیشنهاد" name="form.descriptionSelf" icon="edit" :rows="5" wire:model="form.descriptionSelf" :maximizable="true" mark/>
-                    <p class="text-[11px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">مشکل فعلی چیست؟ چه راه‌حلی پیشنهاد می‌کنید و چه فایده‌ای دارد؟ اگر هزینه یا زمان را برآورد کرده‌اید، اینجا بنویسید.</p>
+            <div class="grid grid-cols-1 gap-5">
+                <div class="space-y-4">
+                    <x-ui.forms.input label="عنوان پیشنهاد" name="form.title" wire:model="form.title" mark/>
+                    <x-ui.forms.textarea label="شرح پیشنهاد" name="form.descriptionSelf" :rows="5" wire:model="form.descriptionSelf" :maximizable="true" mark/>
+                    <p class="max-md:hidden text-[11px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">مشکل فعلی چیست؟ چه راه‌حلی پیشنهاد می‌کنید و چه فایده‌ای دارد؟ اگر هزینه یا زمان را برآورد کرده‌اید، اینجا بنویسید.</p>
                 </div>
 
                 <div>
-                    <x-ui.forms.select class="text-xs pb-3 h-[14rem]" label="واحدهای مرتبط" name="form.departments" icon="corporate_fare" multiple wire:model="form.departments">
-                        @foreach($this->availableDepartments as $code => $name)
-                            <option value="{{ $code }}">{{ $name }}</option>
-                        @endforeach
-                    </x-ui.forms.select>
+                    <label class="text-sm font-bold text-[var(--md-sys-color-on-surface)] mb-2 block">واحدهای مرتبط</label>
+                    <x-dashboard.member-picker
+                        wire:key="suggestion-create-departments-picker"
+                        model="form.departments"
+                        :candidates="collect($this->availableDepartments)->map(fn ($label, $code) => ['id' => $code, 'name' => $label])->values()->all()"
+                        height="h-56"
+                        placeholder="جستجوی واحد..."
+                        list-label="نمایش فهرست واحدها"
+                        no-result="واحدی با این نام یافت نشد"
+                        empty-title="واحدی برای انتخاب وجود ندارد."
+                    />
+                    @error('form.departments') <p wire:key="suggestion-create-departments-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p> @enderror
 
-                    <p class="mt-1.5 text-[11px]" style="color: var(--md-sys-color-on-surface-variant)">
-                        فقط واحدهایی را انتخاب کنید که باید نظر بدهند. واحد خودتان خودکار اضافه می‌شود. در رایانه، برای انتخاب چند مورد Ctrl را نگه دارید.
+                    <p class="max-md:hidden mt-1.5 text-[11px]" style="color: var(--md-sys-color-on-surface-variant)">
+                        فقط واحدهایی را انتخاب کنید که باید نظر بدهند. واحد خودتان خودکار اضافه می‌شود.
                     </p>
                 </div>
             </div>
@@ -69,11 +76,18 @@
                         پیشنهاد با کدام اصل سازمان هماهنگ است؟
                     </p>
 
-                    <x-ui.forms.select label="اصول سازمان" name="form.rule" wire:model="form.rule" multiple mark class="min-h-[140px]">
-                        @foreach($rules as $value => $label)
-                            <option value="{{ $value }}">{{ $label }}</option>
-                        @endforeach
-                    </x-ui.forms.select>
+                    <x-dashboard.member-picker
+                        wire:key="suggestion-create-rule-picker"
+                        mark
+                        model="form.rule"
+                        :candidates="collect($rules)->map(fn ($label, $code) => ['id' => $code, 'name' => $label])->values()->all()"
+                        height="h-48"
+                        :search="false"
+                        list-label="نمایش فهرست اصول سازمان"
+                        no-result="اصلی یافت نشد"
+                        empty-title="اصلی برای انتخاب وجود ندارد."
+                    />
+                    @error('form.rule') <p wire:key="suggestion-create-rule-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p> @enderror
                 </div>
 
                 <div>
@@ -82,42 +96,23 @@
                         این پیشنهاد موجب کدام بهبودها خواهد شد؟
                     </p>
 
-                    <x-ui.forms.select label="بهبودهای موردنظر" name="form.purpose" wire:model="form.purpose" multiple mark class="min-h-[140px]">
-                        @foreach($purposes as $value => $label)
-                            <option value="{{ $value }}">{{ $label }}</option>
-                        @endforeach
-                    </x-ui.forms.select>
+                    <x-dashboard.member-picker
+                        wire:key="suggestion-create-purpose-picker"
+                        mark
+                        model="form.purpose"
+                        :candidates="collect($purposes)->map(fn ($label, $code) => ['id' => $code, 'name' => $label])->values()->all()"
+                        height="h-48"
+                        :search="false"
+                        list-label="نمایش فهرست بهبودها"
+                        no-result="بهبودی یافت نشد"
+                        empty-title="بهبودی برای انتخاب وجود ندارد."
+                    />
+                    @error('form.purpose') <p wire:key="suggestion-create-purpose-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p> @enderror
                 </div>
             </div>
 
-            <div class="mt-6 space-y-1.5">
-                <label
-                    class="text-[11px] font-bold uppercase tracking-widest text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-1.5">
-                    <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-primary)]">flag</span>
-                    اولویت پیگیری
-                </label>
-                <div class="grid grid-cols-3 gap-1.5 h-11">
-                    @foreach([
-                        'low'    => [\App\Models\Suggestion::PRIORITIES['low'],    'low_priority',  '--md-sys-color-secondary', '--md-sys-color-secondary-container', '--md-sys-color-on-secondary-container', '100%'],
-                        'medium' => [\App\Models\Suggestion::PRIORITIES['medium'], 'drag_handle',   '--md-sys-color-tertiary',  '--md-sys-color-tertiary-container',  '--md-sys-color-on-tertiary-container',  '100%'],
-                        'high'   => [\App\Models\Suggestion::PRIORITIES['high'],   'priority_high', '--md-sys-color-error',     '--md-sys-color-error',               '--md-sys-color-on-error',               '15%'],
-                    ] as $val => [$label, $icon, $border, $bg, $text, $bgOpacity])
-                        <label class="cursor-pointer" x-data>
-                            <input type="radio" wire:model="form.priority" value="{{ $val }}" class="sr-only">
-                            <div
-                                class="h-11 flex flex-col items-center justify-center rounded-xl border text-[10px] font-bold gap-0.5 transition-all hover:border-[var(--md-sys-color-outline)]"
-                                :style="$wire.form.priority === '{{ $val }}'
-                                 ? 'border-color:var({{ $border }});background-color:color-mix(in srgb,var({{ $bg }}) {{ $bgOpacity }},transparent);color:var({{ $text }})'
-                                 : 'border-color:var(--md-sys-color-outline-variant);background-color:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-on-surface-variant)'">
-                                <span class="material-symbols-rounded text-[16px]">{{ $icon }}</span>
-                                {{ $label }}
-                            </div>
-                        </label>
-                    @endforeach
-                </div>
-                @error('form.priority')
-                <p class="text-[10px] text-[var(--md-sys-color-error)] mt-1">{{ $message }}</p>
-                @enderror
+            <div class="mt-6">
+                <x-ui.forms.radio label="اولویت پیگیری" name="form.priority" wire:model="form.priority" :options="\App\Models\Suggestion::PRIORITIES"/>
             </div>
         </x-ui.forms.card>
     </div>
@@ -128,14 +123,14 @@
 
             <div>
                 @if($this->form->attachment)
-                    <div wire:key="suggestion-attachment-preview" class="flex items-center justify-between p-4 rounded-xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-variant)] shadow-sm">
+                    <div wire:key="suggestion-attachment-preview" class="flex items-center justify-between p-4 rounded-xl bg-[var(--md-sys-color-surface-variant)]">
                         <div class="flex items-center gap-4 overflow-hidden">
                             @if(in_array(strtolower($this->form->attachment->extension()), ['png', 'jpg', 'jpeg', 'webp']))
-                                <a wire:key="suggestion-attachment-image" href="{{ $this->form->attachment->temporaryUrl() }}" target="_blank" class="shrink-0 w-16 h-16 rounded-lg border border-[var(--md-sys-color-outline-variant)] overflow-hidden shadow-sm hover:brightness-90 transition-all cursor-zoom-in">
+                                <a wire:key="suggestion-attachment-image" href="{{ $this->form->attachment->temporaryUrl() }}" target="_blank" class="shrink-0 w-16 h-16 rounded-xl overflow-hidden hover:brightness-90 transition-all cursor-zoom-in">
                                     <img src="{{ $this->form->attachment->temporaryUrl() }}" class="w-full h-full object-cover" alt="پیش‌نمایش پیوست">
                                 </a>
                             @else
-                                <div wire:key="suggestion-attachment-file" class="shrink-0 w-16 h-16 rounded-lg bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] flex items-center justify-center shadow-sm">
+                                <div wire:key="suggestion-attachment-file" class="shrink-0 w-16 h-16 rounded-xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] flex items-center justify-center">
                                     <span class="material-symbols-rounded text-3xl">description</span>
                                 </div>
                             @endif
@@ -152,13 +147,9 @@
 
                         <div class="flex items-center gap-2 shrink-0">
                             @if(in_array(strtolower($this->form->attachment->extension()), ['png', 'jpg', 'jpeg', 'webp']))
-                                <a wire:key="suggestion-attachment-view" href="{{ $this->form->attachment->temporaryUrl() }}" target="_blank" class="w-10 h-10 rounded-lg bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)] border border-[var(--md-sys-color-outline-variant)] flex items-center justify-center transition-colors shadow-sm" title="مشاهده فایل">
-                                    <span class="material-symbols-rounded text-lg">visibility</span>
-                                </a>
+                                <x-ui.buttons.form wire:key="suggestion-attachment-view" variant="tonal" size="icon" icon="visibility" href="{{ $this->form->attachment->temporaryUrl() }}" target="_blank" title="مشاهده فایل" aria-label="مشاهده فایل"/>
                             @endif
-                            <button type="button" wire:click="$set('form.attachment', null)" x-on:click="uploading = false; progress = 0" class="w-10 h-10 rounded-lg bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-error)] hover:bg-[var(--md-sys-color-error-container)] border border-[var(--md-sys-color-outline-variant)] flex items-center justify-center transition-colors shadow-sm" title="حذف فایل">
-                                <span class="material-symbols-rounded text-lg">delete</span>
-                            </button>
+                            <x-ui.buttons.form variant="tonal" size="icon" icon="delete" wire:click="$set('form.attachment', null)" x-on:click="uploading = false; progress = 0" title="حذف فایل" aria-label="حذف فایل"/>
                         </div>
                     </div>
                 @else
@@ -174,7 +165,7 @@
                         </div>
 
                         <div x-show="uploading" class="w-1/2 flex flex-col items-center gap-2">
-                            <span class="text-sm font-bold text-[var(--md-sys-color-primary)]">در حال بارگذاری…</span>
+                            <span class="text-sm font-bold text-[var(--md-sys-color-primary)]">در حال بارگذاری...</span>
                             <progress :value="progress" max="100" class="w-full rounded-xl h-1.5 overflow-hidden accent-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-outline-variant)]"></progress>
                         </div>
 
@@ -184,7 +175,7 @@
             </div>
 
             @error('form.attachment')
-            <p class="mt-2 text-xs text-[var(--md-sys-color-error)]">{{ $message }}</p>
+            <p wire:key="suggestion-create-attachment-error" class="flex items-center gap-1 mt-2 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p>
             @enderror
         </x-ui.forms.card>
     </div>
@@ -203,14 +194,7 @@
                             نظر واحد خودتان
                         </p>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="space-y-2">
-                                @foreach(collect($reviewFeedback)->except(['incomplete', 'unknown']) as $val => $feedbackLabel)
-                                    <label class="flex items-center gap-3 p-3 rounded-xl cursor-pointer select-none hover:brightness-95 transition-all bg-[var(--md-sys-color-surface-variant)]">
-                                        <input type="radio" wire:model="form.feedbackTeam" value="{{ $val }}" class="w-4 h-4 rounded-lg accent-[var(--md-sys-color-primary)] ">
-                                        <span class="text-sm text-[var(--md-sys-color-on-surface)]">{{ $feedbackLabel }}</span>
-                                    </label>
-                                @endforeach
-                            </div>
+                            <x-ui.forms.radio label="نظر واحد خودتان" name="form.feedbackTeam" wire:model="form.feedbackTeam" :options="collect($reviewFeedback)->except(['incomplete', 'unknown'])->all()"/>
                             <x-ui.forms.textarea label="توضیح نظر واحد شما" name="form.descriptionTeam" :rows="4" wire:model="form.descriptionTeam" :maximizable="true"/>
                         </div>
                     </div>
@@ -219,22 +203,12 @@
                         <div wire:key="suggestion-selffill-dept-{{ $dept }}" class="px-5 pb-5 pt-4" style="border-top: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 30%, transparent)">
                             <p class="text-sm font-bold mb-3 flex items-center gap-2 text-[var(--md-sys-color-on-surface)]">
                                 <span class="material-symbols-rounded text-base text-[var(--md-sys-color-secondary)]">corporate_fare</span>
-                                <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold text-[var(--md-sys-color-on-secondary-container)] bg-[var(--md-sys-color-secondary-container)]">
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-bold text-[var(--md-sys-color-on-secondary-container)] bg-[var(--md-sys-color-secondary-container)]">
                                     {{ $this->departmentNames[$dept] ?? $dept }}
                                 </span>
                             </p>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div class="space-y-2">
-                                    @foreach(collect($reviewFeedback)->except(['incomplete', 'unknown']) as $val => $feedbackLabel)
-                                        <label class="flex items-center gap-3 p-3 rounded-xl cursor-pointer select-none hover:brightness-95 transition-all bg-[var(--md-sys-color-surface-variant)]">
-                                            <input type="radio" wire:model="form.feedback.{{ $dept }}" value="{{ $val }}" class="accent-[var(--md-sys-color-primary)]">
-                                            <span class="text-sm text-[var(--md-sys-color-on-surface)]">{{ $feedbackLabel }}</span>
-                                        </label>
-                                    @endforeach
-                                    @error("form.feedback.{$dept}")
-                                    <p class="text-xs text-[var(--md-sys-color-error)]">{{ $message }}</p>
-                                    @enderror
-                                </div>
+                                <x-ui.forms.radio label="نظر این واحد" name="form.feedback.{{ $dept }}" wire:model="form.feedback.{{ $dept }}" :options="collect($reviewFeedback)->except(['incomplete', 'unknown'])->all()"/>
                                 <x-ui.forms.textarea label="توضیحات" name="descriptionDepts.{{ $dept }}" :rows="4" wire:model="form.descriptionDepts.{{ $dept }}" :maximizable="true"/>
                             </div>
                         </div>
@@ -245,11 +219,11 @@
     </div>
 
     <div class="flex justify-center gap-3 pb-8">
-        <x-ui.buttons.form class="w-40 justify-center" variant="ghost" wire:click="$set('panel', 'empty')">
+        <x-ui.buttons.form variant="tonal" wire:click="$set('panel', 'empty')">
             انصراف
         </x-ui.buttons.form>
 
-        <x-ui.buttons.form class="w-40 justify-center" icon="send" loading="submit" wire:click="submit">
+        <x-ui.buttons.form loading="submit" wire:click="submit">
             ارسال
         </x-ui.buttons.form>
     </div>

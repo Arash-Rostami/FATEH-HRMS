@@ -1,7 +1,7 @@
 import { emojis } from "../stores/emoji.js";
 import highlightMatchMixin from "./highlightMatch.js";
 import headerDeclutterMixin from "./headerDeclutter.js";
-import { applyMine, MINE_STEPS } from "./chatScale.js";
+import { applyMine, MINE_STEPS, EVENT_TEXT_SIZE, readChatTextStep, watchChatTextSize } from "./chatScale.js";
 import persistentStateMixin from "./persistentState.js";
 
 const segmenter = new Intl.Segmenter();
@@ -88,8 +88,8 @@ function computeEmojiOnly(text) {
     return true;
 }
 
-const FONT_SIZES = [0.75, null, 1, 1.125, 1.25];
-const FONT_MAX_ENTRIES = 300;
+const FONT_SIZES = [0.7875, null, 0.9625, 1.05, 1.1375];
+const FONT_ALL_KEY = 'all';
 const FONT_KEY_RE = /^[a-z][a-z0-9-]{0,40}$/;
 
 export default function chatBase(scope) {
@@ -965,16 +965,16 @@ export default function chatBase(scope) {
         toggleHighlight() {
             this.isHighlighted = !this.isHighlighted;
             this.backgroundPattern = this.backgroundPattern === 'on' ? 'off' : 'on';
-            queueMicrotask(() => this._persistChatSettings());
+            queueMicrotask(() => this._persistChatFields({ isHighlighted: this.isHighlighted, backgroundPattern: this.backgroundPattern }));
         },
 
         setPatternType(id) {
             this.backgroundPatternType = id;
-            queueMicrotask(() => this._persistChatSettings());
+            queueMicrotask(() => this._persistChatFields({ backgroundPatternType: id }));
         },
 
         fontStep(id) {
-            return this.fontSteps[id] || 0;
+            return this.fontSteps[FONT_ALL_KEY] || 0;
         },
 
         fontAtMin(id) {
@@ -1001,20 +1001,17 @@ export default function chatBase(scope) {
 
         setMessageFont(key) {
             this.messageFont = typeof key === 'string' && FONT_KEY_RE.test(key) ? key : 'default';
-            queueMicrotask(() => this._persistChatSettings());
+            queueMicrotask(() => this._persistChatFields({ messageFont: this.messageFont }));
         },
 
         bumpFont(id, delta) {
             const next = Math.max(-1, Math.min(FONT_SIZES.length - 2, this.fontStep(id) + delta));
-            const copy = { ...this.fontSteps };
-            delete copy[id];
-            if (next !== 0) copy[id] = next;
-
-            const keys = Object.keys(copy);
-            for (let i = 0; i < keys.length - FONT_MAX_ENTRIES; i++) delete copy[keys[i]];
+            const copy = {};
+            if (next !== 0) copy[FONT_ALL_KEY] = next;
 
             this.fontSteps = copy;
-            queueMicrotask(() => this._persistChatSettings());
+            this._persistChatFields({ fontSteps: copy });
+            window.dispatchEvent(new CustomEvent(EVENT_TEXT_SIZE, { detail: { scope, steps: copy } }));
         },
 
         mineAtMin() {
@@ -1037,24 +1034,23 @@ export default function chatBase(scope) {
             } catch {}
         },
 
-        _persistChatSettings() {
+        _persistChatFields(fields) {
             try {
                 let stored = {};
                 try { stored = JSON.parse(localStorage.getItem(settingsKey)) || {}; } catch {}
-                localStorage.setItem(settingsKey, JSON.stringify({
-                    ...stored,
-                    isHighlighted: this.isHighlighted,
-                    backgroundPattern: this.backgroundPattern,
-                    backgroundPatternType: this.backgroundPatternType,
-                    headerDeclutter: this.headerDeclutter && !this._menuForced,
-                    fontSteps: this.fontSteps,
-                    messageFont: this.messageFont
-                }));
+                localStorage.setItem(settingsKey, JSON.stringify({ ...stored, ...fields }));
             } catch {}
         },
 
-        _loadChatSettings() {
+        _persistChatSettings() {
+            this._persistChatFields({ headerDeclutter: this.headerDeclutter && !this._menuForced });
+        },
+
+        _loadChatSettings(signal) {
             applyMine(this.mineOpacity);
+            if (signal) watchChatTextSize(scope, (step) => {
+                if (step !== this.fontStep()) this.fontSteps = step === 0 ? {} : { all: step };
+            }, signal);
             try {
                 const saved = localStorage.getItem(settingsKey);
                 if (!saved) return;
@@ -1064,11 +1060,8 @@ export default function chatBase(scope) {
                 this.backgroundPatternType = d.backgroundPatternType ?? 'mesh';
                 this.headerDeclutter = d.headerDeclutter ?? false;
 
-                const steps = {};
-                for (const [id, v] of Object.entries(d.fontSteps || {})) {
-                    if (Number.isInteger(v) && v >= -1 && v <= FONT_SIZES.length - 2 && v !== 0) steps[id] = v;
-                }
-                this.fontSteps = steps;
+                const step = readChatTextStep(d.fontSteps);
+                this.fontSteps = step === 0 ? {} : { all: step };
                 this.messageFont = typeof d.messageFont === 'string' && FONT_KEY_RE.test(d.messageFont) ? d.messageFont : 'default';
                 this.mineOpacity = MINE_STEPS.includes(d.mineOpacity) ? d.mineOpacity : 100;
                 applyMine(this.mineOpacity);

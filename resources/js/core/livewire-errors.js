@@ -18,7 +18,8 @@ function register() {
     if (booted || !window.Livewire) return
     booted = true
 
-    window.Livewire.hook('request', ({ succeed, fail }) => {
+    window.Livewire.hook('request', ({ options, succeed, fail }) => {
+        if (options?.headers) options.headers['X-Compact'] = window.matchMedia?.('(max-width: 767.98px)').matches ? '1' : '0'
         const sent = currentCsrf()
         const started = performance.now()
         const visible = !document.hidden
@@ -45,11 +46,23 @@ function register() {
                         return
                     }
                     if (reloading419) return
+                    if (window.attachBusy) {
+                        window.dispatchEvent(new CustomEvent('toast', {
+                            detail: { message: 'نشست شما به پایان رسید؛ پس از پایان بارگذاری، صفحه را دوباره باز کنید.', type: 'error' },
+                        }))
+                        return
+                    }
                     reloading419 = true
                     window.dispatchEvent(new CustomEvent('toast', {
                         detail: { message: 'نشست شما به پایان رسید؛ در حال بارگذاری مجدد…', type: 'error' },
                     }))
-                    setTimeout(() => window.location.reload(), 1200)
+                    setTimeout(() => {
+                        if (window.attachBusy) {
+                            reloading419 = false
+                            return
+                        }
+                        window.location.reload()
+                    }, 1200)
                 })
                 return
             }

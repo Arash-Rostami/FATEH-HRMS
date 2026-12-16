@@ -14,35 +14,15 @@ use Livewire\Component;
 class Main extends Component
 {
     #[Computed(seconds: 300, cache: true)]
-    public function chartData(): array
+    public function chartSnapshot(): array
     {
-        $service = app(HrAnalyticsService::class);
-
-        return [
-            'hr_a' => $service->getHrAData(),
-            'hr_b' => $service->getHrBData(),
-            'hr_c' => $service->getHrCData(),
-            'hr_d' => $service->getHrDData(),
-            'hr_e' => $service->getHrEData(),
-            'hr_f' => $service->getHrFData(),
-            'hr_g' => $service->getHrGData(),
-            'hr_h' => $service->getHrHData(),
-            'hr_i' => $service->getHrIData(),
-            'hr_j' => $service->getHrJData(),
-            'hr_k' => $service->getHrKData(),
-            'hr_l' => $service->getHrLData(),
-            'hr_m' => $service->getHrMData(),
-            'hr_n' => $service->getHrNData(),
-            'hr_o' => $service->getHrOData(),
-            'hr_p' => $service->getHrPData(),
-            'hr_q' => $service->getHrQData(),
-        ];
+        return app(HrAnalyticsService::class)->chartSnapshot();
     }
 
-    #[Computed(seconds: 300, cache: true)]
-    public function chartFreshness(): string
+    #[Computed]
+    public function chartData(): array
     {
-        return now()->toIso8601String();
+        return $this->chartSnapshot['data'];
     }
 
     public function placeholder(): View
@@ -54,7 +34,8 @@ class Main extends Component
 
     public function render(): View
     {
-        $age = (int) round(max(0, now()->diffInMinutes(Carbon::parse($this->chartFreshness))));
+        $timestamp = $this->chartSnapshot['generatedAt'];
+        $age = $timestamp === null ? null : (int) round(max(0, Carbon::createFromTimestamp($timestamp)->diffInMinutes(now())));
 
         return view('livewire.dashboard.analytics', [
             'chartData' => $this->chartData,

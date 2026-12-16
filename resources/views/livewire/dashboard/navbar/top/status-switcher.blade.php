@@ -84,11 +84,7 @@
                 </div>
 
                 <!-- Compact Toggle Switch -->
-                <div class="relative w-8 h-4 rounded-full transition-colors duration-200 shrink-0"
-                     :class="currentStatus === '{{ $status->value }}' ? 'bg-{{ $status->color() }}-500' : 'bg-[var(--md-sys-color-outline-variant)]/30'">
-                    <div class="absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-white transition-transform duration-200 shadow-sm"
-                         :class="currentStatus === '{{ $status->value }}' ? 'translate-x-4' : 'translate-x-0'"></div>
-                </div>
+                <x-ui.forms.track size="sm" :alpine="'currentStatus === \'' . $status->value . '\''"/>
             </button>
         @endforeach
     </div>

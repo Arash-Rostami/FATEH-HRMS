@@ -17,8 +17,10 @@
 @endphp
 
 <div
-    {{ $attributes->merge(['class' => 'flex p-1 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30 w-fit max-w-full mb-6 shadow-sm overflow-x-hidden sm:overflow-x-auto overflow-y-hidden custom-scrollbar relative']) }}
+    {{ $attributes->merge(['class' => 'flex p-1 bg-[var(--md-sys-color-surface-container-highest)] rounded-2xl w-fit max-w-full mb-6 shadow-sm overflow-x-hidden sm:overflow-x-auto overflow-y-hidden custom-scrollbar relative']) }}
     x-data="tabSelector()"
+    x-on:attach-busy.window="busyCount = Math.max(0, busyCount + ($event.detail.busy ? 1 : -1)); if ($event.detail.busy) moreOpen = false"
+    x-bind:inert="busyCount > 0"
     @if($hasA11y) role="tablist" @endif
 >
     @foreach($tabs as $tab)
@@ -28,7 +30,7 @@
                 $isRoute = isset($tab['route']);
                 $isActive = $activeTab === $tab['id'];
                 $unread = $tab['unread'] ?? 0;
-                $badgeBase = 'flex-shrink-0 min-w-[18px] h-[18px] px-1 rounded-md text-[10px] font-bold flex items-center justify-center';
+                $badgeBase = 'flex-shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-bold whitespace-nowrap flex items-center justify-center';
                 $badgeActive = 'bg-[var(--md-sys-color-on-primary)]/15 text-[var(--md-sys-color-on-primary)]';
                 $badgeInactive = 'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]';
             @endphp
@@ -82,6 +84,7 @@
                     x-on:click="{{ $tab['alpine'] }}"
                     @if($hasA11y) role="tab" tabindex="-1" @endif
                     :aria-selected="{{ $tab['activeExpr'] }}"
+                    x-bind:data-active="{{ $tab['activeExpr'] }} ? '' : null"
                     @if(!empty($tab['description'])) title="{{ $tab['description'] }}" @endif
                     :class="{{ $tab['activeExpr'] }}
                         ? '{{ $buttonBaseClass }} {{ $buttonActiveClass }}'
@@ -94,8 +97,11 @@
                               x-show="{{ $tab['countExpr'] }}"
                               x-text="({{ $tab['countExpr'] }}).toLocaleString('fa-IR')"
                               :class="{{ $tab['activeExpr'] }}
-                                  ? 'flex-shrink-0 min-w-[18px] h-[18px] px-1 rounded-md text-[10px] font-bold flex items-center justify-center bg-[var(--md-sys-color-on-primary)]/15 text-[var(--md-sys-color-on-primary)]'
-                                  : 'flex-shrink-0 min-w-[18px] h-[18px] px-1 rounded-md text-[10px] font-bold flex items-center justify-center bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]'"></span>
+                                  ? 'flex-shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-bold whitespace-nowrap flex items-center justify-center bg-[var(--md-sys-color-on-primary)]/15 text-[var(--md-sys-color-on-primary)]'
+                                  : 'flex-shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-bold whitespace-nowrap flex items-center justify-center bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]'"></span>
+                    @endif
+                    @if(!empty($tab['errorDot']))
+                        <span wire:key="tab-error-{{ $tab['id'] }}" class="w-2 h-2 rounded-full bg-[var(--md-sys-color-error)]"></span>
                     @endif
                 </button>
             @else
@@ -149,7 +155,7 @@
         <button type="button" x-ref="moreTrigger"
                 x-on:click="pos = $refs.moreTrigger.getBoundingClientRect().toJSON(); moreOpen = !moreOpen"
                 aria-label="زبانه‌های بیشتر" title="زبانه‌های بیشتر"
-                class="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] hover:text-[var(--md-sys-color-primary)] transition-all duration-200 ease-out active:scale-95">
+                class="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] hover:text-[var(--md-sys-color-primary)] transition-all duration-200 ease-out active:scale-95">
             <span class="material-symbols-rounded text-base">more_horiz</span>
         </button>
     </div>
@@ -163,7 +169,7 @@
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
              :style="{ position: 'fixed', top: (pos.bottom + 8) + 'px', left: pos.left + 'px' }"
-             class="p-1.5 rounded-xl z-40 max-h-[70vh] overflow-y-auto custom-scrollbar bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] shadow-[0_12px_48px_color-mix(in_srgb,var(--md-sys-color-shadow)_18%,transparent)]"
+             class="p-1.5 rounded-xl z-[10050] max-h-[70vh] overflow-y-auto custom-scrollbar bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] shadow-[0_12px_48px_color-mix(in_srgb,var(--md-sys-color-shadow)_18%,transparent)]"
              role="menu" aria-label="زبانه‌های بیشتر">
             @foreach($tabs as $tab)
                 @if($tab['condition'] ?? true)
@@ -179,7 +185,7 @@
                             <span class="material-symbols-rounded text-[16px]">{{ $tab['icon'] }}</span>
                             <span>{{ $tab['label'] }}</span>
                             @if($rowUnread > 0)
-                                <span class="ms-auto min-w-[18px] h-[18px] px-1 rounded-md text-[10px] font-bold flex items-center justify-center bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">{{ $rowUnread > 99 ? '⁹⁹⁺' : $rowUnread }}</span>
+                                <span class="ms-auto px-2 py-0.5 rounded-lg text-[10px] font-bold whitespace-nowrap flex items-center justify-center bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">{{ $rowUnread > 99 ? '⁹⁹⁺' : $rowUnread }}</span>
                             @endif
                         </a>
                     @elseif($rowRoute)
@@ -205,7 +211,10 @@
                             <span class="material-symbols-rounded text-[16px]">{{ $tab['icon'] }}</span>
                             <span>{{ $tab['label'] }}</span>
                             @if($rowUnread > 0)
-                                <span class="ms-auto min-w-[18px] h-[18px] px-1 rounded-md text-[10px] font-bold flex items-center justify-center bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">{{ $rowUnread > 99 ? '⁹⁹⁺' : $rowUnread }}</span>
+                                <span class="ms-auto px-2 py-0.5 rounded-lg text-[10px] font-bold whitespace-nowrap flex items-center justify-center bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">{{ $rowUnread > 99 ? '⁹⁹⁺' : $rowUnread }}</span>
+                            @endif
+                            @if(!empty($tab['errorDot']))
+                                <span wire:key="tab-more-error-{{ $tab['id'] }}" class="ms-auto w-2 h-2 rounded-full bg-[var(--md-sys-color-error)]"></span>
                             @endif
                             @if($rowDisabled)
                                 <span class="material-symbols-rounded text-[15px] opacity-80 ms-auto">lock</span>

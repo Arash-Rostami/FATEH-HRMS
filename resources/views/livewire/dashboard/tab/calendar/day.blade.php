@@ -32,7 +32,7 @@
             ])>{{ $meta['weekLabel'] }}</span>
             <span @class([
                 'text-[14px] font-black mt-0.5 inline-flex items-center justify-center transition-transform',
-                'w-7 h-7 rounded-full bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-xs' => $meta['isToday'],
+                'w-7 h-7 rounded-lg bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-xs' => $meta['isToday'],
                 'text-[var(--md-sys-color-on-surface)]' => !$meta['isToday'],
             ])>{{ $meta['dayNum'] }}</span>
         </div>
@@ -55,7 +55,7 @@
                     <button
                         type="button"
                         @click="showAllDay = !showAllDay"
-                        class="self-start text-[10px] font-bold text-[var(--md-sys-color-primary)] hover:underline px-1.5 py-0.5 rounded-md flex items-center gap-0.5"
+                        class="self-start text-[10px] font-bold text-[var(--md-sys-color-primary)] hover:underline px-1.5 py-0.5 rounded-lg flex items-center gap-0.5"
                     >
                         <span x-text="showAllDay ? 'بستن' : '+ {{ convertToPersian($allDayCount - 3) }} مورد دیگر'"></span>
                         <span class="material-symbols-rounded text-[13px] transition-transform" :class="showAllDay ? 'rotate-180' : ''">expand_more</span>

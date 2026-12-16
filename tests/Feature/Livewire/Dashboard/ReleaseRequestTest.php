@@ -251,6 +251,22 @@ class ReleaseRequestTest extends TestCase
             ->assertDontSee('درخواست کاربر دیگر مخفی');
     }
 
+    public function test_history_table_has_skeleton_and_the_type_repeated_under_the_title_on_phones(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'remote']);
+        ReleaseRequest::factory()->create(['user_id' => $user->id, 'title' => 'zz عنوان اسکلت', 'type' => ReleaseRequestType::Bug->value]);
+
+        $html = Livewire::actingAs($user)->test(Main::class)
+            ->call('switchTab', 'history')
+            ->assertSee('zz عنوان اسکلت')
+            ->assertSeeHtml('wire:key="release-request-skeleton"')
+            ->assertSeeHtml('sm:hidden')
+            ->html();
+
+        $this->assertStringNotContainsString('first:rounded-tr-2xl', $html);
+        $this->assertStringNotContainsString('تاریخچه من', $html);
+    }
+
     public function test_switch_tab_validates_input(): void
     {
         $user = User::factory()->create(['status' => 'active', 'presence' => 'remote']);
@@ -309,7 +325,8 @@ class ReleaseRequestTest extends TestCase
         Livewire::actingAs($user)->test(Main::class)
             ->call('open', ReleaseRequestType::Support->value)
             ->assertSet('form.type', ReleaseRequestType::Support->value)
-            ->assertSet('show', true);
+            ->assertSet('show', true)
+            ->assertSee('name="form.type"', false);
     }
 
     public function test_open_resets_stale_form_and_validation(): void
@@ -468,6 +485,116 @@ class ReleaseRequestTest extends TestCase
 
         $this->assertSame('جدیدترین درخواست', $items->first()->title);
         $this->assertSame('قدیمی‌ترین درخواست', $items->last()->title);
+    }
+
+    public function test_history_table_filters_by_search_type_and_status_for_own_rows_only(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'remote']);
+        $other = User::factory()->create(['status' => 'active', 'presence' => 'remote']);
+
+        ReleaseRequest::factory()->create(['user_id' => $user->id, 'title' => 'گزارش خطای فاکتور', 'body' => 'متن آزمون الف', 'type' => ReleaseRequestType::Bug->value, 'status' => ReleaseRequestStatus::Open->value]);
+        ReleaseRequest::factory()->create(['user_id' => $user->id, 'title' => 'پیشنهاد گزارش ماهانه', 'body' => 'متن آزمون ب', 'type' => ReleaseRequestType::Recommendation->value, 'status' => ReleaseRequestStatus::Resolved->value]);
+        ReleaseRequest::factory()->create(['user_id' => $other->id, 'title' => 'گزارش خطای دیگران', 'body' => 'متن آزمون ج', 'type' => ReleaseRequestType::Bug->value]);
+
+        $component = Livewire::actingAs($user)->test(Main::class)->call('switchTab', 'history');
+
+        $component->set('search', 'گزارش خطا')
+            ->assertSee('گزارش خطای فاکتور')
+            ->assertDontSee('پیشنهاد گزارش ماهانه')
+            ->assertDontSee('گزارش خطای دیگران');
+
+        $component->set('search', '')
+            ->set('typeFilter', ReleaseRequestType::Recommendation->value)
+            ->assertSee('پیشنهاد گزارش ماهانه')
+            ->assertDontSee('گزارش خطای فاکتور')
+            ->set('typeFilter', '')
+            ->set('statusFilter', ReleaseRequestStatus::Open->value)
+            ->assertSee('گزارش خطای فاکتور')
+            ->assertDontSee('پیشنهاد گزارش ماهانه')
+            ->set('statusFilter', 'tampered')
+            ->assertSee('پیشنهاد گزارش ماهانه');
+
+        $component->set('statusFilter', '')
+            ->set('search', '0')
+            ->assertSee('نتیجه‌ای یافت نشد')
+            ->assertSee('wire:key="release-request-empty-filtered"', false);
+    }
+
+    public function test_history_table_sorts_and_open_resets_the_toolbar_state(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'remote']);
+
+        ReleaseRequest::factory()->create(['user_id' => $user->id, 'title' => 'الف نخست']);
+        ReleaseRequest::factory()->create(['user_id' => $user->id, 'title' => 'ی پایانی']);
+
+        $component = Livewire::actingAs($user)->test(Main::class)
+            ->call('switchTab', 'history')
+            ->call('sortBy', 'title')
+            ->assertSet('sort', 'title')
+            ->assertSet('sortDir', 'asc');
+
+        $this->assertSame('الف نخست', $component->instance()->myRequests->first()->title);
+
+        $component->call('sortBy', 'title')->assertSet('sortDir', 'desc');
+        $this->assertSame('ی پایانی', $component->instance()->myRequests->first()->title);
+
+        $component->call('sortBy', 'tampered')->assertSet('sort', 'title');
+        $component->call('resetSort')->assertSet('sort', 'created')->assertSet('sortDir', 'desc');
+        $component->set('search', 'x')->call('sortBy', 'status')->call('open')
+            ->assertSet('search', '')
+            ->assertSet('sort', 'created')
+            ->assertSet('sortDir', 'desc');
+    }
+
+    public function test_history_clear_date_span_removes_an_applied_range_even_when_the_draft_is_empty_and_load_more_is_capped(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'remote']);
+        $year = jNow();
+
+        $component = Livewire::actingAs($user)->test(Main::class)
+            ->call('switchTab', 'history')
+            ->set('fromYear', $year - 1)->set('fromMonth', 1)->set('fromDay', 1)
+            ->set('toYear', $year + 1)->set('toMonth', 12)->set('toDay', 29)
+            ->call('applyDateSpan');
+
+        $this->assertTrue($component->instance()->dateSpanActive());
+
+        $component->set('fromYear', null)->set('fromMonth', null)->set('fromDay', null)
+            ->set('toYear', null)->set('toMonth', null)->set('toDay', null)
+            ->call('clearDateSpan');
+
+        $this->assertFalse($component->instance()->dateSpanActive());
+
+        $component->set('perPage', -1);
+        $this->assertLessThanOrEqual(100, $component->instance()->myRequests->perPage());
+        $this->assertGreaterThanOrEqual(1, $component->instance()->myRequests->perPage());
+
+        $component->set('perPage', 99);
+        $component->call('loadMore')->assertSet('perPage', 100);
+        $component->call('loadMore')->assertSet('perPage', 100);
+    }
+
+    public function test_history_shows_a_narrow_your_filters_hint_instead_of_load_more_at_the_cap(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'remote']);
+        ReleaseRequest::factory()->count(101)->create(['user_id' => $user->id]);
+
+        Livewire::actingAs($user)->test(Main::class)
+            ->call('switchTab', 'history')
+            ->assertSee('wire:key="release-request-load-more"', false)
+            ->set('perPage', 100)
+            ->assertDontSee('wire:key="release-request-load-more"', false)
+            ->assertSee('release-request-cap-hint', false);
+    }
+
+    public function test_modal_footer_confirm_button_carries_a_key_derived_from_the_modal_key_only_on_the_submit_tab(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'remote']);
+
+        Livewire::actingAs($user)->test(Main::class)
+            ->assertSee('wire:key="release-request-modal-confirm"', false)
+            ->call('switchTab', 'history')
+            ->assertDontSee('wire:key="release-request-modal-confirm"', false);
     }
 
     public function test_validation_failure_does_not_consume_rate_limiter(): void
@@ -634,7 +761,8 @@ class ReleaseRequestTest extends TestCase
         Livewire::actingAs($user)->test(Main::class)
             ->call('switchTab', 'history')
             ->assertSee('درخواست با پیوست موجود')
-            ->assertSee('seed.jpg');
+            ->assertSee('seed.jpg')
+            ->assertSee('wire:key="release-request-mobile-attachment-0"', false);
     }
 
     public function test_type_meta_maps_each_release_request_type_to_icon_color_label(): void

@@ -9,10 +9,13 @@
             x-on:close-title-more.window="open = false"
             class="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] active:scale-[0.96] transition-all duration-200"
         >
-            <span class="material-symbols-rounded text-lg">more_horiz</span>
+            <span class="material-symbols-rounded text-lg">apps</span>
         </button>
     </x-slot:trigger>
     <x-slot:content>
+        @unless(tenantOff('ai-report'))
+            <x-ui.modals.menu-row icon="article" label="گزارش ساز هوشمند" :href="route('ai-report')" wire:navigate/>
+        @endunless
         <div x-on:click.stop class="py-0.5">
             <button type="button" role="menuitemcheckbox" :aria-checked="onlySaved" x-on:click="onlySaved = !onlySaved"
                     class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--md-sys-color-on-surface)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors duration-200">

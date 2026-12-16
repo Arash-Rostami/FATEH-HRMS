@@ -10,8 +10,9 @@ export default (Alpine) => {
         right: 0,
         reactions: feedReactions,
 
-        open(id, el) {
+        open(id, el, list = feedReactions) {
             this.entryId = id;
+            this.reactions = list;
             const rect = el?.getBoundingClientRect();
             if (rect) {
                 this.top = rect.bottom + GAP_PX;

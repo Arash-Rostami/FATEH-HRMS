@@ -19,12 +19,12 @@ class ConfirmReadAction
             ['read' => true]
         );
 
-        Cache::forget(ModelCacheVersion::key(DMS::class, 'pending_counts:' . auth()->id()));
-
         if ($increment) {
             $readRecord->increment('read_count');
             $document->increment('combined_read_count');
         }
+
+        Cache::forget(ModelCacheVersion::key(DMS::class, 'pending_counts:' . auth()->id()));
 
         return true;
     }

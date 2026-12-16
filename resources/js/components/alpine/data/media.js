@@ -79,7 +79,7 @@ export default function media() {
             this.readLibrary();
             this.initMaximize();
             this.initTableTools();
-            this.initChatScale();
+            this.initChatScale(controller.signal);
             window.addEventListener('media:state', () => this.syncTrackContext(), { signal: controller.signal });
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) this.scheduleUnlock();

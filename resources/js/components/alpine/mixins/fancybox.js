@@ -1,3 +1,5 @@
+import { addLayer } from "../../../core/layers.js";
+
 let initialized = false;
 
 const FANCYBOX_OPTIONS = {
@@ -32,7 +34,14 @@ function closeAll(Fancybox) {
 
 function bind(Fancybox, options) {
     Reflect.deleteProperty(Fancybox.Plugins, "Hash");
-    Fancybox.bind(document.documentElement, "[data-fancybox]", options);
+    Fancybox.bind(document.documentElement, "[data-fancybox]", {
+        ...options,
+        on: {
+            ...options.on,
+            init: (instance) => { instance._release = addLayer(() => instance.close()); },
+            destroy: (instance) => { instance._release?.(); },
+        },
+    });
     document.addEventListener("livewire:navigating", () => closeAll(Fancybox));
 }
 

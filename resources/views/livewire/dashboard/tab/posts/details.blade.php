@@ -6,7 +6,7 @@
             class="flex h-full min-h-0 flex-col overflow-hidden bg-transparent"
         >
             <div
-                @click="if (!$event.target.closest('a')) $refs.zoom.click()"
+                @click="if (!$event.target.closest('a, button')) $refs.zoom.click()"
                 class="relative w-full shrink-0 overflow-hidden group cursor-zoom-in h-[42vh]"
             >
                 <img
@@ -17,12 +17,7 @@
 
                 <div class="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent"></div>
 
-                <button
-                    @click.stop="togglePanel()"
-                    class="absolute left-6 top-6 z-20 flex h-10 w-10 items-center justify-center rounded-md border border-white/10 bg-black/40 text-white/90 shadow-lg transition-all hover:scale-110 hover:bg-black/60 hover:text-white"
-                >
-                    <span class="material-symbols-rounded font-bold">close</span>
-                </button>
+                <x-ui.modals.close-button close="togglePanel()" tone="on-dark" size="lg" class="absolute right-4 top-4 z-20 sm:right-6 sm:top-6"/>
 
                 <a
                     x-ref="zoom"
@@ -30,30 +25,30 @@
                     data-type="image"
                     data-fancybox="post-{{ $selectedPost->id }}"
                     data-caption="{{ html_entity_decode(strip_tags($selectedPost->title), ENT_QUOTES | ENT_HTML5, 'UTF-8') }}"
-                    class="absolute right-6 top-6 z-20 flex h-10 w-10 items-center justify-center rounded-md border border-white/10 bg-black/30 text-white/90 shadow-lg transition-all hover:bg-black/50 hover:text-white"
+                    class="absolute left-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-black/55 text-white transition-all hover:bg-black/75 sm:left-6 sm:top-6"
                 >
                     <span class="material-symbols-rounded text-[20px]">open_in_full</span>
                 </a>
 
-                <div class="absolute inset-x-0 bottom-0 z-10 p-6 sm:p-8">
+                <div class="absolute inset-x-0 bottom-0 z-10 p-4 sm:p-8">
                     <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                        <span class="inline-flex items-center gap-2 rounded-md border border-white/10 bg-[var(--md-sys-color-secondary-container)]/80 px-3 py-1 text-xs font-bold text-[var(--md-sys-color-on-secondary-container)] shadow-sm">
+                        <span class="inline-flex items-center gap-2 rounded-lg bg-[var(--md-sys-color-secondary-container)]/80 px-2.5 py-1 text-xs font-bold text-[var(--md-sys-color-on-secondary-container)]">
                             <span class="material-symbols-rounded text-[14px]">new_releases</span>
                             <span>خبر</span>
                         </span>
 
-                        <span class="inline-flex items-center gap-2 rounded-md border border-white/10 bg-black/45 px-3 py-1 text-xs font-medium text-white shadow-sm">
+                        <span class="inline-flex items-center gap-2 rounded-lg bg-black/45 px-2.5 py-1 text-xs font-medium text-white">
                             <span class="material-symbols-rounded text-[14px] text-white/90">calendar_month</span>
                             <span class="font-medium" dir="rtl">{{ toJalali($selectedPost->created_at, 'j F Y') }}</span>
                         </span>
 
-                        <span class="inline-flex items-center gap-2 rounded-md border border-white/10 bg-black/45 px-3 py-1 text-xs font-medium text-white shadow-sm">
+                        <span class="inline-flex items-center gap-2 rounded-lg bg-black/45 px-2.5 py-1 text-xs font-medium text-white">
                             <span class="material-symbols-rounded text-[14px] text-white/90">person</span>
                             <span>{{ $selectedPost->user?->name ?? 'ادمین سیستم' }}</span>
                         </span>
                     </div>
 
-                    <h1 class="rich-colors mt-4 max-w-4xl text-3xl font-black leading-tight tracking-tight text-white drop-shadow-[0_2px_18px_rgba(0,0,0,0.35)] sm:text-4xl">
+                    <h1 class="rich-colors mt-3 max-w-4xl text-xl font-black leading-tight tracking-tight text-white drop-shadow-[0_2px_18px_rgba(0,0,0,0.35)] sm:text-4xl">
                         {!! renderInline($selectedPost->title, 200) !!}
                     </h1>
                 </div>
@@ -65,13 +60,13 @@
                 </div>
             </div>
 
-            <div class="shrink-0 border-t border-[var(--md-sys-color-outline-variant)]/30 bg-[var(--md-sys-color-surface-container-low)] px-5 py-4 shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.1)] sm:px-8">
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="shrink-0 border-t border-[var(--md-sys-color-outline-variant)]/30 bg-[var(--md-sys-color-surface-container-low)] px-5 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.1)] sm:px-8">
+                <div class="flex items-center">
                     <x-ui.modals.popover>
                         <x-slot:trigger>
                             <button
                                 @click="openShare('{{ addslashes(superClean($selectedPost->title, 200)) }}', '{{ addslashes(superClean($selectedPost->body, 300)) }}')"
-                                class="inline-flex items-center gap-2 rounded-md px-5 py-2.5 text-sm font-bold text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[var(--md-sys-color-secondary-container)] hover:text-[var(--md-sys-color-on-secondary-container)] group"
+                                class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[var(--md-sys-color-secondary-container)] hover:text-[var(--md-sys-color-on-secondary-container)] group"
                             >
                                 <span class="material-symbols-rounded transition-transform group-hover:scale-110">share</span>
                                 <span>اشتراک‌گذاری</span>
@@ -96,13 +91,6 @@
                             </button>
                         </x-slot:content>
                     </x-ui.modals.popover>
-
-                    <button
-                        @click="togglePanel()"
-                        class="inline-flex items-center justify-center rounded-md bg-[var(--md-sys-color-primary)] px-8 py-2.5 text-sm font-bold text-[var(--md-sys-color-on-primary)] shadow-md transition-all hover:-translate-y-0.5 hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] hover:shadow-xl active:scale-95 active:shadow-sm"
-                    >
-                        بستن
-                    </button>
                 </div>
             </div>
         </div>

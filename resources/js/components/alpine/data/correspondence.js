@@ -823,9 +823,11 @@ export function correspondenceComposer() {
             return Array.from(this.$el.querySelectorAll('[data-letter-editor]')).some((el) => window.Alpine?.$data(el)?.over === true);
         },
 
+        uploading: 0,
+
         get blocked() {
             void this.n;
-            return this.$el.dataset.locked === '1' || this.over;
+            return this.$el.dataset.locked === '1' || this.over || this.uploading > 0;
         },
 
         init() {
@@ -838,6 +840,40 @@ export function correspondenceComposer() {
         destroy() {
             observer?.disconnect();
             observer = null;
+            this.releaseImage();
+        },
+
+        refuseImage(event) {
+            if (!this._image || event.target.id !== 'correspondence-image') return;
+            event.stopImmediatePropagation();
+            event.target.value = '';
+        },
+
+        holdImage() {
+            if (this._image) return;
+            this._image = true;
+            window.attachBusy = (window.attachBusy ?? 0) + 1;
+            this.$dispatch('attach-busy', { busy: true });
+            this.touchImage();
+        },
+
+        touchImage() {
+            if (!this._image) return;
+            clearTimeout(this._imageTimer);
+            this._imageTimer = setTimeout(() => {
+                window.dispatchEvent(new CustomEvent('toast', {
+                    detail: { message: 'بارگذاری تصویر کامل نشد. صفحه را دوباره باز کنید؛ تا آن زمان ذخیره و ارسال قفل می‌ماند.', type: 'error' },
+                }));
+            }, 120000);
+        },
+
+        releaseImage() {
+            if (!this._image) return;
+            this._image = false;
+            clearTimeout(this._imageTimer);
+            window.attachBusy = Math.max(0, (window.attachBusy ?? 1) - 1);
+            const target = this.$el?.isConnected ? this.$el : window;
+            target.dispatchEvent(new CustomEvent('attach-busy', { detail: { busy: false }, bubbles: true }));
         },
 
         remembers(el) {
@@ -952,6 +988,7 @@ export function correspondenceSignGuard() {
 export function correspondenceList() {
     return {
         ...dialogs,
+        busy: 0,
 
         openBatch(id) {
             this.openModal(`correspondence-batch-${Number(id)}`);

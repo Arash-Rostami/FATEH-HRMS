@@ -2,7 +2,7 @@
 @php($canReply = $canReply ?? $canWrite)
 @php($canForward = $canForward ?? $canWrite)
 <div @class([
-            'absolute bottom-0 flex items-center gap-0.5 px-1 py-1 rounded-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all duration-200 z-20 bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] shadow-[0_4px_20px_color-mix(in_srgb,var(--md-sys-color-shadow)_12%,transparent)] scale-90 group-hover:scale-100 group-focus-within:scale-100 max-md:translate-x-0',
+            'absolute bottom-0 flex items-center gap-0.5 px-1 py-1 rounded-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all duration-200 z-20 shadow-[0_4px_20px_color-mix(in_srgb,var(--md-sys-color-shadow)_12%,transparent)] scale-90 group-hover:scale-100 group-focus-within:scale-100 max-md:translate-x-0 bg-[var(--md-sys-color-surface-container-highest)]',
             'left-0 -translate-x-[calc(100%+6px)] max-md:left-auto max-md:right-0 max-md:bottom-full max-md:mb-1' => $msg['is_mine'],
             'right-0 translate-x-[calc(100%+6px)] max-md:right-auto max-md:left-0 max-md:bottom-full max-md:mb-1' => !$msg['is_mine']
         ])
@@ -113,26 +113,6 @@
                 </button>
             @endif
             <div class="h-px my-1 bg-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)]" aria-hidden="true"></div>
-            <div class="flex items-center justify-between gap-3 px-2 py-1 text-xs font-medium" role="group" aria-label="اندازهٔ متن">
-                <span class="flex items-center gap-2">
-                    <span class="material-symbols-rounded text-[16px]">format_size</span>
-                    <span>اندازهٔ متن</span>
-                </span>
-                <span dir="ltr" class="flex items-center gap-0.5">
-                    <button type="button" x-on:click.prevent="bumpFont({{ $msg['id'] }}, -1); requestAnimationFrame(() => pos = document.querySelector('[data-msg-menu-trigger=&quot;{{ $msg['id'] }}&quot;]').getBoundingClientRect().toJSON())"
-                            :disabled="fontAtMin({{ $msg['id'] }})"
-                            class="w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-150 hover:bg-[color-mix(in_srgb,var(--md-sys-color-tertiary)_10%,transparent)] hover:text-[var(--md-sys-color-tertiary)] active:scale-90 text-[var(--md-sys-color-on-surface-variant)] disabled:opacity-40 disabled:pointer-events-none"
-                            title="کوچک‌تر کردن متن" aria-label="کوچک‌تر کردن متن">
-                        <span class="material-symbols-rounded text-[15px]">remove</span>
-                    </button>
-                    <button type="button" x-on:click.prevent="bumpFont({{ $msg['id'] }}, 1); requestAnimationFrame(() => pos = document.querySelector('[data-msg-menu-trigger=&quot;{{ $msg['id'] }}&quot;]').getBoundingClientRect().toJSON())"
-                            :disabled="fontAtMax({{ $msg['id'] }})"
-                            class="w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-150 hover:bg-[color-mix(in_srgb,var(--md-sys-color-tertiary)_10%,transparent)] hover:text-[var(--md-sys-color-tertiary)] active:scale-90 text-[var(--md-sys-color-on-surface-variant)] disabled:opacity-40 disabled:pointer-events-none"
-                            title="بزرگ‌تر کردن متن" aria-label="بزرگ‌تر کردن متن">
-                        <span class="material-symbols-rounded text-[15px]">add</span>
-                    </button>
-                </span>
-            </div>
             @if($msg['is_mine'])
                 <div wire:key="msg-actions-mine-opacity-{{ $msg['id'] }}" class="flex items-center justify-between gap-3 px-2 py-1 text-xs font-medium" role="group" aria-label="شدت رنگ پس‌زمینه">
                     <span class="flex items-center gap-2">
@@ -171,7 +151,7 @@
 
 <div x-show="$store.pinned.isPinned(@js($msg['id']), @js($pinScope ?? 'message'))" x-cloak
      @class([
-         'absolute top-0 z-20 flex items-center justify-center w-5 h-5 rounded-md bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-sm ring-2 ring-[var(--md-sys-color-surface)] pointer-events-none',
+         'absolute top-0 z-20 flex items-center justify-center w-5 h-5 rounded-lg bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-sm ring-2 ring-[var(--md-sys-color-surface)] pointer-events-none',
          'right-0 -translate-y-1/2 translate-x-1/2' => $msg['is_mine'],
          'left-0 -translate-y-1/2 -translate-x-1/2' => !$msg['is_mine'],
      ])>
@@ -180,7 +160,7 @@
 
 @if(($pinnedId ?? null) === $msg['id'])
     <div wire:key="messaging-pin-badge" @class([
-             'absolute top-0 z-20 flex items-center justify-center w-5 h-5 rounded-md bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-sm ring-2 ring-[var(--md-sys-color-surface)] pointer-events-none',
+             'absolute top-0 z-20 flex items-center justify-center w-5 h-5 rounded-lg bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-sm ring-2 ring-[var(--md-sys-color-surface)] pointer-events-none',
              'left-0 -translate-y-1/2 -translate-x-1/2' => $msg['is_mine'],
              'right-0 -translate-y-1/2 translate-x-1/2' => !$msg['is_mine'],
          ]) title="پیام سنجاق‌شده">

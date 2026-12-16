@@ -7,7 +7,7 @@ adding an indicator, wiring a new nudge trigger, or adding a toast.
 
 - **Signal 1 — Badge / dot** (`StateService` + `BadgeSyncService` + `Indicators\*`): the permanent,
   aggregate status dot on a menu item. One row **per indicator**. **Pull** — reconciled on menu
-  render. Not dismissable. Stays lit the whole time the condition is true.
+  render. Not dismissable server-side; the client may tap-to-clear a dot until the row's boolean or rev changes. Stays lit the whole time the condition is true.
 - **Signal 2 — Record nudge / bell** (`NudgeService` + `ReconcileNudgeJob` + `NudgeServiceProvider`):
   a one-time, dismissable bell entry. One row **per qualifying record**. **Push** — reconciled on
   the record's Eloquent event. Never resurfaces once dismissed.
@@ -195,24 +195,34 @@ is a once-a-day occurrence. This gate does **not** touch the `shared-events:nudg
 ### `StateService` — cache + version + sync
 
 ```php
-public function get(): array {
+public function get(): array  { return $this->state()['map']; }
+public function revs(): array { return auth()->user() === null ? [] : $this->state()['revs']; }
+
+private function state(): array {
     $user = auth()->user();
     $version = self::version();
     $cacheKey = "menu_state:v{$version}:" . ($user ? "u{$user->id}" : 'guest');
     return Cache::remember($cacheKey, now()->addHours(2), function () use ($user) {
         $instances = array_map(static fn (string $class) => app($class), $this->indicators);
         $resolved = [];
+        $revs = [];
         foreach ($instances as $indicator) {
             $resolved[$indicator->getKey()] = $indicator->isActive();
+            if ($resolved[$indicator->getKey()] && method_exists($indicator, 'rev')) {
+                try { $rev = $indicator->rev(); } catch (\Throwable $e) { report($e); continue; }
+                if ($rev !== null) { $revs[$indicator->getKey()] = (string) $rev; }
+            }
         }
         if ($user) {
             try { $this->syncService->syncBatch($user, $instances, $resolved); }
             catch (\Throwable $e) { report($e); }
         }
-        return $resolved;
+        return ['map' => $resolved, 'revs' => $revs];
     });
 }
 ```
+
+One cache entry per user and version holds `['map' => bool map, 'revs' => per-row revision map]`; `lit()` peeks `['map']`. An old flat bool-map entry (no `map`/`revs` keys) is forgotten and recomputed once on read, so the deploy needs no menu-cache clear.
 
 - **Versioned cache.** `flush()` does exactly one thing: `Cache::forever(VERSION_KEY,
   now()->getPreciseTimestamp())` — a **global cache-version bump only**. No per-user purge, no row
@@ -223,7 +233,7 @@ public function get(): array {
   overrides it. `contact.js::syncPushNotify` (observing the sidebar's `data-total-unread`) calls
   `$store.menuBadges.set('contacts-controller', total > 0)` after the first read, so reading messages
   clears the dot with no reload; `menu.js` `hasNotification` (pagination dots) reads the same store.
-  Not dismissable: reflects live status.
+  Not dismissable server-side (it reflects live status); a tap-to-clear on the client lasts only until the server boolean or that row's rev differs.
 - **Sync runs only on a cache miss**, inside the `Cache::remember` closure — once per version per
   user, not on every render. A cache hit = one cache read and **zero DB queries**. The whole
   `syncBatch()` call is wrapped in `try/catch (\Throwable $e) { report($e); }` so a notification-DB
@@ -302,7 +312,12 @@ recompute.
 `components.dashboard.navbars.top` (added 2026-09-10 so the hamburger menu's own `x-data="menu(...)"`
 call can pass `menuState` into the Alpine factory as an option, for the pagination-dot notification
 badge) — all calling the same cached `MenuStateService::get()`, so within a request the first call may
-hit the DB and the rest are cache hits.
+hit the DB and the rest are cache hits. The same composer also supplies `$menuRevs` (the per-row map
+from `StateService::snapshot()` (map and revs of one `state()` call, so `MenuStateComposer` reads the cache entry once; `get()`/`revs()` stay for single-purpose callers), filled in the same cached closure as the bool map, only for lit rows whose
+indicator defines `rev()`; see "Adding a new indicator" for which rows use which marker); the menu passes
+it as `menuRevs` and `menuRevs[id]` is the third argument of `$store.menuBadges.on(id, bool, rev)`, so a
+client-side override is dropped when either the dot's boolean or that row's rev changed (a live-cleared
+dot cannot stick over a fresh server state). Rows without an entry flip on the boolean only.
 
 - **Menu modal** — dot per item via `@js($menuState)[item.id]`; item ids come from the static
   `resources/js/components/alpine/data/menu.js` array (`*-controller` style). `ads-controller`,
@@ -318,8 +333,11 @@ hit the DB and the rest are cache hits.
   moved into the same group and `faq-tab` (`/dashboard?tab=faqs`, module `faq`) is its Home-tab item.
 - **Sidebar tabs** — `Tabs::tabs()` entries may carry a `'badge' => '<indicator key>'` field (string
   **or** array of keys — see "Array `badge` slot" below). `navbars/right.blade.php` and
-  `navbars/bottom.blade.php` render the ping dot when
-  `collect((array) $tab['badge'])->contains(fn($k) => $menuState[$k] ?? false)`. Currently:
+  the menu sheet's tab grid (fed by the hidden `navbars/bottom.blade.php` data carrier, 2026-12-08) render
+  the ping dot when
+  `collect((array) $tab['badge'])->contains(fn($k) => $menuState[$k] ?? false)`; since 2026-12-10 the
+  sheet clears an item's or tab's dot on tap (`$store.menuBadges.set(item.id, false)`) and the phone
+  grabber turns red (`animate-fade-pulse`) while any other tab holds an unread dot. Currently:
   `calendar` → `['shared-events','special-days']`, `post` → `posts-controller`, `feed` → `feeds`.
   Adding a tab dot for any future indicator = one `'badge' => '<key>'` line on that tab entry;
   **both navbars are already wired**. The left rail (`navbars/left.blade.php`, hard-coded `/tasks`
@@ -686,6 +704,24 @@ These fire **no model event**, so neither signal is auto-reconciled by them:
 `flush()` from the relevant model events (via `HasMenuState`) so the version bumps on change. The
 engine never changes.
 
+Optional `rev(): ?string` — the newest-member marker of the same set `isActive()` tests; the engine
+casts it to string, omits `null`, and isolates a throwing `rev()` (reported, row skipped). Omit it and
+the row keeps boolean-flip. It is read only while the row is lit, so it adds no query for dark rows.
+Current rows: count — `TasksTodo`, `DmsBadge`, `AgentBadge` (expiring tokens); `max(id)` — `ActiveAds`,
+and `UnseenAiReports`, `UnseenLaunchpads`, `UnseenMedia`, which use the newest-member marker of the audience
+set, seen state does not matter (no `seen_by`/played filter: opening an item leaves the marker
+unchanged, a newly shared item moves it). `UnseenMedia` additionally applies the date window through the
+shared `Media::scopeWithinNewWindow` (the same scope `newFor` uses), so a backdated upload (old `report_date`,
+or old `created_at` without one) never moves the marker; «count|max(updated_at)» (raw DB string, so a
+same-count replacement still changes it) — `PendingSuggestions`, `ThsBadge`; `CorrespondenceBadge` builds ONE
+eligible set in `isActive()` (my awaiting `shared` letters + the parallel/unseen `find()` hits + `incoming()`
+hits, de-duplicated by id, kept on the instance) and `rev()` is «count|max(updated_at timestamp)» over that
+set, so a new eligible letter moves it and an unrelated letter does not (`rev()` before `isActive()` is
+«0|»; a cache-miss now fetches `updated_at` and materialises `incoming()` rows, still inside the cached closure,
+so a cache hit costs nothing); none (boolean-flip) — `SharedEvents`, `UnreadPosts`,
+`UnreadFeeds`, `SpecialDays`, `TasksImminent`, `TasksPendingApproval`, `UnreadMessages`,
+`EnergyTestBadge`, `ReminderBadge`.
+
 **Nudge** — one class implementing `MenuNudge` in `Notifications\` + one
 `NudgeService::register(new ...Nudge())` line in `NudgeServiceProvider::boot()`. No engine edit, no
 migration, no observer class.
@@ -731,7 +767,7 @@ A sidebar tab `'badge'` accepts a string **or** an array of keys. The `calendar`
 `['shared-events', 'special-days']` through one dot; the `feed` tab carries `'feeds'`. The navbar
 dot condition is `isset($tab['badge']) && collect((array) $tab['badge'])->contains(fn($k) => $menuState[$k] ?? false)`
 — `(array)` normalizes a string key to `['key']`, so the same line serves both shapes (both
-`navbars/right.blade.php` and `navbars/bottom.blade.php`, both page chunks). The dot is a pointer to
+`navbars/right.blade.php` and `navbars/bottom.blade.php`, both page chunks; since 2026-12-08 `bottom.blade.php` is a hidden data carrier taking `:tabs` and the dot renders in the menu sheet's 8-tab grid instead). The dot is a pointer to
 the tab; the tab content disambiguates.
 
 ## Model as source of truth — conditions live on the model

@@ -297,7 +297,7 @@ class Main extends Component
         $depts = User::getCachedActiveDeptMap();
 
         return User::getCachedActiveOptions()
-            ->except(array_merge([auth()->id()], $this->lockedMemberIds($this->activeChannel)))
+            ->except(array_merge([auth()->id()], $this->lockedMemberIds($this->createMode ? null : $this->activeChannel)))
             ->map(fn($name, $id) => ['id' => (int)$id, 'name' => $name, 'dept' => $depts[(int)$id] ?? ''])
             ->values()
             ->all();
@@ -346,13 +346,13 @@ class Main extends Component
             $depts = User::getCachedActiveDeptMap();
 
             return $this->activeChannelMemberUsers
-                ->filter(fn (User $user) => (int) $user->id !== $ownerId && $user->isActive() && $user->pivot->entered_at !== null)
+                ->filter(fn (User $user) => (int) $user->id !== $ownerId && $user->isActive() && $user->pivot->entered_at !== null && $user->pivot->role !== ChannelRole::Viewer->value)
                 ->when($dept !== null, fn ($users) => $users->filter(fn (User $user) => ($depts[(int) $user->id] ?? '') === $dept))
                 ->map(fn (User $user) => (int) $user->id)
                 ->values()->all();
         }
 
-        return array_values(array_diff($this->bulkDefaultPeoplePool($dept), $this->lockedMemberIds($this->activeChannel)));
+        return array_values(array_diff($this->bulkDefaultPeoplePool($dept), $this->lockedMemberIds($this->createMode ? null : $this->activeChannel)));
     }
 
     #[Computed]

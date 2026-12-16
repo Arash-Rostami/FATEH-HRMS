@@ -1,7 +1,7 @@
 @props(['title' => 'تغییر نمایش زمان'])
 
-<button @click="toggleMode()"
-        class="group relative w-full h-full flex items-center justify-center gap-3 outline-none cursor-pointer"
+<button type="button" @click="toggleMode()" aria-label="{{ $title }}"
+        class="group relative w-full h-full flex items-center justify-center gap-3 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--md-sys-color-primary)]"
     {{ $attributes->merge(['class' => '']) }}>
 
     <span

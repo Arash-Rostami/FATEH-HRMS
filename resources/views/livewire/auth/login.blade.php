@@ -6,7 +6,7 @@
             $submitIcon = match ($outcome) {
                 'success' => 'check_circle',
                 'fail' => 'cancel',
-                default => $otp && ! $codeSent ? 'sms' : 'login',
+                default => $otp && ! $codeSent ? 'send' : 'login',
             };
             $submitLabel = match ($outcome) {
                 'success' => 'ورود موفق',
@@ -31,7 +31,7 @@
                                     id="phone"
                                     dir="ltr"
                                     inputmode="numeric"
-                                    class="md3-input peer ps-14 pe-4 py-3.5 text-base bg-[var(--md-sys-color-surface-container)]/50 focus:bg-[var(--md-sys-color-surface-container)]"
+                                    class="md3-input peer ps-14 pe-4 py-3.5 text-base"
                                     placeholder=" "
                                     required
                                     autocomplete="tel"
@@ -65,7 +65,7 @@
                                         dir="ltr"
                                         inputmode="numeric"
                                         maxlength="5"
-                                        class="md3-input peer ps-14 pe-4 py-3.5 text-base bg-[var(--md-sys-color-surface-container)]/50 focus:bg-[var(--md-sys-color-surface-container)]"
+                                        class="md3-input peer ps-14 pe-4 py-3.5 text-base"
                                         placeholder=" "
                                         required
                                         autocomplete="one-time-code"
@@ -99,7 +99,7 @@
                                     wire:model.lazy="email"
                                     type="email"
                                     id="email"
-                                    class="md3-input peer ps-14 pe-4 py-3.5 text-base bg-[var(--md-sys-color-surface-container)]/50 focus:bg-[var(--md-sys-color-surface-container)]"
+                                    class="md3-input peer ps-14 pe-4 py-3.5 text-base"
                                     placeholder=" "
                                     required
                                     autocomplete="username"
@@ -130,7 +130,7 @@
                                     wire:model.lazy="password"
                                     :type="showPassword ? 'text' : 'password'"
                                     id="password"
-                                    class="md3-input peer ps-14 pe-14 py-3.5 text-base bg-[var(--md-sys-color-surface-container)]/50 focus:bg-[var(--md-sys-color-surface-container)]"
+                                    class="md3-input peer ps-14 pe-14 py-3.5 text-base"
                                     placeholder=" "
                                     required
                                     autocomplete="current-password"
@@ -145,7 +145,7 @@
                         </span>
                                 <button type="button"
                                         @click="showPassword = !showPassword"
-                                        class="absolute top-1/2 -translate-y-1/2 rtl:left-2 ltr:right-2 p-2 rounded-lg border border-transparent hover:border-[var(--md-sys-color-outline-variant)]/40 hover:bg-[var(--md-sys-color-on-surface)]/[0.06] text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-primary)] transition-all duration-150 active:scale-95 outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]/40"
+                                        class="absolute top-1/2 -translate-y-1/2 rtl:left-2 ltr:right-2 p-2 rounded-xl border border-transparent hover:border-[var(--md-sys-color-outline-variant)]/40 hover:bg-[var(--md-sys-color-on-surface)]/[0.06] text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-primary)] transition-all duration-150 active:scale-95 outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]/40"
                                         tabindex="-1">
                             <span class="material-symbols-rounded text-[22px] block"
                                   x-text="showPassword ? 'visibility_off' : 'visibility'"></span>
@@ -167,7 +167,7 @@
             <div class="flex flex-wrap md:flex-nowrap items-center justify-between gap-x-3 gap-y-2 px-1 whitespace-nowrap">
                 <div class="flex flex-wrap md:flex-nowrap items-center gap-x-3 max-md:w-full">
                     <label class="flex items-center gap-2.5 cursor-pointer group select-none py-1">
-                        <x-ui.forms.switch x-model="remember"/>
+                        <x-ui.forms.switch x-model="remember" :status="false"/>
                         <span
                             class="text-xs font-bold text-[var(--md-sys-color-on-surface-variant)] group-hover:text-[var(--md-sys-color-on-surface)] transition-colors">
                             مرا به خاطر بسپار
@@ -175,7 +175,7 @@
                     </label>
                     @if($otpOn)
                         <label wire:key="login-sms-toggle" class="flex items-center gap-2.5 cursor-pointer group select-none py-1">
-                            <x-ui.forms.switch name="smsLogin" :live="true"/>
+                            <x-ui.forms.switch name="smsLogin" :live="true" :status="false"/>
                             <span
                                 class="text-xs font-bold text-[var(--md-sys-color-on-surface-variant)] group-hover:text-[var(--md-sys-color-on-surface)] transition-colors">
                                 ورود با پیامک
@@ -191,7 +191,7 @@
                         loading="sendCode"
                         x-bind:disabled="left > 0"
                         class="!h-8 !px-3 rounded-lg text-xs font-bold tabular-nums">
-                        <span x-show="left === 0" class="material-symbols-rounded text-[18px] leading-none">refresh</span>
+                        <span x-show="left === 0" class="material-symbols-rounded text-[20px] leading-none">restart_alt</span>
                         <span x-show="left === 0">ارسال مجدد</span>
                         <span x-show="left > 0" x-cloak x-text="'ارسال مجدد ' + fa(left) + ' ثانیه'"></span>
                     </x-ui.buttons.form>
@@ -199,10 +199,10 @@
                     <x-ui.buttons.form
                         wire:key="login-forgot-password"
                         variant="tonal"
+                        icon="lock_reset"
                         :href="route('password.request')"
                         :class="($otp ? 'invisible max-md:hidden ' : '') . '!h-8 !px-3 rounded-lg text-xs font-bold'">
-                        <span class="material-symbols-rounded text-[18px] leading-none">lock_reset</span>
-                        <span>فراموشی رمز عبور؟</span>
+                        فراموشی رمز عبور؟
                     </x-ui.buttons.form>
                 @endif
             </div>
@@ -226,11 +226,6 @@
                 {{--                    <div class="flex-grow border-t border-[var(--md-sys-color-outline-variant)]/30"></div>--}}
                 {{--                </div>--}}
 
-                {{--                <a href="{{ route('register') }}"--}}
-                {{--                   class="md3-btn-outlined w-full h-12 rounded-xl text-[15px] font-semibold border border-[var(--md-sys-color-outline-variant)]/70 bg-[var(--md-sys-color-surface)]/50 text-[var(--md-sys-color-on-surface-variant)] shadow-sm transition-all duration-200 hover:border-[var(--md-sys-color-primary)]/60 hover:text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary)]/[0.04] hover:shadow-md active:scale-[0.99]">--}}
-                {{--                    <span class="material-symbols-rounded text-[20px]">person_add_alt</span>--}}
-                {{--                    <span class="font-bold">ثبت نام کاربر جدید</span>--}}
-                {{--                </a>--}}
             </div>
         </form>
     </div>

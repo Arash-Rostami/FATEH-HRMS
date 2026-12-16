@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Config;
 
+use InvalidArgumentException;
 use Tests\TestCase;
 
 class UploadsConfigTest extends TestCase
@@ -39,5 +40,37 @@ class UploadsConfigTest extends TestCase
 
         $this->assertLessThanOrEqual(config('uploads.launchpad_total'), config('uploads.launchpad'));
         $this->assertLessThanOrEqual($globalCeilingKb, config('uploads.launchpad'));
+    }
+
+    public function test_mime_groups_compose_the_extension_sets_the_forms_validate_with_jpg_accepted_everywhere(): void
+    {
+        $office = ['photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet'];
+
+        $expected = [
+            'pdf,jpg,jpeg,png,webp' => ['pdf', 'photo', 'webp'],
+            'jpg,jpeg,png,gif,bmp,webp,svg,pdf,doc,docx,xls,xlsx' => $office,
+            'pdf,png,jpg,jpeg,webp' => ['pdf', 'photo', 'webp'],
+            'jpg,jpeg,png,gif,bmp,webp,svg,pdf,doc,docx,xls,xlsx,odt,ods' => [...$office, 'opendoc'],
+        ];
+
+        foreach ($expected as $before => $groups) {
+            $this->assertDoesNotMatchRegularExpression('/^,|,,|,$/', uploadMimes(...$groups));
+            $this->assertSame($this->extensionSet($before), $this->extensionSet(uploadMimes(...$groups)));
+        }
+    }
+
+    public function test_unknown_mime_group_throws(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        uploadMimes('nope');
+    }
+
+    private function extensionSet(string $csv): array
+    {
+        $set = array_unique(array_filter(explode(',', strtolower($csv))));
+        sort($set);
+
+        return $set;
     }
 }

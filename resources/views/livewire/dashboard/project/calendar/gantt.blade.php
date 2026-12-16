@@ -5,8 +5,8 @@
 @php ($days = (int) $gantt['daysCount'])
 @php ($cellPct = $days > 0 ? round(100 / $days, 4) : 0)
 
-<div class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden slide-up" style="animation-delay: 0.1s">
-    <div class="flex items-center gap-2 px-5 md:px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-low)]">
+<div class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden slide-up" style="animation-delay: 0.1s">
+    <div class="flex items-center gap-2 px-5 md:px-6 py-4 bg-[var(--md-sys-color-surface-container-high)]">
         <span class="material-symbols-rounded text-[18px] md:text-[20px] text-[var(--md-sys-color-primary)]">view_timeline</span>
         <h3 class="text-xs md:text-sm font-bold text-[var(--md-sys-color-on-surface)]">خط زمانی وظایف</h3>
     </div>
@@ -26,7 +26,7 @@
     @else
         <div wire:key="project-gantt-chart" class="overflow-x-auto overflow-y-auto overscroll-contain custom-scrollbar max-h-[32rem]">
             <div class="min-w-max">
-                <div class="sticky top-0 z-30 flex bg-[var(--md-sys-color-surface-container-low)] border-b border-[var(--md-sys-color-outline-variant)]">
+                <div class="sticky top-0 z-30 flex bg-[var(--md-sys-color-surface-container-high)]">
                     <div class="sticky start-0 z-20 w-40 md:w-56 shrink-0 bg-[var(--md-sys-color-surface)] flex items-end px-4 pb-2">
                         <span class="text-[9px] md:text-[10px] font-bold tracking-wider text-[var(--md-sys-color-on-surface-variant)]">وظیفه</span>
                     </div>
@@ -88,7 +88,7 @@
                                             title="{{ $d['titleAttr'] }}">
                                             <div class="absolute inset-y-0 start-0 rounded-s-lg {{ $d['fillClass'] }}" style="width: {{ $row['progressPct'] }}%"></div>
                                             @if ($d['slipText'])
-                                                <span class="relative z-10 ms-auto shrink-0 inline-flex items-center rounded-md px-1.5 py-0.5 bg-[var(--md-sys-color-warning-container)] text-[var(--md-sys-color-on-warning-container)] text-[8px] md:text-[9px] font-bold max-w-[9rem] truncate" title="{{ $d['slipText'] }}">{{ $d['slipText'] }}</span>
+                                                <span class="relative z-10 ms-auto shrink-0 inline-flex items-center rounded-lg px-2 py-0.5 bg-[var(--md-sys-color-warning-container)] text-[var(--md-sys-color-on-warning-container)] text-[10px] font-bold max-w-[9rem] truncate" title="{{ $d['slipText'] }}">{{ $d['slipText'] }}</span>
                                             @endif
                                         </div>
                                     @endif

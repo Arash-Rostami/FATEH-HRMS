@@ -14,7 +14,7 @@
         @foreach($groups as $section)
             @php($group = $section['group'])
 
-            <div class="bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)] rounded-2xl overflow-hidden shadow-sm">
+            <div class="bg-[var(--md-sys-color-surface)] rounded-2xl overflow-hidden shadow-sm">
 
                 {{-- Section header --}}
                 <div class="px-4 md:px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/60 flex items-center gap-3">
@@ -65,6 +65,7 @@
                                     prefix="form.values.{{ $key }}"
                                     :startYear="1350"
                                     :endYear="1410"
+                                    :spaced="false"
                                 />
 
                             @else
@@ -78,8 +79,8 @@
 
         <div class="sticky bottom-4 z-30 flex items-center justify-end">
             <div class="rounded-xl p-2">
-                <x-ui.buttons.form type="submit" loading="save" loading-text="در حال ذخیره..." icon="save" variant="primary">
-                    ذخیرهٔ اطلاعات تکمیلی
+                <x-ui.buttons.form type="submit" loading="save" loading-text="در حال ذخیره..." icon="task_alt" variant="primary">
+                    ذخیره
                 </x-ui.buttons.form>
             </div>
         </div>

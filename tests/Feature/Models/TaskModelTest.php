@@ -316,7 +316,7 @@ class TaskModelTest extends TestCase
         $state = $task->urgency_state;
 
         $this->assertSame('overdue', $state['kind']);
-        $this->assertSame('3 روز تأخیر', $state['label']);
+        $this->assertSame(convertToPersian('3 روز تأخیر'), $state['label']);
         $this->assertSame(1.0, $state['score']);
     }
 
@@ -351,7 +351,7 @@ class TaskModelTest extends TestCase
         $state = $task->urgency_state;
 
         $this->assertSame('due', $state['kind']);
-        $this->assertSame('3 روز دیگر', $state['label']);
+        $this->assertSame(convertToPersian('3 روز دیگر'), $state['label']);
     }
 
     public function test_urgency_state_far_deadline_and_fresh_is_calm(): void
@@ -419,7 +419,7 @@ class TaskModelTest extends TestCase
         $state = $task->urgency_state;
 
         $this->assertSame('overdue', $state['kind']);
-        $this->assertSame('2 روز تأخیر', $state['label']);
+        $this->assertSame(convertToPersian('2 روز تأخیر'), $state['label']);
         $this->assertSame(1.0, $state['score']);
     }
 

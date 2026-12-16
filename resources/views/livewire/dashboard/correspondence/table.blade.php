@@ -15,7 +15,7 @@
         <span class="text-xs font-medium text-[var(--md-sys-color-on-surface-variant)] px-1">فهرست</span>
         <div class="flex flex-wrap gap-2" role="group" aria-label="فهرست نامه‌ها">
             @foreach($listTabs as $tab)
-                <button type="button" wire:key="correspondence-list-tab-{{ $tab['id'] }}" wire:click="switchTab('{{ $tab['id'] }}')" class="px-4 py-2 rounded-xl text-sm font-medium transition-colors border inline-flex items-center gap-1.5 {{ $listTab === $tab['id'] ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent' : 'bg-transparent text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)]' }}">
+                <button type="button" wire:key="correspondence-list-tab-{{ $tab['id'] }}" wire:click="switchTab('{{ $tab['id'] }}')" class="px-4 py-2 rounded-xl text-sm font-medium transition-colors inline-flex items-center gap-1.5 {{ $listTab === $tab['id'] ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]' : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]' }}">
                     {{ $tab['label'] }}
                 </button>
             @endforeach
@@ -23,7 +23,7 @@
     </div>
     <div class="flex flex-wrap gap-2" role="group" aria-label="فیلتر نامه‌ها">
         @foreach($filters as $key => $label)
-            <button type="button" wire:key="correspondence-filter-{{ $key }}" wire:click="setFilter('{{ $key }}')" class="px-4 py-2 rounded-xl text-sm font-medium transition-colors border inline-flex items-center gap-1.5 {{ $filter === $key ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent' : 'bg-transparent text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)]' }}">
+            <button type="button" wire:key="correspondence-filter-{{ $key }}" wire:click="setFilter('{{ $key }}')" class="px-4 py-2 rounded-xl text-sm font-medium transition-colors inline-flex items-center gap-1.5 {{ $filter === $key ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]' : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]' }}">
                 {{ $label }}
             </button>
         @endforeach
@@ -31,7 +31,7 @@
 </x-ui.forms.filters>
 
 <x-ui.table
-    cardClass="relative rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm"
+    cardClass="relative rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm"
     tableClass="correspondence-table min-w-full w-full border-separate border-spacing-0 text-sm"
 >
     <x-slot:head>
@@ -83,13 +83,13 @@
                             type="button"
                             x-on:click.stop="tagOpen = !tagOpen"
                             :aria-expanded="tagOpen"
-                            :class="$store.tagged.isTagged(@js((int) $row['id']), @js('correspondence')) ? '!opacity-100' : 'max-sm:opacity-100 opacity-0 group-hover:opacity-100 focus-visible:!opacity-100 group-focus-within:opacity-100'"
-                            class="w-6 h-6 p-0 rounded-xl text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-[var(--md-sys-color-on-surface)] transition-all duration-200 active:scale-95 flex items-center justify-center"
+                            :class="$store.tagged.isTagged(@js((int) $row['id']), @js('correspondence')) ? '!opacity-100' : 'row-reveal'"
+                            class="w-6 h-6 p-0 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-[var(--md-sys-color-on-surface)] transition-all duration-200 active:scale-95 flex items-center justify-center"
                             title="رنگ‌آمیزی نامه"
                             aria-label="رنگ‌آمیزی نامه"
                         >
                             <span
-                                class="material-symbols-rounded text-[16px]"
+                                class="material-symbols-rounded text-[14px] scale-75"
                                 :style="$store.tagged.isTagged(@js((int) $row['id']), @js('correspondence')) ? { color: $store.tagged.solid($store.tagged.getTag(@js((int) $row['id']), @js('correspondence'))) } : null"
                             >palette</span>
                         </button>
@@ -105,7 +105,7 @@
                                     type="button"
                                     x-on:click.stop="$store.tagged.setTag(@js((int) $row['id']), i, @js('correspondence')); tagOpen = false"
                                     :aria-label="'رنگ ' + (i + 1)"
-                                    class="w-5 h-5 rounded-full border-2 transition-transform hover:scale-110"
+                                    class="w-5 h-5 rounded-lg border-2 transition-transform hover:scale-110"
                                     :class="$store.tagged.getTag(@js((int) $row['id']), @js('correspondence')) === i ? 'border-[var(--md-sys-color-on-surface)]' : 'border-transparent'"
                                     :style="{ 'background-color': col }"
                                 ></button>
@@ -115,7 +115,7 @@
                                 x-on:click.stop="$store.tagged.clearTag(@js((int) $row['id']), @js('correspondence')); tagOpen = false"
                                 aria-label="برداشتن رنگ"
                                 title="برداشتن رنگ"
-                                class="w-5 h-5 rounded-full flex items-center justify-center text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-error)]"
+                                class="w-5 h-5 rounded-lg flex items-center justify-center text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-error)]"
                             >
                                 <span class="material-symbols-rounded text-[14px]">close</span>
                             </button>
@@ -125,12 +125,12 @@
                     <button
                         type="button"
                         x-on:click.stop="$store.pinned.togglePin({{ (int) $row['id'] }}, 'correspondence'); syncPinned()"
-                        :class="$store.pinned.isPinned({{ (int) $row['id'] }}, 'correspondence') ? '!opacity-100 text-[var(--md-sys-color-tertiary)]' : 'max-sm:opacity-100 opacity-0 group-hover:opacity-100 focus-visible:!opacity-100 group-focus-within:opacity-100 text-[var(--md-sys-color-on-surface-variant)]'"
-                        class="w-6 h-6 p-0 rounded-xl hover:bg-[var(--md-sys-color-surface-container-high)] transition-all duration-200 active:scale-95 flex items-center justify-center"
+                        :class="$store.pinned.isPinned({{ (int) $row['id'] }}, 'correspondence') ? '!opacity-100 text-[var(--md-sys-color-tertiary)]' : 'row-reveal text-[var(--md-sys-color-on-surface-variant)]'"
+                        class="w-6 h-6 p-0 rounded-lg hover:bg-[var(--md-sys-color-surface-container-high)] transition-all duration-200 active:scale-95 flex items-center justify-center"
                         title="سنجاق کردن نامه"
                         aria-label="سنجاق کردن نامه"
                     >
-                        <span class="material-symbols-rounded text-[16px]" :class="{ 'font-fill': $store.pinned.isPinned({{ (int) $row['id'] }}, 'correspondence') }">push_pin</span>
+                        <span class="material-symbols-rounded text-[14px] scale-75" :class="{ 'font-fill': $store.pinned.isPinned({{ (int) $row['id'] }}, 'correspondence') }">push_pin</span>
                     </button>
                 </div>
             </td>
@@ -147,6 +147,5 @@
 </x-ui.table>
 
 @if($this->hasMore)
-    <x-ui.buttons.load-more wire:key="correspondence-table-load-more" action="loadMore" text="نمایش بیشتر" loading-text="در حال بارگذاری…"
-                            class="mx-auto my-1 px-4 py-2 rounded-xl text-xs font-medium bg-[var(--md-sys-color-surface-variant)]/50 text-[var(--md-sys-color-on-surface-variant)]"/>
+    <x-ui.buttons.load-more page wire:key="correspondence-table-load-more" action="loadMore" />
 @endif

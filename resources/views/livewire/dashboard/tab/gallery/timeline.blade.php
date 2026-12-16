@@ -35,7 +35,7 @@
                     wire:key="photo-{{ $photo->id }}"
                     data-photo-id="{{ $photo->id }}"
                     x-show="(!month || month === @js(toJalali($photo->event_date, 'F Y'))) && (!onlySaved || $store.pinned.isPinned({{ $photo->id }}, 'gallery'))"
-                    class="shrink-0 w-full max-w-md h-[70vh] md:h-[80vh] md:w-[400px] snap-center transition-all duration-500 ease-out relative group"
+                    class="shrink-0 w-full max-w-md max-md:h-auto h-[70vh] md:h-[80vh] md:self-center md:w-[400px] snap-center transition-all duration-500 ease-out relative group"
                     :class="{
                         'z-30 scale-100 md:scale-[1.15]': activeId == {{ $photo->id }},
                         'z-10 scale-95 max-md:scale-100 opacity-100': activeId != {{ $photo->id }}
@@ -48,7 +48,7 @@
                         z="z-0"
                     />
 
-                    <div class="relative z-20 h-full w-full md:scale-[0.9] max-md:flex max-md:flex-col max-md:justify-center max-md:translate-y-12">
+                    <div class="relative z-20 h-full max-md:h-auto w-full md:scale-[0.9]">
                         @include('livewire.dashboard.tab.gallery.item', ['photo' => $photo])
                     </div>
                 </div>
@@ -62,11 +62,8 @@
                     <x-ui.buttons.load-more
                         x-show="!onlySaved || !$store.pinned.isEmpty('gallery')"
                         action="loadMore"
-                        text="بارگذاری بیشتر"
-                        loading-text="در حال دریافت..."
                         icon="expand_more"
-                        icon-size="text-sm"
-                        class="whitespace-nowrap text-[11px] font-medium text-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-surface)] px-3 py-2 rounded-xl border border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] hover:border-[var(--md-sys-color-primary)] shadow-sm hover:shadow-md"
+                        rail
                     />
                 </div>
             @endif

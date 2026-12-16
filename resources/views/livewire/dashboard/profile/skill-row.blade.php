@@ -6,9 +6,9 @@
     $isDormant = $skillUserPresenter->isDormant($skillUser);
 @endphp
 
-<div class="group flex items-center justify-between gap-4 p-3 rounded-xl transition-all duration-200 hover:bg-[var(--md-sys-color-on-primary)] {{ $isDormant ? 'opacity-70' : '' }}">
+<div class="group flex items-center justify-between gap-4 p-3 rounded-xl transition-all duration-200 {{ $isDormant ? 'opacity-70' : '' }}">
     <div class="flex items-start gap-3.5 min-w-0">
-        <div class="flex items-center justify-center w-10 h-10 rounded-lg shrink-0 bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-primary)] group-hover:bg-[var(--md-sys-color-primary-container)] transition-colors">
+        <div class="flex items-center justify-center w-10 h-10 rounded-lg shrink-0 bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-primary)]">
             <span class="material-symbols-rounded text-[20px]">{{ $skillPresenter->icon($skillUser->skill) }}</span>
         </div>
 
@@ -17,19 +17,18 @@
                 <span class="font-bold text-sm text-[var(--md-sys-color-on-surface)] truncate">
                     {{ $skillPresenter->displayLabel($skillUser->skill) }}
                 </span>
-                <span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0 tracking-wider uppercase {{ $skillUserPresenter->stateTier($skillUser)->badgeClasses() }}">
+                <span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-lg shrink-0 tracking-wider uppercase {{ $skillUserPresenter->stateTier($skillUser)->badgeClasses() }}">
                     {{ $skillUserPresenter->stateTier($skillUser)->label() }}
                 </span>
                 @if($isDormant)
-                    <span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0 tracking-wider uppercase {{ $skillUserPresenter->dormantBadgeClasses($skillUser) }}"
+                    <span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-lg shrink-0 tracking-wider uppercase {{ $skillUserPresenter->dormantBadgeClasses($skillUser) }}"
                           title="بیش از {{ \App\Models\SkillUser::ACTIVE_WINDOW_DAYS }} روز از آخرین استفاده گذشته است">
                         کم‌فعالیت
                     </span>
                 @endif
-                <span class="material-symbols-rounded text-[13px] text-[var(--md-sys-color-tertiary)] shrink-0" title="تأیید شده">verified</span>
             </div>
 
-            <div class="flex items-center gap-1.5 text-xs text-[var(--md-sys-color-on-surface-variant)] flex-wrap">
+            <div class="flex items-center gap-x-3 gap-y-1 text-xs text-[var(--md-sys-color-on-surface-variant)] flex-wrap">
                 @if($totalEndorsements > 0)
                     <span class="inline-flex items-center justify-center w-4 h-4 rounded-full shrink-0 {{ $skillUserPresenter->endorsementMetalClasses($skillUser) }}"
                           title="{{ $skillUserPresenter->isSoleEndorsement($skillUser) ? 'تأیید تک‌نفره' : 'تأیید چندنفره' }}">
@@ -39,18 +38,15 @@
                 <span class="font-semibold text-[var(--md-sys-color-on-surface)]">{{ $skillUserPresenter->endorsementProgressLabel($skillUser) }}</span>
 
                 @if($skillUser->is_mentoring)
-                    <span class="text-[var(--md-sys-color-outline)]">•</span>
                     <span class="inline-flex items-center gap-1 text-[var(--md-sys-color-tertiary)] font-medium">
                         <span class="material-symbols-rounded text-[14px]">school</span>
                         {{ $skillUserPresenter->mentorLabel($skillUser) }}
                     </span>
                 @endif
 
-                <span class="text-[var(--md-sys-color-outline)]">•</span>
                 <span>{{ $skillUserPresenter->lastUsedLabel($skillUser) }}</span>
 
                 @if($skillUserPresenter->contextLabel($skillUser))
-                    <span class="text-[var(--md-sys-color-outline)]">•</span>
                     <span class="italic text-[var(--md-sys-color-outline)]">{{ $skillUserPresenter->contextLabel($skillUser) }}</span>
                 @endif
             </div>
@@ -75,18 +71,20 @@
         <div class="shrink-0 flex items-center">
             @if($hasEndorsed)
                 <x-ui.buttons.form type="button"
+                        variant="tonal"
+                        size="sm"
                         wire:click="revokeEndorsement({{ $skillUser->id }})"
                         loading="revokeEndorsement({{ $skillUser->id }})"
-                        icon="thumb_up"
-                        class="!h-auto !px-3 !py-1.5 !gap-1.5 rounded-lg text-xs font-semibold bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] hover:bg-[var(--md-sys-color-tertiary)] hover:text-[var(--md-sys-color-on-tertiary)] focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-tertiary)]">
+                        icon="thumb_up">
                     تأییدشده
                 </x-ui.buttons.form>
             @else
                 <x-ui.buttons.form type="button"
+                        variant="primary"
+                        size="sm"
                         wire:click="endorse({{ $skillUser->id }})"
                         loading="endorse({{ $skillUser->id }})"
-                        icon="thumb_up"
-                        class="!h-auto !px-3 !py-1.5 !gap-1.5 rounded-lg text-xs font-semibold bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] hover:bg-[var(--md-sys-color-primary)] hover:text-[var(--md-sys-color-on-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-primary)]">
+                        icon="thumb_up">
                     تأیید مهارت
                 </x-ui.buttons.form>
             @endif

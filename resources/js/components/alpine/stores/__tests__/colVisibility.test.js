@@ -200,6 +200,22 @@ describe('colVisibility media scope', () => {
     })
 })
 
+describe('colVisibility release-request scope', () => {
+    test('persists to release-request-col-hidden and renders the support table rule', async () => {
+        const s = fresh()
+        s.init()
+        expect(s.maps['release-request']).toEqual([])
+
+        s.toggle('attachments', 'release-request')
+        await flushMicrotask()
+        expect(JSON.parse(localStorage.getItem('release-request-col-hidden'))).toEqual(['attachments'])
+
+        await flushRaf()
+        expect(document.getElementById('dms-col-visibility-style').textContent)
+            .toContain('.release-request-table [data-col="attachments"]{display:none!important}')
+    })
+})
+
 describe('colVisibility launchpad scope', () => {
     test('restores, persists to launchpad-col-hidden, renders the table rule and resets', async () => {
         localStorage.setItem('launchpad-col-hidden', JSON.stringify(['owner']))

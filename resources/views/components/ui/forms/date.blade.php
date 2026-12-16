@@ -6,6 +6,7 @@
     'endYear' => 1410,
     'bgClass' => 'bg-[var(--md-sys-color-surface-variant)]/20',
     'disabled' => false,
+    'spaced' => true,
 ])
 
 @php
@@ -13,7 +14,7 @@
     $persianMonths = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
 @endphp
 
-<div class="col-span-1 md:col-span-2 lg:col-span-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/60 {{ $bgClass }} p-4">
+<div class="col-span-1 md:col-span-2 lg:col-span-3 {{ $spaced ? 'mt-2 mb-4' : '' }} rounded-xl {{ $bgClass }} p-4">
     <div class="flex items-center gap-2 text-[var(--md-sys-color-on-surface-variant)] mb-4">
         @if($icon)
             <span class="material-symbols-rounded text-lg">{{ $icon }}</span>

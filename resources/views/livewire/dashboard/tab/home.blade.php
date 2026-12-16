@@ -6,9 +6,8 @@
 
     <x-ui.title icon="home" title="خانه">
         <x-slot name="actions">
-            <div class="relative" x-data="{ open: false, declutter: document.documentElement.classList.contains('declutter'), names: { deck: 'میز کار', shortcuts: 'دسترسی سریع', guide: 'بخش‌های سامانه', modules: 'ماژول‌های سیستم' } }"
-                 x-on:click.outside="open = false" x-on:keydown.escape.window="open = false"
-                 x-on:declutter.window="declutter = !!$event.detail?.on">
+            <div class="relative" x-data="{ open: false, names: { deck: 'میز کار', shortcuts: 'دسترسی سریع', guide: 'بخش‌های سامانه', modules: 'ماژول‌های سیستم' } }"
+                 x-on:click.outside="open = false" x-on:keydown.escape.window="open = false">
                 <x-ui.buttons.icon-toggle state="open" icon="tune" title="شخصی‌سازی صفحه" aria-label="شخصی‌سازی صفحه" class="!flex"/>
                 <div x-show="open" x-cloak x-transition.opacity
                      class="absolute left-0 top-full mt-2 z-[60] w-64 p-1.5 rounded-xl bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/30 shadow-lg">
@@ -17,28 +16,28 @@
                              x-bind:class="$store.colVisibility.isHidden(key, 'home') && 'opacity-50'">
                             <span class="flex-1 min-w-0 truncate text-[12px] font-bold text-[var(--md-sys-color-on-surface)]" x-text="names[key]"></span>
                             <button type="button" x-on:click="$store.colVisibility.moveHome(key, -1)" x-bind:disabled="i === 0" title="انتقال به بالا" aria-label="انتقال به بالا"
-                                    class="w-6 h-6 rounded-md flex items-center justify-center disabled:opacity-20 hover:bg-[var(--md-sys-color-surface-variant)]">
+                                    class="w-6 h-6 rounded-lg flex items-center justify-center disabled:opacity-20 hover:bg-[var(--md-sys-color-surface-variant)]">
                                 <span class="material-symbols-rounded text-[16px]" aria-hidden="true">keyboard_arrow_up</span>
                             </button>
                             <button type="button" x-on:click="$store.colVisibility.moveHome(key, 1)" x-bind:disabled="i === $store.colVisibility.homeBlocks.length - 1" title="انتقال به پایین" aria-label="انتقال به پایین"
-                                    class="w-6 h-6 rounded-md flex items-center justify-center disabled:opacity-20 hover:bg-[var(--md-sys-color-surface-variant)]">
+                                    class="w-6 h-6 rounded-lg flex items-center justify-center disabled:opacity-20 hover:bg-[var(--md-sys-color-surface-variant)]">
                                 <span class="material-symbols-rounded text-[16px]" aria-hidden="true">keyboard_arrow_down</span>
                             </button>
                             <button type="button" x-show="key !== 'deck'" x-on:click="$store.colVisibility.fade(() => $store.colVisibility.toggle(key, 'home'))"
                                     x-bind:title="$store.colVisibility.isHidden(key, 'home') ? 'نمایش' : 'پنهان‌کردن'"
                                     x-bind:aria-label="$store.colVisibility.isHidden(key, 'home') ? 'نمایش' : 'پنهان‌کردن'"
-                                    class="w-6 h-6 rounded-md flex items-center justify-center hover:bg-[var(--md-sys-color-surface-variant)]">
+                                    class="w-6 h-6 rounded-lg flex items-center justify-center hover:bg-[var(--md-sys-color-surface-variant)]">
                                 <span class="material-symbols-rounded text-[16px]" aria-hidden="true" x-text="$store.colVisibility.isHidden(key, 'home') ? 'visibility_off' : 'visibility'"></span>
                             </button>
                             <span x-show="key === 'deck'" class="w-6 h-6" aria-hidden="true"></span>
                         </div>
                     </template>
-                    <button type="button" x-on:click="open = false; window.dispatchEvent(new CustomEvent('declutter-toggle'))"
-                            role="menuitemcheckbox" x-bind:aria-checked="declutter"
+                    <button type="button" x-on:click="open = false; $store.focus.setDeclutter(!$store.focus.declutter)"
+                            role="menuitemcheckbox" x-bind:aria-checked="$store.focus.declutter"
                             class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium hover:bg-[var(--md-sys-color-surface-container-high)]/50">
-                        <span class="material-symbols-rounded text-[16px] leading-none rotate-90 text-[var(--md-sys-color-primary)]" aria-hidden="true" x-text="declutter ? 'unfold_more' : 'unfold_less'"></span>
+                        <span class="material-symbols-rounded text-[16px] leading-none rotate-90 text-[var(--md-sys-color-primary)]" aria-hidden="true" x-text="$store.focus.declutter ? 'unfold_more' : 'unfold_less'"></span>
                         <span>خلوت‌کردن صفحه (سربرگ و نوار بالا)</span>
-                        <span class="ms-auto flex h-4 w-4 items-center justify-center rounded-sm bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]" x-show="declutter" x-cloak>
+                        <span class="ms-auto flex h-4 w-4 items-center justify-center rounded-sm bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]" x-show="$store.focus.declutter" x-cloak>
                             <span class="material-symbols-rounded !text-[12px] leading-none font-fill">check</span>
                         </span>
                     </button>
@@ -79,7 +78,7 @@
                  class="relative z-10 px-5 pt-3.5 pb-2.5 flex items-center justify-between gap-3 border-b border-[var(--md-sys-color-primary-container)] text-xs">
                 <div class="flex items-center gap-2 min-w-0">
                     <span
-                        class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shrink-0"><span class="material-symbols-rounded block !text-[13px] leading-none">keyboard_command_key</span></span>
+                        class="inline-flex items-center justify-center w-5 h-5 rounded-lg bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shrink-0"><span class="material-symbols-rounded block !text-[13px] leading-none">keyboard_command_key</span></span>
                     <span
                         class="font-bold text-[var(--md-sys-color-on-primary-container)]/90 truncate">میز کار متمرکز سازمانی</span>
                     @if($updatedAt)
@@ -87,7 +86,7 @@
                             <x-dashboard.modal.release>
                                 <x-slot:trigger>
                                     <span title="انجام شده در {{ toJalali($updatedAt, 'j F H:i') }}"
-                                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[var(--md-sys-color-on-surface)] text-[10px] font-bold hover:opacity-80 transition-opacity"
+                                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[var(--md-sys-color-on-surface)] text-[10px] font-bold hover:opacity-80 transition-opacity"
                                           style="background:color-mix(in srgb,var(--header-border-color) 22%,var(--md-sys-color-surface));">
                                         <span class="w-2 h-2 rounded-full animate-pulse" style="background:var(--header-border-color);"></span>
                                         به‌روزرسانی جدید
@@ -121,7 +120,7 @@
                                                     <p class="text-xs font-bold text-[var(--md-sys-color-on-surface)]">{{ $member->casual_name }}</p>
                                                     <p class="text-[10px] text-[var(--md-sys-color-on-surface-variant)] mt-0.5">می‌خواهید گفتگو را شروع کنید؟</p>
                                                 </div>
-                                                <a href="{{ route('contact', ['open' => $member->id]) }}" wire:navigate
+                                                <a href="{{ route('contact', ['open' => $member->id]) }}" data-module="contact" wire:navigate
                                                    class="w-full text-center text-[11px] font-bold py-1.5 rounded-lg bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] hover:opacity-90 transition-opacity">
                                                     گفت‌وگو با همکار
                                                 </a>
@@ -133,14 +132,14 @@
                                 @if($mobileRemainder > 0)
                                     <button type="button" wire:key="home-team-pulse-remainder-mobile"
                                             wire:click="openTeamSearch(5)" aria-label="دیدن سایر همکاران آنلاین"
-                                            class="sm:hidden relative shrink-0 w-6 h-6 rounded-md bg-[var(--md-sys-color-on-primary-container)]/15 text-[var(--md-sys-color-on-primary-container)] ring-2 ring-[var(--md-sys-color-primary-container)] flex items-center justify-center hover:bg-[var(--md-sys-color-on-primary-container)]/25 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-on-primary-container)]/40">
+                                            class="sm:hidden relative shrink-0 w-6 h-6 rounded-lg bg-[var(--md-sys-color-on-primary-container)]/15 text-[var(--md-sys-color-on-primary-container)] ring-2 ring-[var(--md-sys-color-primary-container)] flex items-center justify-center hover:bg-[var(--md-sys-color-on-primary-container)]/25 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-on-primary-container)]/40">
                                         <span class="text-[9px] font-bold">+{{ convertToPersian($mobileRemainder) }}</span>
                                     </button>
                                 @endif
                                 @if($desktopRemainder > 0)
                                     <button type="button" wire:key="home-team-pulse-remainder-desktop"
                                             wire:click="openTeamSearch(15)" aria-label="دیدن سایر همکاران آنلاین"
-                                            class="hidden sm:flex relative shrink-0 w-6 h-6 rounded-md bg-[var(--md-sys-color-on-primary-container)]/15 text-[var(--md-sys-color-on-primary-container)] ring-2 ring-[var(--md-sys-color-primary-container)] items-center justify-center hover:bg-[var(--md-sys-color-on-primary-container)]/25 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-on-primary-container)]/40">
+                                            class="hidden sm:flex relative shrink-0 w-6 h-6 rounded-lg bg-[var(--md-sys-color-on-primary-container)]/15 text-[var(--md-sys-color-on-primary-container)] ring-2 ring-[var(--md-sys-color-primary-container)] items-center justify-center hover:bg-[var(--md-sys-color-on-primary-container)]/25 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-on-primary-container)]/40">
                                         <span class="text-[9px] font-bold">+{{ convertToPersian($desktopRemainder) }}</span>
                                     </button>
                                 @endif
@@ -184,7 +183,7 @@
                                             <p class="text-xs font-bold text-[var(--md-sys-color-on-surface)]">{{ $member->casual_name }}</p>
                                             <p class="mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold text-[var(--ai-color)]"><span aria-hidden="true" class="material-symbols-rounded !text-[12px]">smart_toy</span>در ۱۵ دقیقهٔ اخیر از دستیار استفاده کرده است</p>
                                         </div>
-                                        <a href="{{ route('contact', ['open' => $member->id]) }}" wire:navigate
+                                        <a href="{{ route('contact', ['open' => $member->id]) }}" data-module="contact" wire:navigate
                                            class="w-full text-center text-[11px] font-bold py-1.5 rounded-lg bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] hover:opacity-90 transition-opacity">
                                             گفت‌وگو با همکار
                                         </a>
@@ -210,7 +209,7 @@
                         @forelse($this->remainingTeam->take($teamShowCount) as $member)
                             @php($mp = presence($member->presence))
                             <a wire:key="home-team-search-{{ $member->id }}"
-                               href="{{ route('contact', ['open' => $member->id]) }}" wire:navigate
+                               href="{{ route('contact', ['open' => $member->id]) }}" data-module="contact" wire:navigate
                                class="flex items-center gap-3 p-2 rounded-xl hover:bg-[var(--md-sys-color-surface-variant)] transition-colors">
                                 <span class="flex shrink-0 rounded-[28%] ring-2 ring-[var(--md-sys-color-primary-container)]">
                                     <x-dashboard.user-avatar :user="$member" size="sm"/>
@@ -231,20 +230,7 @@
                     @if($this->remainingTeam->count() > $teamShowCount)
                         <x-slot:footer>
                             <div wire:key="home-team-search-load-more" class="flex justify-center py-3">
-                                <x-ui.buttons.load-more
-                                    action="loadMoreTeam"
-                                    text="بارگذاری بیشتر"
-                                    loading-text="در حال دریافت..."
-                                    icon="expand_more"
-                                    class="font-medium text-[var(--md-sys-color-primary)]
-                                           bg-[var(--md-sys-color-surface)]
-                                           px-5 py-2.5 rounded-xl
-                                           border border-[var(--md-sys-color-outline-variant)]
-                                           hover:bg-[var(--md-sys-color-primary-container)]
-                                           hover:text-[var(--md-sys-color-on-primary-container)]
-                                           hover:border-[var(--md-sys-color-primary)]
-                                           shadow-sm hover:shadow-md"
-                                />
+                                <x-ui.buttons.load-more compact action="loadMoreTeam" />
                             </div>
                         </x-slot:footer>
                     @endif
@@ -264,7 +250,7 @@
                     </p>
 
                     <div
-                        class="text-[11px] tracking-[0.2em] inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all duration-300"
+                        class="text-[11px] tracking-[0.2em] inline-flex items-center gap-2 px-2.5 py-1 rounded-lg transition-all duration-300"
                         :class="!online ? 'bg-[var(--md-sys-color-error)]/15 border-[var(--md-sys-color-error)]/30 text-[var(--md-sys-color-error)]' : (lan ? 'bg-[var(--md-sys-color-warning)]/15 border-[var(--md-sys-color-warning)]/30 text-[var(--md-sys-color-on-warning-container)]' : 'bg-[var(--md-sys-color-primary)]/15 border-[var(--md-sys-color-primary)]/20 text-[var(--md-sys-color-on-primary-container)]')">
                         <span class="material-symbols-rounded !text-[20px]"
                               :class="!online ? 'text-[var(--md-sys-color-error)]' : (lan ? 'text-[var(--md-sys-color-on-warning-container)]' : 'animate-pulse text-[var(--md-sys-color-primary)]')"
@@ -306,13 +292,14 @@
                                         ? "\$dispatch('".$stat['nav']['name']."')"
                                         : "\$dispatch('switch-tab', { tab: '".($stat['nav']['tab'] ?? '')."' })" }}"
                         @endif
-                        class="stat-tile group relative flex flex-col items-center justify-between p-3 sm:p-4 rounded-xl
+                        class="stat-tile group relative overflow-hidden flex flex-col items-center justify-between p-3 sm:p-4 rounded-xl
                         bg-[var(--md-sys-color-surface)]/80 border border-[var(--md-sys-color-outline-variant)]/30
                         min-w-0 sm:min-w-[104px] hover:-translate-y-1.5 hover:bg-[var(--md-sys-color-surface)]/95
                         hover:border-[var(--md-sys-color-primary)]/50
                         hover:shadow-[0_12px_26px_color-mix(in_srgb,var(--md-sys-color-primary)_22%,transparent)]
                         active:scale-95 transition-all duration-300 focus:outline-none focus:ring-2
                         focus:ring-[var(--md-sys-color-primary)]/50">
+                        <x-ui.card-bar />
 
                         <div
                             class="stat-icon w-10 h-10 rounded-xl flex items-center justify-center">
@@ -345,9 +332,8 @@
                  class="absolute inset-0 p-3 sm:p-5 pb-16 pointer-events-none">
 
                 <div :class="{ 'max-widget': maximizedPane === pane, 'max-widget-leaving': maximizedPane === pane && maxLeaving }"
-                     class="h-full flex flex-col rounded-xl overflow-hidden pointer-events-auto bg-[var(--md-sys-color-surface)]
-                                border border-[var(--md-sys-color-outline-variant)]/30
-                                shadow-[0_8px_32px_color-mix(in_srgb,var(--md-sys-color-shadow)_16%,transparent)] transition-all">
+                     class="h-full flex flex-col rounded-2xl overflow-hidden pointer-events-auto bg-[var(--md-sys-color-surface)]
+                                shadow-sm transition-all">
 
                     <div
                         class="flex items-center justify-between gap-3 px-4 py-2.5 bg-[var(--md-sys-color-surface)] border-b border-[var(--md-sys-color-outline-variant)]/20 shrink-0">
@@ -391,7 +377,7 @@
                     x-on:pointerdown="if (grown) $event.stopPropagation()"
                     x-on:click="if (grown) { deckH = 0; grown = false }"
                     :class="grown ? 'pointer-events-auto cursor-pointer hover:bg-[var(--md-sys-color-primary)] hover:text-[var(--md-sys-color-on-primary)]' : 'pointer-events-none group-hover:bg-[var(--md-sys-color-primary)] group-hover:text-[var(--md-sys-color-on-primary)]'"
-                    class="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[var(--md-sys-color-surface)]/90 border border-[var(--md-sys-color-outline-variant)]/30 shadow-lg text-[var(--md-sys-color-primary)] transition-all duration-200 group-hover:scale-105 focus:outline-none">
+                    class="flex items-center gap-1 h-7 px-2.5 rounded-lg shadow-lg text-[var(--md-sys-color-primary)] transition-all duration-200 group-hover:scale-105 focus:outline-none bg-[var(--md-sys-color-surface-container-highest)]">
                 <span class="material-symbols-rounded text-[18px] leading-none" aria-hidden="true" x-text="grown ? 'restart_alt' : 'unfold_more'">unfold_more</span>
                 <span class="hidden sm:inline text-[10px] font-bold" x-text="grown ? 'اندازه پیش‌فرض' : 'تغییر ارتفاع'">تغییر ارتفاع</span>
             </button>
@@ -404,7 +390,7 @@
                     :class="slide === 0
                                     ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-sm scale-105'
                                     : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/70'"
-                    class="w-7 h-7 rounded-xl flex items-center justify-center transition-all duration-200 focus:outline-none">
+                    class="w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-200 focus:outline-none">
                 <span class="material-symbols-rounded text-[16px]" aria-hidden="true">dashboard</span>
             </button>
 
@@ -414,13 +400,13 @@
                         :class="slide === pane
                                     ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-sm scale-105'
                                     : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/70'"
-                        class="w-7 h-7 rounded-full flex items-center justify-center transition-all duration-200 focus:outline-none">
+                        class="w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-200 focus:outline-none">
                     <span class="material-symbols-rounded text-[15px]" x-text="modules[pane]?.icon"></span>
                 </button>
             </template>
 
             <button type="button" x-show="canAddPane()" x-on:click="openAddPicker()" title="افزودن میز کار جدید"
-                    class="w-7 h-7 rounded-xl flex items-center justify-center text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/70 transition-all duration-200 focus:outline-none">
+                    class="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/70 transition-all duration-200 focus:outline-none">
                 <span class="material-symbols-rounded text-[16px]">add_circle</span>
             </button>
         </div>
@@ -439,7 +425,7 @@
                     <span
                         class="material-symbols-rounded absolute right-3 top-1/2 -translate-y-1/2 text-[20px] text-[var(--md-sys-color-on-surface-variant)] group-focus-within:text-[var(--md-sys-color-primary)] transition-colors pointer-events-none">search</span>
                     <input type="text" data-gadget-search x-model="q" x-on:keydown="onSearch($event)" placeholder="جستجو در عنوان، دپارتمان یا سامانه..."
-                           class="md3-input w-full h-10 pr-10 pl-10 rounded-xl text-sm outline-none transition-all focus:ring-2 bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface)] border border-[var(--md-sys-color-outline-variant)]/50">
+                           class="md3-fill w-full h-10 pr-10 pl-10 rounded-xl text-sm border-0 outline-none transition-all focus:ring-2 focus:ring-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-surface)] placeholder-[var(--md-sys-color-on-surface-variant)]">
                     <button x-show="q" type="button" x-on:click="q = ''"
                             class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] transition-colors">
                         <span class="material-symbols-rounded text-[18px]">close</span>
@@ -463,10 +449,11 @@
                                 x-show="show({{ $loop->index }})"
                                 :disabled="usedSrc(rows[{{ $loop->index }}].s)"
                                 x-on:click="pick({ title: $el.dataset.title, icon: $el.dataset.icon, src: $el.dataset.src })"
-                                class="flex flex-col items-center justify-center gap-2 p-3.5 rounded-xl border border-[var(--md-sys-color-outline-variant)]/25 outline-none
-                           enabled:hover:border-[var(--md-sys-color-primary)]/50 enabled:hover:bg-[var(--md-sys-color-primary-container)]/25 enabled:hover:-translate-y-0.5
-                           focus-visible:border-[var(--md-sys-color-primary)]/50 focus-visible:bg-[var(--md-sys-color-primary-container)]/25
-                           enabled:hover:shadow-sm transition-all duration-200 group enabled:active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed text-center">
+                                class="flex flex-col items-center justify-center gap-2 p-3.5 rounded-xl outline-none bg-[var(--md-sys-color-surface-container-highest)]
+                        enabled:hover:bg-[var(--md-sys-color-primary-container)]/25
+                           focus-visible:bg-[var(--md-sys-color-primary-container)]/25
+                           transition-all duration-200 group relative overflow-hidden enabled:active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed text-center">
+                            <x-ui.card-bar />
 
                             <span
                                 class="flex items-center justify-center w-12 h-12 rounded-xl {{ match($item['group']) {
@@ -521,17 +508,16 @@
                 <div class="flex items-center gap-3">
                     <div class="relative flex items-center justify-center">
                         <span
-                            class="absolute w-8 h-8 rounded-xl bg-[var(--md-sys-color-primary)]/15 animate-pulse-ring"></span>
+                            class="absolute w-8 h-8 rounded-lg bg-[var(--md-sys-color-primary)]/15 animate-pulse-ring"></span>
                         <div
-                            class="relative w-8 h-8 rounded-xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] flex items-center justify-center z-10 shadow-xs">
+                            class="relative w-8 h-8 rounded-lg bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] flex items-center justify-center z-10 shadow-xs">
                             <span class="material-symbols-rounded text-base font-fill">bolt</span>
                         </div>
                     </div>
 
                     <div>
                         <div class="flex items-center gap-2">
-                            <h2 class="text-sm sm:text-base font-bold text-[var(--md-sys-color-on-surface)]">دسترسی سریع
-                                سازمانی</h2>
+                            <h2 class="text-sm sm:text-base font-bold text-[var(--md-sys-color-on-surface)]">دسترسی سریع</h2>
                             <span x-show="!manual && shortcuts.length"
                                   class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[var(--ai-bg)] text-[var(--ai-text)]">
                                     <span
@@ -539,14 +525,13 @@
                                     <span>چینش خودکار هوشمند</span>
                                 </span>
                         </div>
-                        <p class="text-[10px] text-[var(--md-sys-color-on-surface-variant)]">مسیرهای پرکاربرد بر اساس
-                            پردازش هوشمند تعاملات روزانه</p>
+                        <p class="text-[10px] text-[var(--md-sys-color-on-surface-variant)]">بخش‌های سنجاق‌شده یا پرکاربرد شما</p>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-2">
                     <button type="button" @click="toggleEdit()"
-                            class="h-8 px-3 rounded-xl flex items-center gap-1.5 transition-all duration-200 active:scale-95 text-xs font-semibold shadow-xs"
+                            class="h-8 px-3 rounded-lg flex items-center gap-1.5 transition-all duration-200 active:scale-95 text-xs font-semibold shadow-xs"
                             :class="editing
                                     ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-sm'
                                     : 'bg-[var(--md-sys-color-surface-variant)]/70 text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]'"
@@ -584,14 +569,14 @@
                 </div>
 
                 <div x-show="shortcuts.length"
-                     class="flex gap-2.5 overflow-x-auto pt-1 pb-3 px-1 -mx-1 scrollbar-thin scrollbar-thumb-[var(--md-sys-color-outline-variant)]/30 scrollbar-track-transparent snap-x">
+                     class="flex flex-wrap gap-2.5 pt-1 pb-3">
                     <template x-for="item in shortcuts" :key="item.key">
-                        <button type="button" @click="open(item)"
-                                class="group/btn relative shrink-0 snap-start inline-flex items-center gap-3 px-4 h-12 rounded-2xl
+                        <button type="button" :data-module="item.module" @click="open(item)"
+                                class="group/btn relative inline-flex items-center gap-3 px-4 h-12 rounded-2xl
                                            bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/40 shadow-xs
-                                           hover:-translate-y-1 hover:border-[var(--md-sys-color-primary)]/50
+                                           hover:border-[var(--md-sys-color-primary)]/30
                                            hover:bg-[var(--md-sys-color-surface-variant)]/25
-                                           hover:shadow-[0_8px_20px_color-mix(in_srgb,var(--md-sys-color-primary)_15%,transparent)]
+                                          
                                            active:scale-95 transition-all duration-200
                                            focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-primary)]/40">
 
@@ -609,18 +594,16 @@
 
                 <div x-show="showEmpty"
                      class="flex flex-col sm:flex-row items-center justify-between gap-4 p-5 rounded-2xl text-center sm:text-right
-                                bg-[var(--md-sys-color-surface-variant)]/20 border border-dashed border-[var(--md-sys-color-outline-variant)]/60">
+                                bg-[var(--md-sys-color-surface)] shadow-sm">
                     <div class="flex items-center gap-3.5">
                         <div
-                            class="w-10 h-10 rounded-xl bg-[var(--md-sys-color-surface)] flex items-center justify-center border border-[var(--md-sys-color-outline-variant)]/30">
+                            class="w-10 h-10 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] flex items-center justify-center">
                             <span
                                 class="material-symbols-rounded text-2xl text-[var(--md-sys-color-primary)]">touch_app</span>
                         </div>
                         <div>
-                            <p class="text-xs sm:text-sm font-bold text-[var(--md-sys-color-on-surface)]">هنوز میانبری
-                                افزوده نشده است</p>
-                            <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">برای دسترسی فوق سریع،
-                                ماژول‌های پرکاربرد را مشخص فرمایید.</p>
+                            <p class="text-xs sm:text-sm font-bold text-[var(--md-sys-color-on-surface)]">هنوز میانبری ندارید.</p>
+                            <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">برای دسترسی سریع، بخش‌های پرکاربردتان را سنجاق کنید.</p>
                         </div>
                     </div>
                     <button type="button" @click="toggleEdit()"
@@ -633,7 +616,7 @@
             </div>
 
             <div x-show="editing" x-transition
-                 class="rounded-2xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-variant)]/10 p-4 sm:p-5 space-y-6">
+                 class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-4 sm:p-5 space-y-6">
 
                 <div>
                     <div class="flex items-center justify-between mb-3">
@@ -680,7 +663,7 @@
 
                     <template x-if="!manual">
                         <div
-                            class="p-3.5 rounded-xl bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/25 text-[11px] text-[var(--md-sys-color-on-surface-variant)] leading-relaxed">
+                            class="p-3.5 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] text-[11px] text-[var(--md-sys-color-on-surface-variant)] leading-relaxed">
                             ترتیب میان‌برها بر اساس میزان استفادهٔ شما تنظیم می‌شود. برای چیدن دلخواه، میان‌برها را از فهرست زیر انتخاب کنید.
                         </div>
                     </template>
@@ -701,10 +684,10 @@
                     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
                         <template x-for="item in catalog" :key="item.key">
                             <button type="button" @click="isPinned(item.key) ? unpin(item.key) : pin(item.key)"
-                                    class="group flex items-center gap-2.5 p-2.5 rounded-xl border text-right transition-all duration-200 active:scale-[0.98]"
+                                    class="group flex items-center gap-2.5 p-2.5 rounded-xl text-right transition-all duration-200 active:scale-[0.98]"
                                     :class="isPinned(item.key)
-                                            ? 'bg-[var(--md-sys-color-primary-container)] border-[var(--md-sys-color-primary)]/40 text-[var(--md-sys-color-on-primary-container)]'
-                                            : 'bg-[var(--md-sys-color-surface)] border-[var(--md-sys-color-outline-variant)]/30 text-[var(--md-sys-color-on-surface)] hover:border-[var(--md-sys-color-primary)]/40'">
+                                            ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
+                                            : 'text-[var(--md-sys-color-on-surface)] bg-[var(--md-sys-color-surface-container-highest)]'">
                                     <span
                                         class="material-symbols-rounded text-[19px] text-[var(--md-sys-color-primary)] shrink-0"
                                         x-text="item.icon"></span>
@@ -724,7 +707,7 @@
 
 {{-- ═══════════════════════ INTERACTIVE ARCHITECTURAL BLUEPRINT (GUIDE) ═══════════════════════ --}}
 <div x-data="{ activeZone: 'all' }" data-col="guide" class="mb-8">
-    <x-ui.title icon="architecture" title="بخش‌های سامانه و دسترسی‌ها">
+    <x-ui.title icon="architecture" title="دسترسی‌ها">
         <x-slot name="actions">
             <div class="hidden sm:flex items-center gap-1 text-[10px] font-bold">
                 <button type="button" @click="activeZone = 'all'"
@@ -743,7 +726,7 @@
         </x-slot>
     </x-ui.title>
 
-    <div class="relative overflow-hidden rounded-2xl bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/25 shadow-sm">
+    <div class="relative overflow-hidden rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm">
         <div class="absolute top-0 right-0 bottom-0 w-1.5 rounded-r-2xl bg-[var(--md-sys-color-secondary)]"></div>
 
         <div class="grid lg:grid-cols-[280px_1fr] gap-0">
@@ -753,7 +736,7 @@
                 </div>
 
                 <div class="w-full aspect-[4/3] rounded-xl bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/40 p-2 grid grid-rows-[auto_1fr_auto] gap-1.5 shadow-inner">
-                    <div class="h-4 rounded-md border flex items-center justify-between px-2 text-[8px] font-mono transition-all"
+                    <div class="h-4 rounded-md flex items-center justify-between px-2 text-[8px] font-mono transition-all bg-[var(--md-sys-color-surface-container-highest)]"
                          :class="activeZone === 'top' || activeZone === 'all' ? 'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] border-[var(--md-sys-color-tertiary)]/30' : 'bg-[var(--md-sys-color-surface-variant)]/40 border-transparent text-transparent'">
                         <span>TOP</span>
                         <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
@@ -790,46 +773,46 @@
                         راهنمای استقرار پنل‌ها و ابزارهای سیستم در دسکتاپ، تبلت و موبایل
                     </b>
                     <p class="text-xs sm:text-sm leading-[2.1] sm:leading-[2.3] text-[var(--md-sys-color-on-surface-variant)] text-justify">
-                        {{ superClean('نوار کناری راست در حالت دسکتاپ و نوار پیمایش پایین، دسترسی سریع به ابزارهای ضروری روزمرهای را فراهم میکنند که بیشترین استفاده را در اپلیکیشن خواهید داشت. نوار کناری چپ برای بارگذاری ابزارهای کاربردی و قابلیتهای اصلی پرتکرار طراحی شده است. نوار پیمایش بالا نیز دسترسی راحت به ابزارهای کمکاربرد و تنظیمات را در یک مکان مشخص فراهم میکند. این نوار میانبرهایی برای تنظیمات وضعیت و دسترسی، حالت نمایش، تم و رنگبندی، افکتهای پسزمینه، بازنشانی حافظه و پالت دستورات جهت یافتن سریع ابزارهای مورد نظر به زبان فارسی یا انگلیسی در اختیار شما قرار میدهد.', 2000) }}
+                        {{ superClean('برای باز کردن بخش‌های سامانه، دکمهٔ «منو» را بزنید. در گوشی و تبلت، همین منو بخش‌های اصلی و سایر بخش‌ها را یک‌جا نشان می‌دهد. در رایانه می‌توانید از نوارهای کناری هم به بخش‌ها و ابزارها دسترسی پیدا کنید. تنظیمات وضعیت، ظاهر و جست‌وجوی ابزارها در نوار بالای صفحه قرار دارند.', 2000) }}
                     </p>
                 </div>
 
                 <div class="grid grid-cols-2 sm:flex gap-2.5 pt-2 border-t border-[var(--md-sys-color-outline-variant)]/20">
                     <button type="button" @click="activeZone = 'right'"
-                            class="flex flex-1 min-w-0 items-center justify-center gap-2 px-3 py-2 rounded-xl text-[11px] font-bold border transition-all duration-200 active:scale-95 shadow-xs"
+                            class="flex flex-1 min-w-0 items-center justify-center gap-2 px-3 py-2 rounded-xl text-[11px] font-bold transition-all duration-200 active:scale-95 shadow-xs"
                             :class="activeZone === 'right'
-                                ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent'
-                                : 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--md-sys-color-primary)]/20 hover:brightness-105'">
+                                ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
+                                : 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] hover:brightness-105'">
                         <span class="material-symbols-rounded text-[15px]">view_sidebar</span>
                         <span>نوار کناری راست</span>
                         <span class="opacity-30 hidden sm:inline">|</span>
                         <span class="text-[10px] font-normal opacity-85 font-mono hidden sm:inline">دسکتاپ | دسترسی فوری</span>
                     </button>
                     <button type="button" @click="activeZone = 'left'"
-                            class="flex flex-1 min-w-0 items-center justify-center gap-2 px-3 py-2 rounded-xl text-[11px] font-bold border transition-all duration-200 active:scale-95 shadow-xs"
+                            class="flex flex-1 min-w-0 items-center justify-center gap-2 px-3 py-2 rounded-xl text-[11px] font-bold transition-all duration-200 active:scale-95 shadow-xs"
                             :class="activeZone === 'left'
-                                ? 'bg-[var(--md-sys-color-secondary)] text-[var(--md-sys-color-on-secondary)] border-transparent'
-                                : 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] border-[var(--md-sys-color-secondary)]/20 hover:brightness-105'">
+                                ? 'bg-[var(--md-sys-color-secondary)] text-[var(--md-sys-color-on-secondary)]'
+                                : 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] hover:brightness-105'">
                         <span class="material-symbols-rounded text-[15px] -scale-x-100">view_sidebar</span>
                         <span>نوار کناری چپ</span>
                         <span class="opacity-30 hidden sm:inline">|</span>
                         <span class="text-[10px] font-normal opacity-85 font-mono hidden sm:inline">ابزارهای تخصصی</span>
                     </button>
                     <button type="button" @click="activeZone = 'top'"
-                            class="flex flex-1 min-w-0 items-center justify-center gap-2 px-3 py-2 rounded-xl text-[11px] font-bold border transition-all duration-200 active:scale-95 shadow-xs"
+                            class="flex flex-1 min-w-0 items-center justify-center gap-2 px-3 py-2 rounded-xl text-[11px] font-bold transition-all duration-200 active:scale-95 shadow-xs"
                             :class="activeZone === 'top'
-                                ? 'bg-[var(--md-sys-color-tertiary)] text-[var(--md-sys-color-on-tertiary)] border-transparent'
-                                : 'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] border-[var(--md-sys-color-tertiary)]/20 hover:brightness-105'">
+                                ? 'bg-[var(--md-sys-color-tertiary)] text-[var(--md-sys-color-on-tertiary)]'
+                                : 'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] hover:brightness-105'">
                         <span class="material-symbols-rounded text-[15px]">menu</span>
                         <span>نوار پیمایش بالا</span>
                         <span class="opacity-30 hidden sm:inline">|</span>
                         <span class="text-[10px] font-normal opacity-85 font-mono hidden sm:inline">مرکز فرمان و پالت دستورات</span>
                     </button>
                     <button type="button" @click="activeZone = 'all'"
-                            class="flex flex-1 min-w-0 items-center justify-center gap-2 px-3 py-2 rounded-xl text-[11px] font-bold border transition-all duration-200 active:scale-95 shadow-xs"
+                            class="flex flex-1 min-w-0 items-center justify-center gap-2 px-3 py-2 rounded-xl text-[11px] font-bold transition-all duration-200 active:scale-95 shadow-xs"
                             :class="activeZone === 'all'
-                                ? 'bg-[var(--md-sys-color-secondary)] text-[var(--md-sys-color-on-secondary)] border-transparent'
-                                : 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] border-[var(--md-sys-color-secondary)]/20 hover:brightness-105'">
+                                ? 'bg-[var(--md-sys-color-secondary)] text-[var(--md-sys-color-on-secondary)]'
+                                : 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] hover:brightness-105'">
                         <span class="material-symbols-rounded text-[15px]">bottom_navigation</span>
                         <span>ناوبر همراه (Mobile)</span>
                         <span class="opacity-30 hidden sm:inline">|</span>
@@ -845,13 +828,13 @@
 <div data-col="modules">
 <div class="flex items-center gap-3 mb-4">
     <div
-        class="w-8 h-8 rounded-xl bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] flex items-center justify-center">
+        class="w-8 h-8 rounded-lg bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] flex items-center justify-center">
         <span class="material-symbols-rounded text-base font-fill">layers</span>
     </div>
     <h2 class="text-base font-bold text-[var(--md-sys-color-on-surface)]">ماژول‌های سیستم</h2>
     <div class="flex-1 h-px bg-[var(--md-sys-color-outline-variant)]/50"></div>
     <span
-        class="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">
+        class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">
             {{ convertToPersian(count($this->modules)) }} ماژول
         </span>
 </div>
@@ -862,13 +845,13 @@
                 <span
                     class="material-symbols-rounded absolute top-1/2 -translate-y-1/2 right-3 text-[18px] text-[var(--md-sys-color-on-surface-variant)]/60">search</span>
             <input type="text" x-model="q" placeholder="نام ماژول را جست‌وجو کنید…"
-                   class="w-full h-11 rounded-xl bg-[var(--md-sys-color-surface-variant)]/40 border border-[var(--md-sys-color-outline-variant)]/40 pr-10 pl-4 text-sm text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--md-sys-color-on-surface-variant)]/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]/40 focus:border-[var(--md-sys-color-primary)]/40 transition-colors"/>
+                   class="md3-fill w-full h-11 rounded-xl border-0 pr-10 pl-4 text-sm text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--md-sys-color-on-surface-variant)] focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-primary)] transition-colors"/>
         </div>
     @endif
     @foreach($this->modules as $index => $module)
         <div x-data="{ t: @js(mb_strtolower($module['title'])) }"
              x-show="!q || t.includes(q.toLowerCase())"
-             class="rounded-2xl overflow-hidden border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] transition-all duration-300"
+             class="rounded-2xl overflow-hidden shadow-sm bg-[var(--md-sys-color-surface)] transition-all duration-300"
              :class="active === {{ $index }}
                         ? 'shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] border-[var(--md-sys-color-primary)]/30'
                         : 'hover:border-[var(--md-sys-color-outline-variant)]'">
@@ -913,7 +896,7 @@
                  x-transition:leave-start="opacity-100"
                  x-transition:leave-end="opacity-0">
                 <div
-                    class="mx-4 mb-4 p-5 rounded-xl bg-[var(--md-sys-color-surface-variant)]/30 border border-[var(--md-sys-color-primary)]/10 border-r-2 border-r-[var(--md-sys-color-primary)]">
+                    class="mx-4 mb-4 p-5 rounded-xl bg-[var(--md-sys-color-surface-variant)]/30 border-r-2 border-r-[var(--md-sys-color-primary)]">
                     <p class="text-sm leading-[2] text-[var(--md-sys-color-on-surface-variant)] text-justify">{{ $module['content'] }}</p>
                 </div>
             </div>

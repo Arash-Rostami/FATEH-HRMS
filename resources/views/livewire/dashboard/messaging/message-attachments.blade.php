@@ -3,7 +3,7 @@
         @foreach($msg['attachments'] as $i => $att)
             @if($att['is_image'])
                 <a href="{{ $att['url'] }}" target="_blank" rel="noopener" data-type="image" data-fancybox="msg-{{ $msg['id'] }}" data-caption="{{ $att['name'] }}"
-                   class="block w-32 h-32 rounded-lg overflow-hidden border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]">
+                   class="block w-32 h-32 rounded-lg overflow-hidden bg-[var(--md-sys-color-surface-container-highest)]">
                     <img src="{{ $att['url'] }}" alt="{{ $att['name'] }}" loading="lazy"
                          class="w-full h-full object-cover">
                 </a>

@@ -14,7 +14,7 @@
     <div class="flex flex-wrap items-center gap-2">
         <div class="flex-1 min-w-0">
             <p class="text-sm font-bold text-[var(--md-sys-color-on-surface)]">چرخه‌های کاری</p>
-            <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">کار را به چند مرحله تقسیم کنید و برای هر مرحله مسئول بگذارید. پس از پایان هر مرحله، نوبت مرحلهٔ بعد می‌رسد.</p>
+            <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">کار را به چند مرحله تقسیم کنید و برای هر مرحله مسئول بگذارید. پس از پایان هر مرحله، نوبت مرحلهٔ بعد می‌رسد</p>
         </div>
 
         @if($isOwner)
@@ -29,7 +29,7 @@
                                 @endforeach
                             </x-ui.forms.select>
                         </div>
-                        <x-ui.buttons.form wire:click="applyTemplate" variant="tonal" icon="content_copy" size="icon" title="ساخت پیش‌نویس از الگو"/>
+                        <x-ui.buttons.form wire:click="applyTemplate" variant="tonal" icon="content_copy" size="sm-icon" title="ساخت پیش‌نویس از الگو" aria-label="ساخت پیش‌نویس از الگو"/>
                     </div>
                 @endif
 
@@ -45,9 +45,9 @@
     @endif
 
     @if($activeWorkflows->isEmpty() && !$isEditorOpen)
+        @php($emptyDescription = $isOwner ? '«چرخه جدید» را بزنید و مراحل کار را مشخص کنید. می‌توانید از یک الگو هم شروع کنید' : 'مدیر پروژه' . ($this->ownerName ? " ({$this->ownerName})" : '') . ' می‌تواند یک چرخهٔ کاری تعریف کند. گفتگوی تیم و وظایف را از برگه‌های بالا ببینید')
         <div wire:key="workflow-active-empty" class="contents">
-            <x-ui.empty icon="conversion_path" title="هنوز برای این پروژه چرخهٔ کاری تعریف نشده است"
-                        description="{{ $isOwner ? '«چرخه جدید» را بزنید و مراحل کار را مشخص کنید. می‌توانید از یک الگو هم شروع کنید.' : 'مدیر پروژه' . ($this->ownerName ? " ({$this->ownerName})" : '') . ' می‌تواند یک چرخهٔ کاری تعریف کند. گفتگوی تیم و وظایف را از برگه‌های بالا ببینید.' }}"/>
+            <x-ui.empty icon="conversion_path" title="چرخهٔ کاری تعریف نشده است" :description="$emptyDescription"/>
         </div>
     @else
         <div wire:key="workflow-active-list" class="space-y-3">

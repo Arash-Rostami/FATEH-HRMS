@@ -28,4 +28,9 @@ class DmsBadge implements MenuBadge
 
         return $user !== null && DMS::hasPendingFor($user->id);
     }
+
+    public function rev(): ?string
+    {
+        return (string) DMS::pendingCount(auth()->id());
+    }
 }

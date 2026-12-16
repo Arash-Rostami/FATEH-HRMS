@@ -1,6 +1,6 @@
 @props(['icon', 'actions' => []])
 
-<div {{ $attributes->merge(['class' => 'bg-[color-mix(in_srgb,var(--md-sys-color-surface)_92%,transparent)] dark:bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_60%,transparent)] shadow-[0_8px_32px_color-mix(in_srgb,var(--md-sys-color-primary)_25%,transparent)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.6)] rounded-2xl p-4 sm:p-5']) }}
+<div {{ $attributes->merge(['class' => 'bg-[var(--md-sys-color-surface)] shadow-sm rounded-2xl p-4 sm:p-5']) }}
      x-transition:enter="animate-toast-in"
      x-transition:leave="animate-fade-out">
     <div class="flex items-start gap-3">

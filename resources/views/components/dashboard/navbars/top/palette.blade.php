@@ -16,7 +16,7 @@
         <x-ui.modals.tooltip text="شخصی‌سازی ظاهر" position="bottom"/>
     </button>
 
-    <div x-show="open" @click.outside="open = false"
+    <div x-show="open" x-transition:leave="animate-slide-down-out" @click.outside="open = false"
          class="absolute left-0 mt-3 p-3 rounded-2xl bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)] shadow-2xl z-50 flex flex-col gap-2 min-w-[72px] animate-slide-down"
          style="display: none;">
         <x-dashboard.settings.theme-swatches close-action="open = false"/>

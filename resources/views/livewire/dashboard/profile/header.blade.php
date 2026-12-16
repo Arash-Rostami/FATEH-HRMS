@@ -1,5 +1,5 @@
 <div
-    class="relative w-full overflow-hidden rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm border border-[var(--md-sys-color-outline-variant)]/50">
+    class="relative w-full overflow-hidden rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm">
     <div class="absolute inset-0 pointer-events-none opacity-[0.5]">
         <div
             class="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,color-mix(in_srgb,var(--md-sys-color-primary)_18%,transparent)_0%,transparent_35%),radial-gradient(circle_at_80%_0%,color-mix(in_srgb,var(--md-sys-color-tertiary)_14%,transparent)_0%,transparent_30%),radial-gradient(circle_at_50%_100%,color-mix(in_srgb,var(--md-sys-color-secondary)_12%,transparent)_0%,transparent_34%)]"></div>
@@ -19,17 +19,17 @@
         <div class="flex items-center gap-6 min-w-0">
             <div class="relative group shrink-0">
                 <div
-                    class="absolute inset-0 bg-gradient-to-tr from-[var(--md-sys-color-primary)] to-[var(--md-sys-color-tertiary)] rounded-2xl opacity-40 group-hover:opacity-60 transition-opacity duration-500"></div>
+                    class="absolute inset-0 bg-gradient-to-tr from-[var(--md-sys-color-primary)] to-[var(--md-sys-color-tertiary)] rounded-2xl opacity-40"></div>
 
                 <x-ui.avatar
                     title="تصویر پروفایل"
                     :existingImage="$avatarImage ?? null"
                     :alt="$user?->name ?? 'پروفایل'"
-                    class="relative !w-20 !h-20 rounded-2xl border-2 border-[var(--md-sys-color-surface)] shadow-md group-hover:scale-105 transition-all hover:grayscale duration-500"
+                    class="relative !w-20 !h-20 rounded-2xl shadow-md"
                 />
 
                 <div
-                    class="absolute bottom-0 right-0 w-6 h-6 bg-[var(--md-sys-color-primary)] border-2 border-[var(--md-sys-color-surface)] rounded-full flex items-center justify-center shadow-sm"
+                    class="absolute bottom-0 right-0 w-6 h-6 bg-[var(--md-sys-color-primary)] rounded-lg flex items-center justify-center"
                     title="{{ ($user?->is_active ?? true) ? 'وضعیت: فعال' : 'وضعیت: غیرفعال' }}">
                     <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-on-primary)]">
                         {{ ($user?->is_active ?? true) ? 'check' : 'close' }}
@@ -44,7 +44,7 @@
                     </h1>
                     @if(!empty($position))
                         <span
-                            class="px-2 py-0.5 rounded-md bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] text-[10px] font-bold tracking-wide uppercase shrink-0">
+                            class="px-2 py-0.5 rounded-lg bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] text-[10px] font-bold tracking-wide uppercase shrink-0">
                             {{ $position }}
                         </span>
                     @endif
@@ -85,7 +85,7 @@
                     </span>
                     @if($user?->isFocusing())
                         <span wire:key="profile-header-focus" class="inline-flex items-center gap-1.5">
-                            <span class="px-2 py-0.5 rounded-md bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] text-[10px] font-bold tracking-wide">
+                            <span class="px-2 py-0.5 rounded-lg bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] text-[10px] font-bold tracking-wide">
                                 {{ $user->focusLabel() }}
                             </span>
                             <x-ui.buttons.form
@@ -93,7 +93,7 @@
                                 variant="ghost"
                                 icon="close"
                                 loading="deactivateFocusMode"
-                                class="!h-8 !px-2 text-[11px] font-bold"
+                                size="sm"
                                 x-on:click="let snap = null; try { snap = JSON.parse(localStorage.getItem('focus-snapshot') || 'null') } catch (e) {} $wire.deactivateFocusMode(snap?.presence ?? null); $store.focus.active = false; $store.focus.clear(); if ($store.sound) $store.sound.globalHush = false; if (snap && $store.background) { if (snap.backgroundEnabled) $store.background.enabled = true; if (snap.patternEnabled) $store.background.patternEnabled = true } document.exitFullscreen?.(); try { localStorage.removeItem('focus-snapshot') } catch (e) {}"
                             >پایان</x-ui.buttons.form>
                         </span>
@@ -101,17 +101,15 @@
                 </div>
 
                 @if(!empty($bioSnippet))
-                    <div
-                        class="mt-2 text-xs text-[var(--md-sys-color-on-surface-variant)] opacity-90 max-w-md cursor-help truncate"
-                        title="{{ $bioSnippet }}">
-                        {{ $bioSnippet }}
+                    <div wire:key="profile-header-bio" class="text-glide {{ mb_strlen($bioSnippet) > 60 ? 'is-long' : '' }} mt-2 text-xs text-[var(--md-sys-color-on-surface-variant)] opacity-90 max-w-md">
+                        <span>{{ $bioSnippet }}</span>
                     </div>
                 @endif
             </div>
         </div>
 
         <div
-            class="w-full sm:w-64 bg-[var(--md-sys-color-primary-container)]/50 rounded-xl p-4 border border-[var(--md-sys-color-outline-variant)]/30">
+            class="w-full sm:w-64 bg-[var(--md-sys-color-surface-container-highest)] rounded-xl p-4">
             <div class="flex justify-between items-end mb-2">
                 <span class="text-xs font-semibold text-[var(--md-sys-color-on-surface-variant)] uppercase tracking-wider flex items-center gap-1">
                     تکمیل پروفایل
@@ -175,6 +173,13 @@
                 </a>
                 را تکمیل کنید.
             </p>
+        </div>
+    </div>
+
+    <div wire:key="profile-header-quote" class="relative flex items-center gap-3 px-6 pb-4 sm:px-8">
+        <span class="material-symbols-rounded shrink-0 text-2xl text-[var(--md-sys-color-primary)]">auto_stories</span>
+        <div class="min-w-0 flex-1 overflow-hidden">
+            @include('filament.widgets.dashboard')
         </div>
     </div>
 </div>

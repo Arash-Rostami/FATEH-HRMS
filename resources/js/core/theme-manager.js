@@ -3,6 +3,7 @@ import { THEME_COLORS } from '../components/alpine/stores/theme.js';
 const THEME_KEY = 'user-theme';
 const MODE_KEY = 'user-mode';
 const DARK_MODE_QUERY = '(prefers-color-scheme: dark)';
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const THEME_META_SELECTOR = 'meta[name="theme-color"]';
 const THEME_COLOR_PROPERTY = '--md-sys-color-primary';
 const SYNC_EVENT_NAME = 'theme-system-updated';
@@ -21,6 +22,7 @@ export default class ThemeManager {
         if (!this._mediaQuery) {
             this._mediaQuery = window.matchMedia(DARK_MODE_QUERY);
         }
+
         return this._mediaQuery.matches ? 'dark' : 'light';
     }
 
@@ -45,6 +47,13 @@ export default class ThemeManager {
             if (event.key === THEME_KEY || event.key === MODE_KEY) {
                 this.applyPreferences();
             }
+        });
+
+        document.addEventListener('livewire:navigating', (event) => {
+            event.detail?.onSwap?.(() => {
+                this.applyThemeDOM(this.getUserTheme());
+                this.applyModeDOM(this.getUserMode());
+            });
         });
 
         document.addEventListener('livewire:navigated', () => {
@@ -80,13 +89,19 @@ export default class ThemeManager {
     }
 
     static crossfade(apply) {
-        if (typeof document.startViewTransition !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (
+            typeof document.startViewTransition !== 'function' ||
+            window.matchMedia(REDUCED_MOTION_QUERY).matches
+        ) {
             apply();
             return;
         }
 
         root.classList.add('theme-switching');
-        document.startViewTransition(apply).finished.finally(() => root.classList.remove('theme-switching'));
+
+        document.startViewTransition(apply).finished.finally(() => {
+            root.classList.remove('theme-switching');
+        });
     }
 
     static setTheme(theme) {

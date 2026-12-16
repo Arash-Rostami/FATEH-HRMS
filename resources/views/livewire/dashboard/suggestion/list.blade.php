@@ -57,12 +57,13 @@
                 x-on:keydown.enter.prevent="$wire.selectSuggestion({{ $item->id }})"
                 x-on:keydown.space.prevent="$wire.selectSuggestion({{ $item->id }})"
                 @class([
-                    'relative w-full text-right rounded-2xl border p-4 transition-all text-left hover:-translate-y-[1px] cursor-pointer',
-                    'bg-[var(--md-sys-color-surface)] border-[var(--md-sys-color-outline-variant)] hover:shadow-[0_8px_24px_color-mix(in_srgb,var(--md-sys-color-primary)_12%,transparent)] hover:border-[var(--md-sys-color-primary)]/30' => $selectedId !== $item->id,
+                    'relative overflow-hidden w-full text-right rounded-2xl border p-4 transition-all duration-300 text-left cursor-pointer',
+                    'bg-[var(--md-sys-color-surface)] border-[var(--md-sys-color-outline-variant)] hover:border-[var(--md-sys-color-primary)]/30' => $selectedId !== $item->id,
                     'border-[var(--md-sys-color-primary)] shadow-[0_8px_24px_color-mix(in_srgb,var(--md-sys-color-primary)_18%,transparent)]' => $selectedId === $item->id,
                     'bg-gradient-to-l from-[var(--md-sys-color-error)]/10 to-transparent border-r-3 border-r-[var(--md-sys-color-error)]' => $needsAction,
                 ])
             >
+                <x-ui.card-bar :active="$selectedId === $item->id"/>
 
                 @if($needsAction)
                     <div wire:key="suggestion-action-badge" class="absolute top-1 left-2 z-10">
@@ -118,7 +119,7 @@
 
                         @if($p->showDeptDetails($item,'deps_count') > 2)
                             <span wire:key="suggestion-dept-overflow" title=" {{ $p->showDeptDetails($item,'all_deps') }}"
-                                  class="cursor-help shrink-0 px-1.5 py-0.5 rounded-md bg-[var(--md-sys-color-primary-container)]
+                                  class="cursor-help shrink-0 px-2 py-0.5 rounded-lg bg-[var(--md-sys-color-primary-container)]
                                        text-[var(--md-sys-color-on-surface-variant)] text-[10px]">
                                 {{ convertToPersian($p->showDeptDetails($item,'deps_count') - 2) }}+
                             </span>
@@ -179,22 +180,7 @@
     </div>
 
     @if($this->suggestions->hasMorePages())
-        <div wire:key="suggestion-load-more" class="flex justify-center py-2">
-            <x-ui.buttons.load-more
-                action="loadMore"
-                text="بارگذاری بیشتر"
-                loading-text="در حال دریافت..."
-                icon="expand_more"
-                class="font-medium text-[var(--md-sys-color-primary)]
-                       bg-[var(--md-sys-color-surface)]
-                       px-5 py-2.5 rounded-xl
-                       border border-[var(--md-sys-color-outline-variant)]
-                       hover:bg-[var(--md-sys-color-primary-container)]
-                       hover:text-[var(--md-sys-color-on-primary-container)]
-                       hover:border-[var(--md-sys-color-primary)]
-                       shadow-sm hover:shadow-md"
-            />
-        </div>
+        <x-ui.buttons.load-more page wire:key="suggestion-load-more" action="loadMore" />
     @endif
 
 </x-ui.forms.card>

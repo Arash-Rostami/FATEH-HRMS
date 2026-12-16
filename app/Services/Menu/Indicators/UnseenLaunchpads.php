@@ -28,4 +28,11 @@ class UnseenLaunchpads implements MenuBadge
 
         return $user !== null && Launchpad::query()->unseenBy((int) $user->id)->exists();
     }
+
+    public function rev(): ?string
+    {
+        $id = (int) auth()->id();
+
+        return Launchpad::query()->live()->whereJsonContains('audience', $id)->where('user_id', '!=', $id)->max('id');
+    }
 }

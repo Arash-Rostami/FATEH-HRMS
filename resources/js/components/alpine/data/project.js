@@ -7,6 +7,7 @@ import mentionMixin from '../mixins/mention.js';
 import kanbanDragMixin from '../mixins/kanbanDrag.js';
 import taskFormMixin from '../mixins/taskForm.js';
 import headerDeclutterMixin from '../mixins/headerDeclutter.js';
+import columnCollapseMixin from '../mixins/columnCollapse.js';
 
 const BASE_INTERVAL_MS = 10000;
 const MAX_INTERVAL_MS = 60000;
@@ -78,6 +79,7 @@ export default function project() {
         ...mentionMixin(),
         ...kanbanDragMixin(),
         ...headerDeclutterMixin(),
+        ...columnCollapseMixin(),
         _timer: null,
         _intervalMs: BASE_INTERVAL_MS,
         _lastVersion: null,
@@ -131,7 +133,15 @@ export default function project() {
             this._setupPulseChannel();
             this.headerDeclutterMenuBridge(ac.signal);
 
+            this.seedCollapsed();
+
             const wire = this.$wire;
+            const wide = window.matchMedia?.('(min-width: 768px)');
+            const keepOpen = () => { if (wide.matches && this._projectId()) this.mobileShowChat = true; };
+            if (wide) {
+                keepOpen();
+                wide.addEventListener('change', keepOpen, { signal: ac.signal });
+            }
             this._electLeaderFor(this._projectId());
 
             wire.on('activity-delete-failed', () => { this.activityDeletingId = null; });

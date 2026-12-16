@@ -30,7 +30,7 @@ class TeamChat extends Component
 
     public ChannelMessageComposerForm $chatComposer;
     #[Locked]
-    public int $teamChatLimit = 30;
+    public int $teamChatLimit = 20;
     public array $mentionMemberNames = [];
     public bool $activated = false;
     #[Locked]
@@ -154,7 +154,7 @@ class TeamChat extends Component
 
     public function loadOlderTeamChat(): void
     {
-        $this->teamChatLimit += 30;
+        $this->teamChatLimit += 20;
         unset($this->teamChatMessages, $this->groupedTeamChatMessages);
     }
 

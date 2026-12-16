@@ -4,6 +4,8 @@
      x-on:confirmation-confirmed.window="{{ confirmDialogListener(['deleteTask' => true, 'bulkDelete' => false]) }}"
      class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade container-scrollbar custom-scrollbar">
 
+    <span x-init="boardReady()" class="hidden" aria-hidden="true"></span>
+
     <x-ui.modals.max-backdrop state="maximizedColumn" close="toggleMaximize(null)"/>
 
     <div class="max-w-[88rem] mx-auto page-wrapper">
@@ -13,10 +15,6 @@
             :count="array_sum($totalCount)"
             countLabel="وظیفه">
             <x-slot:actions>
-                <x-ui.buttons.module-links :tabs="[
-                    ['id' => 'projects', 'icon' => 'workspaces', 'label' => 'پروژه‌ها', 'route' => route('projects')],
-                    ['id' => 'tasksheet', 'icon' => 'assignment_turned_in', 'label' => 'تسک‌شیت', 'route' => route('tasksheet'), 'blank' => true],
-                ]"/>
                 <x-ui.buttons.title-more guide="taskboard">
                     <x-slot:actions>
                         <x-ui.buttons.view-toggle :modes="$presenter->viewModes()" state="$wire.viewMode" action="setViewMode" :responsive="true" module="taskboard"/>

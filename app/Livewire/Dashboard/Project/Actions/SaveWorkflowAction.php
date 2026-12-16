@@ -48,14 +48,14 @@ class SaveWorkflowAction
 
         foreach ($steps as $index => $step) {
             if (($step['assignee_user_ids'] ?? []) === []) {
-                throw ValidationException::withMessages(["steps.{$index}.assignee_user_ids" => 'برای هر مرحله حداقل یک مسئول از اعضای فعال پروژه انتخاب کنید.']);
+                throw ValidationException::withMessages(["steps.{$index}.assignee_user_ids" => 'برای هر مرحله حداقل یک مسئول از اعضای فعال پروژه انتخاب کنید']);
             }
 
             $type = $step['type'] ?? 'action';
             $steps[$index]['type'] = $type;
 
             if (($step['populate_task'] ?? false) && $type === 'approval') {
-                throw ValidationException::withMessages(["steps.{$index}.populate_task" => 'مرحله تأیید نمی‌تواند وظیفه بسازد.']);
+                throw ValidationException::withMessages(["steps.{$index}.populate_task" => 'مرحله تأیید نمی‌تواند وظیفه بسازد']);
             }
 
             if ($type !== 'approval') {
@@ -65,7 +65,7 @@ class SaveWorkflowAction
             $rejectTo = $step['reject_to_step'] ?? null;
 
             if ($index === 0 || ($rejectTo !== null && ($rejectTo < 0 || $rejectTo >= $index))) {
-                throw ValidationException::withMessages(["steps.{$index}.reject_to_step" => 'مرحلهٔ تأیید باید پس از یک مرحلهٔ دیگر باشد؛ برای بازگشت، یکی از مراحل قبلی را انتخاب کنید.']);
+                throw ValidationException::withMessages(["steps.{$index}.reject_to_step" => 'مرحلهٔ تأیید باید پس از یک مرحلهٔ دیگر باشد؛ برای بازگشت، یکی از مراحل قبلی را انتخاب کنید']);
             }
 
             $steps[$index]['reject_to_step'] = $rejectTo ?? ($index - 1);

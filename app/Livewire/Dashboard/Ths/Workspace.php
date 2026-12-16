@@ -55,6 +55,16 @@ class Workspace extends Component
     }
 
     #[Computed]
+    public function info(): array
+    {
+        if ($this->embedded) {
+            return [];
+        }
+
+        return $this->ticket ? (new TicketPresenter())->snapshot($this->ticket->loadCount('replies')) : [];
+    }
+
+    #[Computed]
     public function canReply(): bool
     {
         return $this->ticket && TicketAccessPolicy::canReply($this->ticket, auth()->user());
@@ -155,7 +165,7 @@ class Workspace extends Component
 
         $this->assigneeId = '';
         unset($this->ticket);
-        $this->seenStatus = $this->ticket->status;
+        $this->seenStatus = $this->ticket?->status ?? '';
         $this->notify('مسئول رسیدگی تعیین شد.', 'success');
         $this->dispatch('ths-ticket-updated');
     }

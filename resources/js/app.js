@@ -6,6 +6,7 @@ import initLivewireErrors from './core/livewire-errors.js';
 import './core/workspace.js';
 import initTooltip from './core/tooltip.js';
 import initNavTracker from './core/nav-tracker.js';
+import initTouchTitles from './core/touch-titles.js';
 import { initModulePrefetch } from './components/alpine/module-runtime.js';
 import watchIcons from '../icons/guard.js';
 
@@ -16,5 +17,6 @@ initRecordFocus();
 initLivewireErrors();
 initTooltip();
 initNavTracker();
+initTouchTitles();
 initModulePrefetch();
 

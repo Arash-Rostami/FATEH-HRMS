@@ -4,6 +4,7 @@ export default function tabSelector() {
     return {
         navigating: false,
         moreOpen: false,
+        busyCount: 0,
         pos: {},
         hidden: [],
         _ro: null,
@@ -190,6 +191,7 @@ export default function tabSelector() {
 
             this._ro = new ResizeObserver(() => this._schedule());
             this._ro.observe(this.$el);
+            if (this.$el.parentElement) this._ro.observe(this.$el.parentElement);
 
             this._mo = new MutationObserver(() => this._schedule());
             this._mo.observe(this.$el, {

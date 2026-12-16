@@ -9,7 +9,7 @@
     $viewRows = [
         ['icon' => 'slideshow', 'color' => 'primary', 'label' => 'نمای کارتی', 'text' => 'در رایانه، کارت‌های گزارش با پیمایش افقی نمایش داده می‌شوند. کارت انتخاب‌شده بزرگ‌تر است و تاریخ و نوع فایل کنار آن قرار دارد.'],
         ['icon' => 'view_list', 'color' => 'secondary', 'label' => 'نمای فهرستی', 'text' => 'گزارش‌ها به‌صورت فهرستی فشرده، همراه با تصویر کوچک و عنوان نمایش داده می‌شوند. با دکمهٔ تغییر نما، بین نمایش کارتی و فهرستی جابه‌جا شوید؛ انتخاب شما در نشست جاری حفظ می‌شود.'],
-        ['icon' => 'phone_iphone', 'color' => 'tertiary', 'label' => 'نمای موبایل', 'text' => 'در صفحه‌نمایش‌های کوچک، گزارش‌ها به‌صورت خودکار در نمای فهرستی نمایش داده می‌شوند.'],
+        ['icon' => 'phone_iphone', 'color' => 'tertiary', 'label' => 'نمای موبایل', 'text' => 'در صفحه‌های کوچک، گزارش‌ها به‌صورت فهرستی نمایش داده می‌شوند. انتخاب شما برای صفحه‌های بزرگ حفظ می‌شود.'],
         ['icon' => 'open_in_full', 'color' => 'primary', 'label' => 'جزئیات و تصویر گزارش', 'text' => 'با انتخاب کارت، پنجرهٔ جزئیات شامل تصویر جلد، متن گزارش و دکمهٔ دانلود باز می‌شود. برای مشاهدهٔ تصویر در اندازهٔ کامل، روی آن کلیک کنید.'],
     ];
 
@@ -26,7 +26,7 @@
         ['icon' => 'category', 'color' => 'primary', 'label' => 'فیلتر واحد سازمانی', 'text' => 'بالای فهرست، واحدهای دارای گزارش فعال نمایش داده می‌شوند. با انتخاب نام واحد، گزارش‌های همان واحد را ببینید؛ برای لغو فیلتر، دوباره آن را انتخاب کنید.'],
         ['icon' => 'search', 'color' => 'secondary', 'label' => 'جستجو', 'text' => 'عنوان و توضیحات گزارش‌های فعال را جستجو کنید. می‌توانید هم‌زمان از فیلتر واحد نیز استفاده کنید. اگر موردی مطابق جستجو و فیلتر نباشد، پیام نبود نتیجه نمایش داده می‌شود.'],
         ['icon' => 'view_carousel', 'color' => 'tertiary', 'label' => 'نوار تاریخ', 'text' => 'در نمای کارتی، تاریخ هر گزارش کنار کارت دیده می‌شود. نقطهٔ بزرگ‌تر کارت فعلی را نشان می‌دهد. برای خلوت‌تر کردن صفحه، «نمایش یا پنهان‌کردن نوار تاریخ» را بزنید.'],
-        ['icon' => 'expand_more', 'color' => 'primary', 'label' => 'بارگذاری بیشتر', 'text' => 'در نمای کارتی، با رسیدن به انتهای کارت‌ها، گزارش‌های بعدی خودکار باز می‌شوند. در نمای فهرستی، دکمهٔ «بارگذاری بیشتر» پایین فهرست است.'],
+        ['icon' => 'expand_more', 'color' => 'primary', 'label' => 'نمایش بیشتر', 'text' => 'با «نمایش بیشتر» می‌توانید تا ۱۰۰ گزارش ببینید. برای پیدا کردن گزارش‌های دیگر، از جست‌وجو یا فیلترها استفاده کنید.'],
         ['icon' => 'history', 'color' => 'secondary', 'label' => 'گزارش‌های اخیر', 'text' => 'در نمای فهرستی، «گزارش‌های اخیر» تا ۶ گزارش آخری را نشان می‌دهد که باز کرده‌اید. روی گزارش بزنید تا دوباره باز شود. «پاک کردن» این فهرست را در مرورگر شما خالی می‌کند.'],
     ];
 
@@ -41,7 +41,7 @@
 @endphp
 
 <div x-data="{ tab: 'views' }">
-    <div class="flex flex-wrap gap-y-1 p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+    <div class="flex flex-wrap gap-y-1 p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
         @foreach($tabs as $tab)
             <button
                 type="button"
@@ -67,7 +67,7 @@
                     'tertiary' => 'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]',
                 };
             @endphp
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $row['icon'] }}</span>
                 </div>
@@ -89,7 +89,7 @@
                     'tertiary' => 'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]',
                 };
             @endphp
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $row['icon'] }}</span>
                 </div>
@@ -111,7 +111,7 @@
                     'tertiary' => 'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]',
                 };
             @endphp
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $row['icon'] }}</span>
                 </div>

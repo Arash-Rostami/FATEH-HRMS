@@ -4,17 +4,18 @@
         <div
             x-data="occasion"
             x-show="show"
+            x-layer="show" x-layer-close="close()"
             x-transition:enter="animate-slide-down"
             x-transition:leave="animate-slide-down-out"
             x-on:click.self="close()"
-            class="fixed inset-0 z-[100] flex items-end sm:items-center justify-center px-4 pb-4 sm:pb-0 bg-[var(--md-sys-color-primary)]/60"
+            class="dialog-fx fixed inset-0 z-[100] flex items-end sm:items-center justify-center px-4 pb-4 sm:pb-0 bg-[var(--md-sys-color-primary)]/60"
             style="display: none;"
         >
             <canvas id="confetti-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-[101]"></canvas>
 
             <div
                 x-on:click.stop
-                class="relative w-full max-w-sm
+                class="dialog-card relative w-full max-w-sm
                bg-[var(--md-sys-color-surface)]
                rounded-3xl overflow-hidden
                modal-lift
@@ -47,7 +48,6 @@
                     {{-- Occasion type chip --}}
                     <span class="relative z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl
                          bg-[var(--md-sys-color-on-primary-container)]/10
-                         border border-[var(--md-sys-color-on-primary-container)]/15
                          text-[11px] font-bold uppercase tracking-widest
                          text-[var(--md-sys-color-on-primary-container)]">
                 {{ $occasionType === 'birthday' ? '🎂 تولد' : '🏅 سالگرد' }}

@@ -776,6 +776,11 @@ describe('correspondenceComposer', () => {
         editor.dataset.over = '0'
         el.dataset.locked = '1'
         expect(c.blocked).toBe(true)
+        el.dataset.locked = '0'
+        c.uploading = 2
+        expect(c.blocked).toBe(true)
+        c.uploading = 0
+        expect(c.blocked).toBe(false)
     })
 
     test('subject drafts are remembered only for fresh non-private letters, keyed by user', () => {

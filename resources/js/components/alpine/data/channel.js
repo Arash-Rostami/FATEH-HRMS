@@ -82,7 +82,7 @@ export default function channel() {
             const { signal } = ac;
             this.initChatScale(signal);
             this.initFancybox();
-            this._loadChatSettings();
+            this._loadChatSettings(signal);
             this.headerDeclutterMenuBridge(signal);
             this.$watch('showInfo', (open) => {
                 if (!open) this.aiOpen = false;

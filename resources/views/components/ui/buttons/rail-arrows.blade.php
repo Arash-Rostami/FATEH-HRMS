@@ -4,21 +4,22 @@
     'prevShow' => null,
     'nextShow' => null,
     'position' => null,
+    'phone' => false,
 ])
 
 @if($position === 'plate')
-    <div dir="rtl" class="absolute inset-0 z-20 flex items-center justify-between px-2 pointer-events-none">
+    <div dir="rtl" class="absolute inset-0 z-20 {{ $phone ? 'flex' : 'hidden md:flex' }} items-center justify-between px-2 pointer-events-none">
         <button type="button"
                 @if($prevShow) x-cloak x-show="{{ $prevShow }}" @endif
                 @click="{{ $prev }}"
-                class="pointer-events-auto w-9 h-9 rounded-xl bg-black/30 hover:bg-black/50 border border-white/10 text-white flex items-center justify-center transition-all duration-200 active:scale-95"
+                class="pointer-events-auto w-9 h-9 rounded-xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] shadow-md hover:shadow-lg flex items-center justify-center transition-all duration-200 active:scale-95"
                 aria-label="جابه‌جایی به راست">
             <span class="material-symbols-rounded text-2xl">chevron_right</span>
         </button>
         <button type="button"
                 @if($nextShow) x-cloak x-show="{{ $nextShow }}" @endif
                 @click="{{ $next }}"
-                class="pointer-events-auto w-9 h-9 rounded-xl bg-black/30 hover:bg-black/50 border border-white/10 text-white flex items-center justify-center transition-all duration-200 active:scale-95"
+                class="pointer-events-auto w-9 h-9 rounded-xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] shadow-md hover:shadow-lg flex items-center justify-center transition-all duration-200 active:scale-95"
                 aria-label="جابه‌جایی به چپ">
             <span class="material-symbols-rounded text-2xl">chevron_left</span>
         </button>

@@ -43,7 +43,7 @@
     </div>
 
     <div class="flex items-center gap-1">
-        <x-ui.buttons.form variant="tonal" icon="check" loading="applyDailyRange" wire:click="applyDailyRange" class="!h-10 !px-3 text-xs">اعمال</x-ui.buttons.form>
-        <x-ui.buttons.form variant="ghost" icon="close" loading="clearDailyRange" wire:click="clearDailyRange" class="!h-10 !px-3 text-xs">حذف</x-ui.buttons.form>
+        <x-ui.buttons.form variant="tonal" size="sm" loading="applyDailyRange" wire:click="applyDailyRange">اعمال</x-ui.buttons.form>
+        <x-ui.buttons.form variant="ghost" size="sm" loading="clearDailyRange" wire:click="clearDailyRange">حذف</x-ui.buttons.form>
     </div>
 </div>

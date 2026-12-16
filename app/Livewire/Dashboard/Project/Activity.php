@@ -243,14 +243,14 @@ class Activity extends Component
         $this->validate([
             'editingReplyBody' => 'required|string|max:4000',
         ], [
-            'editingReplyBody.required' => 'متن نظر نمی‌تواند خالی باشد.',
-            'editingReplyBody.max' => 'متن نظر نباید بیشتر از ۴۰۰۰ کاراکتر باشد.',
+            'editingReplyBody.required' => 'متن نظر نمی‌تواند خالی باشد',
+            'editingReplyBody.max' => 'متن نظر نباید بیشتر از ۴۰۰۰ کاراکتر باشد',
         ]);
 
         $ok = $action->execute($this->editingReplyId, (int) auth()->id(), $this->editingReplyBody);
 
         if (!$ok) {
-            $this->addError('editingReplyBody', 'امکان ویرایش این نظر وجود ندارد.');
+            $this->addError('editingReplyBody', 'امکان ویرایش این نظر وجود ندارد');
             return;
         }
 
@@ -264,7 +264,7 @@ class Activity extends Component
         $ok = $action->execute($replyId, (int) auth()->id());
 
         if (!$ok) {
-            $this->dispatch('toast', message: 'امکان حذف این نظر وجود ندارد.', type: 'error');
+            $this->dispatch('toast', message: 'امکان حذف این نظر وجود ندارد', type: 'error');
             $this->dispatch('activity-delete-failed');
             return;
         }

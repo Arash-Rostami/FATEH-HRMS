@@ -26,7 +26,7 @@ class UploadStandardDocumentAction
 
         try {
             $timestamp = time();
-            $extension = $uploadedFile->getClientOriginalExtension();
+            $extension = $uploadedFile->extension() ?: 'bin';
 
             $userProfile = Auth::user()->profile ?? new Profile(['user_id' => Auth::id()]);
 

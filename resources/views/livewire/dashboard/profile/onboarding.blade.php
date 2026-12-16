@@ -2,24 +2,24 @@
 
 
     @if(!$presenter->hasContent($onboarding))
-        <div class="flex flex-col items-center justify-center py-24 text-center bg-[var(--md-sys-color-surface)] rounded-2xl border border-dashed border-[var(--md-sys-color-outline-variant)]">
+        <div wire:key="profile-onboarding-empty" class="flex flex-col items-center justify-center py-24 text-center bg-[var(--md-sys-color-surface)] rounded-2xl shadow-sm">
             <x-ui.empty icon="apartment" title="محتوایی بارگذاری نشده است" description="مدیر سامانه هنوز راهنمای شروع همکاری را منتشر نکرده است." variant="welcome" :fill="true" />
         </div>
     @else
 
         {{-- Card 1: Welcome --}}
         @if($onboarding->welcome)
-            <section
-                class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
+            <section wire:key="profile-onboarding-welcome"
+                class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
                 <div
-                    class="flex items-center gap-4 p-6 bg-[var(--md-sys-color-primary-container)]/30 border-b border-[var(--md-sys-color-outline-variant)]">
+                    class="flex items-center gap-3 px-4 md:px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/60">
                     <div
-                        class="w-12 h-12 rounded-xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] flex items-center justify-center shadow-md">
-                        <span class="material-symbols-rounded text-2xl">waving_hand</span>
+                        class="w-10 h-10 rounded-xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] flex items-center justify-center">
+                        <span class="material-symbols-rounded text-[20px]">waving_hand</span>
                     </div>
                     <div>
-                        <h2 class="text-base font-bold text-[var(--md-sys-color-on-surface)]">پیام خوش‌آمدگویی</h2>
-                        <p class="text-xs text-[var(--md-sys-color-on-surface-variant)] mt-0.5">آغاز همکاری شما با
+                        <h2 class="text-sm font-bold text-[var(--md-sys-color-on-surface)]">پیام خوش‌آمدگویی</h2>
+                        <p class="text-[10px] text-[var(--md-sys-color-on-surface-variant)]">آغاز همکاری شما با
                             ما</p>
                     </div>
                 </div>
@@ -31,10 +31,10 @@
 
         {{-- Card 2: Videos --}}
         @if($videos = $presenter->videos($onboarding->videos))
-            <section
-                class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
+            <section wire:key="profile-onboarding-videos"
+                class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
                 <header
-                    class="flex items-center justify-between px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/50 bg-[var(--md-sys-color-surface-container-low)]">
+                    class="flex items-center justify-between px-4 md:px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/60">
                     <div class="flex items-center gap-3">
                         <div
                             class="w-10 h-10 rounded-xl bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] flex items-center justify-center">
@@ -47,8 +47,8 @@
                         </div>
                     </div>
                     <span
-                        class="px-3 py-1 rounded-lg text-xs font-bold bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">
-                        {{ count($videos) }} مورد
+                        class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">
+                        {{ convertToPersian((string) count($videos)) }} مورد
                     </span>
                 </header>
 
@@ -86,7 +86,7 @@
 
                                     @if($video['duration'])
                                         <span
-                                            class="absolute bottom-2 left-2 px-2 py-1 rounded-md bg-black/70 text-white text-xs"
+                                            class="absolute bottom-2 left-2 px-2 py-1 rounded-lg bg-black/70 text-white text-xs"
                                             dir="ltr">
                                             {{ $video['duration'] }}
                                         </span>
@@ -105,12 +105,12 @@
 
         {{-- Card 3: Mission & Vision (Combined or Separate) --}}
         @if($onboarding->mission || $onboarding->vision)
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div wire:key="profile-onboarding-mission-vision" class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 @if($onboarding->mission)
-                    <section
-                        class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
+                    <section wire:key="profile-onboarding-mission"
+                        class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
                         <header
-                            class="flex items-center gap-3 px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/50 bg-[var(--md-sys-color-surface-container-low)]">
+                            class="flex items-center gap-3 px-4 md:px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/60">
                             <div
                                 class="w-10 h-10 rounded-xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] flex items-center justify-center">
                                 <span class="material-symbols-rounded text-[20px]">rocket_launch</span>
@@ -124,10 +124,10 @@
                 @endif
 
                 @if($onboarding->vision)
-                    <section
-                        class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
+                    <section wire:key="profile-onboarding-vision"
+                        class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
                         <header
-                            class="flex items-center gap-3 px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/50 bg-[var(--md-sys-color-surface-container-low)]">
+                            class="flex items-center gap-3 px-4 md:px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/60">
                             <div
                                 class="w-10 h-10 rounded-xl bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] flex items-center justify-center">
                                 <span class="material-symbols-rounded text-[20px]">visibility</span>
@@ -144,10 +144,10 @@
 
         {{-- Card 4: Guides --}}
         @if($guides = $presenter->guides($onboarding->guides))
-            <section
-                class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
+            <section wire:key="profile-onboarding-guides"
+                class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
                 <header
-                    class="flex items-center justify-between px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/50 bg-[var(--md-sys-color-surface-container-low)]">
+                    class="flex items-center justify-between px-4 md:px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/60">
                     <div class="flex items-center gap-3">
                         <div
                             class="w-10 h-10 rounded-xl bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] flex items-center justify-center">
@@ -160,22 +160,23 @@
                         </div>
                     </div>
                     <span
-                        class="px-3 py-1 rounded-lg text-xs font-bold bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">
-                    {{ count($guides) }} فایل
+                        class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">
+                    {{ convertToPersian((string) count($guides)) }} فایل
                 </span>
                 </header>
 
                 <div class="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     @foreach($guides as $guide)
                         <div
-                            class="group flex items-center gap-4 p-4 rounded-xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-low)] hover:border-[var(--md-sys-color-primary)]/40 hover:shadow-md transition-all">
+                            class="group relative overflow-hidden flex items-center gap-4 p-4 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] transition-all">
+                            <x-ui.card-bar/>
                             <div class="relative flex-shrink-0 w-12 h-12">
                                 <div
                                     class="w-12 h-12 rounded-xl {{ $guide['icon_class'] }} flex items-center justify-center transition-transform group-hover:scale-110">
                                     <span class="material-symbols-rounded text-[24px]">{{ $guide['icon'] }}</span>
                                 </div>
                                 <span
-                                    class="absolute -bottom-1 -left-1 text-[10px] font-bold px-1.5 py-0.5 rounded-lg {{ $guide['badge_class'] }}">
+                                    class="absolute -bottom-1 -left-1 text-[10px] font-bold px-2 py-0.5 whitespace-nowrap rounded-lg {{ $guide['badge_class'] }}">
                                 {{ strtoupper($guide['ext']) }}
                             </span>
                             </div>
@@ -206,10 +207,10 @@
 
         {{-- Card 5: First Day Schedule --}}
         @if($onboarding->schedule)
-            <section
-                class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
+            <section wire:key="profile-onboarding-schedule"
+                class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
                 <header
-                    class="flex items-center gap-3 px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/50 bg-[var(--md-sys-color-surface-container-low)]">
+                    class="flex items-center gap-3 px-4 md:px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/60">
                     <div
                         class="w-10 h-10 rounded-xl bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] flex items-center justify-center">
                         <span class="material-symbols-rounded text-[20px]">today</span>
@@ -227,10 +228,10 @@
 
         {{-- Card 6: Extras --}}
         @if($extras = $presenter->formatExtras($onboarding->extras))
-            <section
-                class="rounded-2xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
+            <section wire:key="profile-onboarding-extras"
+                class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
                 <header
-                    class="flex items-center gap-3 px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/50 bg-[var(--md-sys-color-surface-container-low)]">
+                    class="flex items-center gap-3 px-4 md:px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/60">
                     <div
                         class="w-10 h-10 rounded-xl bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] flex items-center justify-center">
                         <span class="material-symbols-rounded text-[20px]">campaign</span>
@@ -241,17 +242,18 @@
                     </div>
 
                     <span
-                        class="px-3 py-1 rounded-lg text-xs font-bold bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">
-                        {{ count($extras) }} مورد
+                        class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">
+                        {{ convertToPersian((string) count($extras)) }} مورد
                     </span>
                 </header>
                 <div class="p-6 space-y-4">
                     @foreach($extras as $extra)
                         <div
-                            class="group relative flex gap-4 p-5 rounded-xl border {{ $extra['container_class'] }} bg-[var(--md-sys-color-surface)] hover:shadow-md transition-all">
+                            class="group relative overflow-hidden flex gap-4 p-5 rounded-xl {{ $extra['container_class'] }} bg-[var(--md-sys-color-surface-container-highest)] transition-all">
+                            <x-ui.card-bar/>
                             @if(!$extra['is_predefined'])
                                 <span
-                                    class="absolute top-3 left-3 text-[10px] px-2 py-0.5 rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] border border-[var(--md-sys-color-outline-variant)]">
+                                    class="absolute top-3 left-3 text-[10px] px-2 py-0.5 rounded-lg text-[var(--md-sys-color-on-surface-variant)] bg-[var(--md-sys-color-surface-container-highest)]">
                                 سفارشی
                             </span>
                             @endif

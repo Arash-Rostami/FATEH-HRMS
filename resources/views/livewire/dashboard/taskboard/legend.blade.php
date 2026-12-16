@@ -50,8 +50,8 @@
         ['icon' => 'hub', 'color' => 'primary', 'label' => 'پیدا کردن منبع درخواست', 'text' => 'ابتدا دستهٔ منبع درخواست، مثلاً «جلسه»، را انتخاب کنید؛ سپس فهرست منبع درخواست به موارد همان دسته محدود می‌شود. عوض کردن دسته، انتخاب قبلی منبع را پاک می‌کند.'],
         ['icon' => 'sell', 'color' => 'secondary', 'label' => 'انتخاب چند برچسب', 'text' => 'اگر چند برچسب انتخاب کنید، فقط وظایفی نمایش داده می‌شوند که همهٔ آن برچسب‌ها را دارند. در فرم وظیفه، برچسب تازهٔ پروژه ممکن است به فهرست مجاز مدیر پروژه محدود باشد.'],
         ['icon' => 'label', 'color' => 'tertiary', 'label' => 'کلیک روی برچسب = فیلتر', 'text' => 'کلیک روی هر برچسبِ روی کارت، فهرست را بلافاصله بر همان برچسب فیلتر می‌کند؛ بدون بازکردن نوار فیلترها.'],
-        ['icon' => 'assignment_turned_in', 'color' => 'tertiary', 'label' => 'تسک‌شیت و خروجی اکسل', 'text' => 'کنار عنوان صفحه «تسک‌شیت» را بزنید. گزارش عملکردتان در زبانه‌ای تازه باز می‌شود و می‌توانید بازهٔ گزارش را انتخاب کنید یا آن را برای مدیر یا کاربر دیگری بفرستید. «خروجی اکسل همهٔ وظایف من» در نوار ابزار برد، همهٔ وظایف مرتبط با شما را در فایل می‌آورد، حتی مواردی که با فیلتر فعلی در برد نمی‌بینید.'],
-        ['icon' => 'unfold_less', 'color' => 'primary', 'label' => 'پیدا کردن ابزارها', 'text' => 'برای افزودن وظیفه، دکمهٔ «+» را بزنید. در نمای کارتی و فهرستی، این دکمه در بخش «انجام‌نشده» است. در نمای جدولی و زمانی، آن را بالای نما می‌بینید. ابزارهای نمایش، انتخاب گروهی و خروجی بالای برد هستند. جست‌وجو و فیلتر از دکمهٔ شناور باز می‌شوند. برای نمایش ابزارهای پنهان، دکمهٔ نوار ابزار بالای برد را بزنید. دکمه‌های آرشیو و کارهای قدیمی‌تر با جمع‌کردن نوار ابزار جدول در دسترس می‌مانند.'],
+        ['icon' => 'assignment_turned_in', 'color' => 'tertiary', 'label' => 'تسک‌شیت و خروجی اکسل', 'text' => 'در پنل «ابزارها» کنار دکمهٔ «امروز»، دکمهٔ «تسک‌شیت» را بزنید. گزارش عملکردتان در همین زبانه باز می‌شود و می‌توانید بازهٔ گزارش را انتخاب کنید یا آن را برای مدیر یا کاربر دیگری بفرستید. «خروجی اکسل همهٔ وظایف من» در نوار ابزار برد، همهٔ وظایف مرتبط با شما را در فایل می‌آورد، حتی مواردی که با فیلتر فعلی در برد نمی‌بینید.'],
+        ['icon' => 'unfold_less', 'color' => 'primary', 'label' => 'پیدا کردن ابزارها', 'text' => 'برای افزودن وظیفه، دکمهٔ «+» را بزنید. در نمای کارتی و فهرستی، این دکمه در بخش «انجام‌نشده» است. در نمای جدولی و زمانی، آن را بالای نما می‌بینید. همهٔ ابزارها (جست‌وجو، فیلتر، مرتب‌سازی، نمایش، انتخاب گروهی و خروجی) در پنل «ابزارها» بالای برد هستند که در ابتدا بسته است؛ برای دیدنشان آن را باز کنید. دکمهٔ خلوت‌سازی در نوار ابزارهای همین پنل، کل پنل را پنهان می‌کند و فقط همان‌وقت یک دکمهٔ جدا بیرون پنل ظاهر می‌شود تا آن را برگردانید. دکمه‌های آرشیو و کارهای قدیمی‌تر در ستون «انجام‌شده»، در بالای گروه انجام‌شده در نمای فهرستی و در ابزارهای جدول هستند.'],
         ['icon' => 'swap_vert', 'color' => 'secondary', 'label' => 'ترتیب و ظاهر کارت‌ها', 'text' => 'مرتب‌سازی روی همهٔ ستون‌ها اعمال می‌شود. برای برگشت به ترتیب دستی کارت‌ها، «بازنشانی ترتیب» را بزنید. فیلتر تاریخ، زمان ثبت یا آخرین تغییر وظیفه را بررسی می‌کند. «بخش‌های کارت» فقط اطلاعات روی کارت را در همین مرورگر پنهان می‌کند؛ چیزی از وظیفه حذف نمی‌شود.'],
     ];
 
@@ -86,7 +86,7 @@
         '«تمرکز» ستون را برجسته می‌کند تا کارت‌هایش را راحت‌تر ببینید؛ برای ستون‌های دیگر، صفحه را افقی بکشید. با زدن دوبارهٔ دکمه یا کلید Esc برگردید. این انتخاب در همین مرورگر نگه داشته می‌شود.',
         'نما را از بالای برد انتخاب کنید. جست‌وجو، فیلتر، مرتب‌سازی، انتخاب گروهی، آرشیو و نمایش کارهای قدیمی‌تر در نماهای کارتی، فهرستی و جدولی در دسترس‌اند. تنظیم نمایش آرشیو و کارهای قدیمی‌تر بین این سه نما حفظ می‌شود.',
         'در نماهای فهرستی و جدولی، با پیکان کنار هر وظیفه جزئیات آن را باز کنید. با دکمهٔ ستون‌ها مشخص کنید چه اطلاعاتی در هر ردیف دیده شود. برای تغییر وضعیت، از علامت کنار وظیفه استفاده کنید.',
-        'در نمای زمانی، با پیکان‌ها ماه را عوض کنید و با «امروز» به ماه جاری برگردید. روی نوار هر وظیفه بزنید تا آن را ببینید یا، اگر دسترسی دارید، ویرایش کنید. «بارگذاری بیشتر» تا ۲۰۰ وظیفه را نشان می‌دهد. اگر به این سقف رسیدید، فیلترها را دقیق‌تر کنید یا ماه دیگری را ببینید.',
+        'در نمای زمانی، با پیکان‌ها ماه را عوض کنید و با «امروز» به ماه جاری برگردید. روی نوار هر وظیفه بزنید تا آن را ببینید یا، اگر دسترسی دارید، ویرایش کنید. «نمایش بیشتر» تا ۲۰۰ وظیفه را نشان می‌دهد. اگر به این سقف رسیدید، فیلترها را محدودتر کنید یا ماه دیگری را انتخاب کنید.',
     ];
 
     $chipClasses = fn($c) => match ($c) {
@@ -98,13 +98,13 @@
 @endphp
 
 <div x-data="{ tab: 'roles', role: 'creator', cardSub: 'chips', sub: 'move' }">
-    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
         @foreach($tabs as $tab)
             <button
                 type="button"
                 @click="tab = '{{ $tab['id'] }}'@if(!empty($tab['sub'])) ; sub = '{{ $tab['sub'] }}'@endif"
                 :class="tab === '{{ $tab['id'] }}'
-                    ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-md'
+                    ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
                     : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60'"
                 class="flex-1 flex flex-col items-center justify-center gap-0.5 px-1.5 py-2 rounded-xl text-[11px] font-bold transition-all duration-200"
             >
@@ -115,7 +115,7 @@
     </div>
 
     <div x-show="tab === 'roles'" x-cloak>
-        <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+        <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
             @foreach([
                 ['id' => 'creator', 'icon' => 'person', 'label' => 'ایجادکننده'],
                 ['id' => 'assignee', 'icon' => 'assignment_ind', 'label' => 'مسئول انجام'],
@@ -124,7 +124,7 @@
                     type="button"
                     @click="role = '{{ $role['id'] }}'"
                     :class="role === '{{ $role['id'] }}'
-                        ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-md'
+                        ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
                         : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60'"
                     class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-bold transition-all duration-200"
                 >
@@ -138,7 +138,7 @@
             <div x-show="role === '{{ $roleId }}'" x-cloak class="space-y-3">
                 <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] px-1">{{ $sections['note'] }}</p>
                 @foreach(array_slice($sections, 1) as $s)
-                    <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+                    <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                         <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses($s['color']) }}">
                             <span class="material-symbols-rounded text-[16px]">{{ $s['icon'] }}</span>
                         </div>
@@ -177,13 +177,13 @@
     @endphp
     @foreach($groupedTabs as $gt)
         <div x-show="tab === '{{ $gt['id'] }}'" x-cloak>
-            <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+            <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
                 @foreach($gt['subs'] as $gs)
                     <button
                         type="button"
                         @click="sub = '{{ $gs['id'] }}'"
                         :class="sub === '{{ $gs['id'] }}'
-                            ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-md'
+                            ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
                             : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60'"
                         class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-bold transition-all duration-200"
                     >
@@ -196,7 +196,7 @@
             @foreach($gt['subs'] as $gs)
                 <div x-show="sub === '{{ $gs['id'] }}'" x-cloak class="space-y-3">
                     @foreach($gs['rows'] as $s)
-                        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+                        <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses($s['color']) }}">
                                 <span class="material-symbols-rounded text-[16px]">{{ $s['icon'] }}</span>
                             </div>
@@ -212,13 +212,13 @@
     @endforeach
 
     <div x-show="tab === 'card'" x-cloak>
-        <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+        <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
             @foreach($cardSubTabs as $sub)
                 <button
                     type="button"
                     @click="cardSub = '{{ $sub['id'] }}'"
                     :class="cardSub === '{{ $sub['id'] }}'
-                        ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-md'
+                        ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
                         : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60'"
                     class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-bold transition-all duration-200"
                 >
@@ -231,7 +231,7 @@
         @foreach($cardSubTabs as $sub)
             <div x-show="cardSub === '{{ $sub['id'] }}'" x-cloak class="space-y-3">
                 @foreach($sub['rows'] as $s)
-                    <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+                    <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                         <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses($s['color']) }}">
                             <span class="material-symbols-rounded text-[16px]">{{ $s['icon'] }}</span>
                         </div>
@@ -246,13 +246,13 @@
     </div>
 
     <div x-show="tab === 'notes'" x-cloak>
-        <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+        <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
             @foreach($notesGroups as $ng)
                 <button
                     type="button"
                     @click="sub = '{{ $ng['id'] }}'"
                     :class="sub === '{{ $ng['id'] }}'
-                        ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-md'
+                        ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
                         : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60'"
                     class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-bold transition-all duration-200"
                 >

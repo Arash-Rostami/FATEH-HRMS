@@ -19,7 +19,7 @@
 @endphp
 
 <div x-data="status()">
-    <div class="flex flex-wrap gap-y-1 p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+    <div class="flex flex-wrap gap-y-1 p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
         @foreach($tabs as $t)
             @continue(!$showFilterHint && $t['id'] === 'notes')
             <button
@@ -42,7 +42,7 @@
         </p>
 
         @foreach(\App\Enums\SkillTier::cases() as $tier)
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $tier->badgeClasses() }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $tier->icon() }}</span>
                 </div>
@@ -53,7 +53,7 @@
             </div>
         @endforeach
 
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ (new \App\Models\SkillUser())->dormantBadgeClasses() }}">
                 <span class="material-symbols-rounded text-[16px]">history</span>
             </div>
@@ -69,7 +69,7 @@
             $silverSample = new \App\Models\SkillUser(['endorsements_count' => 1]);
             $goldSample = new \App\Models\SkillUser(['endorsements_count' => \App\Models\SkillUser::ENDORSEMENT_SATURATION_CAP]);
         @endphp
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
             <div class="flex items-center gap-1.5 shrink-0">
                 <span class="flex h-8 w-8 items-center justify-center rounded-full {{ $silverSample->endorsementMetalClasses() }}">
                     <span class="material-symbols-rounded text-[16px]" style="font-variation-settings:'FILL' 1">military_tech</span>
@@ -84,7 +84,7 @@
             </div>
         </div>
 
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary)]/10 text-[var(--md-sys-color-primary)]">
                 <span class="material-symbols-rounded text-[16px]">school</span>
             </div>
@@ -94,7 +94,7 @@
             </div>
         </div>
 
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--tool-gold-bg)] text-[var(--tool-gold-text)]">
                 <span class="material-symbols-rounded text-[16px]">celebration</span>
             </div>
@@ -105,7 +105,7 @@
         </div>
 
         @unless(tenantOff('service-badges'))
-            <div wire:key="status-legend-service" class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div wire:key="status-legend-service" class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--tool-gold-bg)] text-[var(--tool-gold-text)]">
                     <span class="material-symbols-rounded text-[16px]">sunny</span>
                 </div>
@@ -116,7 +116,7 @@
             </div>
         @endunless
 
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary)]/10 text-[var(--md-sys-color-primary)]">
                 <span class="material-symbols-rounded text-[16px]">domain</span>
             </div>
@@ -126,7 +126,7 @@
             </div>
         </div>
 
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary)]/10 text-[var(--md-sys-color-primary)]">
                 <span class="material-symbols-rounded text-[16px]">self_improvement</span>
             </div>
@@ -136,7 +136,7 @@
             </div>
         </div>
 
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary)]/10 text-[var(--md-sys-color-primary)]">
                 <span class="material-symbols-rounded text-[16px]">radio_button_checked</span>
             </div>
@@ -146,19 +146,19 @@
             </div>
         </div>
 
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">
                 <span class="material-symbols-rounded text-[16px]">add</span>
             </div>
             <div class="min-w-0">
                 <p class="text-[12px] font-bold text-[var(--md-sys-color-on-surface)] mb-0.5">جزئیات کارت</p>
-                <p class="text-[12px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">کارت‌ها همیشه هم‌اندازه و مربع‌اند. با زدن علامت «+» پایین کارت، جزئیات همکار باز می‌شود. می‌توانید سابقه، واحد، مهارت‌ها و رزرو امروز را ببینید. راه‌های ارتباطی در بخش‌های موبایل ({{ tenantOff('notify:sms') ? 'تماس' : 'تماس و پیامک' }})، داخلی (تماس از طریق شمارهٔ دفتر و کپی) و پیام (گفتگو و ایمیل) در دسترس‌اند. برای بستن کارت، دکمهٔ بستن یا Esc را بزنید. در وضعیت «بی‌حوصله» اطلاعات تماس پنهان می‌ماند.@unless(tenantOff('notify:sms')) با دکمهٔ پیامک، پنجرهٔ نوشتن پیام (حداکثر ۱۴۰ نویسه) باز می‌شود؛ پیام با نام شما شروع می‌شود و در هر دقیقه حداکثر ۳ پیامک می‌توانید بفرستید؛ زبانهٔ «پیش‌نمایش موبایل» همان متنی را که ارسال می‌شود، با نام شما در ابتدا و نام سامانه در انتها و تعداد بخش‌های پیامک، روی صفحهٔ یک گوشی نشان می‌دهد.@endunless</p>
+                <p class="text-[12px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">برای دیدن جزئیات همکار، «+» پایین کارت را بزنید. واحد، سابقه، مهارت‌ها و رزرو امروز در همین کارت دیده می‌شوند. در بخش «موبایل» می‌توانید {{ tenantOff('notify:sms') ? 'تماس بگیرید' : 'تماس بگیرید یا پیامک بفرستید' }}. شمارهٔ دفتر در بخش «داخلی» و گفتگو و ایمیل در بخش «پیام» در دسترس‌اند. در وضعیت «بی‌حوصله» راه‌های تماس پنهان‌اند. کارت باز می‌ماند تا آن را با «+»، «بستن جزئیات» یا Esc ببندید.@unless(tenantOff('notify:sms')) متن پیامک تا ۱۴۰ کاراکتر است و می‌توانید در هر دقیقه تا ۳ پیامک بفرستید. «پیش‌نمایش موبایل» متن ارسالی، نام شما، نام سامانه و تعداد بخش‌های پیامک را نشان می‌دهد.@endunless</p>
             </div>
         </div>
     </div>
 
     <div x-show="tab === 'structure'" x-cloak>
-        <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+        <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
             @foreach([
                 ['id' => 'layout', 'icon' => 'account_tree', 'label' => 'ساختار و سطح‌بندی'],
                 ['id' => 'interact', 'icon' => 'open_with', 'label' => 'تعامل و نما'],
@@ -178,17 +178,17 @@
         </div>
 
         <div x-show="structureSub === 'layout'" x-cloak class="space-y-2">
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary)]/10 text-[var(--md-sys-color-primary)]">
                 <span class="material-symbols-rounded text-[16px]">account_tree</span>
             </div>
             <div class="min-w-0">
                 <p class="text-[12px] font-bold text-[var(--md-sys-color-on-surface)] mb-0.5">ساختار سازمانی</p>
-                <p class="text-[12px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">نمای ساختار سازمانی، همکاران را بر اساس واحد و جایگاه شغلی نشان می‌دهد. رئیس هیئت مدیره و مدیرعامل در رأس سازمان، و در هر دپارتمان بالاترین رتبه به‌عنوان سرپرست آن دپارتمان نمایش داده می‌شود و سایر اعضا، همگی زیر همان سرپرست و بر اساس رتبه (و در رتبهٔ برابر، به‌ترتیب نام) پایین‌تر می‌آیند؛ مدیر سیستم می‌تواند ترتیب فرد را دستی تعیین کند. خط اتصال از کارت سرپرست به اعضا فقط وقتی کشیده می‌شود که بالاترین رتبهٔ دپارتمان سرپرست یا بالاتر باشد؛ اگر ارشد یا کارشناس باشد، او به‌عنوان سرپرست نمایش داده نمی‌شود و همهٔ اعضا (از جمله خودش) زیر هم، با خطی که مستقیم از عنوان دپارتمان می‌آید، فهرست می‌شوند. اگر سرپرستِ یک دپارتمان دو دپارتمان زیرمجموعه یا بیشتر داشته باشد، کنار نام او نشانی با تعداد آن‌ها نمایش داده می‌شود. اگر مدیرعاملی از سوی مدیر سیستم به‌عنوان شرکتِ زیرمجموعه علامت‌گذاری شده باشد، همچنان در ردیف بالای چارت و هم‌رتبهٔ رئیس هیئت‌مدیره/مدیرعامل می‌ماند (کمی پایین‌تر)، و دپارتمان خودش و دپارتمان‌های تابع آن با رنگ پس‌زمینهٔ متفاوت نمایش داده می‌شوند.</p>
+                <p class="text-[12px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">در رایانه و تبلت، نمای «ساختار سازمانی» همکاران را بر اساس واحد و جایگاه شغلی نشان می‌دهد. رئیس هیئت‌مدیره و مدیرعامل بالای نمودارند. اگر بالاترین جایگاه یک واحد در سطح سرپرست یا بالاتر باشد، اعضا زیر کارت همان فرد دیده می‌شوند. در واحدهای دیگر، همهٔ اعضا زیر نام واحد می‌آیند. ترتیب با جایگاه شغلی و سپس نام است و مدیر سامانه می‌تواند آن را تغییر دهد. اگر سرپرست دو واحد زیرمجموعه یا بیشتر داشته باشد، تعدادشان کنار نام او دیده می‌شود. مدیران عامل شرکت‌های زیرمجموعه هم نزدیک بالای نمودار دیده می‌شوند و واحدهای مرتبط با آن‌ها رنگ پس‌زمینهٔ متفاوتی دارند.</p>
             </div>
         </div>
 
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary)]/10 text-[var(--md-sys-color-primary)]">
                 <span class="material-symbols-rounded text-[16px]">stacked_bar_chart</span>
             </div>
@@ -198,7 +198,7 @@
             </div>
         </div>
 
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">
                 <span class="material-symbols-rounded text-[16px]">apartment</span>
             </div>
@@ -208,7 +208,7 @@
             </div>
         </div>
 
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">
                 <span class="material-symbols-rounded text-[16px]">supervisor_account</span>
             </div>
@@ -220,7 +220,7 @@
         </div>
 
         <div x-show="structureSub === 'interact'" x-cloak class="space-y-2">
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">
                 <span class="material-symbols-rounded text-[16px]">unfold_more</span>
             </div>
@@ -230,7 +230,7 @@
             </div>
         </div>
 
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary)]/10 text-[var(--md-sys-color-primary)]">
                 <span class="material-symbols-rounded text-[16px]">pan_tool</span>
             </div>
@@ -240,7 +240,7 @@
             </div>
         </div>
 
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary)]/10 text-[var(--md-sys-color-primary)]">
                 <span class="material-symbols-rounded text-[16px]">auto_stories</span>
             </div>
@@ -250,7 +250,7 @@
             </div>
         </div>
 
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)]">
                 <span class="material-symbols-rounded text-[16px]">filter_alt</span>
             </div>
@@ -270,7 +270,7 @@
             </div>
             <div class="flex items-start gap-2 px-1">
                 <span class="material-symbols-rounded text-[15px] mt-0.5 text-[var(--md-sys-color-on-surface-variant)] opacity-70">info</span>
-                <p class="text-[11.5px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">در نمای کارتی، ابتدا حداکثر ۴۸ همکار را می‌بینید. برای دیدن موارد بعدی، «بارگذاری بیشتر» را بزنید. جست‌وجو و فیلترها همهٔ همکاران را در نظر می‌گیرند. نمای ساختار سازمانی همهٔ نتایج فیلتر را یک‌جا نشان می‌دهد.</p>
+                <p class="text-[11.5px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">در نمای کارتی، ابتدا حداکثر ۴۸ همکار را می‌بینید. برای دیدن موارد بعدی، «نمایش بیشتر» را بزنید. جست‌وجو و فیلترها همهٔ همکاران را در نظر می‌گیرند. نمای ساختار سازمانی همهٔ نتایج فیلتر را یک‌جا نشان می‌دهد.</p>
             </div>
         @endif
     </div>

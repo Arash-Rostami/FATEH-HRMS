@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Livewire\Dashboard;
 
+use App\Livewire\Dashboard\Energy\Actions\SubmitTestAction;
 use App\Livewire\Dashboard\Energy\Chart;
 use App\Livewire\Dashboard\Energy\Main;
 use App\Livewire\Dashboard\Energy\Presentation\ChartPresenter;
@@ -13,7 +14,10 @@ use App\Services\Cache\ModelCacheVersion;
 use App\Services\EnergyQuestionService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class EnergyTest extends TestCase
@@ -70,12 +74,104 @@ class EnergyTest extends TestCase
         $this->assertSame(1, (int) $test->mind_score);
     }
 
+    #[DataProvider('lockedSurveyInputs')]
+    public function test_survey_rejects_changes_to_server_inputs(string $property, mixed $value): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $component = Livewire::actingAs($user)->test(Main::class);
+
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+        $component->set($property, $value);
+    }
+
+    public static function lockedSurveyInputs(): array
+    {
+        return [
+            'question bank' => ['questions.mind.0', 'Changed'],
+            'prompts' => ['prompts.mind', 'Changed'],
+            'sections' => ['sections.mind', 'Changed'],
+            'month' => ['monthIndex', -1],
+        ];
+    }
+
+    #[DataProvider('invalidSurveyChoices')]
+    public function test_submit_action_rejects_forged_answers(array $changes): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $this->actingAs($user);
+        $bank = app(EnergyQuestionService::class)->getQuestions();
+        $answers = array_map(fn ($options) => [true] + array_fill(0, count($options), false), $bank['questions']);
+        $answers = array_replace_recursive($answers, $changes);
+
+        try {
+            app(SubmitTestAction::class)->execute($answers, $bank['questions'], $bank['monthIndex']);
+            $this->fail('The forged answers were accepted');
+        } catch (InvalidArgumentException) {
+            $this->assertFalse(EnergyModel::where('user_id', $user->id)->exists());
+        }
+    }
+
+    public static function invalidSurveyChoices(): array
+    {
+        return [
+            'unknown category' => [['unknown' => [true]]],
+            'unknown option' => [['mind' => [99 => true]]],
+            'non-boolean option' => [['mind' => [1 => 'true']]],
+            'unanswered category' => [['mind' => [0 => false]]],
+            'none with another answer' => [['mind' => [4 => true]]],
+        ];
+    }
+
+    public function test_switch_tab_preserves_the_current_tab_when_the_value_is_invalid(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+
+        Livewire::actingAs($user)->test(Main::class)
+            ->call('switchTab', 'chart')
+            ->call('switchTab', 'unknown')
+            ->assertSet('activeTab', 'chart');
+    }
+
+    public function test_chart_presenter_trend_hint_compares_the_last_two_results_and_needs_two(): void
+    {
+        $presenter = new ChartPresenter();
+
+        $this->assertNull($presenter->trendHint([['overall' => 5]]));
+        $this->assertSame('trending_down', $presenter->trendHint([['overall' => 6], ['overall' => 9]])['icon']);
+        $this->assertStringContainsString('بهتر', $presenter->trendHint([['overall' => 6], ['overall' => 9]])['text']);
+        $this->assertSame('trending_up', $presenter->trendHint([['overall' => 9], ['overall' => 6]])['icon']);
+        $this->assertStringContainsString('بدتر', $presenter->trendHint([['overall' => 9], ['overall' => 6]])['text']);
+        $this->assertSame('trending_flat', $presenter->trendHint([['overall' => 7], ['overall' => 7]])['icon']);
+    }
+
+    public function test_chart_presenter_cooldown_hint_counts_days_until_the_next_survey(): void
+    {
+        $presenter = new ChartPresenter();
+        $now = now();
+
+        $this->assertNull($presenter->cooldownHint(null));
+        $this->assertSame('پرسشنامهٔ بعدی: ۱۵ روز دیگر', $presenter->cooldownHint($now->copy()->subDays(10)));
+        $this->assertSame('پرسشنامهٔ بعدی در دسترس است', $presenter->cooldownHint($now->copy()->subDays(26)));
+    }
+
     public function test_chart_presenter_history_extremes_pick_highest_and_lowest_overall(): void
     {
         $extremes = (new ChartPresenter())->historyExtremes([['overall' => 5], ['overall' => 12], ['overall' => 2]]);
 
         $this->assertSame(12, $extremes['best']['overall']);
         $this->assertSame(2, $extremes['worst']['overall']);
+    }
+
+    public function test_chart_presenter_history_hint_does_not_call_the_highest_score_best(): void
+    {
+        $hint = (new ChartPresenter())->historyHint([
+            ['overall' => 3, 'completed_at' => now()],
+            ['overall' => 9, 'completed_at' => now()->subDays(30)],
+        ]);
+
+        $this->assertStringContainsString('بالاترین امتیاز', $hint);
+        $this->assertStringContainsString('کمترین امتیاز', $hint);
+        $this->assertStringNotContainsString('بهترین', $hint);
     }
 
     public function test_active_tab_is_remembered_across_mounts(): void
@@ -387,7 +483,7 @@ class EnergyTest extends TestCase
             ->assertSet('canSubmit', false)
             ->call('submitTest')
             ->assertSet('showSurvey', true)
-            ->assertDispatched('toast', message: 'پاسخ به همه دسته‌ها الزامی است.', type: 'error');
+            ->assertDispatched('toast', message: 'در هر بخش دست‌کم یک گزینه را انتخاب کنید', type: 'error');
 
         $this->assertSame(0, EnergyModel::where('user_id', $user->id)->count());
     }
@@ -547,7 +643,7 @@ class EnergyTest extends TestCase
         EnergyModel::factory()->forUser($user)->create([
             'month_index' => 0,
             'answers' => [
-                'physique' => [false, false, true, false, false],
+                'physique' => [true, false, true, false, false],
                 'emotion' => [false, false, false, false, true],
                 'mind' => [true, false, false, false, false],
                 'soul' => [true, false, false, false, false],
@@ -560,9 +656,9 @@ class EnergyTest extends TestCase
             ->instance()
             ->personalHistory[0];
 
-        $this->assertSame($bank['mind'][0], $entry['choices']['mind']);
-        $this->assertSame($bank['physique'][2], $entry['choices']['physique']);
-        $this->assertSame($bank['emotion'][4], $entry['choices']['emotion']);
+        $this->assertSame([$bank['mind'][0]], $entry['choices']['mind']);
+        $this->assertSame([$bank['physique'][0], $bank['physique'][2]], $entry['choices']['physique']);
+        $this->assertSame([$bank['emotion'][4]], $entry['choices']['emotion']);
     }
 
     public function test_title_bar_switches_panes_in_place_and_names_the_results_pane(): void

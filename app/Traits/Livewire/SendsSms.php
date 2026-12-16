@@ -23,7 +23,7 @@ trait SendsSms
 
         $this->validate(
             ['smsText' => 'required|string|max:140'],
-            ['smsText.required' => 'متن پیام را بنویسید.', 'smsText.max' => 'متن پیام حداکثر ۱۴۰ نویسه است.'],
+            ['smsText.required' => 'متن پیام را بنویسید.', 'smsText.max' => 'متن پیام حداکثر ۱۴۰ کاراکتر است.'],
         );
 
         if ($this->sendSms((string) $this->smsUserId, $action, $sms, $this->smsText)) {

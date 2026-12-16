@@ -14,15 +14,19 @@ class ReleaseTicketAction
 
     public function execute(ReplyForm $form, Ticket $ticket, User $actor): void
     {
-        abort_if(blank(trim($form->body)), 422, 'دلیل بازگشت به صف را در کادر پاسخ بنویسید.');
+        $form->validate();
 
-        DB::transaction(function () use ($form, $ticket, $actor) {
+        $body = trim($form->body);
+
+        abort_if($body === '', 422, 'دلیل بازگشت به صف را در کادر پاسخ بنویسید.');
+
+        DB::transaction(function () use ($form, $body, $ticket, $actor) {
             $locked = Ticket::lockForUpdate()->find($ticket->id);
 
             abort_unless($locked && TicketAccessPolicy::canRelease($locked, $actor), 403);
 
             $locked->update(['assigned_to' => null, 'status' => 'open']);
-            $locked->addReply($actor, self::REPLY_PREFIX . $form->body);
+            $locked->addReply($actor, self::REPLY_PREFIX . $body, $form->files);
         });
     }
 }

@@ -1,5 +1,5 @@
 @if($this->topContributors->count() > 0)
-    <div wire:key="suggestion-leaderboard" x-data="{ open: false }" class="fixed right-0 top-[20%] z-[60] flex items-start">
+    <div wire:key="suggestion-leaderboard" x-data="{ open: false }" x-layer="open" class="fixed right-0 top-[20%] z-[60] flex items-start">
         <button @click="open = true"
                 class="bg-gradient-to-b from-[var(--md-sys-color-surface-variant)] to-[var(--md-sys-color-surface)] border-y border-l border-[var(--md-sys-color-outline-variant)]/50 shadow-md p-3 rounded-l-2xl flex flex-col items-center justify-center transition-all duration-300 hover:pr-4"
                 x-show="!open"

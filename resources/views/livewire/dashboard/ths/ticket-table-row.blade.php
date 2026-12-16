@@ -35,14 +35,14 @@
             <div
                 dir="ltr"
                 title="{{ $ticket->completion_date ? toJalali($ticket->completion_date) : '' }}"
-                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[11px] font-bold tracking-wide {{ $stat['textColor'] }} {{ $stat['bg'] }}">
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold tracking-wide {{ $stat['textColor'] }} {{ $stat['bg'] }}">
                 <span
                     class="material-symbols-rounded text-[14px] {{ isset($stat['pulse']) && $stat['pulse'] ? 'animate-pulse' : '' }} {{ isset($stat['spin']) && $stat['spin'] ? 'animate-spin' : '' }}">{{ $stat['icon'] }}</span>
                 {{ $stat['title'] }}
             </div>
         @endif
         @if($deadlineChip)
-            <div wire:key="ths-row-deadline" class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[10px] font-bold {{ $deadlineChip['classes'] }}">
+            <div wire:key="ths-row-deadline" class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold {{ $deadlineChip['classes'] }}">
                 <span class="material-symbols-rounded text-[12px]">{{ $deadlineChip['icon'] }}</span>
                 {{ $deadlineChip['text'] }}
             </div>
@@ -81,14 +81,12 @@
     <td class="px-6 py-4 hidden sm:table-cell">
         <div class="flex flex-col">
             <span
-                class="inline-flex items-center gap-2 font-bold text-[13px] text-[var(--md-sys-color-on-surface)] truncate max-w-[200px] lg:max-w-[300px]"
-                title="{{ $ticket->request_subject }}">
+                class="inline-flex items-center gap-2 font-bold text-[13px] text-[var(--md-sys-color-on-surface)] truncate max-w-[200px] lg:max-w-[300px]">
                 <span class="shrink-0 w-1.5 h-1.5 rounded-full bg-[var(--md-sys-color-primary)]"></span>
                 <span class="truncate">{{ Str::limit($ticket->request_subject, 40) }}</span>
             </span>
             <span
-                class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] truncate max-w-[200px] lg:max-w-[300px] mt-0.5"
-                title="{{ $ticket->description }}">
+                class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] truncate max-w-[200px] lg:max-w-[300px] mt-0.5">
                 {{ Str::limit($ticket->description, 50) }}
             </span>
         </div>
@@ -97,7 +95,7 @@
     <td data-col="requester" class="px-6 py-4 hidden lg:table-cell text-[13px]">
         @php($requesterName = $isMine ? 'شما' : ($ticket->requester?->name ?? '—'))
         <div class="flex items-center gap-2">
-            <div class="w-6 h-6 rounded-full bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] flex items-center justify-center font-bold text-[10px] uppercase shrink-0">
+            <div class="w-6 h-6 rounded-[28%] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] flex items-center justify-center font-bold text-[10px] uppercase shrink-0">
                 {{ mb_substr($requesterName, 0, 1) }}
             </div>
             <span class="text-[var(--md-sys-color-on-surface)]">{{ $requesterName }}</span>
@@ -108,32 +106,31 @@
         @if($ticket->assignee)
             <div wire:key="ths-row-assignee" class="flex items-center gap-2">
                 <div
-                    class="w-6 h-6 rounded-full bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] flex items-center justify-center font-bold text-[10px] uppercase">
+                    class="w-6 h-6 rounded-[28%] bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] flex items-center justify-center font-bold text-[10px] uppercase">
                     {{ mb_substr($ticket->assignee->name, 0, 1) }}
                 </div>
                 <span class="font-medium text-[var(--md-sys-color-on-surface)]">{{ $ticket->assignee->name }}</span>
             </div>
         @else
-            <span wire:key="ths-row-unassigned"
-                class="inline-flex items-center gap-1.5 text-[var(--md-sys-color-on-surface-variant)] italic text-[11px] px-2 py-0.5 bg-[var(--md-sys-color-surface-container-low)] rounded border border-dashed border-[var(--md-sys-color-outline-variant)]">
+            <x-ui.badge wire:key="ths-row-unassigned" class="gap-1.5 !px-2 !py-0.5 !text-[10px]">
                 <span class="material-symbols-rounded text-[12px]">hourglass_empty</span> در انتظار تخصیص
-            </span>
+            </x-ui.badge>
         @endif
     </td>
 
-    <td class="relative px-6 py-4 text-center">
-        <div class="absolute left-2 top-2 z-20 flex items-center gap-1">
+    <td class="relative px-4 md:px-6 py-4 pt-9 text-center align-middle md:whitespace-nowrap">
+        <div class="absolute left-1.5 top-1.5 z-20 flex items-center gap-1">
             <div x-data="{ tagOpen: false }" class="relative shrink-0" x-on:click.away="tagOpen = false">
                 <button
                     type="button"
                     x-on:click.stop="tagOpen = !tagOpen"
-                    :class="$store.tagged.isTagged(@js($ticket->id), @js('ths')) ? '!opacity-100' : 'max-sm:opacity-100 opacity-0 group-hover:opacity-100'"
-                    class="w-6 h-6 p-0 rounded-xl text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-[var(--md-sys-color-on-surface)] transition-all duration-200 active:scale-95 flex items-center justify-center"
+                    :class="$store.tagged.isTagged(@js($ticket->id), @js('ths')) ? '!opacity-100' : 'row-reveal'"
+                    class="w-6 h-6 p-0 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-[var(--md-sys-color-on-surface)] transition-all duration-200 active:scale-95 flex items-center justify-center"
                     title="رنگ‌آمیزی تیکت"
                     aria-label="رنگ‌آمیزی تیکت"
                 >
                     <span
-                        class="material-symbols-rounded text-[16px]"
+                        class="material-symbols-rounded text-[14px] scale-75"
                         :style="$store.tagged.isTagged(@js($ticket->id), @js('ths')) ? { color: $store.tagged.solid($store.tagged.getTag(@js($ticket->id), @js('ths'))) } : null"
                     >palette</span>
                 </button>
@@ -149,7 +146,7 @@
                             type="button"
                             x-on:click.stop="$store.tagged.setTag(@js($ticket->id), i, @js('ths')); tagOpen = false"
                             :aria-label="'رنگ ' + (i + 1)"
-                            class="w-5 h-5 rounded-full border-2 transition-transform hover:scale-110"
+                            class="w-5 h-5 rounded-lg border-2 transition-transform hover:scale-110"
                             :class="$store.tagged.getTag(@js($ticket->id), @js('ths')) === i ? 'border-[var(--md-sys-color-on-surface)]' : 'border-transparent'"
                             :style="{ 'background-color': col }"
                         ></button>
@@ -159,7 +156,7 @@
                         x-on:click.stop="$store.tagged.clearTag(@js($ticket->id), @js('ths')); tagOpen = false"
                         aria-label="برداشتن رنگ"
                         title="برداشتن رنگ"
-                        class="w-5 h-5 rounded-full flex items-center justify-center text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-error)]"
+                        class="w-5 h-5 rounded-lg flex items-center justify-center text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-error)]"
                     >
                         <span class="material-symbols-rounded text-[14px]">close</span>
                     </button>
@@ -167,14 +164,14 @@
             </div>
 
             <span @click.stop>
-                <x-dashboard.reminder-trigger :for="$ticket" variant="corner" tooltip-position="bottom"/>
+                <x-dashboard.reminder-trigger :for="$ticket" variant="inline" tooltip-position="bottom"/>
             </span>
         </div>
 
-        <div class="inline-flex items-center gap-1">
-            <x-ui.buttons.form variant="none" type="button" icon="visibility" loading="viewTicket({{ $ticket->id }})"
-                class="p-2 rounded-xl text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors group"
-                title="مشاهده جزئیات"/>
+        <div class="flex items-center justify-center">
+            <x-ui.buttons.form variant="ghost" size="sm-icon" class="max-md:!w-6 max-md:!h-6 max-md:[&_span]:!text-[16px]" type="button" icon="visibility"
+                loading="viewTicket({{ $ticket->id }})"
+                title="مشاهده جزئیات" aria-label="مشاهده جزئیات"/>
         </div>
     </td>
 </tr>

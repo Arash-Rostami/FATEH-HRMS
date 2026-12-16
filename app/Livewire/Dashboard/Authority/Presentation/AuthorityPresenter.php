@@ -20,6 +20,39 @@ class AuthorityPresenter
         ];
     }
 
+    public function rowState(Authority $authority): array
+    {
+        $details = $authority->details ?? [];
+        $approved = $details['approved_delegation'] ?? null;
+
+        return [
+            'details' => $details,
+            'approved' => $approved,
+            'badge' => $this->delegationBadge($approved),
+            'coDelegate' => $details['co_delegate'] ?? null,
+        ];
+    }
+
+    public function departmentTabs(iterable $departments): array
+    {
+        $tabs = [];
+
+        foreach ($departments as $dept) {
+            $code = addslashes((string) $dept->code);
+
+            $tabs[] = [
+                'id' => 'dept-' . $dept->code,
+                'icon' => 'domain',
+                'label' => $dept->displayLabel(),
+                'description' => $dept->tooltipLabel(),
+                'alpine' => "\$wire.setDept('{$code}')",
+                'activeExpr' => "\$wire.activeDept === '{$code}'",
+            ];
+        }
+
+        return $tabs;
+    }
+
     public function delegationLevel(?string $v): string
     {
         return match ($v) {

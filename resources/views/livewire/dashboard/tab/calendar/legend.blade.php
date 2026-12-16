@@ -35,7 +35,7 @@
             ['icon' => 'more_time', 'color' => 'neutral', 'label' => 'بازهٔ زمانی', 'text' => 'رویدادهای بلندتر از ۳۰ دقیقه ساعت شروع و پایان را نشان می‌دهند (مثلاً ۰۹:۰۰–۱۰:۳۰)؛ رویدادهای ۳۰ دقیقه‌ای یا کوتاه‌تر فقط ساعت شروع را نشان می‌دهند تا در بلوک کوچک جا شود.'],
         ],
         'view' => [
-            ['icon' => 'date_range', 'color' => 'sapphire', 'label' => 'پرش سریع تاریخ', 'text' => 'روی نام بازهٔ زمانی در سربرگ تقویم (نام ماه یا بازهٔ هفتگی/روزانه) ضربه بزنید تا یک تقویم کوچک باز شود؛ با پیکان‌های ماه و سال جابجا شوید و روی هر روز ضربه بزنید تا تقویم مستقیم به همان روز پرش کند. در نمای ماهانه، پیکان‌های دو طرف نام ماه، ماه را عوض می‌کنند و پیکان‌های کنار «امروز» یک روز جابجا می‌شوند (در نمای هفتگی یک هفته، در نمای روزانه یک روز).'],
+            ['icon' => 'date_range', 'color' => 'sapphire', 'label' => 'رفتن به تاریخ دلخواه', 'text' => 'نام ماه یا بازهٔ زمانی را در بالای تقویم بزنید. در تقویم کوچک، با پیکان‌ها ماه یا سال را عوض کنید و روز دلخواه را انتخاب کنید. پیکان‌های کنار «امروز» در نمای هفتگی یک هفته و در نماهای دیگر یک روز جابه‌جا می‌کنند. در گوشی نوع نما (ماهانه، هفتگی، روزانه) را از منوی «ابزارهای بیشتر» (آیکون شبکهٔ کوچک) در نوار عنوان انتخاب کنید. در نمای ماهانه و هفتگیِ گوشی، پس از انتخاب تاریخ یا زدن «امروز» یا پیکان‌های کنار آن، فهرست فقط رویدادهای همان روز را نشان می‌دهد. برای دیدن دوبارهٔ همهٔ رویدادهای ماه یا هفته، «کل ماه» یا «کل هفته» را بزنید.'],
             ['icon' => 'beach_access', 'color' => 'error', 'label' => 'تعطیلی‌های ماه', 'text' => 'عدد کنار عنوان «تقویم کاری» تعداد روزهای تعطیل رسمی ماهی را نشان می‌دهد که می‌بینید. اگر آن ماه تعطیل رسمی نداشته باشد، عدد ۰ است.'],
             ['icon' => 'visibility_off', 'color' => 'neutral', 'label' => 'پنهان‌کردن جمعه', 'text' => 'در نمای هفتگی می‌توانید ستون جمعه را پنهان کنید. این کار فقط نمایش ستون را تغییر می‌دهد و رویدادهای آن روز حذف نمی‌شوند.'],
             ['icon' => 'smartphone', 'color' => 'neutral', 'label' => 'حالت موبایل', 'text' => 'در گوشی، رویدادها در فهرست روز دیده می‌شوند. برای ویرایش رویداد خودتان، روی آن بزنید.'],
@@ -68,7 +68,7 @@
 @endphp
 
 <div x-data="{ tab: 'rules', sub: 'drag' }">
-    <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+    <div class="flex p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
         @foreach($tabs as $t)
             <button
                 type="button"
@@ -91,7 +91,7 @@
             <div
                 x-data="{ expanded: false }"
                 @if($isLong) @click="expanded = !expanded" @endif
-                class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-3 py-2.5 transition-colors {{ $isLong ? 'cursor-pointer hover:border-[var(--md-sys-color-primary)]/40' : '' }}"
+                class="flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors {{ $isLong ? 'cursor-pointer' : '' }} bg-[var(--md-sys-color-surface-container-highest)]"
             >
                 <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg {{ $chipClasses($row['color']) }}">
                     <span class="material-symbols-rounded text-[15px]">{{ $row['icon'] }}</span>
@@ -116,7 +116,7 @@
 
     {{-- TAB 2: Schedule --}}
     <div x-show="tab === 'schedule'" x-cloak class="space-y-3">
-        <div class="flex flex-wrap p-1 bg-[var(--md-sys-color-surface-container-high)]/50 rounded-xl border border-[var(--md-sys-color-outline-variant)]/30">
+        <div class="flex flex-wrap p-1 bg-[var(--md-sys-color-surface-container-high)]/50 rounded-xl">
             @foreach($subTabs as $s)
                 <button
                     type="button"
@@ -136,7 +136,7 @@
             <div x-show="sub === '{{ $subId }}'" x-cloak class="space-y-2">
                 @foreach($rows as $row)
                     <div
-                        class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-3 py-2.5"
+                        class="flex items-start gap-3 rounded-xl px-3 py-2.5 bg-[var(--md-sys-color-surface-container-highest)]"
                     >
                         <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg {{ $chipClasses($row['color']) }}">
                             <span class="material-symbols-rounded text-[15px]">{{ $row['icon'] }}</span>
@@ -158,7 +158,7 @@
             <div
                 x-data="{ expanded: false }"
                 @if($isLongNote) @click="expanded = !expanded" @endif
-                class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-3 py-2.5 transition-colors {{ $isLongNote ? 'cursor-pointer hover:border-[var(--md-sys-color-primary)]/40' : '' }}"
+                class="flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors {{ $isLongNote ? 'cursor-pointer' : '' }} bg-[var(--md-sys-color-surface-container-highest)]"
             >
                 <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg {{ $chipClasses($note['color']) }}">
                     <span class="material-symbols-rounded text-[15px]">{{ $note['icon'] }}</span>

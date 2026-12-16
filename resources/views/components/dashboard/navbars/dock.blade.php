@@ -18,9 +18,9 @@
      x-transition:leave="transition ease-in duration-200"
      x-transition:leave-start="opacity-100 translate-x-0"
      x-transition:leave-end="opacity-0 translate-x-8"
-     class="pointer-events-auto flex items-center justify-between overflow-hidden select-none rounded-md shadow-md
+     class="pointer-events-auto flex items-center justify-between overflow-hidden select-none rounded-xl shadow-md
             pr-1.5 pl-3 py-1.5 transition-colors group w-[220px]"
-     :class="{{ $alarm }} ? 'bg-red-500/20 border border-red-500/50 animate-pulse cursor-default'
+     :class="{{ $alarm }} ? 'bg-red-500/25 animate-pulse cursor-default'
                            : 'bg-[var(--md-sys-color-surface-variant)] border border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-surface)] cursor-pointer'"
      @click="if(!({{ $alarm }})) {{ $onClick }}">
 
@@ -28,7 +28,7 @@
     <div class="flex items-center gap-3 min-w-0">
 
         {{-- Icon chip --}}
-        <div class="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-md shadow-inner
+        <div class="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-xl
                     {{ $iconClass }}"
              :class="{{ $alarm }} ? 'bg-red-700 text-white dark:bg-red-400 dark:text-red-950'
                                   : 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'">
@@ -79,8 +79,8 @@
         @if($restoreFn)
             <button @click.stop="{{ $restoreFn }}" title="بزرگنمایی"
                     x-show="!({{ $alarm }})"
-                    class="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity flex items-center
-                           justify-center rounded-md w-[28px] h-[28px]
+                    class="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:!opacity-100 transition-opacity flex items-center
+                           justify-center rounded-lg w-[28px] h-[28px]
                            hover:bg-[var(--md-sys-color-primary)]/10 text-[var(--md-sys-color-primary)]">
                 <span class="material-symbols-rounded text-[18px]">open_in_full</span>
             </button>
@@ -90,8 +90,8 @@
         @if($closeFn)
             <button @click.stop="{{ $closeFn }}" title="بستن"
                     x-show="!({{ $alarm }})"
-                    class="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity flex items-center
-                           justify-center rounded-md w-[28px] h-[28px]
+                    class="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:!opacity-100 transition-opacity flex items-center
+                           justify-center rounded-lg w-[28px] h-[28px]
                            hover:bg-red-500/10 hover:text-red-500 text-[var(--md-sys-color-outline)]">
                 <span class="material-symbols-rounded text-[18px]">close</span>
             </button>

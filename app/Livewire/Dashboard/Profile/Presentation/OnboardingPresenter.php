@@ -52,9 +52,7 @@ class OnboardingPresenter
                 'title' => $title ?? self::$extraLabels[$key] ?? self::autoTitle($key),
                 'content' => $content,
                 'is_predefined' => $isPredefined,
-                'container_class' => $isPredefined
-                    ? 'border-[var(--md-sys-color-outline-variant)]'
-                    : 'border-dashed border-[var(--md-sys-color-outline)] bg-[var(--md-sys-color-surface-variant)]/30',
+                'container_class' => '',
                 'icon_bg_class' => $isPredefined
                     ? 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]'
                     : 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)]',
@@ -134,7 +132,7 @@ class OnboardingPresenter
             'xls', 'xlsx' => 'table_chart',
             'ppt', 'pptx' => 'slideshow',
             'zip', 'rar' => 'folder_zip',
-            'jpg', 'jpeg', 'png', 'gif' => 'image',
+            'jpg', 'jpeg', 'png', 'gif', 'webp' => 'image',
             'mp4', 'mov', 'avi' => 'videocam',
             default => 'insert_drive_file',
         };

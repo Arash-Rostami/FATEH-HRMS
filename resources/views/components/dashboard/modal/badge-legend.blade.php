@@ -2,7 +2,7 @@
 
 <x-ui.modals.dialog :name="$name" :title="$title">
     <div class="space-y-3">
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--tool-sapphire-bg)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--tool-sapphire-bg)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface)]/50 text-[var(--tool-sapphire-color)]">
                 <span class="material-symbols-rounded text-[16px]">fiber_manual_record</span>
             </div>
@@ -12,7 +12,7 @@
             </div>
         </div>
 
-        <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--tool-gold-bg)] px-4 py-3">
+        <div class="flex items-start gap-3 rounded-xl bg-[var(--tool-gold-bg)] px-4 py-3">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface)]/50 text-[var(--tool-gold-color)]">
                 <span class="material-symbols-rounded text-[16px]">notifications</span>
             </div>
@@ -26,7 +26,7 @@
             @php($firstSubgroups = $groups[0]['subgroups'] ?? [])
             <div class="mt-5 pt-4 border-t border-[var(--md-sys-color-outline-variant)]/40"
                  x-data="{ tab: '{{ $groups[0]['id'] }}', sub: '{{ $firstSubgroups[0]['id'] ?? '' }}' }">
-                <div class="flex flex-wrap gap-1 p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+                <div class="flex flex-wrap gap-1 p-1 mb-4 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
                     @foreach($groups as $group)
                         <button
                             type="button"
@@ -45,7 +45,7 @@
                 @foreach($groups as $group)
                     <div x-show="tab === '{{ $group['id'] }}'" x-cloak>
                         @if(!empty($group['subgroups']))
-                            <div class="flex flex-wrap gap-1 p-1 mb-3 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+                            <div class="flex flex-wrap gap-1 p-1 mb-3 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
                                 @foreach($group['subgroups'] as $subgroup)
                                     <button
                                         type="button"
@@ -53,7 +53,7 @@
                                         :class="sub === '{{ $subgroup['id'] }}'
                                             ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-md'
                                             : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60'"
-                                        class="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-xl text-[11px] font-bold transition-all duration-200"
+                                        class="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all duration-200"
                                     >
                                         <span class="material-symbols-rounded text-[15px]">{{ $subgroup['icon'] }}</span>
                                         {{ $subgroup['label'] }}

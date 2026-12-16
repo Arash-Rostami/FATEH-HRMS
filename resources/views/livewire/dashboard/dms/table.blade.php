@@ -3,23 +3,17 @@
         <x-slot:head>
                 <tr>
                     <th data-col="title" class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-right font-bold first:rounded-tr-2xl">
-                        <button type="button" wire:click="sortBy('title')" class="flex w-full items-center justify-start gap-1.5 transition-colors hover:text-[var(--md-sys-color-primary)] {{ $sort === 'title' ? 'text-[var(--md-sys-color-primary)]' : '' }}">
+                        <div class="flex items-center justify-start gap-1.5">
                             <span class="material-symbols-rounded text-[18px]">description</span>
-                            <span>عنوان سند</span>
-                            <span class="material-symbols-rounded text-[14px] {{ $sort === 'title' ? '' : 'opacity-40' }}">
-                                    {{ $sort === 'title' ? ($sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more' }}
-                                </span>
-                        </button>
+                            <x-ui.table.sort-label column="title" :sort="$sort" :sortDir="$sortDir">عنوان سند</x-ui.table.sort-label>
+                        </div>
                     </th>
 
                     <th data-col="code" class="whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-center font-bold">
-                        <button type="button" wire:click="sortBy('code')" class="flex w-full items-center justify-center gap-1.5 transition-colors hover:text-[var(--md-sys-color-primary)] {{ $sort === 'code' ? 'text-[var(--md-sys-color-primary)]' : '' }}">
+                        <div class="flex items-center justify-center gap-1.5">
                             <span class="material-symbols-rounded text-[18px]">tag</span>
-                            <span>نسخه</span>
-                            <span class="material-symbols-rounded text-[14px] {{ $sort === 'code' ? '' : 'opacity-40' }}">
-                                    {{ $sort === 'code' ? ($sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more' }}
-                                </span>
-                        </button>
+                            <x-ui.table.sort-label column="code" :sort="$sort" :sortDir="$sortDir">نسخه</x-ui.table.sort-label>
+                        </div>
                     </th>
 
                     <th data-col="dept" class="max-w-xs whitespace-nowrap border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-right font-bold">
@@ -80,15 +74,15 @@
 
                             <div class="absolute right-0 top-0 z-20 cursor-help pr-1 transition-transform duration-200 group-hover:scale-105">
                                 @if (!$isConfirmed)
-                                    <div wire:key="dms-icon-unconfirmed" class="flex h-10 w-10 animate-pulse items-center justify-center rounded-bl-xl border-b border-l border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]" title="نیازمند تأیید دریافت">
+                                    <div wire:key="dms-icon-unconfirmed" class="flex h-10 w-10 animate-pulse items-center justify-center rounded-bl-xl bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]" title="نیازمند تأیید دریافت">
                                         <span class="material-symbols-rounded text-[20px]">edit_document</span>
                                     </div>
                                 @elseif ($isConfirmed && !$isRead)
-                                    <div wire:key="dms-icon-unread" class="flex h-10 w-10 animate-pulse items-center justify-center rounded-bl-xl border-b border-l border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]" title="نیازمند تأیید مطالعه">
+                                    <div wire:key="dms-icon-unread" class="flex h-10 w-10 animate-pulse items-center justify-center rounded-bl-xl bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]" title="نیازمند تأیید مطالعه">
                                         <span class="material-symbols-rounded text-[20px]">menu_book</span>
                                     </div>
                                 @else
-                                    <div wire:key="dms-icon-read" class="flex h-10 w-10 items-center justify-center rounded-bl-xl border-b border-l border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]" title="مطالعه شده">
+                                    <div wire:key="dms-icon-read" class="flex h-10 w-10 items-center justify-center rounded-bl-xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]" title="مطالعه شده">
                                         <span class="material-symbols-rounded text-[20px]">check_circle</span>
                                     </div>
                                 @endif
@@ -102,25 +96,31 @@
 
                                 <div class="flex flex-wrap gap-1.5">
                                     @if($cat)
-                                        <span title="نمایش برچسب‌های مشابه"
-                                              wire:click="$set('search', '{{ $cat }}')"
-                                              class="inline-flex w-max cursor-pointer items-center gap-1 rounded-lg bg-[var(--md-sys-color-secondary-container)] px-2 py-1 text-[11px] font-medium text-[var(--md-sys-color-on-secondary-container)] transition-opacity hover:opacity-80">
+                                        <div wire:key="dms-row-cat" class="contents">
+                                            <button type="button"
+                                                    title="نمایش برچسب‌های مشابه"
+                                                    wire:click="$set('search', @js($cat))"
+                                                    class="inline-flex w-max cursor-pointer items-center gap-1 rounded-lg bg-[var(--md-sys-color-secondary-container)] px-2.5 py-1 text-[11px] font-medium text-[var(--md-sys-color-on-secondary-container)] transition-opacity hover:opacity-80">
                                                 <span class="material-symbols-rounded text-[12px]">sell</span>
                                                 {{ $cat }}
-                                            </span>
+                                            </button>
+                                        </div>
                                     @endif
 
                                     @if(is_array($doc->tags))
-                                        @foreach($doc->tags as $key => $tagVal)
-                                            @foreach((array) $tagVal as $tag)
-                                                <span title="نمایش برچسب‌های مشابه"
-                                                      wire:click="$set('activeFilter', '{{ strtolower($key) }}|{{ $tag }}')"
-                                                      class="inline-flex w-max cursor-pointer items-center gap-1 rounded-lg border border-[var(--md-sys-color-outline-variant)]/50 bg-[var(--md-sys-color-surface-variant)] px-2 py-1 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] transition-opacity hover:opacity-80">
+                                        <div wire:key="dms-row-tags" class="contents">
+                                            @foreach($doc->tags as $key => $tagVal)
+                                                @foreach((array) $tagVal as $tag)
+                                                    <button type="button"
+                                                            title="نمایش برچسب‌های مشابه"
+                                                            wire:click="$set('activeFilter', @js(strtolower($key) . '|' . $tag))"
+                                                            class="inline-flex w-max cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] transition-opacity hover:opacity-80 bg-[var(--md-sys-color-surface-container-highest)]">
                                                         <span class="material-symbols-rounded !text-[12px]">tag</span>
                                                         {{ $tag }}
-                                                    </span>
+                                                    </button>
+                                                @endforeach
                                             @endforeach
-                                        @endforeach
+                                        </div>
                                     @endif
                                 </div>
                             </div>
@@ -131,87 +131,84 @@
                                 $versionPopover = $this->presenter->versionPopover($doc);
                             @endphp
                             @if($versionPopover)
-                                <div wire:key="dms-version-popover" x-data="{ open: false }" @click.away="open = false" class="relative flex flex-col items-center">
-                                    <button type="button" @click="open = !open"
-                                            class="inline-flex items-center gap-1 rounded-md border border-[var(--md-sys-color-outline-variant)]/30 bg-[var(--md-sys-color-surface-container)] px-2 py-1 whitespace-nowrap transition-colors hover:bg-[var(--md-sys-color-surface-container-highest)]"
-                                            title="تاریخ ایجاد و به‌روزرسانی">
-                                        <span>{{ $doc->code ?? '' }} - {{ $doc->version ?? 'N/A' }}</span>
-                                        <span class="material-symbols-rounded text-[12px] opacity-60 transition-transform duration-200" :class="{ 'rotate-180': open }">expand_more</span>
-                                    </button>
-                                    <div x-show="open" x-transition.origin
-                                         class="mt-1 w-max rounded-xl border border-[var(--md-sys-color-outline-variant)]/20 bg-[var(--md-sys-color-surface)] p-2.5 shadow-xl"
-                                         style="display: none;">
-                                        <div class="flex flex-col gap-1.5 text-right text-[11px] font-sans text-[var(--md-sys-color-on-surface-variant)]" dir="rtl">
-                                            @if($doc->created_at)
-                                                <div class="flex items-center gap-1.5">
-                                                    <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-primary)]">add_circle</span>
-                                                    <span>ایجاد: {{ toJalali($doc->created_at, 'j F Y') }}</span>
-                                                </div>
-                                            @endif
-                                            @if($doc->updated_at)
-                                                <div class="flex items-center gap-1.5">
-                                                    <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-tertiary)]">update</span>
-                                                    <span>به‌روزرسانی: {{ toJalali($doc->updated_at, 'j F Y') }}</span>
-                                                </div>
-                                            @endif
-                                        </div>
-                                    </div>
+                                <div wire:key="dms-version-popover" class="flex flex-col items-center">
+                                    <x-ui.modals.popover alignment="top-full left-0 origin-top-left" width="w-56">
+                                        <x-slot:trigger>
+                                            <button type="button"
+                                                    class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] whitespace-nowrap transition-colors hover:brightness-95 bg-[var(--md-sys-color-surface-container-highest)]"
+                                                    title="تاریخ ایجاد و به‌روزرسانی">
+                                                <span>{{ $doc->code ? $doc->code . ' - ' : '' }}{{ $doc->version ?? 'ندارد' }}</span>
+                                                <span class="material-symbols-rounded text-[12px] opacity-60 transition-transform duration-200" :class="{ 'rotate-180': open }">expand_more</span>
+                                            </button>
+                                        </x-slot:trigger>
+                                        <x-slot:content>
+                                            <div class="flex flex-col gap-1.5 px-3 py-2 text-right text-[11px] font-sans text-[var(--md-sys-color-on-surface-variant)]">
+                                                @if($doc->created_at)
+                                                    <div class="flex items-center gap-1.5">
+                                                        <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-primary)]">add_circle</span>
+                                                        <span>ایجاد: {{ toJalali($doc->created_at, 'j F Y') }}</span>
+                                                    </div>
+                                                @endif
+                                                @if($doc->updated_at)
+                                                    <div class="flex items-center gap-1.5">
+                                                        <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-tertiary)]">update</span>
+                                                        <span>به‌روزرسانی: {{ toJalali($doc->updated_at, 'j F Y') }}</span>
+                                                    </div>
+                                                @endif
+                                            </div>
+                                        </x-slot:content>
+                                    </x-ui.modals.popover>
                                 </div>
                             @else
-                                <span wire:key="dms-version-plain" class="rounded-md border border-[var(--md-sys-color-outline-variant)]/30 bg-[var(--md-sys-color-surface-container)] px-2 py-1">
-                                    {{ $doc->code ?? '' }} - {{ $doc->version ?? 'N/A' }}
+                                <span wire:key="dms-version-plain" class="rounded-lg px-2.5 py-1 bg-[var(--md-sys-color-surface-container-highest)]">
+                                    {{ $doc->code ? $doc->code . ' - ' : '' }}{{ $doc->version ?? 'ندارد' }}
                                 </span>
                             @endif
                         </td>
 
                         <td data-col="dept" class="max-w-[150px] border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 text-right align-middle">
                             <div class="truncate text-xs font-medium leading-relaxed text-[var(--md-sys-color-on-surface-variant)]"
-                                 title="{!! $deptLabels ?: 'بدون مالک' !!}">
-                                {!! $deptLabels ?: ' فردی (جدا از واحد)' !!}
+                                 title="{{ $deptLabels ?: 'بدون مالک' }}">
+                                {{ $deptLabels ?: ' فردی (جدا از واحد)' }}
                             </div>
                         </td>
 
                         <td data-col="status" class="cursor-help border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 text-center align-middle">
                                 <span title="{{ $doc->getStatusInFarsi() }}"
-                                      class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--md-sys-color-surface-container)] text-lg transition-colors hover:bg-[var(--md-sys-color-surface-container-high)]">
+                                      class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface-container-highest)] text-lg transition-colors hover:bg-[var(--md-sys-color-surface-container-high)]">
                                     {!! $doc->getStatusIcon() ?? '-' !!}
                                 </span>
                         </td>
 
                         <td data-col="details" class="min-w-[150px] border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 text-right align-middle">
                             @if($extraDetails->count() > 0)
-                                <div wire:key="dms-details-popover" x-data="{ open: false }" @click.away="open = false" class="relative flex flex-col items-start">
-                                    <button type="button" @click="open = !open"
-                                            title="نمایش جزئیات"
-                                            class="inline-flex w-max items-center gap-1.5 rounded-md border border-[var(--md-sys-color-outline-variant)]/30 bg-[var(--md-sys-color-surface-container)] px-2 py-1 text-[11px] font-semibold text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[var(--md-sys-color-surface-container-highest)]">
-                                        <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-primary)]">list</span>
-                                        <span>جزییات</span>
-                                        <span class="rounded-full bg-[var(--md-sys-color-primary-container)] px-1.5 text-[10px] font-bold text-[var(--md-sys-color-on-primary-container)]">{{ convertToPersian($extraDetails->count()) }}</span>
-                                        <span class="material-symbols-rounded text-[12px] opacity-60 transition-transform duration-200" :class="{ 'rotate-180': open }">expand_more</span>
-                                    </button>
-                                    <div x-show="open" x-transition.origin
-                                         class="mt-1 w-max rounded-xl border border-[var(--md-sys-color-outline-variant)]/20 bg-[var(--md-sys-color-surface)] p-2 shadow-xl"
-                                         style="display: none;">
-                                        <div class="flex flex-col gap-1.5 text-xs">
-                                            @foreach($extraDetails as $key => $value)
-                                                <div class="flex items-center gap-2">
-                                                    <span class="whitespace-nowrap rounded bg-[var(--md-sys-color-primary-container)] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--md-sys-color-on-primary-container)]">{{ $key }}</span>
-                                                    <span class="truncate font-medium text-[var(--md-sys-color-on-surface-variant)]" title="{{ $value }}">{{ $value }}</span>
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                    </div>
+                                <div wire:key="dms-details-popover" class="flex flex-col items-start">
+                                    <x-ui.modals.popover alignment="top-full right-0 origin-top-right" width="w-64">
+                                        <x-slot:trigger>
+                                            <button type="button"
+                                                    title="نمایش جزئیات"
+                                                    class="inline-flex w-max items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:brightness-95 bg-[var(--md-sys-color-surface-container-highest)]">
+                                                <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-primary)]">list</span>
+                                                <span>جزییات</span>
+                                                <span class="rounded-lg bg-[var(--md-sys-color-primary-container)] px-2 py-0.5 text-[10px] font-bold text-[var(--md-sys-color-on-primary-container)]">{{ convertToPersian($extraDetails->count()) }}</span>
+                                                <span class="material-symbols-rounded text-[12px] opacity-60 transition-transform duration-200" :class="{ 'rotate-180': open }">expand_more</span>
+                                            </button>
+                                        </x-slot:trigger>
+                                        <x-slot:content>
+                                            <div class="flex flex-col gap-1.5 px-3 py-2 text-xs">
+                                                @foreach($extraDetails as $key => $value)
+                                                    <div class="flex items-center gap-2">
+                                                        <x-ui.badge variant="info" class="whitespace-nowrap">{{ $key }}</x-ui.badge>
+                                                        <span class="truncate font-medium text-[var(--md-sys-color-on-surface-variant)]" title="{{ $value }}">{{ $value }}</span>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        </x-slot:content>
+                                    </x-ui.modals.popover>
                                 </div>
                             @else
                                 <div wire:key="dms-details-empty" class="flex flex-col gap-1.5 text-xs">
-                                    @forelse($extraDetails as $key => $value)
-                                        <div class="flex items-center gap-2">
-                                            <span class="whitespace-nowrap rounded bg-[var(--md-sys-color-primary-container)] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--md-sys-color-on-primary-container)]">{{ $key }}</span>
-                                            <span class="truncate font-medium text-[var(--md-sys-color-on-surface-variant)]" title="{{ $value }}">{{ $value }}</span>
-                                        </div>
-                                    @empty
-                                        <span class="text-[11px] italic text-[var(--md-sys-color-outline)]">بدون جزییات</span>
-                                    @endforelse
+                                    <span class="text-[11px] italic text-[var(--md-sys-color-outline)]">بدون جزییات</span>
                                 </div>
                             @endif
                         </td>
@@ -219,6 +216,7 @@
                         <td data-col="desc" class="min-w-[180px] border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 text-right align-middle text-xs text-[var(--md-sys-color-on-surface-variant)]">
                             <div class="flex flex-col gap-2">
                                 @if ($doc->file)
+                                    <div wire:key="dms-row-file" class="contents">
                                     @php
                                         $renditions = $doc->renditions();
                                         $primaryIcon = $this->presenter->extensionIcon(pathinfo($doc->file, PATHINFO_EXTENSION));
@@ -226,76 +224,76 @@
 
                                     @if ($isConfirmed)
                                         @if (count($renditions) > 1)
-                                            <div wire:key="dms-renditions-popover" x-data="{ open: false }" @click.away="open = false" class="relative flex flex-col items-start">
-                                                <button type="button"
-                                                        @click="open = !open"
-                                                        title="نمایش نسخه‌ها"
-                                                        class="inline-flex w-max items-center gap-1.5 rounded-md border border-[var(--md-sys-color-outline-variant)]/30 bg-[var(--md-sys-color-surface-container)] px-2 py-1 text-[11px] font-semibold text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[var(--md-sys-color-surface-container-highest)]">
-                                                    <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-primary)]">file_present</span>
-                                                    <span>نسخه‌های سند</span>
-                                                    <span class="rounded-full bg-[var(--md-sys-color-primary-container)] px-1.5 text-[10px] font-bold text-[var(--md-sys-color-on-primary-container)]">{{ convertToPersian(count($renditions)) }}</span>
-                                                    <span class="material-symbols-rounded text-[12px] opacity-60 transition-transform duration-200" :class="{ 'rotate-180': open }">expand_more</span>
-                                                </button>
-
-                                                <div x-show="open"
-                                                     x-transition.origin
-                                                     style="display: none;"
-                                                     class="mt-1 flex flex-col gap-1 rounded-xl border border-[var(--md-sys-color-outline-variant)]/20 bg-[var(--md-sys-color-surface)] p-1 shadow-xl">
-                                                    @foreach ($renditions as $rendition)
-                                                        @php
-                                                            $ri = $this->presenter->renditionData($rendition, $doc->file);
-                                                        @endphp
-                                                        <a href="{{ $ri['route'] }}"
-                                                           target="_blank"
-                                                           wire:loading.class="pointer-events-none" wire:target="incrementRead"
-                                                           wire:click="incrementRead({{ $doc->id }})"
-                                                           x-on:click="recordClick({ id: $el.closest('tr').dataset.docId, title: $el.closest('tr').dataset.docTitle, url: $el.href })"
-                                                           class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-right transition-colors hover:bg-[var(--md-sys-color-primary)]/10">
-                                                            <span class="material-symbols-rounded text-[16px] {{ $ri['text'] }}">{{ $ri['icon'] }}</span>
-                                                            <span class="flex-1 text-[11px] font-semibold text-[var(--md-sys-color-on-surface)]">{{ $ri['label'] }}</span>
-                                                            <span class="text-[9px] font-mono uppercase text-[var(--md-sys-color-on-surface-variant)]/70" dir="ltr">{{ $rendition['ext'] ?: '—' }}</span>
-                                                        </a>
-                                                    @endforeach
-                                                </div>
+                                            <div wire:key="dms-renditions-popover" class="flex flex-col items-start">
+                                                <x-ui.modals.popover alignment="top-full right-0 origin-top-right" width="w-56">
+                                                    <x-slot:trigger>
+                                                        <button type="button"
+                                                                title="نمایش نسخه‌ها"
+                                                                class="inline-flex w-max items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:brightness-95 bg-[var(--md-sys-color-surface-container-highest)]">
+                                                            <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-primary)]">file_present</span>
+                                                            <span>نسخه‌های سند</span>
+                                                            <span class="rounded-lg bg-[var(--md-sys-color-primary-container)] px-2 py-0.5 text-[10px] font-bold text-[var(--md-sys-color-on-primary-container)]">{{ convertToPersian(count($renditions)) }}</span>
+                                                            <span class="material-symbols-rounded text-[12px] opacity-60 transition-transform duration-200" :class="{ 'rotate-180': open }">expand_more</span>
+                                                        </button>
+                                                    </x-slot:trigger>
+                                                    <x-slot:content>
+                                                        @foreach ($renditions as $rendition)
+                                                            @php
+                                                                $ri = $this->presenter->renditionData($rendition, $doc->file);
+                                                            @endphp
+                                                            <a href="{{ $ri['route'] }}"
+                                                               target="_blank"
+                                                               wire:loading.class="pointer-events-none" wire:target="incrementRead({{ $doc->id }})"
+                                                               wire:click="incrementRead({{ $doc->id }})"
+                                                               x-on:click="recordClick({ id: '{{ $doc->id }}', title: @js($cleanTitle), url: $el.href })"
+                                                               class="flex w-full items-center gap-2 px-3 py-1.5 text-right transition-colors hover:bg-[var(--md-sys-color-primary)]/10">
+                                                                <span class="material-symbols-rounded text-[16px] {{ $ri['text'] }}">{{ $ri['icon'] }}</span>
+                                                                <span class="flex-1 text-[11px] font-semibold text-[var(--md-sys-color-on-surface)]">{{ $ri['label'] }}</span>
+                                                                <span class="text-[9px] font-mono uppercase text-[var(--md-sys-color-on-surface-variant)]/70" dir="ltr">{{ $rendition['ext'] ?: '—' }}</span>
+                                                            </a>
+                                                        @endforeach
+                                                    </x-slot:content>
+                                                </x-ui.modals.popover>
                                             </div>
                                         @else
                                             <a wire:key="dms-rendition-link" href="{{ route('dms.file',$doc->file) }}"
                                                target="_blank"
-                                               wire:loading.class="pointer-events-none" wire:target="incrementRead"
+                                               wire:loading.class="pointer-events-none" wire:target="incrementRead({{ $doc->id }})"
                                                wire:click="incrementRead({{ $doc->id }})"
                                                x-on:click="recordClick({ id: $el.closest('tr').dataset.docId, title: $el.closest('tr').dataset.docTitle, url: $el.href })"
-                                               class="inline-flex w-max items-center gap-1.5 rounded-lg px-2.5 py-1 shadow-sm transition-all duration-200 hover:opacity-80 {{ $primaryIcon['bg'] }} {{ $primaryIcon['text'] }}">
+                                               class="inline-flex w-max items-center gap-1.5 rounded-lg px-2.5 py-1 transition-opacity duration-200 hover:opacity-80 {{ $primaryIcon['bg'] }} {{ $primaryIcon['text'] }}">
                                                 <span class="material-symbols-rounded text-[15px]">{{ $primaryIcon['icon'] }}</span>
                                                 <span class="text-[11px] font-semibold">{{ $primaryIcon['label'] }}</span>
                                             </a>
                                         @endif
                                     @else
-                                        <div wire:key="dms-rendition-locked" class="inline-flex w-max items-center gap-1.5 rounded-lg px-2.5 py-1 shadow-sm {{ $primaryIcon['bg'] }} {{ $primaryIcon['text'] }}">
+                                        <div wire:key="dms-rendition-locked" class="inline-flex w-max items-center gap-1.5 rounded-lg px-2.5 py-1 {{ $primaryIcon['bg'] }} {{ $primaryIcon['text'] }}">
                                             <span class="material-symbols-rounded text-[15px]">{{ $primaryIcon['icon'] }}</span>
                                             <span class="text-[11px] font-semibold">{{ $primaryIcon['label'] }}</span>
                                         </div>
                                     @endif
+                                    </div>
                                 @endif
 
                                 @if(!empty($doc->revision))
-                                    <div x-data="{ open: false }" @click.away="open = false" class="relative flex flex-col items-start">
-                                        <button type="button" @click="open = !open"
-                                                title="نمایش توضیحات"
-                                                class="inline-flex w-max items-center gap-1.5 rounded-md border border-[var(--md-sys-color-outline-variant)]/30 bg-[var(--md-sys-color-surface-container)] px-2 py-1 text-[11px] font-semibold text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[var(--md-sys-color-surface-container-highest)]">
-                                            <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-tertiary)]">comment</span>
-                                            <span>توضیحات</span>
-                                            <span class="material-symbols-rounded text-[12px] opacity-60 transition-transform duration-200" :class="{ 'rotate-180': open }">expand_more</span>
-                                        </button>
-                                        <div x-show="open" x-transition.origin
-                                             class="mt-1 w-max max-w-xs rounded-xl border border-[var(--md-sys-color-outline-variant)]/20 bg-[var(--md-sys-color-surface)] p-2.5 shadow-xl"
-                                             style="display: none;">
-                                            <div class="text-right text-[11px] leading-relaxed whitespace-pre-wrap text-[var(--md-sys-color-on-surface-variant)]" dir="rtl">
-                                                {{ $doc->revision }}
-                                            </div>
-                                        </div>
+                                    <div wire:key="dms-revision-popover" class="contents">
+                                        <x-ui.modals.popover alignment="top-full right-0 origin-top-right" width="w-64">
+                                            <x-slot:trigger>
+                                                <button type="button"
+                                                        title="نمایش توضیحات"
+                                                        class="inline-flex w-max items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:brightness-95 bg-[var(--md-sys-color-surface-container-highest)]">
+                                                    <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-tertiary)]">comment</span>
+                                                    <span>توضیحات</span>
+                                                    <span class="material-symbols-rounded text-[12px] opacity-60 transition-transform duration-200" :class="{ 'rotate-180': open }">expand_more</span>
+                                                </button>
+                                            </x-slot:trigger>
+                                            <x-slot:content>
+                                                <div class="px-3 py-2 text-right text-[11px] leading-relaxed whitespace-pre-wrap text-[var(--md-sys-color-on-surface-variant)]">{{ $doc->revision }}</div>
+                                            </x-slot:content>
+                                        </x-ui.modals.popover>
                                     </div>
                                 @else
-                                    <span class="text-[11px] italic text-[var(--md-sys-color-outline)]">بدون توضیح</span>
+                                    <span wire:key="dms-revision-empty" class="text-[11px] italic text-[var(--md-sys-color-outline)]">بدون توضیح</span>
                                 @endif
                             </div>
                         </td>
@@ -309,47 +307,40 @@
                                 <div class="flex items-center gap-1">
                                     @if ($doc->file)
                                         @if(!$isConfirmed)
-                                            <button type="button"
-                                                    wire:key="dms-row-confirm"
-                                                    wire:loading.attr="disabled" wire:target="confirmRead"
-                                                    wire:click="confirmRead({{ $doc->id }})"
-                                                    class="inline-flex w-[122px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[var(--md-sys-color-error)]/15 bg-[var(--md-sys-color-error)]/5 px-3 py-2.5 text-[var(--md-sys-color-error)] shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[var(--md-sys-color-error)] hover:text-white hover:shadow-md">
-                                                <span class="material-symbols-rounded text-[22px]">edit_document</span>
-                                                <span class="text-[11px] font-bold">تأیید دریافت</span>
-                                            </button>
+                                            <x-ui.buttons.form wire:key="dms-row-confirm" variant="danger" icon="edit_document"
+                                                               loading="confirmRead({{ $doc->id }})"
+                                                               wire:click="confirmRead({{ $doc->id }})">
+                                                تأیید دریافت
+                                            </x-ui.buttons.form>
                                         @elseif ($isConfirmed && !$isRead)
                                             @if(str_ends_with(strtolower($doc->file), '.pdf'))
-                                                <button type="button" wire:key="dms-row-open"
-                                                        data-url="{{ route('dms.file',$doc->file) }}"
-                                                        x-on:click="recordClick({ id: $el.closest('tr').dataset.docId, title: $el.closest('tr').dataset.docTitle, url: $el.dataset.url }); confirmAndSend({{ $doc->id }}, @js($doc->file))"
-                                                        class="inline-flex w-[122px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[var(--md-sys-color-tertiary)]/15 bg-[var(--md-sys-color-tertiary)]/5 px-3 py-2.5 text-[var(--md-sys-color-on-tertiary-container)] shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[var(--md-sys-color-tertiary)] hover:text-white hover:shadow-md">
-                                                    <span class="material-symbols-rounded text-[22px]">menu_book</span>
-                                                    <span class="text-[11px] font-bold">مشاهده و تأیید</span>
-                                                </button>
+                                                <x-ui.buttons.form wire:key="dms-row-open" variant="tonal" icon="menu_book"
+                                                                   data-url="{{ route('dms.file',$doc->file) }}"
+                                                                   x-on:click="recordClick({ id: $el.closest('tr').dataset.docId, title: $el.closest('tr').dataset.docTitle, url: $el.dataset.url }); confirmAndSend({{ $doc->id }}, $el.dataset.url)">
+                                                    مشاهده و تأیید
+                                                </x-ui.buttons.form>
                                             @else
-                                                <a wire:key="dms-row-open" href="{{ route('dms.file',$doc->file) }}"
-                                                   target="_blank"
-                                                   wire:loading.class="pointer-events-none" wire:target="incrementRead"
-                                                   wire:click="incrementRead({{ $doc->id }})"
-                                                   x-on:click="recordClick({ id: $el.closest('tr').dataset.docId, title: $el.closest('tr').dataset.docTitle, url: $el.href })"
-                                                   class="inline-flex w-[122px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[var(--md-sys-color-tertiary)]/15 bg-[var(--md-sys-color-tertiary)]/5 px-3 py-2.5 text-[var(--md-sys-color-on-tertiary-container)] shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[var(--md-sys-color-tertiary)] hover:text-white hover:shadow-md">
-                                                    <span class="material-symbols-rounded text-[22px]">menu_book</span>
-                                                    <span class="text-[11px] font-bold">مشاهده و تأیید</span>
-                                                </a>
+                                                <x-ui.buttons.form wire:key="dms-row-open" variant="tonal" icon="menu_book"
+                                                                   href="{{ route('dms.file',$doc->file) }}"
+                                                                   target="_blank"
+                                                                   wire:loading.class="pointer-events-none" wire:target="incrementRead({{ $doc->id }})"
+                                                                   wire:click="incrementRead({{ $doc->id }})"
+                                                                   x-on:click="recordClick({ id: $el.closest('tr').dataset.docId, title: $el.closest('tr').dataset.docTitle, url: $el.href })">
+                                                    مشاهده و تأیید
+                                                </x-ui.buttons.form>
                                             @endif
                                         @else
-                                            <a wire:key="dms-row-reopen" href="{{ route('dms.file',$doc->file) }}"
-                                               target="_blank"
-                                               wire:loading.class="pointer-events-none" wire:target="incrementRead"
-                                               wire:click="incrementRead({{ $doc->id }})"
-                                               x-on:click="recordClick({ id: $el.closest('tr').dataset.docId, title: $el.closest('tr').dataset.docTitle, url: $el.href })"
-                                               class="inline-flex w-[122px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-transparent px-3 py-2.5 text-[var(--md-sys-color-on-surface-variant)] transition-all duration-300 hover:border-[var(--md-sys-color-primary)]/30 hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)]">
-                                                <span class="material-symbols-rounded text-[22px]">visibility</span>
-                                                <span class="text-[11px] font-medium">مشاهده مجدد</span>
-                                            </a>
+                                            <x-ui.buttons.form wire:key="dms-row-reopen" variant="tonal" icon="visibility"
+                                                               href="{{ route('dms.file',$doc->file) }}"
+                                                               target="_blank"
+                                                               wire:loading.class="pointer-events-none" wire:target="incrementRead({{ $doc->id }})"
+                                                               wire:click="incrementRead({{ $doc->id }})"
+                                                               x-on:click="recordClick({ id: $el.closest('tr').dataset.docId, title: $el.closest('tr').dataset.docTitle, url: $el.href })">
+                                                مشاهده مجدد
+                                            </x-ui.buttons.form>
                                         @endif
                                     @else
-                                        <span wire:key="dms-row-nofile" class="inline-flex items-center gap-1 rounded-lg bg-[var(--md-sys-color-surface-variant)] px-3 py-2 text-xs text-[var(--md-sys-color-outline)]">
+                                        <span wire:key="dms-row-nofile" class="inline-flex items-center gap-1 rounded-lg bg-[var(--md-sys-color-surface-container-highest)] px-2.5 py-1 text-xs text-[var(--md-sys-color-outline)]">
                                                 <span class="material-symbols-rounded text-[14px]">link_off</span>
                                                 فایل ندارد
                                             </span>
@@ -373,12 +364,9 @@
                                                 variant="filtered" />
 
                                     <div class="mt-3 flex justify-center">
-                                        <button type="button"
-                                                wire:click="clearPendingFilter"
-                                                class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] px-4 py-2 text-sm font-medium text-[var(--md-sys-color-primary)] shadow-sm transition hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)]">
-                                            <span class="material-symbols-rounded text-[16px]">filter_alt_off</span>
+                                        <x-ui.buttons.form variant="tonal" icon="filter_alt_off" wire:click="clearPendingFilter" loading="clearPendingFilter">
                                             نمایش همه اسناد
-                                        </button>
+                                        </x-ui.buttons.form>
                                     </div>
                                 </div>
                             @elseif($this->dateSpanActive())
@@ -389,12 +377,9 @@
                                                 variant="filtered" />
 
                                     <div class="mt-3 flex justify-center">
-                                        <button type="button"
-                                                wire:click="clearDateSpan"
-                                                class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] px-4 py-2 text-sm font-medium text-[var(--md-sys-color-primary)] shadow-sm transition hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)]">
-                                            <span class="material-symbols-rounded text-[16px]">event_available</span>
+                                        <x-ui.buttons.form variant="tonal" icon="event_available" wire:click="clearDateSpan" loading="clearDateSpan">
                                             حذف فیلتر تاریخ
-                                        </button>
+                                        </x-ui.buttons.form>
                                     </div>
                                 </div>
                             @else
@@ -412,12 +397,5 @@
 </div>
 
 @if($hasMorePages)
-    <div wire:key="dms-load-more" class="flex justify-center pb-2 pt-6">
-        <x-ui.buttons.load-more
-            action="loadMore"
-            text="بارگذاری بیشتر"
-            loading-text="در حال دریافت..."
-            icon="expand_more"
-            class="rounded-xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] px-5 py-2.5 font-medium text-[var(--md-sys-color-primary)] shadow-sm transition hover:border-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] hover:shadow-md" />
-    </div>
+    <x-ui.buttons.load-more page wire:key="dms-load-more" action="loadMore" />
 @endif

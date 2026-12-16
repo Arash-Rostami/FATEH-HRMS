@@ -10,13 +10,13 @@ use App\Livewire\Dashboard\Ths\Forms\TicketForm;
 use App\Livewire\Dashboard\Ths\Presentation\TicketPresenter;
 use App\Models\Department;
 use App\Models\Ticket;
-use App\Models\User;
 use App\Services\Ai\AiClient;
 use App\Services\Ticket\TicketInsightsService;
 use App\Support\TicketAccessPolicy;
 use App\Traits\Livewire\AnnouncesInvalidForm;
 use App\Traits\Livewire\FocusOnRecord;
 use App\Traits\Livewire\HasDateSpan;
+use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -29,6 +29,7 @@ use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 #[Lazy]
 class Main extends Component
@@ -49,7 +50,7 @@ class Main extends Component
     public RatingForm $rating;
 
     #[Locked]
-    public $ticketToRate = null;
+    public ?int $ticketToRateId = null;
     public ?array $selectedTicket = null;
 
     #[Url(as: 'tab')]
@@ -70,9 +71,10 @@ class Main extends Component
     public string $sort = 'created';
     public string $sortDir = 'desc';
 
-    public function addFileInput(): void
+    public function removeTicketFile(int $index): void
     {
-        $this->ticket->fileInputs[] = Str::random(13);
+        unset($this->ticket->files[$index]);
+        $this->ticket->files = array_values($this->ticket->files);
     }
 
     public function focusRecord(int $id): bool
@@ -95,11 +97,32 @@ class Main extends Component
             return;
         }
 
+        if (! $this->activeTickets->hasMorePages()) {
+            return;
+        }
+
         if ($this->listFilter !== 'mine') {
             $this->inboxPerPage += 10;
         } else {
             $this->perPage += 10;
         }
+
+        unset($this->tickets, $this->inboxTickets, $this->departmentTickets, $this->activeTickets, $this->totalTickets);
+    }
+
+    public function updatedPerPage(): void
+    {
+        $this->perPage = max(1, min($this->perPage, 100));
+    }
+
+    public function updatedInboxPerPage(): void
+    {
+        $this->inboxPerPage = max(1, min($this->inboxPerPage, 100));
+    }
+
+    public function updatedTicketSearch(): void
+    {
+        $this->perPage = $this->inboxPerPage = 10;
     }
 
     protected function afterDateSpanChange(): void
@@ -185,13 +208,11 @@ class Main extends Component
 
     public function mount(): void
     {
-        $this->ticket->department = data_get(auth()->user(), 'profile.department_id', 'N/A');
-        $this->ticket->fileInputs[] = Str::random(13);
         $this->ticket->requestTypeOptions = Ticket::$requestTypeOptions;
         $this->departmentOptions = Department::getOfferedTicketOptions()->toArray();
         $this->loadRequestAreas();
 
-        $this->ticketToRate = $this->unratedTicket();
+        $this->ticketToRateId = $this->unratedTicketId();
 
         $this->appliedDateParts = $this->dateParts();
 
@@ -199,13 +220,19 @@ class Main extends Component
             $this->listFilter = 'mine';
         }
 
-        if ($this->ticketToRate) {
+        if ($this->ticketToRateId) {
             $this->activeTab = 'rate';
         }
 
-        if (!in_array($this->activeTab, $this->ticketToRate ? ['rate', 'log'] : ['new', 'log'], true)) {
-            $this->activeTab = $this->ticketToRate ? 'rate' : 'new';
+        if (!in_array($this->activeTab, $this->ticketToRateId ? ['rate', 'log'] : ['new', 'log'], true)) {
+            $this->activeTab = $this->ticketToRateId ? 'rate' : 'new';
         }
+    }
+
+    #[Computed]
+    public function ticketToRate(): ?Ticket
+    {
+        return $this->ticketToRateId ? Ticket::awaitingRatingBy((int) auth()->id())->find($this->ticketToRateId) : null;
     }
 
     public function rate($score): void
@@ -213,17 +240,11 @@ class Main extends Component
         $this->rating->score = (int)$score;
     }
 
-    public function removeFileInput($key): void
-    {
-        unset($this->ticket->files[$key]);
-        $this->ticket->fileInputs = array_values(array_filter(
-            $this->ticket->fileInputs, fn($i) => $i !== $key
-        ));
-    }
-
     public function placeholder(): View
     {
-        return view('livewire.dashboard.ths.placeholder')
+        return view('livewire.dashboard.ths.placeholder', [
+            'tab' => request()->query('tab', 'new'),
+        ])
             ->extends('layouts.app')
             ->section('content');
     }
@@ -237,16 +258,24 @@ class Main extends Component
 
     public function submitRating(SubmitRatingAction $action): void
     {
-        $action->execute($this->rating, $this->ticketToRate);
-
-        $this->rating->reset();
-        $this->ticketToRate = $this->unratedTicket();
-
-        if ($this->ticketToRate === null) {
-            $this->activeTab = 'new';
+        if ($this->ticketToRateId === null) {
+            return;
         }
 
-        $this->dispatch('toast', message: 'از بازخورد شما سپاسگزاریم.', type: 'success');
+        try {
+            $action->execute($this->rating, $this->ticketToRateId, auth()->user());
+            $this->dispatch('toast', message: 'از بازخورد شما سپاسگزاریم.', type: 'success');
+        } catch (HttpException) {
+            $this->dispatch('toast', message: 'این تیکت دیگر قابل ارزیابی نیست.', type: 'error');
+        }
+
+        $this->rating->reset();
+        $this->ticketToRateId = $this->unratedTicketId();
+        unset($this->ticketToRate);
+
+        if ($this->ticketToRateId === null) {
+            $this->activeTab = 'new';
+        }
     }
 
     public function submitTicket(SubmitTicketAction $action): void
@@ -255,17 +284,15 @@ class Main extends Component
             $action->execute($this->ticket);
         } catch (ValidationException $e) {
             throw $e;
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             report($e);
             $this->dispatch('toast', message: 'ثبت درخواست ناموفق بود. لطفاً دوباره تلاش کنید.', type: 'error');
             return;
         }
 
         $this->ticket->reset();
-        $this->ticket->department = data_get(auth()->user(), 'profile.department_id', 'N/A');
         $this->ticket->requestType = 'support';
         $this->ticket->priority = 'low';
-        $this->ticket->fileInputs[] = Str::random(13);
         $this->loadRequestAreas();
 
         $this->activeTab = 'log';
@@ -309,17 +336,26 @@ class Main extends Component
             return;
         }
 
+        if ($this->ticketToRateId && !$this->ticketToRate) {
+            $this->ticketToRateId = $this->unratedTicketId();
+            unset($this->ticketToRate);
+            if (!$this->ticketToRateId && $this->activeTab === 'rate') {
+                $this->activeTab = 'new';
+            }
+        }
+
         if ($tab === 'rate') {
-            $this->ticketToRate ??= $this->unratedTicket();
+            $this->ticketToRateId ??= $this->unratedTicketId();
         }
 
         if ($this->activeTab === $tab) return;
 
-        if (!in_array($tab, $this->ticketToRate ? ['rate', 'log'] : ['new', 'log'], true)) {
+        if (!in_array($tab, $this->ticketToRateId ? ['rate', 'log'] : ['new', 'log'], true)) {
             return;
         }
 
         $this->activeTab = $tab;
+        $this->perPage = $this->inboxPerPage = 10;
     }
 
     #[Computed]
@@ -331,6 +367,7 @@ class Main extends Component
             ->actionableBy(auth()->user()))
             ->searchTerm($this->ticketSearch)
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->paginate($this->inboxPerPage, ['*'], 'inboxPage');
     }
 
@@ -378,7 +415,7 @@ class Main extends Component
 
     public function updated($prop): void
     {
-        if (Str::startsWith($prop, 'ticket.files.')) {
+        if (Str::startsWith($prop, 'ticket.files')) {
             $this->resetErrorBag($prop);
         }
     }
@@ -402,7 +439,8 @@ class Main extends Component
         $this->loadRequestAreas();
         $this->ticket->requestArea = '';
     }
-    public function viewTicket($ticketId): void
+
+    public function viewTicket(int $ticketId): void
     {
         $ticket = Ticket::with('assignee:id,name', 'requester:id,name')->withCount('replies')->find($ticketId);
 
@@ -412,29 +450,8 @@ class Main extends Component
             return;
         }
 
-        $this->selectedTicket = $ticket->toArray();
-        $this->selectedTicket['requester_files'] = $this->resolveTicketFileUrls($this->selectedTicket['requester_files'] ?? []);
-        $this->selectedTicket['assignee_files'] = $this->resolveTicketFileUrls($this->selectedTicket['assignee_files'] ?? []);
-        $this->selectedTicket['target_department_code'] = $ticket->targetDepartment?->code ?? $ticket->effectiveTargetDepartment();
-        $this->selectedTicket['timeline'] = app(TicketInsightsService::class)->ticketTimeline($ticket);
-
-        $ticket->loadMissing('assignee.profile', 'requester.profile');
-        $this->selectedTicket['requester_avatar'] = $this->avatarUrl($ticket->requester);
-        $this->selectedTicket['assignee_avatar'] = $this->avatarUrl($ticket->assignee);
+        $this->selectedTicket = (new TicketPresenter())->snapshot($ticket);
         $this->modalTab = 'request';
-    }
-
-    private function avatarUrl(?User $user): ?string
-    {
-        return $user ? ($user->getProfileImageUrl() ?? $user->getInitialsAvatarUrl()) : null;
-    }
-
-    private function resolveTicketFileUrls(array $files): array
-    {
-        return array_map(
-            fn ($file) => [...(array) $file, 'file_url' => Ticket::resolvePublicAssetUrl($file['file'] ?? null)],
-            $files,
-        );
     }
 
     #[On('ths-ticket-updated')]
@@ -451,9 +468,9 @@ class Main extends Component
         $this->modalTab = $tab;
     }
 
-    private function unratedTicket(): ?Ticket
+    private function unratedTicketId(): ?int
     {
-        return Ticket::awaitingRatingBy(auth()->id())->first();
+        return Ticket::awaitingRatingBy(auth()->id())->value('id');
     }
 
     protected function announceInvalidOn(): array

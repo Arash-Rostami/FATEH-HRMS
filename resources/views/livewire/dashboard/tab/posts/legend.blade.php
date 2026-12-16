@@ -6,8 +6,8 @@
     ];
 
     $pinRows = [
-        ['icon' => 'keep', 'color' => 'tertiary', 'label' => 'اعلان سنجاق‌شده', 'text' => 'در بخش «اعلان سنجاق‌شده»، تازه‌ترین اعلانی را می‌بینید که مدیر سنجاق کرده است. این اعلان برچسب «مهم» دارد. اعلان‌های سنجاق‌شدهٔ دیگر در فهرست می‌مانند.'],
-        ['icon' => 'feed', 'color' => 'primary', 'label' => 'تازه‌ترین‌ها', 'text' => 'اعلان‌ها از جدیدترین به قدیمی‌ترین مرتب شده‌اند. برای تغییر چیدمان، «نمای کارتی» یا «نمای فهرستی» را انتخاب کنید. در گوشی، این گزینه‌ها در منوی «⋯» کنار عنوان هستند. «نمایش بیشتر» هر بار تا ' . convertToPersian('3') . ' اعلان دیگر نشان می‌دهد.'],
+        ['icon' => 'keep', 'color' => 'tertiary', 'label' => 'سنجاق‌شده', 'text' => 'در بخش «سنجاق‌شده»، تازه‌ترین اعلانی را می‌بینید که مدیر سنجاق کرده است. این اعلان برچسب «مهم» دارد. اعلان‌های سنجاق‌شدهٔ دیگر در فهرست می‌مانند.'],
+        ['icon' => 'feed', 'color' => 'primary', 'label' => 'تازه‌ترین‌ها', 'text' => 'اعلان‌ها از جدیدترین به قدیمی‌ترین مرتب شده‌اند. برای تغییر چیدمان، «نمای کارتی» یا «نمای فهرستی» را انتخاب کنید. در گوشی، این گزینه‌ها در منوی «ابزارهای بیشتر» (آیکون شبکهٔ کوچک) کنار عنوان هستند. «نمایش بیشتر» هر بار تا ' . convertToPersian('3') . ' اعلان دیگر نشان می‌دهد.'],
         ['icon' => 'open_in_full', 'color' => 'secondary', 'label' => 'صفحهٔ جزئیات', 'text' => 'با کلیک روی کارت یا «ادامه مطلب»، یک پنل از کنار باز می‌شود: تصویر بزرگ، عنوان، تاریخ، نویسنده و متن کامل. دکمهٔ بزرگ‌نمایی، تصویر را تمام‌صفحه نشان می‌دهد و با ESC یا کلیک بیرون بسته می‌شود.'],
         ['icon' => 'lock', 'color' => 'error', 'label' => 'دسترسی', 'text' => 'اطلاعیهٔ عمومی را همه می‌بینند. اطلاعیهٔ محدود فقط برای همکاران واحدهای مخاطب نمایش داده می‌شود. اطلاعیهٔ غیرفعال از دسترس کاربران خارج می‌شود.'],
         ['icon' => 'bookmark', 'color' => 'secondary', 'label' => 'نشان کردن اعلان', 'text' => 'در فهرست تازه‌ترین‌ها، «نشان کردن» را روی اعلان بزنید. برای دیدن اعلان‌هایی که نشان کرده‌اید، «فقط نشان‌شده‌ها» را روشن کنید. نشان‌ها در همین مرورگر می‌مانند.'],
@@ -22,7 +22,7 @@
 
     $notes = [
         'جستجوی بالای صفحه در عنوان و متن اعلانات انجام می‌شود و هم نوار سنجاق و هم فهرست را محدود می‌کند؛ اعلانی که اجازهٔ دیدنش را ندارید در نتیجه‌ها هم نمی‌آید.',
-        'بخش «اعلان سنجاق‌شده» فقط جدیدترین اعلان سنجاق‌شده را نشان می‌دهد.',
+        'بخش «سنجاق‌شده» فقط جدیدترین اعلان سنجاق‌شده را نشان می‌دهد.',
         'برچسب «جدید» پس از ' . convertToPersian('30') . ' روز از روی اعلان برداشته می‌شود. خود اعلان در فهرست می‌ماند.',
         'خوانده‌شدن فقط با باز کردن صفحهٔ جزئیات ثبت می‌شود؛ کلیک روی زنگوله یا رد کردن آن، اعلان را «دیده شد» نمی‌کند.',
         'نقطهٔ منوی «اعلانات» تا وقتی اعلان تازه و خوانده‌نشده‌ای که به آن دسترسی دارید هست روشن می‌ماند؛ فهرست به‌طور خودکار تا ' . convertToPersian('30') . ' اعلان اول را باز می‌کند؛ اگر اعلان خوانده‌نشده‌ای پایین‌تر بود، «نمایش بیشتر» را بزنید.',
@@ -31,7 +31,7 @@
 @endphp
 
 <div x-data="{ tab: 'pins' }">
-    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl border border-[var(--md-sys-color-outline-variant)]/30">
+    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
         @foreach($tabs as $tab)
             <button
                 type="button"
@@ -57,7 +57,7 @@
                     'error' => 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]',
                 };
             @endphp
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $s['icon'] }}</span>
                 </div>
@@ -79,7 +79,7 @@
                     'error' => 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]',
                 };
             @endphp
-            <div class="flex items-start gap-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container-low)] px-4 py-3">
+            <div class="flex items-start gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-4 py-3">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $chipClasses }}">
                     <span class="material-symbols-rounded text-[16px]">{{ $s['icon'] }}</span>
                 </div>

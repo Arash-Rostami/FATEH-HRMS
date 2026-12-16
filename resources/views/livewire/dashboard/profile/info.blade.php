@@ -10,38 +10,39 @@
       dir="rtl">
 
     {{-- Step Rail --}}
-    <div
-        class="flex items-stretch gap-0 bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)] rounded-2xl overflow-hidden shadow-sm">
+    <div class="relative flex items-center gap-2 overflow-hidden rounded-2xl bg-[var(--md-sys-color-surface)] p-4 shadow-sm sm:gap-3 sm:p-5">
+        <x-ui.card-bar/>
         @foreach($steps as $i => $s)
             <button type="button"
                     @click="setStep({{ $i }})"
-                    class="relative flex-1 flex flex-col items-center justify-center gap-1 py-4 px-2 text-sm font-semibold transition-all duration-200 focus:outline-none group"
-                    :class="step === {{ $i }}
-                        ? 'bg-[var(--md-sys-color-primary)]/10 text-[var(--md-sys-color-primary)]'
-                        : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/50 hover:text-[var(--md-sys-color-on-surface)]'">
-
-                @if($i < 3)
-                    <span class="absolute left-0 top-1/4 h-1/2 w-px bg-[var(--md-sys-color-outline-variant)]/50"></span>
-                @endif
-
-                <span :class="step === {{ $i }} ? 'opacity-100' : 'opacity-0'"
-                      class="absolute bottom-0 right-0 left-0 h-[2px] bg-[var(--md-sys-color-primary)] transition-opacity duration-200"
-                      style="box-shadow: 0 0 8px color-mix(in srgb, var(--md-sys-color-primary) 60%, transparent)"></span>
-
-                <span class="flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold transition-colors"
+                    class="group flex min-w-0 items-center gap-3 text-start transition-colors duration-200 focus:outline-none"
+                    :aria-current="step === {{ $i }} ? 'step' : null">
+                <span class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold transition-colors duration-200"
                       :class="step === {{ $i }}
                           ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
-                          : 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)]'">
-                    {{ $i }}
+                          : (step > {{ $i }}
+                              ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
+                              : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] group-hover:text-[var(--md-sys-color-on-surface)]')">
+                    <span x-show="step <= {{ $i }}">{{ convertToPersian((string) $i) }}</span>
+                    <span x-show="step > {{ $i }}" x-cloak class="material-symbols-rounded text-[20px]">check</span>
+                    @if($stepErrors[$i])
+                        <span wire:key="profile-step-error-{{ $i }}"
+                              class="absolute -top-1.5 -left-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-lg bg-[var(--md-sys-color-error)] px-1 text-[10px] font-bold leading-none text-[var(--md-sys-color-on-error)]">{{ convertToPersian((string) $stepErrors[$i]) }}</span>
+                    @endif
                 </span>
 
-                <span class="hidden sm:block text-[13px] font-bold">{{ $s['label'] }}</span>
-                <span class="hidden md:block text-[10px] font-normal opacity-60 -mt-0.5">{{ $s['sub'] }}</span>
-                @if($stepErrors[$i])
-                    <span wire:key="profile-step-error-{{ $i }}"
-                          class="absolute top-1.5 left-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-md bg-[var(--md-sys-color-error)] px-1 text-[10px] font-bold leading-none text-[var(--md-sys-color-on-error)] shadow ring-2 ring-[var(--md-sys-color-surface)]">{{ convertToPersian($stepErrors[$i]) }}</span>
-                @endif
+                <span class="min-w-0 flex-col"
+                      :class="step === {{ $i }} ? 'flex' : 'hidden sm:flex'">
+                    <span class="truncate text-[13px] font-bold"
+                          :class="step === {{ $i }} ? 'text-[var(--md-sys-color-primary)]' : 'text-[var(--md-sys-color-on-surface)]'">{{ $s['label'] }}</span>
+                    <span class="hidden truncate text-[11px] text-[var(--md-sys-color-on-surface-variant)] md:block">{{ $s['sub'] }}</span>
+                </span>
             </button>
+
+            @unless($loop->last)
+                <span class="h-0.5 min-w-4 flex-1 transition-colors duration-300"
+                      :class="step > {{ $i }} ? 'bg-[var(--md-sys-color-primary)]' : 'bg-[var(--md-sys-color-surface-container-highest)]'"></span>
+            @endunless
         @endforeach
     </div>
 
@@ -52,7 +53,7 @@
          x-transition:enter-end="opacity-100 translate-x-0"
          class="space-y-5">
         <div
-            class="bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)] rounded-2xl overflow-hidden shadow-sm">
+            class="bg-[var(--md-sys-color-surface)] rounded-2xl overflow-hidden shadow-sm">
             <div class="px-4 md:px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/60 flex items-center gap-3">
                 <span class="material-symbols-rounded text-[var(--md-sys-color-primary)] text-xl">person</span>
                 <div>
@@ -65,7 +66,7 @@
 
                     <div class="space-y-3">
                         <div
-                            class="p-4 rounded-xl bg-[var(--md-sys-color-surface-variant)]/40 border border-[var(--md-sys-color-outline-variant)]/50">
+                            class="p-4 rounded-xl bg-[var(--md-sys-color-surface-variant)]/40">
                             <div
                                 class="text-[10px] uppercase tracking-widest font-bold text-[var(--md-sys-color-on-surface-variant)] mb-1">
                                 نام و نام خانوادگی
@@ -74,7 +75,7 @@
                                 class="text-base font-bold text-[var(--md-sys-color-on-surface)]">{{ Auth::user()->name }}</div>
                         </div>
                         <div
-                            class="p-4 rounded-xl bg-[var(--md-sys-color-surface-variant)]/40 border border-[var(--md-sys-color-outline-variant)]/50 flex items-center justify-between">
+                            class="p-4 rounded-xl bg-[var(--md-sys-color-surface-variant)]/40 flex items-center justify-between">
                             <div>
                                 <div
                                     class="text-[10px] uppercase tracking-widest font-bold text-[var(--md-sys-color-on-surface-variant)] mb-1">
@@ -93,7 +94,7 @@
 
                     <div class="relative group mx-auto w-32 h-32">
                         <div
-                            class="relative w-full h-full rounded-2xl overflow-hidden border-2 border-[var(--md-sys-color-outline-variant)] shadow-sm transition-all duration-300 group-hover:shadow-md group-hover:border-[var(--md-sys-color-primary)]/50">
+                            class="relative w-full h-full rounded-2xl overflow-hidden border-2 border-[var(--md-sys-color-outline-variant)] shadow-sm transition-all duration-300 group-hover:border-[var(--md-sys-color-primary)]/30">
                             <x-ui.avatar :image="$form->image ?? null" :existingImage="$existingImage"/>
                         </div>
                         <div wire:loading.delay wire:target="form.image">
@@ -110,14 +111,14 @@
                         @if($existingImage && !$form->image)
                             <button type="button"
                                     wire:click="{{ confirmDialog('confirmAction', 'حذف تصویر پروفایل', 'تصویر فعلی پروفایل حذف می‌شود. بعداً می‌توانید تصویر تازه‌ای بارگذاری کنید.', 'confirm-delete-profile-image', null, 'danger') }}"
-                                    class="absolute -top-2 -left-2 flex items-center justify-center w-8 h-8 rounded-xl bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)] shadow-md hover:scale-110 active:scale-95 transition-transform z-20 border-2 border-[var(--md-sys-color-surface)]">
+                                    class="absolute -top-2 -left-2 flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)] shadow-md hover:scale-110 active:scale-95 transition-transform z-20">
                                 <span class="material-symbols-rounded text-[16px]">delete</span>
                             </button>
                         @endif
 
                         @if($form->image)
                             <button type="button" wire:click="$set('form.image', null)"
-                                    class="absolute -top-2 -left-2 flex items-center justify-center w-8 h-8 rounded-xl bg-[var(--md-sys-color-secondary)] text-[var(--md-sys-color-on-secondary)] shadow-md hover:scale-110 active:scale-95 transition-transform z-20 border-2 border-[var(--md-sys-color-surface)]">
+                                    class="absolute -top-2 -left-2 flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--md-sys-color-secondary)] text-[var(--md-sys-color-on-secondary)] shadow-md hover:scale-110 active:scale-95 transition-transform z-20">
                                 <span class="material-symbols-rounded text-[16px]">close</span>
                             </button>
                         @endif
@@ -139,7 +140,7 @@
          x-transition:enter-end="opacity-100 translate-x-0"
          class="space-y-5">
         <div
-            class="bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)] rounded-2xl overflow-hidden shadow-sm">
+            class="bg-[var(--md-sys-color-surface)] rounded-2xl overflow-hidden shadow-sm">
             <div class="px-4 md:px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/60 flex items-center gap-3">
                 <span class="material-symbols-rounded text-[var(--md-sys-color-primary)] text-xl">badge</span>
                 <div>
@@ -171,6 +172,7 @@
                         prefix="form.birth"
                         :startYear="\Morilog\Jalali\Jalalian::now()->getYear() - 70"
                         :endYear="\Morilog\Jalali\Jalalian::now()->getYear() - 15"
+                        :spaced="false"
                     />
 
                     <x-ui.forms.input label="شماره ملی" name="form.id_card_number" wire:model="form.id_card_number"
@@ -190,7 +192,7 @@
          class="space-y-5">
 
         <div
-            class="bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)] rounded-2xl overflow-hidden shadow-sm">
+            class="bg-[var(--md-sys-color-surface)] rounded-2xl overflow-hidden shadow-sm">
             <div class="px-4 md:px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/60 flex items-center gap-3">
                 <span class="material-symbols-rounded text-[var(--md-sys-color-primary)] text-xl">contact_phone</span>
                 <div>
@@ -232,7 +234,7 @@
         </div>
 
         <div
-            class="bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)] rounded-2xl overflow-hidden shadow-sm">
+            class="bg-[var(--md-sys-color-surface)] rounded-2xl overflow-hidden shadow-sm">
             <div class="px-4 md:px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/60 flex items-center gap-3">
                 <span class="material-symbols-rounded text-[var(--md-sys-color-primary)] text-xl">tune</span>
                 <div>
@@ -299,7 +301,7 @@
                     </div>
 
                     <div
-                        class="col-span-1 md:col-span-3 rounded-xl border border-[var(--md-sys-color-outline-variant)]/60 bg-[var(--md-sys-color-surface-variant)]/20 p-5">
+                        class="col-span-1 md:col-span-3 rounded-xl bg-[var(--md-sys-color-surface-variant)]/20 p-5">
                         <div class="flex items-center gap-2 mb-4">
                             <span
                                 class="material-symbols-rounded text-[var(--md-sys-color-primary)] text-lg">palette</span>
@@ -321,13 +323,12 @@
                                     </label>
                                 @endforeach
 
-                                    <button type="button" @click="expanded = !expanded"
-                                            class="animate-pulse h-10 px-4 min-w-[110px] flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-[var(--md-sys-color-on-primary-container)] bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] hover:text-[var(--md-sys-color-primary)] transition-all hover:scale-110 shadow-sm"
-                                            :title="expanded ? 'نمایش کمتر' : 'نمایش بیشتر'">
+                                    <x-ui.buttons.form variant="tonal" class="min-w-[110px]" @click="expanded = !expanded"
+                                            x-bind:title="expanded ? 'نمایش کمتر' : 'نمایش بیشتر'">
                                          <span class="material-symbols-rounded text-[16px] transition-transform duration-300"
                                                :class="expanded ? 'rotate-180' : ''">expand_more</span>
-                                        <span class="text-sm select-none" x-text="expanded ? 'کمتر' : 'بیشتر'"></span>
-                                    </button>
+                                        <span class="select-none" x-text="expanded ? 'کمتر' : 'بیشتر'"></span>
+                                    </x-ui.buttons.form>
                             </div>
                         </div>
                     </div>
@@ -339,24 +340,17 @@
     {{-- Actions --}}
     <div class="sticky bottom-4 z-30 flex justify-between items-center">
         <div class="flex gap-2">
-            <button type="button"
-                    x-show="step > 1"
-                    @click="prevStep()"
-                    class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)] text-[var(--md-sys-color-on-surface)] text-sm font-bold shadow-md hover:bg-[var(--md-sys-color-surface-variant)] transition-colors">
-                <span class="material-symbols-rounded text-base">arrow_forward</span>
+            <x-ui.buttons.form variant="tonal" icon="arrow_forward" x-show="step > 1" @click="prevStep()" aria-label="مرحله قبل">
                 <span class="hidden md:block">مرحله قبل</span>
-            </button>
-            <button type="button"
-                    x-show="step < maxSteps"
-                    @click="nextStep()"
-                    class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--md-sys-color-secondary)] text-[var(--md-sys-color-on-secondary)] text-sm font-bold shadow-md hover:brightness-110 transition-all">
+            </x-ui.buttons.form>
+            <x-ui.buttons.form variant="primary" x-show="step < maxSteps" @click="nextStep()" aria-label="مرحله بعد">
                 <span class="hidden md:block">مرحله بعد</span>
-                <span class="material-symbols-rounded text-base">arrow_back</span>
-            </button>
+                <span class="material-symbols-rounded text-[20px] leading-none">arrow_back</span>
+            </x-ui.buttons.form>
         </div>
         <div class="rounded-xl p-2">
-            <x-ui.buttons.form type="submit" loading="save" icon="save" variant="primary">
-                ذخیره نهایی اطلاعات
+            <x-ui.buttons.form type="submit" loading="save" icon="task_alt" variant="primary">
+                ذخیره
             </x-ui.buttons.form>
         </div>
     </div>

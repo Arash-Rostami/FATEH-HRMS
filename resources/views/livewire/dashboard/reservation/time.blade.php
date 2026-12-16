@@ -2,10 +2,10 @@
      class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
     @php($durArgs = ($this->policies['min_duration_minutes'] ?? 'null') . ', ' . ($this->policies['max_duration_minutes'] ?? 'null'))
     <div class="md:col-span-2 flex items-center -mb-2">
-        <x-ui.badge variant="info" x-show="durationPreview({{ $durArgs }}).valid" class="!px-1.5 !py-0.5 !text-[10px] gap-1">
+        <x-ui.badge variant="info" x-show="durationPreview({{ $durArgs }}).valid" compact class="gap-1">
             <span class="material-symbols-rounded text-[13px]">hourglass_empty</span><span x-text="durationPreview({{ $durArgs }}).text"></span>
         </x-ui.badge>
-        <x-ui.badge variant="danger" x-show="!durationPreview({{ $durArgs }}).valid" x-cloak class="!px-1.5 !py-0.5 !text-[10px] gap-1">
+        <x-ui.badge variant="danger" x-show="!durationPreview({{ $durArgs }}).valid" x-cloak compact class="gap-1">
             <span class="material-symbols-rounded text-[13px]">hourglass_empty</span><span x-text="durationPreview({{ $durArgs }}).text"></span>
         </x-ui.badge>
     </div>
@@ -28,14 +28,11 @@
                 <span class="material-symbols-rounded text-[16px]">{{ $picker['icon'] }}</span>
                 {{ $picker['label'] }}
             </label>
-            <div class="relative group w-full">
-                <button @click="scrollPrev($el)"
-                        class="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 z-20 w-8 h-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface)]/90 border border-[var(--md-sys-color-outline-variant)] shadow-sm text-[var(--md-sys-color-on-surface)] opacity-0 group-hover:opacity-100 transition-all active:scale-90 translate-x-1/3">
-                    <span class="material-symbols-rounded text-[18px]">chevron_right</span>
-                </button>
+            <div class="flex w-full items-center gap-2">
+                <x-ui.buttons.form variant="none" size="sm-icon" icon="chevron_right" x-on:click="scrollPrev($el)" title="ساعت‌های قبلی" aria-label="ساعت‌های قبلی" class="max-md:hidden shrink-0 bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] hover:brightness-95 transition-all"/>
 
                 <div x-data="{ init() { this.$el.querySelector('[data-first-ok]')?.scrollIntoView({ inline: 'center', block: 'nearest' }) } }"
-                     class="flex gap-2 overflow-x-auto pb-2 snap-x scrollbar-hide no-scrollbar w-full"
+                     class="flex gap-2 overflow-x-auto pb-2 snap-x scrollbar-hide no-scrollbar min-w-0 flex-1"
                      dir="rtl">
                     @foreach($this->availableTimeSlots as $time)
                         @php($isSelected = $picker['activeValue'] === $time ? 'true' : 'false')
@@ -47,10 +44,11 @@
                             wire:key="{{ $picker['type'] }}-time-{{ $time }}"
                             wire:click="{{ $picker['method'] }}('{{ $time }}')"
                             @click="{{ $isStart ? 'pickStart' : 'pickEnd' }}('{{ $time }}')"
+                            aria-pressed="{{ $isSelected }}"
                             :disabled="slotState({{ $slotArgs }}) !== 'ok' || ({{ $guard }})"
                             {{ ($isStart && $firstOk === $time) ? 'data-first-ok' : '' }}
                             :title="slotTitle(slotState({{ $slotArgs }})) || (({{ $guard }}) ? '{{ $guardTitle }}' : '')"
-                            class="shrink-0 px-4 py-2.5 rounded-lg text-sm transition-all duration-300 snap-center border outline-none disabled:opacity-30 disabled:cursor-not-allowed disabled:line-through"
+                            class="shrink-0 px-4 py-2.5 rounded-lg text-sm transition-all duration-300 snap-center outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--md-sys-color-primary)] disabled:opacity-30 disabled:cursor-not-allowed disabled:line-through"
                             :class="slotButtonClass(slotState({{ $slotArgs }}),{{ $isSelected }})"
                             :style="slotButtonStyle(slotState({{ $slotArgs }}),{{ $isSelected }})"
                         >
@@ -59,10 +57,7 @@
                     @endforeach
                 </div>
 
-                <button @click="scrollNext($el)"
-                        class="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 z-20 w-8 h-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-surface)]/90 border border-[var(--md-sys-color-outline-variant)] shadow-sm text-[var(--md-sys-color-on-surface)] opacity-0 group-hover:opacity-100 transition-all active:scale-90 -translate-x-1/3">
-                    <span class="material-symbols-rounded text-[18px]">chevron_left</span>
-                </button>
+                <x-ui.buttons.form variant="none" size="sm-icon" icon="chevron_left" x-on:click="scrollNext($el)" title="ساعت‌های بعدی" aria-label="ساعت‌های بعدی" class="max-md:hidden shrink-0 bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] hover:brightness-95 transition-all"/>
             </div>
         </div>
     @endforeach

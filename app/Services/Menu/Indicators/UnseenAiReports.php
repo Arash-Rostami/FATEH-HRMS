@@ -28,4 +28,9 @@ class UnseenAiReports implements MenuBadge
 
         return $user !== null && AiReport::query()->unseenBy($user->id)->exists();
     }
+
+    public function rev(): ?string
+    {
+        return AiReport::query()->active()->sharedWith((int) auth()->id())->max('id');
+    }
 }

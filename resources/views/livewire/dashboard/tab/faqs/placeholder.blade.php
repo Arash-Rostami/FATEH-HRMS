@@ -1,24 +1,30 @@
-<div class="animate-fade relative w-full max-w-[88rem] mx-auto max-h-[calc(100svh-10rem)] flex flex-col overflow-hidden" dir="rtl" role="status" aria-label="در حال بارگذاری پرسش‌های متداول">
-    <div class="pb-0 shrink-0">
-        <x-ui.title icon="help" title="پرسش‌های متداول">
-            <x-slot:actions>
+@php($faqCards = (session('faqs_view_mode', 'list') === 'card' || tenantOff('faq:list')) && !tenantOff('faq:card'))
+<div class="animate-fade relative w-full max-w-[88rem] mx-auto flex flex-col" dir="rtl" role="status" aria-label="در حال بارگذاری پرسش‌های متداول">
+    <x-ui.title icon="help" title="پرسش‌های متداول">
+        <x-slot:actions>
+            <div class="hidden md:flex items-center gap-2">
+                <x-ui.loaders.skeleton.bar width="w-16" height="h-9" class="!rounded-xl"/>
                 <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>
-                <x-ui.loaders.skeleton.bar width="w-16" height="h-6"/>
-            </x-slot:actions>
-        </x-ui.title>
+                <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>
+            </div>
+            <x-ui.loaders.skeleton.bar width="w-8" height="h-8" class="md:hidden"/>
+            <x-ui.loaders.skeleton.bar width="w-16" height="h-6" class="max-md:hidden"/>
+        </x-slot:actions>
+    </x-ui.title>
 
-        <div class="flex flex-wrap items-center gap-2 mb-4">
-            <x-ui.loaders.skeleton.bar width="w-64" height="h-9"/>
-            <x-ui.loaders.skeleton.bar width="w-24" height="h-9"/>
-            <x-ui.loaders.skeleton.bar width="w-24" height="h-9"/>
-        </div>
-    </div>
-
-    <div class="flex-1 overflow-hidden p-4 md:p-8">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
+    @if($faqCards)
+        <div class="hidden md:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start py-8">
             @for($i = 0; $i < 6; $i++)
                 <x-ui.loaders.skeleton.card :lines="2"/>
             @endfor
         </div>
+    @endif
+
+    <div @class(['space-y-3 py-4 md:py-8', 'md:hidden' => $faqCards])>
+        @for($i = 0; $i < 6; $i++)
+            <div @class(['rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm', 'max-md:hidden' => $i > 3])>
+                <x-ui.loaders.skeleton.avatar-row :lines="2" class="py-4"/>
+            </div>
+        @endfor
     </div>
 </div>

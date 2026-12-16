@@ -17,10 +17,12 @@
             count="{{ $this->userTestCount }}"
         >
             <x-slot:actions>
-                <x-ui.buttons.module-links :active="$activeTab" :tabs="[
-                    ['id' => 'survey', 'icon' => 'poll', 'label' => 'پرسشنامه', 'click' => '$wire.switchTab(\'survey\')'],
-                    ['id' => 'chart', 'icon' => 'bar_chart', 'label' => 'نتایج', 'click' => '$wire.switchTab(\'chart\')'],
-                ]"/>
+                <div class="max-md:hidden">
+                    <x-ui.buttons.module-links :active="$activeTab" :tabs="[
+                        ['id' => 'survey', 'icon' => 'poll', 'label' => 'پرسشنامه', 'click' => '$wire.switchTab(\'survey\')'],
+                        ['id' => 'chart', 'icon' => 'bar_chart', 'label' => 'نتایج', 'click' => '$wire.switchTab(\'chart\')'],
+                    ]"/>
+                </div>
                 <x-ui.buttons.title-more guide="energy">
                     <x-slot:actions>
                         <button
@@ -41,6 +43,11 @@
                         </button>
                     </x-slot:actions>
                     <x-slot:menu>
+                        @if($activeTab === 'chart')
+                            <x-ui.modals.menu-row wire:key="energy-menu-survey" icon="poll" label="پرسشنامه" click="open = false; $wire.switchTab('survey')"/>
+                        @else
+                            <x-ui.modals.menu-row wire:key="energy-menu-chart" icon="bar_chart" label="نتایج" click="open = false; $wire.switchTab('chart')"/>
+                        @endif
                         <x-ui.modals.menu-row icon="notifications" label="راهنمای نشانگر اعلان" click="open = false; $dispatch('open-modal', { name: 'energy-badge-legend' })"/>
                         <x-ui.modals.menu-row icon="help" label="راهنمای پرسشنامه انرژی" click="open = false; $dispatch('open-modal', { name: 'energy-legend' })"/>
                     </x-slot:menu>
@@ -73,10 +80,11 @@
                         $lastIdx = count($qs) - 1;
                     @endphp
 
-                    <div wire:key="energy-survey" class="max-w-2xl mx-auto px-4">
+                    <div wire:key="energy-survey" class="max-w-2xl mx-auto md:px-4">
 
                         <div
-                            class="rounded-2xl border border-[var(--md-sys-color-outline-variant)]/50 bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
+                            class="group relative rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
+                            <x-ui.card-bar/>
                             @include('livewire.dashboard.energy.header')
 
                             @include('livewire.dashboard.energy.answers')

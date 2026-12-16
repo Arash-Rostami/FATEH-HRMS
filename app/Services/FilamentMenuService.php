@@ -21,7 +21,7 @@ final class FilamentMenuService
         return Action::make('dashboard')
             ->label('پنل کاربر')
             ->icon('heroicon-o-squares-2x2')
-            ->url(fn () => route('dashboard'), shouldOpenInNewTab: true);
+            ->url(fn () => route('dashboard'));
     }
 
     public static function preferences(): Action

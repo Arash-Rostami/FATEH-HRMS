@@ -4,7 +4,7 @@
             <span class="material-symbols-rounded text-[20px] font-fill">schedule</span>
         </div>
         <h2 class="text-base font-bold text-[var(--md-sys-color-on-surface)] whitespace-nowrap">
-            تاریخچه من
+            تاریخچه
         </h2>
         <div class="flex-1 h-px bg-[var(--md-sys-color-outline-variant)] min-w-[20px]" style="opacity: 0.5;"></div>
     </div>
@@ -19,17 +19,15 @@
     </div>
 
     <div
-        @class(['bg-[var(--md-sys-color-surface)] rounded-2xl border border-[var(--md-sys-color-outline-variant)] p-2 flex flex-col gap-2 shadow-sm overflow-y-auto'])
-        style="border-color: color-mix(in srgb, var(--md-sys-color-outline-variant) 40%, transparent); max-height: calc(100vh - 15rem);">
+        @class(['bg-[var(--md-sys-color-surface)] rounded-2xl p-2 flex flex-col gap-2 shadow-sm overflow-y-auto'])
+        style="max-height: calc(100vh - 15rem);">
 
         @forelse($this->historyReservations as $reservation)
             <div wire:key="history-{{ $reservation->id }}"
-                 class='group relative flex items-center justify-between p-4 rounded-xl transition-all shadow-[var(--md-sys-elevation-1)] hover:shadow-md border border-transparent hover:border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] hover:bg-[var(--md-sys-color-surface-container-high)] animate-slide-up-fade'
-                 style="border-color: color-mix(in srgb, var(--md-sys-color-outline-variant) 20%, transparent); animation-delay: {{ ($loop->index ?? 0) * 0.05 }}s;">
+                 class='group relative overflow-hidden flex items-center justify-between p-4 rounded-xl transition-colors bg-[var(--md-sys-color-surface-container-highest)] hover:bg-[var(--md-sys-color-surface-variant)] animate-slide-up-fade'
+                 style="animation-delay: {{ ($loop->index ?? 0) * 0.05 }}s;">
 
-                @if($activeHistoryTab === 'upcoming')
-                    <div wire:key="reservation-history-rail" class="absolute right-0 top-1/2 -translate-y-1/2 h-8 w-[4px] rounded-xl bg-[var(--md-sys-color-primary)] opacity-0 group-hover:opacity-100 transition-opacity shadow-[0_2px_8px_color-mix(in_srgb,var(--md-sys-color-primary)_50%,transparent)]"></div>
-                @endif
+                <x-ui.card-bar/>
 
                 <div @class([
                     'flex items-center gap-3 sm:gap-4 pr-2 min-w-0 flex-1',
@@ -39,7 +37,7 @@
                         <a href="{{ $reservation->resource->display_image_url }}" data-fancybox="history-{{ $reservation->id }}"
                            data-caption="{{ $reservation->resource->name }}"
                            aria-label="مشاهده تصویر {{ $reservation->resource->name }}" title="مشاهده تصویر"
-                           class="group/img relative w-10 h-10 sm:w-12 sm:h-12 shrink-0 overflow-hidden rounded-xl bg-[var(--md-sys-color-surface-container-high)] ring-1 ring-[var(--md-sys-color-outline-variant)] transition hover:ring-2 hover:ring-[var(--md-sys-color-primary)]">
+                           class="group/img relative w-10 h-10 sm:w-12 sm:h-12 shrink-0 overflow-hidden rounded-xl bg-[var(--md-sys-color-surface-container-high)] transition">
                             <img src="{{ $reservation->resource->display_image_url }}" alt="" loading="lazy" class="h-full w-full object-cover">
                             <span class="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover/img:opacity-100">
                                 <span class="material-symbols-rounded text-[18px] text-white">zoom_in</span>
@@ -47,7 +45,7 @@
                         </a>
                     @else
                         <div @class([
-                            'w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0 shadow-inner',
+                            'w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0',
                             'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]' => $activeHistoryTab === 'upcoming',
                             'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)]' => $activeHistoryTab !== 'upcoming'
                         ])>
@@ -70,7 +68,7 @@
                             <span class="material-symbols-rounded text-[14px] shrink-0">calendar_today</span>
                             <span class="truncate tracking-wide" title="{{ $reservation->display_time }}">{{ $reservation->display_time }}</span>
                             @if(($reservation->series_count ?? 1) > 1)
-                                <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] text-[9px] font-bold shrink-0" title="سری تکرارشونده — {{ convertToPersian((string) $reservation->series_count) }} رزرو">
+                                <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] text-[10px] font-bold whitespace-nowrap shrink-0" title="رزروهای تکراری — {{ convertToPersian((string) $reservation->series_count) }} رزرو">
                                     <span class="material-symbols-rounded text-[12px]">repeat</span>
                                     {{ convertToPersian((string) $reservation->series_count) }}
                                 </span>
@@ -92,25 +90,31 @@
                     </div>
                 </div>
 
-                <div class="absolute left-0 -top-1 z-20">
+                <div class="absolute left-0 top-1 z-20">
                     <x-dashboard.reminder-trigger :for="$reservation" variant="corner" tooltip-position="right"/>
                 </div>
 
                 @if($activeHistoryTab === 'upcoming' && $reservation->isCancellable())
-                    <button wire:key="reservation-history-action-cancel" x-data
-                            @click="{{ confirmDialog('cancel', $reservation->cancel_warning ? 'لغو سری تکرارشونده' : 'لغو رزرو', $reservation->cancel_warning ?? 'آیا از لغو این رزرو اطمینان دارید؟', $reservation->id, 'dispatch', 'danger') }}"
-                            class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-[var(--md-sys-color-error)] bg-[var(--md-sys-color-error-container)]/0 hover:bg-[var(--md-sys-color-error-container)] opacity-100 lg:opacity-0 group-hover:opacity-100 transition-all focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-error)] shrink-0 ml-1"
-                            title="لغو رزرو">
-                        <span class="material-symbols-rounded text-[18px] sm:text-[20px] font-fill">delete</span>
-                    </button>
+                    <x-ui.buttons.form
+                        variant="none"
+                        size="sm-icon"
+                        icon="delete"
+                        loading="cancel"
+                        wire:key="reservation-history-action-cancel"
+                        x-data=""
+                        x-on:click="{{ confirmDialog('cancel', $reservation->cancel_warning ? 'لغو رزروهای تکراری' : 'لغو رزرو', $reservation->cancel_warning ?? 'آیا از لغو این رزرو اطمینان دارید؟', $reservation->id, 'dispatch', 'danger') }}"
+                        class="text-[var(--md-sys-color-error)] hover:bg-[var(--md-sys-color-error-container)] opacity-100 lg:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity ml-1"
+                        title="لغو رزرو"
+                        aria-label="لغو رزرو"
+                    />
                 @elseif($activeHistoryTab === 'previous')
-                    <div wire:key="reservation-history-action-done" class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-primary-container)]/30 shrink-0 ml-1">
+                    <div wire:key="reservation-history-action-done" class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl flex items-center justify-center text-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-primary-container)]/30 shrink-0 ml-1">
                         <span class="material-symbols-rounded text-[18px] sm:text-[20px]">check</span>
                     </div>
                 @elseif($activeHistoryTab === 'cancelled')
                     <div wire:key="reservation-history-action-cancelled" class="flex flex-col items-center justify-center ml-1">
                         <span @class([
-                            'text-[9px] font-bold px-2 py-0.5 rounded-md',
+                            'text-[10px] font-bold px-2 py-0.5 rounded-lg whitespace-nowrap',
                             'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]' => $reservation->status === 'cancelled_admin',
                             'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)]' => $reservation->status !== 'cancelled_admin'
                         ])>
@@ -119,7 +123,7 @@
                         <span class="material-symbols-rounded text-[18px] sm:text-[20px] text-[var(--md-sys-color-error)] mt-1">block</span>
                     </div>
                 @elseif($activeHistoryTab === 'released')
-                    <div wire:key="reservation-history-action-released" class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-[var(--md-sys-color-on-surface-variant)] bg-[var(--md-sys-color-surface-variant)] shrink-0 ml-1" title="آزادشده">
+                    <div wire:key="reservation-history-action-released" class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl flex items-center justify-center text-[var(--md-sys-color-on-surface-variant)] bg-[var(--md-sys-color-surface-variant)] shrink-0 ml-1" title="آزادشده">
                         <span class="material-symbols-rounded text-[18px] sm:text-[20px]">autorenew</span>
                     </div>
                 @endif
@@ -130,16 +134,11 @@
             </div>
         @endforelse
 
-        @if($this->totalHistoryReservations > count($this->historyReservations))
-            <div wire:key="reservation-history-load-more" class="mt-2 flex justify-center w-full">
-                <x-ui.buttons.load-more
-                    action="loadMoreHistory"
-                    text="موارد بیشتر"
-                    loadingText="..."
-                    icon="expand_more"
-                    class="px-4 py-2 rounded-xl bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] text-xs font-semibold shadow-sm"
-                />
-            </div>
+        @php($paging = $this->historyPaging(count($this->historyReservations)))
+        @if($paging['more'])
+            <x-ui.buttons.load-more page wire:key="reservation-history-load-more" action="loadMoreHistory" />
+        @elseif($paging['capped'])
+            <p wire:key="reservation-history-cap-hint" class="text-center text-xs text-[var(--md-sys-color-on-surface-variant)]">برای دیدن رزروهای قدیمی‌تر، فیلتر یا جست‌وجو را محدودتر کنید</p>
         @endif
     </div>
 </div>

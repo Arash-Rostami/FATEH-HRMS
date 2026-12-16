@@ -4,48 +4,35 @@
 
 <div x-data="sidebar"
      data-declutter-hide
-     @touchstart.passive="handleTouchStart"
-     @touchmove="handleTouchMove"
-     @touchend.passive="handleTouchEnd"
-     class="relative">
+     class="relative max-lg:hidden">
 
     <aside x-cloak x-ref="rail" wire:ignore.self
            @mouseenter="expand"
            @mouseleave="collapse"
-           @scroll.window.passive="kick()"
            @resize.window.passive="resize()"
            @declutter.window="resize()"
            @tab-switched.window="settle()"
            @load.window="resize()"
-           :class="{'w-[84px]': isExpanded, 'w-[8px] md:w-[12px] lg:w-[58px]': !isExpanded, 'focus-dim': $store.focus.active}"
-           class="fixed left-0 z-50 flex flex-col shrink-0 gap-0.5 pt-8 md:gap-1 md:pt-10 lg:pt-0 top-[128px] lg:top-[148px] will-change-transform transition-[width,opacity] duration-700 {{ $ease }}">
-
-        <div @click="toggleExpand"
-             x-show="!isExpanded"
-             x-transition:enter="transition-[opacity,transform,scale] duration-500 delay-200 {{ $ease }}"
-             x-transition:enter-start="opacity-0 scale-0"
-             x-transition:enter-end="opacity-100 scale-100"
-             class="group absolute left-0 flex items-center justify-end w-8 h-16 pr-1.5 transition-[transform,translate,scale,background-color,color,border-color,box-shadow] duration-200 {{ $ease }} border-y border-r cursor-pointer lg:hidden top-1/2 -translate-y-1/2 rounded-r-xl active:scale-95 shadow-[4px_0_20px_var(--md-sys-color-primary)]/10 border-[var(--md-sys-color-outline-variant)]/30 bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]/80 hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)]">
-            <span class="text-base material-symbols-rounded transition-[transform,translate] duration-200 {{ $ease }} group-hover:translate-x-0.5">chevron_right</span>
-        </div>
+           :class="{'w-[84px]': isExpanded, 'w-[58px]': !isExpanded, 'focus-dim': $store.focus.active}"
+           class="fixed left-0 z-50 flex flex-col shrink-0 gap-0.5 top-[148px] will-change-transform transition-[width,opacity] duration-700 {{ $ease }}">
 
         @foreach($navItems as $item)
             @continue(tenantOff($item['id']))
             <a href="{{ $item['href'] }}"
-               target="_blank"
+               wire:navigate
                data-module="{{ $item['module'] }}"
                @mouseenter="setHover('{{ $item['id'] }}')"
                @mouseleave="clearHover()"
-               :class="isExpanded ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-               class="relative flex flex-col lg:flex-auto items-center justify-center min-h-[84px] md:min-h-[100px] lg:min-h-[80px] px-2 py-5 md:py-6 lg:py-2 overflow-hidden cursor-pointer touch-manipulation rounded-r-2xl rounded-l-none lg:translate-x-0 will-change-[transform,translate,scale] transition-[transform,translate,scale,background-color,color,box-shadow] duration-500 {{ $ease }} animate-slide-in-left {{ $item['delay'] }} bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[4px_0_16px_var(--md-sys-color-primary)]/15 active:scale-[0.94] active:shadow-none hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] hover:shadow-[6px_0_24px_var(--md-sys-color-primary)]/20">
+               
+               class="relative flex flex-col flex-auto shadow-sm items-center justify-center min-h-[80px] px-2 py-2 overflow-hidden cursor-pointer touch-manipulation rounded-r-xl rounded-l-none lg:translate-x-0 will-change-[transform,translate,scale] transition-[transform,translate,scale,background-color,color,box-shadow] duration-500 {{ $ease }} animate-slide-in-left {{ $item['delay'] }} bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[4px_0_16px_var(--md-sys-color-primary)]/15 active:scale-[0.94] active:shadow-none hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] hover:shadow-[6px_0_24px_var(--md-sys-color-primary)]/20">
 
-                <span class="mb-2 md:mb-2.5 lg:mb-1.5 transition-[transform,scale,rotate,color,filter] duration-500 {{ $ease }} text-[24px] md:text-[28px] lg:text-[25px] material-symbols-rounded"
+                <span class="mb-1.5 transition-[transform,scale,rotate,color,filter] duration-500 {{ $ease }} text-[25px] material-symbols-rounded"
                       :class="isHovered('{{ $item['id'] }}') ? 'scale-110 rotate-[8deg]' : 'scale-100'"
                       :style="isActive('{{ $item['id'] }}') ? 'color: var(--md-sys-color-on-primary); filter: drop-shadow(0 0 8px rgba(255,255,255,0.5));' : ''">
                     {{ $item['icon'] }}
                 </span>
 
-                <span class="text-[10px] md:text-[14px] lg:text-[13.5px] leading-tight text-center uppercase rotate-180 [writing-mode:vertical-rl] transition-[opacity,letter-spacing,font-weight] duration-300 {{ $ease }}"
+                <span class="text-[13.5px] leading-tight text-center uppercase rotate-180 [writing-mode:vertical-rl] transition-[opacity,letter-spacing,font-weight] duration-300 {{ $ease }}"
                       :class="isHovered('{{ $item['id'] }}') || isActive('{{ $item['id'] }}') ? 'font-bold opacity-100 !tracking-[5px] lg:!tracking-[3px]' : 'font-normal opacity-95 !tracking-[4px] lg:!tracking-[2px]'">
                     {{ $item['label'] }}
                 </span>
@@ -70,14 +57,4 @@
             </a>
         @endforeach
     </aside>
-
-    <div x-show="isExpanded"
-         @click="toggleExpand"
-         x-transition:enter="transition-opacity duration-[400ms] {{ $ease }}"
-         x-transition:enter-start="opacity-0"
-         x-transition:enter-end="opacity-100"
-         x-transition:leave="transition-opacity duration-300 {{ $ease }}"
-         x-transition:leave-start="opacity-100"
-         x-transition:leave-end="opacity-0"
-         class="fixed inset-0 z-40 lg:hidden touch-manipulation bg-gradient-to-r from-black/40 via-black/20 to-transparent"></div>
 </div>

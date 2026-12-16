@@ -8,41 +8,23 @@
         <x-ui.title icon="assignment_turned_in" title="تسک‌شیت">
             <x-slot:actions>
                 @unless($readOnly)
-                    <x-ui.buttons.module-links :tabs="[
-                        ['id' => 'tasks', 'label' => 'برد وظایف', 'icon' => 'dashboard', 'route' => route('tasks')],
-                        ['id' => 'projects', 'label' => 'پروژه‌ها', 'icon' => 'workspaces', 'route' => route('projects')],
-                    ]"/>
+                    <div class="hidden md:block">
+                        <x-ui.buttons.module-links :tabs="[
+                            ['id' => 'tasks', 'label' => 'برد وظایف', 'icon' => 'dashboard', 'route' => route('tasks')],
+                            ['id' => 'projects', 'label' => 'پروژه‌ها', 'icon' => 'workspaces', 'route' => route('projects')],
+                        ]"/>
+                    </div>
 
-                    <div class="flex items-center gap-2 print:hidden">
+                    <div class="hidden md:flex items-center gap-2 print:hidden">
                         <x-ui.hover-popover width="w-72" alignment="top-full left-0 mt-2 origin-top-left">
                             <x-slot:trigger>
-                                <div title="اشتراک‌گذاری گزارش"
-                                     class="flex items-center justify-center w-10 h-10 rounded-xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-highest)] transition-colors">
-                                    <span class="material-symbols-rounded text-[20px]">forward_to_inbox</span>
-                                </div>
+                                <x-ui.buttons.form variant="tonal" size="icon" icon="forward_to_inbox" title="اشتراک‌گذاری گزارش" aria-label="اشتراک‌گذاری گزارش"/>
                             </x-slot:trigger>
 
                             <x-slot:body>
                                 <div class="p-3 flex flex-col gap-3">
-                                    <x-ui.forms.radio label="گیرنده" name="shareTarget" wire:model.live="shareTarget"
-                                                      :options="['boss' => 'مدیر سازمانی', 'other' => 'کاربر دیگر']"/>
-                                    @if($shareTarget === 'other')
-                                        <div wire:key="tasksheet-share-recipient" class="contents">
-                                            <x-ui.forms.select label="گیرندهٔ گزارش" name="shareRecipientId" wire:model="shareRecipientId"
-                                                                icon="person" x-on:change="rememberRecipient($event.target.value)">
-                                                <option value="">انتخاب کنید</option>
-                                                @foreach($this->shareRecipientOptions as $id => $name)
-                                                    <option value="{{ $id }}">{{ $name }}</option>
-                                                @endforeach
-                                            </x-ui.forms.select>
-                                        </div>
-                                    @endif
-                                    <p class="text-[11px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">پیوند گزارش با اعتبار ۷ روز در اعلان‌های گیرنده ثبت می‌شود. برای فرستادن تاریخ‌های دقیق، ابتدا بازهٔ دلخواه را انتخاب کنید.</p>
-                                    <button type="button" wire:click="shareWithManager" @click="open = false"
-                                            wire:loading.attr="disabled" wire:target="shareWithManager"
-                                            class="inline-flex items-center justify-center h-9 rounded-xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] text-xs font-medium">
-                                        ارسال
-                                    </button>
+                                    @include('livewire.dashboard.tasksheet.share-fields', ['sfx' => 'Pop'])
+<x-ui.buttons.form wire:click="shareWithManager" @click="open = false" loading="shareWithManager">ارسال</x-ui.buttons.form>
                                 </div>
                             </x-slot:body>
                         </x-ui.hover-popover>
@@ -52,7 +34,7 @@
                 <x-ui.buttons.title-more guide="tasksheet">
                     <x-slot:actions>
                         @unless($readOnly)
-                            <div class="flex items-center gap-2 print:hidden">
+                            <div class="hidden md:flex items-center gap-2 print:hidden">
                                 <x-ui.buttons.form wire:click="export" wire:loading.attr="disabled" wire:target="export" variant="tonal" size="icon" icon="download" title="خروجی اکسل"/>
                                 <x-ui.buttons.form type="button" variant="tonal" size="icon" icon="print" title="چاپ گزارش"
                                                     x-on:click="printExpandAll()"/>
@@ -78,8 +60,11 @@
                     </x-slot:actions>
                     <x-slot:menu>
                         @unless($readOnly)
+                            <x-ui.modals.menu-row icon="dashboard" label="برد وظایف" :href="route('tasks')" wire:navigate/>
+                            <x-ui.modals.menu-row icon="workspaces" label="پروژه‌ها" :href="route('projects')" wire:navigate/>
                             <x-ui.modals.menu-row icon="download" label="خروجی اکسل" click="open = false; $wire.export()"/>
                             <x-ui.modals.menu-row icon="print" label="چاپ گزارش" click="open = false; printExpandAll()"/>
+                            <x-ui.modals.menu-row icon="forward_to_inbox" label="اشتراک‌گذاری گزارش" click="open = false; $wire.set('isShareOpen', true)"/>
                         @endunless
                         <x-ui.modals.menu-row icon="notifications" label="راهنمای نشانگر اعلان" click="open = false; $dispatch('open-modal', { name: 'tasksheet-badge-legend' })"/>
                         <x-ui.modals.menu-row icon="help" label="راهنمای تسک‌شیت" click="open = false; $dispatch('open-modal', { name: 'tasksheet-legend' })"/>
@@ -93,16 +78,27 @@
             :items="[\App\Services\Menu\BadgeLegendCatalog::get('tasksheet-controller')]"
         />
 
+        @unless($readOnly)
+            <x-ui.modals.action wire:model="isShareOpen" wire:key="tasksheet-share-modal" title="اشتراک‌گذاری گزارش"
+                                content-class="modal-docked" action="shareWithManager" confirm-text="ارسال" cancel-text="انصراف">
+                <div class="modal-inner-card !w-full !max-w-none !p-5 md:!p-6 flex flex-col gap-3" dir="rtl">
+                    @include('livewire.dashboard.tasksheet.share-fields', ['sfx' => 'Modal'])
+                </div>
+            </x-ui.modals.action>
+        @endunless
+
         <x-ui.modals.dialog name="tasksheet-legend" title="راهنمای تسک‌شیت">
             @include('livewire.dashboard.tasksheet.legend')
         </x-ui.modals.dialog>
 
         <p class="text-xs leading-6 text-[var(--md-sys-color-on-surface-variant)]">گزارش کار {{ $this->subject->name }} از برد وظایف و پروژه‌ها؛ شامل کارهای انجام‌شده و کارهای در حال پیگیری.</p>
         @include('livewire.dashboard.tasksheet.header', ['report' => $report, 'presenter' => $presenter, 'windowStart' => $windowStart, 'windowEnd' => $windowEnd])
-        @include('livewire.dashboard.tasksheet.scorecard', ['report' => $report, 'presenter' => $presenter, 'windowStart' => $windowStart, 'windowEnd' => $windowEnd])
-        @include('livewire.dashboard.tasksheet.highlights', ['report' => $report])
-        @include('livewire.dashboard.tasksheet.projects-accordion', ['report' => $report, 'presenter' => $presenter])
-        @include('livewire.dashboard.tasksheet.standalone-accordion', ['report' => $report, 'presenter' => $presenter])
-        @include('livewire.dashboard.tasksheet.activity-accordion')
+        <div class="flex flex-col gap-4 print:gap-3 transition-opacity" wire:loading.class="opacity-60 pointer-events-none" wire:target="setPreset,setCustomRange,toggleBaselineWindow">
+            @include('livewire.dashboard.tasksheet.scorecard', ['report' => $report, 'presenter' => $presenter, 'windowStart' => $windowStart, 'windowEnd' => $windowEnd])
+            @include('livewire.dashboard.tasksheet.highlights', ['report' => $report])
+            @include('livewire.dashboard.tasksheet.projects-accordion', ['report' => $report, 'presenter' => $presenter])
+            @include('livewire.dashboard.tasksheet.standalone-accordion', ['report' => $report, 'presenter' => $presenter])
+            @include('livewire.dashboard.tasksheet.activity-accordion')
+        </div>
     </div>
 </div>

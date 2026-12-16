@@ -66,11 +66,8 @@
                 >
                     <x-ui.buttons.load-more
                         action="loadMore"
-                        text="بارگذاری بیشتر"
-                        loading-text="در حال دریافت..."
                         icon="expand_more"
-                        icon-size="text-sm"
-                        class="whitespace-nowrap text-[11px] font-medium text-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-surface)] px-3 py-2 rounded-xl border border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] hover:border-[var(--md-sys-color-primary)] shadow-sm hover:shadow-md"
+                        rail
                     />
                 </div>
             @endif

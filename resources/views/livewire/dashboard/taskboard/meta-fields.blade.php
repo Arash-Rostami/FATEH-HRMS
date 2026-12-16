@@ -26,15 +26,14 @@
                     </div>
                     @unless($isReadOnly)
                         <button type="button" wire:click="removeMetaKey('{{ $key }}')" title="حذف این اطلاعات"
-                                class="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-error-container)] hover:text-[var(--md-sys-color-error)] transition-colors">
+                                class="shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-error-container)] hover:text-[var(--md-sys-color-error)] transition-colors">
                             <span class="material-symbols-rounded text-base">close</span>
                         </button>
                     @endunless
                 </div>
             @empty
-                <div wire:key="taskboard-form-meta-empty" class="rounded-2xl border border-dashed border-[var(--md-sys-color-outline-variant)]/50 py-8 text-center">
-                    <span class="material-symbols-rounded text-3xl text-[var(--md-sys-color-outline)]">sell</span>
-                    <p class="text-xs text-[var(--md-sys-color-outline)] mt-1">هنوز اطلاعات دلخواهی ثبت نشده است.</p>
+                <div wire:key="taskboard-form-meta-empty" class="contents">
+                    <x-ui.empty icon="sell" title="هنوز اطلاعات دلخواهی ثبت نشده است."/>
                 </div>
             @endforelse
 
@@ -46,10 +45,7 @@
                     <div class="flex-1">
                         <x-ui.forms.input label="متن اطلاعات" name="newMetaValue" wire:model="newMetaValue" dir="auto"/>
                     </div>
-                    <button type="button" wire:click="addMetaKey" wire:loading.attr="disabled" wire:target="addMetaKey"
-                            class="shrink-0 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-all duration-150 hover:brightness-110 active:scale-95 disabled:opacity-40 bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]">
-                        افزودن
-                    </button>
+                    <x-ui.buttons.form size="icon" icon="add" wire:click="addMetaKey" loading="addMetaKey" class="shrink-0 mb-2" aria-label="افزودن" title="افزودن"/>
                 </div>
             @endunless
         </div>
@@ -57,6 +53,6 @@
     @endif
 
     @error('form.meta')
-    <p class="text-xs text-[var(--md-sys-color-error)] animate-pulse px-1">{{ $message }}</p>
+    <p wire:key="taskboard-form-meta-error" class="flex items-center gap-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p>
     @enderror
 </div>

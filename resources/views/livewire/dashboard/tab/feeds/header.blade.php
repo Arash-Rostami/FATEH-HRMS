@@ -14,7 +14,7 @@
 
                 <span
                     title="{{ $feed->category ?? 'عمومی' }}"
-                    class="flex cursor-pointer items-center justify-center rounded-full bg-[var(--md-sys-color-surface)] ring-2 ring-[var(--md-sys-color-surface)] text-[10px] shadow-sm"
+                    class="flex cursor-pointer items-center justify-center rounded-xl bg-[var(--md-sys-color-surface)] ring-2 ring-[var(--md-sys-color-surface)] text-[10px] shadow-sm"
                 >
                     {{ $presenter->categoryEmoji($feed) }}
                 </span>

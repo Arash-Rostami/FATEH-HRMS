@@ -14,7 +14,7 @@
         <div class="flex flex-1 flex-col gap-2">
 
             <!-- Active item -->
-            <div class="flex items-center gap-4 rounded-2xl bg-[var(--md-sys-color-surface-variant)] p-4">
+            <div class="flex items-center gap-4 rounded-2xl bg-[var(--md-sys-color-surface)] p-4 shadow-sm">
                 <div class="h-5 w-5 rounded bg-[var(--md-sys-color-on-surface-variant)]"></div>
                 <div class="h-4 w-28 rounded bg-[var(--md-sys-color-on-surface-variant)]"></div>
             </div>
@@ -78,7 +78,7 @@
             <!-- Right side actions (search + icons) -->
             <div class="flex items-center gap-3">
                 <!-- Search bar – common in enterprise apps -->
-                <div class="hidden h-10 w-72 items-center gap-3 rounded-3xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] px-4 md:flex">
+                <div class="hidden h-10 w-72 items-center gap-3 rounded-2xl bg-[var(--md-sys-color-surface-container-highest)] px-4 md:flex">
                     <x-ui.loaders.skeleton.bar width="w-4" height="h-4" class="!rounded !bg-[var(--md-sys-color-on-surface-variant)]"/>
                     <x-ui.loaders.skeleton.bar width="flex-1" height="h-3.5" class="!rounded !bg-[var(--md-sys-color-on-surface-variant)] opacity-20"/>
                 </div>
@@ -96,22 +96,22 @@
 
             <!-- KPI / Metric cards – 4-column responsive grid (standard for any enterprise dashboard) -->
             <div class="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-                <div class="rounded-3xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-6 shadow-sm">
+                <div class="rounded-2xl bg-[var(--md-sys-color-surface)] p-6 shadow-sm">
                     <x-ui.loaders.skeleton.bar width="w-10" height="h-10" class="mb-4 !rounded-2xl !bg-[var(--md-sys-color-tertiary-container)]"/>
                     <x-ui.loaders.skeleton.bar width="w-20" height="h-8" class="mb-2 !rounded !bg-[var(--md-sys-color-on-surface)] opacity-20"/>
                     <x-ui.loaders.skeleton.bar width="w-28" height="h-4" class="!rounded !bg-[var(--md-sys-color-on-surface-variant)] opacity-30"/>
                 </div>
-                <div class="rounded-3xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-6 shadow-sm">
+                <div class="rounded-2xl bg-[var(--md-sys-color-surface)] p-6 shadow-sm">
                     <x-ui.loaders.skeleton.bar width="w-10" height="h-10" class="mb-4 !rounded-2xl !bg-[var(--md-sys-color-secondary-container)]"/>
                     <x-ui.loaders.skeleton.bar width="w-20" height="h-8" class="mb-2 !rounded !bg-[var(--md-sys-color-on-surface)] opacity-20"/>
                     <x-ui.loaders.skeleton.bar width="w-28" height="h-4" class="!rounded !bg-[var(--md-sys-color-on-surface-variant)] opacity-30"/>
                 </div>
-                <div class="rounded-3xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-6 shadow-sm">
+                <div class="rounded-2xl bg-[var(--md-sys-color-surface)] p-6 shadow-sm">
                     <x-ui.loaders.skeleton.bar width="w-10" height="h-10" class="mb-4 !rounded-2xl !bg-[var(--md-sys-color-primary-container)]"/>
                     <x-ui.loaders.skeleton.bar width="w-20" height="h-8" class="mb-2 !rounded !bg-[var(--md-sys-color-on-surface)] opacity-20"/>
                     <x-ui.loaders.skeleton.bar width="w-28" height="h-4" class="!rounded !bg-[var(--md-sys-color-on-surface-variant)] opacity-30"/>
                 </div>
-                <div class="rounded-3xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-6 shadow-sm">
+                <div class="rounded-2xl bg-[var(--md-sys-color-surface)] p-6 shadow-sm">
                     <x-ui.loaders.skeleton.bar width="w-10" height="h-10" class="mb-4 !rounded-2xl"/>
                     <x-ui.loaders.skeleton.bar width="w-20" height="h-8" class="mb-2 !rounded !bg-[var(--md-sys-color-on-surface)] opacity-20"/>
                     <x-ui.loaders.skeleton.bar width="w-28" height="h-4" class="!rounded !bg-[var(--md-sys-color-on-surface-variant)] opacity-30"/>
@@ -122,7 +122,7 @@
             <div class="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
 
                 <!-- Tabs chart / visualization card -->
-                <div class="lg:col-span-8 rounded-3xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-6">
+                <div class="lg:col-span-8 rounded-2xl bg-[var(--md-sys-color-surface)] p-6 shadow-sm">
                     <div class="mb-6 flex items-center justify-between">
                         <x-ui.loaders.skeleton.bar width="w-40" height="h-6" class="!rounded !bg-[var(--md-sys-color-on-surface)] opacity-20"/>
                         <x-ui.loaders.skeleton.bar width="w-28" height="h-9" class="!rounded-2xl"/>
@@ -140,7 +140,7 @@
                 </div>
 
                 <!-- Side panel (activity / recent items / quick view) -->
-                <div class="lg:col-span-4 rounded-3xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-6">
+                <div class="lg:col-span-4 rounded-2xl bg-[var(--md-sys-color-surface)] p-6 shadow-sm">
                     <x-ui.loaders.skeleton.bar width="w-32" height="h-6" class="mb-6 !rounded !bg-[var(--md-sys-color-on-surface)] opacity-20"/>
                     <div class="space-y-6">
                         <div class="flex gap-4">
@@ -169,7 +169,7 @@
             </div>
 
             <!-- Data table / list view – full width, standard enterprise table -->
-            <div class="rounded-3xl border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] overflow-hidden">
+            <div class="rounded-2xl bg-[var(--md-sys-color-surface)] overflow-hidden shadow-sm">
                 <div class="border-b border-[var(--md-sys-color-outline-variant)] p-6">
                     <div class="flex items-center justify-between">
                         <x-ui.loaders.skeleton.bar width="w-40" height="h-6" class="!rounded !bg-[var(--md-sys-color-on-surface)] opacity-20"/>
@@ -187,21 +187,21 @@
                             <x-ui.loaders.skeleton.bar width="flex-1" height="h-4" class="!rounded opacity-60"/>
                             <x-ui.loaders.skeleton.bar width="w-36" height="h-4" class="!rounded opacity-40"/>
                             <x-ui.loaders.skeleton.bar width="w-28" height="h-4" class="!rounded opacity-40"/>
-                            <x-ui.loaders.skeleton.bar width="w-20" height="h-8" class="!rounded-3xl"/>
+                            <x-ui.loaders.skeleton.bar width="w-20" height="h-8" class="!rounded-2xl"/>
                         </div>
                         <div class="flex items-center justify-between gap-6">
                             <x-ui.loaders.skeleton.bar width="w-10" height="h-4" class="!rounded"/>
                             <x-ui.loaders.skeleton.bar width="flex-1" height="h-4" class="!rounded opacity-60"/>
                             <x-ui.loaders.skeleton.bar width="w-36" height="h-4" class="!rounded opacity-40"/>
                             <x-ui.loaders.skeleton.bar width="w-28" height="h-4" class="!rounded opacity-40"/>
-                            <x-ui.loaders.skeleton.bar width="w-20" height="h-8" class="!rounded-3xl"/>
+                            <x-ui.loaders.skeleton.bar width="w-20" height="h-8" class="!rounded-2xl"/>
                         </div>
                         <div class="flex items-center justify-between gap-6">
                             <x-ui.loaders.skeleton.bar width="w-10" height="h-4" class="!rounded"/>
                             <x-ui.loaders.skeleton.bar width="flex-1" height="h-4" class="!rounded opacity-60"/>
                             <x-ui.loaders.skeleton.bar width="w-36" height="h-4" class="!rounded opacity-40"/>
                             <x-ui.loaders.skeleton.bar width="w-28" height="h-4" class="!rounded opacity-40"/>
-                            <x-ui.loaders.skeleton.bar width="w-20" height="h-8" class="!rounded-3xl"/>
+                            <x-ui.loaders.skeleton.bar width="w-20" height="h-8" class="!rounded-2xl"/>
                         </div>
                     </div>
                 </div>

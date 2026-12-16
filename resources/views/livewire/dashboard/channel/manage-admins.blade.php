@@ -1,6 +1,7 @@
 <x-ui.modals.action
     wire:model="isManageAdminsOpen"
     title="مدیران گروه"
+    content-class="modal-docked"
     action="saveManageAdmins"
     confirm-text="ذخیره"
     cancel-text="انصراف"

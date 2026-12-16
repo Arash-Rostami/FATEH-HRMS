@@ -6,15 +6,13 @@
 <div x-data="status()"
      @open-about-me.window="user = $event.detail.user; aboutMe = $event.detail.aboutMe || {}; $wire.showAboutModal = true;">
 
-    <x-ui.modals.base
+    <x-ui.modals.action
         wire:model="showAboutModal"
-        contentClass="!w-full md:!w-7xl modal-lift relative flex max-h-[90dvh] flex-col overflow-hidden rounded-2xl !p-0 [scrollbar-gutter:auto] [&>.modal-message]:mb-0! [&>.modal-message]:flex [&>.modal-message]:min-h-0 [&>.modal-message]:flex-1 [&>.modal-message]:flex-col [&>.modal-message]:opacity-100! bg-[color-mix(in_srgb,var(--md-sys-color-surface)_92%,transparent)] backdrop-blur-xl dark:bg-[var(--md-sys-color-surface)]">
+        title="درباره من"
+        :readonly="true"
+        content-class="modal-docked !w-full md:!w-7xl">
 
-        <div dir="rtl" class="relative flex min-h-0 flex-1 flex-col overflow-hidden text-start text-sm"
-             x-data="{ ready: false }"
-             x-effect="if (show && !ready) { setTimeout(() => { if (show) ready = true }, 600) } else if (!show) { ready = false }"
-             x-show="ready"
-             x-transition.opacity.duration.300ms>
+        <div dir="rtl" class="modal-inner-card !w-full !max-w-none !p-0 overflow-hidden text-start text-sm">
 
             <header class="relative flex shrink-0 flex-col gap-3 overflow-hidden border-b border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-primary-container)] px-4 py-4 text-[var(--md-sys-color-on-primary-container)] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 sm:py-5">
                 <div class="pointer-events-none absolute inset-0 opacity-[0.07]"
@@ -56,7 +54,7 @@
                 @endif
             </header>
 
-            <div class="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 text-[var(--md-sys-color-on-surface)] sm:p-6"
+            <div class="p-4 text-[var(--md-sys-color-on-surface)] sm:p-6"
                  x-data="{
                     F: [
                         { k: 'movies', i: 'movie', l: 'فیلم، سریال و تئاتر', t: 'tertiary' },
@@ -102,7 +100,7 @@
                             <h4 class="text-sm font-bold text-[var(--md-sys-color-on-surface)]">معرفی کوتاه</h4>
                             <div class="h-px flex-1 bg-[var(--md-sys-color-outline-variant)]/50"></div>
                         </div>
-                        <div class="relative overflow-hidden rounded-2xl border border-[var(--md-sys-color-primary)]/10 bg-[color-mix(in_srgb,var(--md-sys-color-primary-container)_35%,var(--md-sys-color-surface))] p-6 shadow-sm">
+                        <div class="relative overflow-hidden rounded-2xl bg-[color-mix(in_srgb,var(--md-sys-color-primary-container)_35%,var(--md-sys-color-surface))] p-6 shadow-sm">
                             <div class="absolute inset-x-0 top-0 h-[3px] bg-[var(--md-sys-color-primary)] shadow-[0_2px_8px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)]"></div>
                             <span class="material-symbols-rounded font-fill pointer-events-none absolute -bottom-6 -left-6 -rotate-12 text-[160px] text-[var(--md-sys-color-primary)] opacity-[0.04]">format_quote</span>
                             <p class="relative text-pretty text-[15px] font-medium leading-[2.2] text-[var(--md-sys-color-on-surface)]" x-text="aboutMe.bio"></p>
@@ -112,8 +110,8 @@
                     <div x-show="list(extraKeys, aboutMe).length" class="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <template x-for="f in list(extraKeys, aboutMe)" :key="f.k">
                             <article :style="tone(f.t)" :class="f.w && 'md:col-span-2'"
-                                     class="group relative overflow-hidden rounded-2xl border border-[var(--md-sys-color-outline-variant)]/50 bg-[var(--md-sys-color-surface)] p-5 shadow-sm transition-all duration-300 hover:shadow-[0_8px_24px_color-mix(in_srgb,var(--c)_16%,transparent)]">
-                                <div class="absolute inset-x-0 top-0 h-[3px] bg-[var(--c)] opacity-0 shadow-[0_2px_8px_color-mix(in_srgb,var(--c)_40%,transparent)] transition-opacity duration-300 group-hover:opacity-100"></div>
+                                     class="group relative overflow-hidden rounded-2xl bg-[var(--md-sys-color-surface)] p-5 shadow-sm transition-all duration-300">
+                                <x-ui.card-bar/>
                                 <div class="flex items-start gap-4">
                                     <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--b)] text-[var(--f)] transition-transform duration-300 group-hover:scale-105">
                                         <span class="material-symbols-rounded font-fill text-xl" x-text="f.i"></span>
@@ -127,14 +125,8 @@
                         </template>
                     </div>
 
-                    <div x-show="!aboutMe.bio && !list(extraKeys, aboutMe).length" class="flex flex-col items-center justify-center px-4 py-16 text-center">
-                        <div class="mb-6 flex h-24 w-24 items-center justify-center rounded-3xl bg-[var(--md-sys-color-surface-container-high)]">
-                            <span class="material-symbols-rounded font-fill text-[56px] text-[var(--md-sys-color-on-surface-variant)]/60">contact_page</span>
-                        </div>
-                        <h4 class="mb-1 text-lg font-bold text-[var(--md-sys-color-on-surface)]">هنوز اطلاعاتی ثبت نشده است</h4>
-                        <p class="max-w-xs text-xs leading-6 text-[var(--md-sys-color-on-surface-variant)]">
-                            این همکار هنوز بخش "درباره من" پروفایل خود را تکمیل نکرده است.
-                        </p>
+                    <div x-show="!aboutMe.bio && !list(extraKeys, aboutMe).length" x-cloak>
+                        <x-ui.empty icon="contact_page" title="هنوز اطلاعاتی ثبت نشده است" description="این همکار هنوز بخش «درباره من» پروفایل خود را تکمیل نکرده است."/>
                     </div>
 
                     @if($this->aboutMeSkills->isNotEmpty())
@@ -145,7 +137,7 @@
                                 <div class="h-px flex-1 bg-[var(--md-sys-color-outline-variant)]/50"></div>
                                 <span class="{{ $cnt }}">{{ convertToPersian($this->aboutMeSkills->count()) }}</span>
                             </div>
-                            <div class="divide-y divide-[var(--md-sys-color-outline-variant)]/30 overflow-hidden rounded-2xl border border-[var(--md-sys-color-outline-variant)]/50 bg-[var(--md-sys-color-surface)] px-4 shadow-sm">
+                            <div class="divide-y divide-[var(--md-sys-color-outline-variant)]/30 overflow-hidden rounded-2xl bg-[var(--md-sys-color-surface)] px-4 shadow-sm">
                                 @foreach($this->aboutMeSkills as $skillUser)
                                     @include('livewire.dashboard.profile.skill-row', [
                                         'skillUser' => $skillUser,
@@ -161,8 +153,6 @@
 
                 </div>
             </div>
-
-            <div class="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-8 bg-gradient-to-t from-[var(--md-sys-color-surface)] to-transparent"></div>
         </div>
-    </x-ui.modals.base>
+    </x-ui.modals.action>
 </div>

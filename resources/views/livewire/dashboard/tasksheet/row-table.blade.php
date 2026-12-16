@@ -13,7 +13,7 @@
         <div class="flex-1 min-w-0 flex flex-wrap items-center gap-2">
             @if($type === 'project')
                 @php($badge = $presenter->roleBadge($row['role']))
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold {{ $badge['classes'] }}">
+                <span class="inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-lg text-[10px] font-bold {{ $badge['classes'] }}">
                     <span class="material-symbols-rounded text-[12px]">{{ $badge['icon'] }}</span>
                     {{ $badge['label'] }}
                 </span>
@@ -33,7 +33,7 @@
                 @if($type === 'project')
                     @php($health = $presenter->projectHealthChip($row))
                     @if($health)
-                        <span class="inline-flex items-center justify-center w-4 h-4 rounded-md {{ $health['classes'] }}" title="{{ $health['text'] }}">
+                        <span class="inline-flex items-center justify-center w-4 h-4 rounded-lg {{ $health['classes'] }}" title="{{ $health['text'] }}">
                             <span class="material-symbols-rounded text-[11px]">{{ $health['icon'] }}</span>
                         </span>
                     @endif

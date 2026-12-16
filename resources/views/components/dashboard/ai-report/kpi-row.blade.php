@@ -13,7 +13,7 @@
                 'info' => 'bg-[var(--md-sys-color-secondary)]',
                 default => 'bg-[var(--md-sys-color-outline)]',
             })
-            <div class="relative flex flex-col gap-1 p-3.5 rounded-xl bg-[var(--md-sys-color-surface-container-low)] border border-[var(--md-sys-color-outline-variant)]/40 overflow-hidden">
+            <div class="relative flex flex-col gap-1 p-3.5 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] overflow-hidden">
                 <p class="text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] truncate" dir="auto">{{ $item['label'] ?? '' }}</p>
                 <p class="{{ ($block['type'] ?? '') === 'facts' ? 'text-[12.5px] font-bold break-words' : 'text-base font-black tracking-tight break-words tabular-nums' }} text-[var(--md-sys-color-on-surface)]"><bdi>{{ $item['value'] ?? '' }}</bdi></p>
                 @if(filled($item['hint'] ?? null))

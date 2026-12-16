@@ -71,9 +71,9 @@
                     type="button"
                     wire:key="mini-day-{{ $day['date'] }}"
                     wire:click="goToDate('{{ $day['date'] }}')"
-                    @click="pickerOpen = false"
+                    @click="pickerOpen = false; $dispatch('calendar-nav')"
                     @class([
-                        'aspect-square w-full rounded-md flex items-center justify-center text-[10px] font-bold transition-all duration-200',
+                        'aspect-square w-full rounded-lg flex items-center justify-center text-[10px] font-bold transition-all duration-200',
                         'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]' => $day['isSelected'],
                         'bg-[color-mix(in_srgb,var(--md-sys-color-primary)_15%,transparent)] text-[var(--md-sys-color-primary)]' => $day['isToday'] && !$day['isSelected'],
                         'text-[var(--md-sys-color-error)]' => ($index % 7 === 6 || $day['hasHoliday']) && !$day['isSelected'] && !$day['isToday'],

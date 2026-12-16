@@ -15,6 +15,8 @@ use App\Traits\Livewire\FormatsMeters;
 use App\Traits\Livewire\RiskEscalationChip;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
+use DateTimeInterface;
+use Illuminate\Support\Arr;
 
 class TicketPresenter
 {
@@ -39,6 +41,43 @@ class TicketPresenter
         'release' => ['undo', 'bg-[color-mix(in_srgb,var(--md-sys-color-warning-container)_80%,transparent)] text-[var(--md-sys-color-on-warning-container)]'],
     ];
 
+    private const SNAPSHOT_KEYS = [
+        'id', 'request_type', 'request_area', 'request_subject', 'description', 'additional_notes', 'priority', 'status',
+        'requester_id', 'assigned_to', 'completion_deadline', 'completion_date', 'satisfaction_score', 'action_result',
+        'created_at', 'requester_files', 'assignee_files', 'requester', 'assignee', 'replies_count',
+    ];
+
+    public function snapshot(Ticket $ticket): array
+    {
+        $snapshot = Arr::only($ticket->attributesToArray(), self::SNAPSHOT_KEYS);
+        $snapshot['extra'] = Arr::only($ticket->extra ?? [], ['target_department']);
+        $snapshot['requester'] = $ticket->requester?->only(['id', 'name']);
+        $snapshot['assignee'] = $ticket->assignee?->only(['id', 'name']);
+        $snapshot['requester_files'] = $this->fileUrls($snapshot['requester_files'] ?? []);
+        $snapshot['assignee_files'] = $this->fileUrls($snapshot['assignee_files'] ?? []);
+        $snapshot['target_department_code'] = $ticket->targetDepartment?->code ?? $ticket->effectiveTargetDepartment();
+        $snapshot['timeline'] = app(TicketInsightsService::class)->ticketTimeline($ticket);
+
+        $ticket->loadMissing('assignee.profile', 'requester.profile');
+        $snapshot['requester_avatar'] = $this->avatarUrl($ticket->requester);
+        $snapshot['assignee_avatar'] = $this->avatarUrl($ticket->assignee);
+
+        return $snapshot;
+    }
+
+    private function avatarUrl(?User $user): ?string
+    {
+        return $user ? ($user->getProfileImageUrl() ?? $user->getInitialsAvatarUrl()) : null;
+    }
+
+    private function fileUrls(array $files): array
+    {
+        return array_map(
+            fn ($file) => [...(array) $file, 'file_url' => Ticket::resolvePublicAssetUrl($file['file'] ?? null)],
+            $files,
+        );
+    }
+
     public function formatId(?array $ticket): string
     {
         if (!$ticket) return '';
@@ -46,6 +85,11 @@ class TicketPresenter
         $prefix = $ticket['extra']['target_department'] ?? 'T';
 
         return sprintf('%s-%s-%04d', strtoupper($prefix), Carbon::parse($ticket['created_at'])->format('ym'), (int) $ticket['id']);
+    }
+
+    public function isImagePath(?string $path): bool
+    {
+        return in_array(strtolower(pathinfo((string) $path, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp'], true);
     }
 
     public function priorityMeta(string $priority): ?array
@@ -105,7 +149,7 @@ class TicketPresenter
         return $area ? Ticket::getCustomMaterialIconForArea($area, $department) : $fallback;
     }
 
-    public function deadlineChip(\DateTimeInterface|string|null $deadline, \DateTimeInterface|string|null $completionDate, string $status): ?array
+    public function deadlineChip(DateTimeInterface|string|null $deadline, DateTimeInterface|string|null $completionDate, string $status): ?array
     {
         if (!$deadline) {
             return null;
@@ -211,6 +255,49 @@ class TicketPresenter
         return isset(self::SYSTEM_ENTRIES[$kind])
             ? ['icon' => self::SYSTEM_ENTRIES[$kind][0], 'classes' => self::SYSTEM_ENTRIES[$kind][1]]
             : null;
+    }
+
+    private const EFFECTIVENESS = ['5' => 'بسیار مؤثر', '4' => 'مؤثر', '3' => 'خنثی', '2' => 'کم‌اثر', '1' => 'بی‌اثر'];
+
+    public function closingState(Ticket $ticket, bool $canSetEffectiveness): array
+    {
+        $effectiveness = $ticket->effectiveness;
+        $score = (int) $ticket->satisfaction_score;
+        $isRequester = $ticket->requester_id === auth()->id();
+        $level = (int) $effectiveness;
+
+        return [
+            'effectiveness' => $effectiveness,
+            'score' => $score,
+            'isRequester' => $isRequester,
+            'comment' => $ticket->extra['satisfaction_comment'] ?? null,
+            'effectLabels' => self::EFFECTIVENESS,
+            'effectSummary' => isset(self::EFFECTIVENESS[$effectiveness])
+                ? str_repeat('★', $level) . str_repeat('☆', 5 - $level) . ' — ' . self::EFFECTIVENESS[$effectiveness]
+                : '—',
+            'showEffectiveness' => $canSetEffectiveness || $effectiveness,
+            'showRating' => $score > 0 || ($ticket->status === 'closed' && $isRequester),
+        ];
+    }
+
+    public function dayLabel(?CarbonInterface $date): string
+    {
+        return match (true) {
+            $date === null => '—',
+            $date->isToday() => 'امروز',
+            $date->isYesterday() => 'دیروز',
+            default => toJalali($date, 'j F Y'),
+        };
+    }
+
+    public function requesterLabel(array $ticket): string
+    {
+        return ($ticket['requester_id'] ?? null) === auth()->id() ? 'شما' : ($ticket['requester']['name'] ?? '—');
+    }
+
+    public function fileName(array $file): string
+    {
+        return $file['name'] ?? basename((string) ($file['file'] ?? ''));
     }
 
     public function infoState(array $ticket): array

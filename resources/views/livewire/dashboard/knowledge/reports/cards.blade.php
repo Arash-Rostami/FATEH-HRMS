@@ -16,12 +16,12 @@
 
     <div
         x-ref="timeline"
-        class="flex overflow-x-auto overflow-y-hidden snap-x snap-mandatory scrollbar-hide w-full h-full items-center gap-4 px-4 md:px-12 z-10"
+        class="flex overflow-x-auto overflow-y-hidden snap-x snap-mandatory scrollbar-hide w-full h-full items-center gap-4 px-1 md:px-12 z-10"
         style="scroll-behavior: smooth; -webkit-overflow-scrolling: touch;"
     >
         <div
             x-ref="reportContainer"
-            class="w-full h-full flex flex-col md:flex-row overflow-y-auto md:overflow-y-visible md:overflow-x-visible md:snap-x md:snap-mandatory gap-6 scrollbar-hide items-center md:items-stretch transition-all duration-500 ease-in-out"
+            class="w-full h-full flex flex-col md:flex-row overflow-y-auto md:overflow-y-visible md:overflow-x-visible md:snap-x md:snap-mandatory gap-4 scrollbar-hide items-center md:items-stretch transition-all duration-500 ease-in-out"
             :class="showTimeline ? 'md:gap-18 md:py-16' : 'md:gap-12 md:py-8 md:p-4'"
         >
             @foreach ($this->reports as $report)
@@ -30,9 +30,9 @@
                     data-rf="reports-{{ $report->id }}"
                     data-report-id="{{ $report->id }}"
                     x-show="!onlySaved || $store.pinned.isPinned({{ $report->id }}, 'report')"
-                    class="shrink-0 w-[80vw] sm:w-[340px] md:w-[380px] h-[90%] relative group snap-center"
+                    class="shrink-0 w-[80vw] sm:w-[340px] md:w-[400px] h-[90%] relative group snap-center"
                     :class="{
-                        'md:scale-[1.15] z-30': activeId == {{ $report->id }},
+                        'md:scale-[1.08] z-30': activeId == {{ $report->id }},
                         'md:scale-95 z-10': activeId != {{ $report->id }}
                     }"
                 >
@@ -43,11 +43,13 @@
                     />
 
                     <div
-                        class="group relative z-20 h-full w-full rounded-2xl overflow-hidden cursor-pointer shadow-sm border border-[var(--md-sys-color-outline-variant)]/20 bg-[var(--md-sys-color-surface)] transition-all duration-500 flex flex-col hover:shadow-[0_20px_40px_color-mix(in_srgb,var(--md-sys-color-primary)_25%,transparent)]"
-                        @click="if (!$event.target.closest('[data-fancybox]')) { activeReport = {{ json_encode($report->only(['id', 'title', 'description', 'file_type', 'thumbnail']) + ['created_at_formatted' => toJalali($report->created_at, 'j F Y'), 'report_date_formatted' => $report->report_date ? toJalali($report->report_date, 'j F Y') : null]) }}; showModal = true; recordOpen(activeReport) }"
+                        class="group relative z-20 h-full w-full rounded-2xl overflow-hidden cursor-pointer shadow-sm bg-[var(--md-sys-color-surface)] transition-all duration-500 flex flex-col"
+                        role="button" tabindex="0"
+                        @keydown.enter.self="$el.click()" @keydown.space.self.prevent="$el.click()"
+                        @click="if (!$event.target.closest('[data-fancybox]')) openReport(@js($report->summary()))"
                     >
                     {{-- Top accent bar --}}
-                    <div class="absolute top-0 left-0 right-0 h-[3px] bg-[var(--md-sys-color-primary)] z-20 scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-center shadow-[0_2px_8px_color-mix(in_srgb,var(--md-sys-color-primary)_60%,transparent)]"></div>
+                    <x-ui.card-bar/>
 
                     {{-- Image: top 60% --}}
                     <a
@@ -65,13 +67,13 @@
 
                         {{-- File type badge --}}
                         <div class="absolute top-3 right-3 z-10">
-                            <span class="px-3 py-1 rounded-xl text-xs font-bold bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border border-[var(--md-sys-color-outline)] shadow-sm">
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
                                 {{ strtoupper($report->file_type) }}
                             </span>
                         </div>
 
                         {{-- Zoom button --}}
-                        <span class="absolute left-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-md border border-white/10 bg-black/30 text-white/90 shadow-lg opacity-0 group-hover:opacity-100 transition-all hover:bg-black/50 hover:text-white">
+                        <span class="absolute left-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-xl bg-black/55 text-white opacity-0 group-hover:opacity-100 transition-all hover:bg-black/50 hover:text-white">
                             <span class="material-symbols-rounded text-[18px]">open_in_full</span>
                         </span>
                     </a>
@@ -79,8 +81,8 @@
                     {{-- Solid info panel: bottom 40% --}}
                     <div class="flex flex-col justify-between flex-1 px-5 py-4 bg-[var(--md-sys-color-surface)] text-right border-t border-[var(--md-sys-color-outline-variant)]/30">
                         <div>
-                            <h3 class="text-[var(--md-sys-color-on-surface)] text-lg font-bold leading-snug mb-1 line-clamp-2">
-                                {{ $report->title }}
+                            <h3 class="text-[var(--md-sys-color-on-surface)] text-lg font-bold leading-snug mb-1">
+                                <span class="line-clamp-2">{{ $report->title }}</span>
                             </h3>
                             <p class="text-[var(--md-sys-color-on-surface-variant)] text-xs line-clamp-2 leading-relaxed font-light opacity-80">
                                 {{ Str::limit(html_entity_decode(strip_tags($report->description), ENT_QUOTES | ENT_HTML5, 'UTF-8'), 100) }}
@@ -90,7 +92,7 @@
                         <div class="flex justify-between items-center pt-3 border-t border-[var(--md-sys-color-outline-variant)]/20 mt-3">
                             <div class="flex items-center gap-2">
                                 @if($report->pinned)
-                                    <span class="flex items-center gap-1 bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] px-2 py-0.5 rounded-md text-[10px] font-bold">
+                                    <span class="flex items-center gap-1 bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] px-2 py-0.5 rounded-lg text-[10px] font-bold">
                                         <span class="material-symbols-rounded text-[12px] leading-none font-fill rotate-45">keep</span>
                                         سنجاق
                                     </span>
@@ -99,7 +101,7 @@
                                     {{ toJalali($report->report_date ?? $report->created_at, 'j F Y') }}
                                 </span>
                                 @if($report->updated_at && $report->updated_at->gt($report->created_at))
-                                    <span class="flex items-center gap-1 bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] px-2 py-0.5 rounded-md text-[10px] font-medium">
+                                    <span class="flex items-center gap-1 bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] px-2 py-0.5 rounded-lg text-[10px] font-medium">
                                         <span class="material-symbols-rounded text-[12px] leading-none">edit</span>
                                         به‌روز شده
                                     </span>
@@ -107,13 +109,14 @@
                             </div>
                             <div class="flex items-center gap-1">
                                 <x-ui.buttons.bookmark :id="$report->id" scope="report"/>
-                                <button
+                                <x-ui.buttons.form
+                                    variant="ghost"
+                                    size="sm-icon"
+                                    icon="download"
                                     wire:click.stop="download({{ $report->id }})"
-                                    class="flex items-center gap-2 text-[var(--md-sys-color-primary)] hover:text-[var(--md-sys-color-on-primary-container)] bg-[var(--md-sys-color-surface-container-high)] hover:bg-[var(--md-sys-color-primary-container)] px-3 py-1.5 rounded-lg text-sm font-bold transition-all shadow-sm"
-                                >
-                                    <span>دانلود</span>
-                                    <span class="material-symbols-rounded text-sm">download</span>
-                                </button>
+                                    title="دانلود"
+                                    aria-label="دانلود"
+                                />
                             </div>
                         </div>
                     </div>
@@ -122,15 +125,13 @@
             @endforeach
 
             @if($this->hasMorePages)
-                <div wire:key="loader-{{ $this->reports->count() }}"
+                <div wire:key="reports-cards-loader"
                      class="shrink-0 w-full md:w-24 h-full snap-center flex items-center justify-center">
                     <x-ui.buttons.load-more
                         x-show="!onlySaved || !$store.pinned.isEmpty('report')"
                         action="loadMore"
-                        text="بارگذاری بیشتر"
-                        loading-text="در حال دریافت..."
                         icon="expand_more"
-                        class="font-medium text-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-surface)] px-5 py-2.5 rounded-xl border border-[var(--md-sys-color-outline-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] hover:border-[var(--md-sys-color-primary)] shadow-sm hover:shadow-md"
+                        rail
                     />
                 </div>
             @endif
