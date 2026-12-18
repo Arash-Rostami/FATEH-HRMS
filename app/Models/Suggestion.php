@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\SuggestionStage;
 use App\Models\Concerns\HasMenuState;
 use App\Models\Concerns\HasReminders;
 use App\Models\Concerns\HasStageHelpers;
@@ -133,19 +134,46 @@ class Suggestion extends Model
         return $query->whereJsonContains('departments', $code);
     }
 
+    public function scopeVisibleTo(Builder $query, ?User $user = null): Builder
+    {
+        $user ??= auth()->user();
+
+        if (!$user) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        if ($user->isSeniorDecisionMaker()) {
+            return $query;
+        }
+
+        $deptId = $user->profile?->department_id;
+
+        return $query->where(function (Builder $q) use ($user, $deptId) {
+            $q->where($this->qualifyColumn('user_id'), $user->id);
+
+            if ($deptId) {
+                $q->orWhereJsonContains('departments', $deptId)
+                    ->orWhereHas('reviews', fn ($r) => $r
+                        ->where('department_id', 'MA')
+                        ->whereJsonContains('referral', $deptId)
+                    );
+            }
+        });
+    }
+
     public function scopeWithReviewCounts(Builder $query): Builder
     {
         return $query->withCount([
-            'reviews as agree_count' => fn($q) => $q->whereRaw('LOWER(feedback) = ?', ['agree']),
-            'reviews as neutral_count' => fn($q) => $q->whereRaw('LOWER(feedback) = ?', ['neutral']),
-            'reviews as disagree_count' => fn($q) => $q->whereRaw('LOWER(feedback) = ?', ['disagree']),
+            'reviews as agree_count' => fn($q) => $q->where('feedback', 'agree'),
+            'reviews as neutral_count' => fn($q) => $q->where('feedback', 'neutral'),
+            'reviews as disagree_count' => fn($q) => $q->where('feedback', 'disagree'),
         ]);
     }
 
     public static function notifyFields(): array
     {
         return [
-            'stage' => \App\Enums\SuggestionStage::class,
+            'stage' => SuggestionStage::class,
             'priority' => ['low' => 'کم', 'medium' => 'متوسط', 'high' => 'زیاد'],
         ];
     }

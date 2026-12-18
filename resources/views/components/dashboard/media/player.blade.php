@@ -1,10 +1,10 @@
 @props(['part' => 'bar'])
 
 @if($part === 'bar')
-    @php($secondaryButtonClass = 'h-8 w-8 shrink-0 rounded-lg bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-on-surface-variant)] ring-1 ring-inset ring-[var(--md-sys-color-outline-variant)] transition-all hover:bg-[var(--md-sys-color-surface-variant)] active:scale-90')
+    @php($secondaryButtonClass = 'h-8 w-8 shrink-0 rounded-lg bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-on-surface-variant)] transition-all hover:bg-[var(--md-sys-color-surface-variant)] active:scale-90')
 
     <footer
-        {{ $attributes->merge(['class' => 'relative z-[5] flex items-center gap-3 bg-[var(--md-sys-color-surface)] border-t border-[var(--md-sys-color-outline-variant)]/30 shadow-md min-h-16 pb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] px-4']) }}
+        {{ $attributes->merge(['class' => 'relative z-[5] flex items-center gap-3 bg-[var(--md-sys-color-surface)] shadow-[0_-1px_3px_rgb(0_0_0/0.08)] min-h-16 pb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] px-4']) }}
         dir="ltr"
         aria-label="پخش‌کنندهٔ رسانه"
         x-on:fullscreenchange.document="fullscreen = !!document.fullscreenElement"

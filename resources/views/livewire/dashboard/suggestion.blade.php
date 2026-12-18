@@ -1,8 +1,10 @@
+@use('App\Services\Menu\BadgeLegendCatalog')
+
 <div dir="rtl"
-     class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade"
+     class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade-page"
     >
 
-    <div class="max-w-[88rem] mx-auto page-wrapper">
+    <div class="max-w-[88rem] shell-wide mx-auto page-wrapper">
         <x-ui.title
             icon="lightbulb"
             title="پیشنهادات"
@@ -38,7 +40,7 @@
 
         <x-dashboard.modal.badge-legend
             name="suggestion-badge-legend"
-            :items="[\App\Services\Menu\BadgeLegendCatalog::get('suggestion-controller')]"
+            :items="[BadgeLegendCatalog::get('suggestion-controller')]"
         />
 
         <x-ui.modals.dialog name="suggestion-legend" title="راهنمای پیشنهادات">
@@ -50,13 +52,6 @@
         @include('components.dashboard.header.focus-chip')
 
 
-        <div x-data="{ uploading: false, progress: 0 }"
-             x-on:livewire-upload-start="uploading = true"
-             x-on:livewire-upload-finish="uploading = false; progress = 0"
-             x-on:livewire-upload-error="uploading = false; progress = 0"
-             x-on:livewire-upload-progress="progress = $event.detail.progress"
-        >
-
             <div class="flex flex-col md:flex-row gap-4">
                 <aside class="w-full md:w-80 shrink-0">
 
@@ -66,25 +61,29 @@
 
                 <main class="flex-1 min-w-0">
 
+                    <div wire:loading.flex wire:target="openCreate" class="h-full min-h-[480px] flex-col rounded-2xl bg-[var(--md-sys-color-surface)] p-5 shadow-sm md:p-6">
+                        <div class="flex items-start gap-4">
+                            <x-ui.loaders.skeleton.bar width="w-12" height="h-12" class="shrink-0 !rounded-xl"/>
+                            <div class="flex min-w-0 flex-1 flex-col gap-2">
+                                <x-ui.loaders.skeleton.bar width="w-40" height="h-5"/>
+                                <x-ui.loaders.skeleton.bar width="w-56" height="h-3" class="max-md:hidden"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div wire:loading.remove wire:target="openCreate">
                     @includeWhen($panel === 'empty', 'livewire.dashboard.suggestion.empty')
 
                     @includeWhen($panel === 'create', 'livewire.dashboard.suggestion.create')
 
-                    @if($panel === 'detail')
-                        @if($selectedId)
-                            <livewire:dashboard.suggestion.detail
-                                wire:key="detail-{{ $selectedId }}"
-                                :suggestion-id="$selectedId"
-                                lazy="on-load"
-                            />
-                        @else
-                            <div wire:key="suggestion-detail-loading" class="contents">
-                                <x-ui.loaders.spin-badge text="در حال بارگذاری..."/>
-                            </div>
-                        @endif
+                    @if($panel === 'detail' && $selectedId)
+                        <livewire:dashboard.suggestion.detail
+                            wire:key="detail-{{ $selectedId }}"
+                            :suggestion-id="$selectedId"
+                        />
                     @endif
+                    </div>
                 </main>
             </div>
-        </div>
     </div>
 </div>

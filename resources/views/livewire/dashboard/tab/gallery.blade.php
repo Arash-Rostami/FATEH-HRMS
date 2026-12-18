@@ -1,7 +1,7 @@
 <x-ui.scroll-panel
     x-data="gallery()"
     ax-load="visible"
-    class="animate-fade"
+    class="animate-fade-page"
     gap="gap-0"
     dir="rtl"
 >
@@ -45,6 +45,15 @@
             </button>
             </x-slot:actions>
             <x-slot:menu>
+                <div class="max-md:hidden">
+                    <div x-on:click.stop>
+                        @unless(tenantOff('gallery:filmstrip') || tenantOff('gallery:wall'))
+                            <x-ui.modals.menu-row icon="view_carousel" label="نوار فیلم" role="menuitemradio" checked="view === 'filmstrip'" click="if (view !== 'filmstrip') { view = 'filmstrip'; $wire.toggleView('filmstrip') }"/>
+                            <x-ui.modals.menu-row icon="grid_view" label="نمای دیوار" role="menuitemradio" checked="view === 'wall'" click="if (view !== 'wall') { view = 'wall'; $wire.toggleView('wall') }"/>
+                        @endunless
+                        <x-ui.modals.menu-row icon="timeline" label="نمایش یا پنهان‌کردن نوار تاریخ" checked="showTimeline" x-show="view === 'filmstrip'" click="showTimeline = !showTimeline"/>
+                    </div>
+                </div>
                 <x-ui.month-filter-menu :months="$months"/>
                 <div x-on:click.stop>
                     <x-ui.modals.menu-row icon="bookmark" label="فقط نشان‌شده‌ها" checked="onlySaved" click="onlySaved = !onlySaved"/>

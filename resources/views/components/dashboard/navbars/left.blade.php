@@ -19,7 +19,7 @@
         @foreach($navItems as $item)
             @continue(tenantOff($item['id']))
             <a href="{{ $item['href'] }}"
-               wire:navigate
+               wire:navigate.hover
                data-module="{{ $item['module'] }}"
                @mouseenter="setHover('{{ $item['id'] }}')"
                @mouseleave="clearHover()"

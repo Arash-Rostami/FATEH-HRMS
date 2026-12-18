@@ -769,7 +769,7 @@ final class CorrespondencePresenter
     {
         return [
             'report' => 'فرم مکاتبات',
-            'table' => 'جدول مکاتبات',
+            'table' => 'تاریخچه',
         ];
     }
 
@@ -782,7 +782,7 @@ final class CorrespondencePresenter
     {
         $items = [];
         foreach ($this->classicTabs() as $id => $label) {
-            $items[] = ['id' => $id, 'icon' => $id === 'table' ? 'table_rows' : 'edit_note', 'label' => $label];
+            $items[] = ['id' => $id, 'icon' => $id === 'table' ? 'history' : 'edit_note', 'label' => $label];
         }
 
         return $items;

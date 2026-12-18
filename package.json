@@ -49,6 +49,7 @@
         "@tiptap/pm": "^2.27.3",
         "@tiptap/starter-kit": "^2.27.3",
         "material-symbols": "^0.40.2",
+        "pusher-js": "^8.6.0",
         "swiper": "^12.1.4",
         "workbox-cacheable-response": "^7.4.0",
         "workbox-expiration": "^7.4.0"

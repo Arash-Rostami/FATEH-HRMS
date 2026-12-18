@@ -64,7 +64,7 @@
     </x-ui.modals.dialog>
 
     @forelse($rows as $row)
-        <button type="button" wire:key="correspondence-row-{{ $row['id'] }}" wire:click="open({{ (int) $row['id'] }})" class="group relative overflow-hidden w-full text-start rounded-xl shadow-sm px-3 py-2.5 flex flex-col gap-1 {{ $letterId === $row['id'] ? 'border-[var(--md-sys-color-primary)]' : '' }} bg-[var(--md-sys-color-surface-container-highest)]">
+        <button type="button" wire:key="correspondence-row-{{ $row['id'] }}" wire:click="open({{ (int) $row['id'] }})" class="group relative overflow-hidden w-full text-start rounded-xl shadow-sm px-3 py-2.5 flex flex-col gap-1 bg-[var(--md-sys-color-surface-container-highest)]">
             <x-ui.card-bar :active="$letterId === $row['id']"/>
             <span class="flex items-center gap-2 min-w-0">
                 <span class="h-2.5 w-2.5 rounded-full shrink-0 {{ $row['dot'] }}"></span>

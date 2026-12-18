@@ -1,5 +1,5 @@
 <div data-greeting="{{ shortGreeting(auth()->user()?->casual_name ?? '') }}" x-data="home($el.dataset.greeting)"
-     class="home-page animate-fade flex flex-col w-full max-w-[88rem] mx-auto !pt-0 pb-10" dir="rtl" role="status" aria-label="در حال بارگذاری خانه">
+     class="home-page flex flex-col w-full max-w-[88rem] shell-wide mx-auto !pt-0 pb-10" dir="rtl" role="status" aria-label="در حال بارگذاری خانه">
     <x-ui.title icon="home" title="خانه">
         <x-slot:actions>
             <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>

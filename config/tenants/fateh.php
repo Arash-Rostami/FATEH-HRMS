@@ -78,6 +78,8 @@ return array_replace_recursive(require __DIR__ . '/_base.php', [
         'ths:ai' => false,
         'channel:ai' => false,
         'contact:ai' => false,
+        'contact:socket' => false,
+        'channel:socket' => false,
         'feed:ai' => false,
         'ai-report' => false,         // hides the AI report module: route 404, menu, admin resource, badges
         'launchpad' => false,

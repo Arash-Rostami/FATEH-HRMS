@@ -13,8 +13,9 @@ final class AiReportAccessPolicy
         return $user !== null
             && ($report->isOwnedBy($user)
                 || ($report->active
-                    && ($user->hasElevatedRole()
-                        || ($report->isRecipient($user) && $user->isActive() && $report->saved_at !== null && $report->status === AiReport::STATUS_READY))));
+                    && $report->saved_at !== null
+                    && $report->status === AiReport::STATUS_READY
+                    && ($user->hasElevatedRole() || ($report->isRecipient($user) && $user->isActive()))));
     }
 
     public static function canGenerate(?User $user): bool

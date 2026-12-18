@@ -165,7 +165,7 @@ class ProfileForm extends Form
             'birthMonth.required' => 'ماه تولد الزامی است.',
             'birthDay.required' => 'روز تولد الزامی است.',
             'image.image' => 'فایل باید یک تصویر باشد.',
-            'image.max' => 'حجم تصویر نباید بیشتر از ۵ مگابایت باشد.',
+            'image.max' => 'حجم تصویر نباید بیشتر از ' . convertToPersian((string) intdiv((int) config('uploads.image'), 1024)) . ' مگابایت باشد.',
         ];
     }
 

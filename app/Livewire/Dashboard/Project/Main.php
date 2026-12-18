@@ -84,6 +84,20 @@ class Main extends Component
     }
 
     #[Computed]
+    public function projectsSummary(): array
+    {
+        $rows = $this->visibleProjectsWithMembership;
+        $pastDeadline = $rows
+            ->filter(fn($p) => ($deadline = strtotime((string) $p->setting('deadline'))) && $deadline < strtotime('today'))
+            ->pluck('id');
+
+        return [
+            'total' => $rows->count(),
+            'late' => $pastDeadline->isEmpty() ? 0 : Task::whereIn('project_id', $pastDeadline)->where('status', '!=', 'done')->distinct()->count('project_id'),
+        ];
+    }
+
+    #[Computed]
     public function myProjects(): array
     {
         $needle = mb_strtolower(trim($this->search));

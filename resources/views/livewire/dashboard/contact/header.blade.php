@@ -18,12 +18,7 @@
         :class="headerDeclutter ? 'h-0! py-0! overflow-hidden! pointer-events-none! border-b-0! shadow-none!' : ''">
 
     <div class="flex min-w-0 flex-1 items-center gap-3">
-        <button type="button"
-                x-on:click="backToList()"
-                aria-label="بازگشت به لیست گفتگوها"
-                class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl text-[var(--md-sys-color-on-surface-variant)] transition-all duration-150 hover:bg-[var(--md-sys-color-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] active:scale-95 md:hidden">
-            <span class="material-symbols-rounded text-lg leading-none">arrow_forward</span>
-        </button>
+        <x-ui.buttons.form variant="tonal" size="sm-icon" icon="arrow_forward" x-on:click="backToList()" class="md:!hidden" aria-label="بازگشت به لیست گفتگوها"/>
 
         <div class="relative flex-shrink-0">
             <x-dashboard.user-avatar :user="$contact" size="md" :dot="! $archived" :badge="! $archived" />

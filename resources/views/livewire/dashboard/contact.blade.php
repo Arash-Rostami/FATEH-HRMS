@@ -4,6 +4,7 @@
     x-data="contact({ senderId: @js(auth()->id()), smsYear: @js(Jalalian::now()->getYear()) })"
     data-outgoing-sound="{{ asset('build/assets/audio/outgoing.mp3') }}"
     data-incoming-sound="{{ asset('build/assets/audio/incoming.mp3') }}"
+    @if(chatSocketOn('contact')) data-signal="{{ json_encode(['key' => config('broadcasting.connections.reverb.key'), 'host' => config('chat.socket.host'), 'port' => config('chat.socket.port'), 'tls' => config('chat.socket.tls'), 'uid' => auth()->id()]) }}" @endif
     x-on:keydown.ctrl.k.window="focusSearch()"
     x-on:keydown.escape.window="onEscape($event)"
     x-on:smart-edit.window="enhanceFromMenu($event.detail.id, $event.detail.body)"
@@ -11,16 +12,16 @@
     x-on:sms-sent.window="rememberSms($event.detail)"
     role="region"
     aria-label="پیام‌رسان"
-    class="w-full h-[calc(100dvh-60px)] md:h-[max(640px,calc(100dvh-80px))] relative px-4 py-4 md:px-6 md:py-8 overflow-hidden animate-fade"
+    class="w-full h-[calc(100dvh-60px)] md:h-[max(640px,calc(100dvh-80px))] relative px-4 py-4 md:px-6 md:py-8 overflow-hidden animate-fade-page"
    >
 
-    <div class="max-w-[88rem] mx-auto page-wrapper h-full flex flex-col">
+    <div class="max-w-[88rem] shell-full mx-auto page-wrapper h-full flex flex-col">
 
         <div class="contents" data-declutter-title>
         <x-ui.title
             icon="perm_contact_calendar"
             :count="$this->totalStaff"
-            title="مخاطبین (پیام‌رسان)"
+            title="مخاطبین (پیام‌رسان)" short="مخاطبین"
             countLabel="نفر">
             <x-slot:actions>
                 <livewire:dashboard.messaging.switch-tabs active="contacts"/>
@@ -77,18 +78,8 @@
                     @if($this->activeContact)
                         <div wire:key="pane-active" class="contents">
                             @include('livewire.dashboard.contact.header')
-                            <button type="button" x-on:click="toggleHeaderDeclutter()" :aria-pressed="headerDeclutter"
-                                    :aria-label="headerDeclutter ? 'نمایش سربرگ' : 'خلوت‌سازی سربرگ'"
-                                    :title="headerDeclutter ? 'نمایش سربرگ' : 'پنهان‌کردن سربرگ'"
-                                    class="absolute top-4 end-5 z-30 h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] transition-all duration-200 ease-out active:scale-95"
-                                    :class="headerDeclutter ? 'flex' : 'hidden'">
-                                <span class="material-symbols-rounded text-base rotate-90">unfold_more</span>
-                            </button>
-                            <button type="button" x-on:click="backToList()" aria-label="بازگشت به لیست گفتگوها" title="بازگشت به لیست گفتگوها"
-                                    class="absolute top-4 start-5 z-30 h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] transition-all duration-200 ease-out active:scale-95"
-                                    :class="headerDeclutter ? 'flex' : 'hidden'">
-                                <span class="material-symbols-rounded text-base">arrow_forward</span>
-                            </button>
+                            <x-ui.buttons.form wire:key="contact-declutter-show" variant="tonal" size="sm-icon" icon="unfold_more" x-on:click="toggleHeaderDeclutter()" x-show="headerDeclutter" x-cloak x-bind:aria-pressed="headerDeclutter" aria-label="نمایش سربرگ" title="نمایش سربرگ" class="!absolute top-4 end-5 z-30 [&_span]:rotate-90"/>
+                            <x-ui.buttons.form wire:key="contact-declutter-back" variant="tonal" size="sm-icon" icon="arrow_forward" x-on:click="backToList()" x-show="headerDeclutter" x-cloak aria-label="بازگشت به لیست گفتگوها" title="بازگشت به لیست گفتگوها" class="!absolute top-4 start-5 z-30"/>
 
                             <x-ui.decor.chat-pattern x-show="backgroundPattern === 'on'"/>
 
@@ -113,5 +104,8 @@
     @include('livewire.dashboard.messaging.quote-chip')
     @include('livewire.dashboard.messaging.reaction-picker')
     @include('livewire.dashboard.messaging.forward')
+    @if(chatLiveOn('contact'))
+        @include('livewire.dashboard.messaging.outbox')
+    @endif
     <x-ui.modals.sms scope="contact" :templates="$this->smsTemplates" />
 </div>

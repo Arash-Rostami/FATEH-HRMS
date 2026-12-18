@@ -3,8 +3,11 @@
 @php($tabOff = ['tickets' => 'ths', 'agent' => 'mcp'])
 <div dir="rtl" class="relative w-full h-full p-4 md:p-8 overflow-y-auto" role="status" aria-label="در حال بارگذاری پروفایل">
     <div class="max-w-[88rem] mx-auto">
-        <x-ui.title :icon="$onboarding ? 'apartment' : 'person'" :title="$onboarding ? 'آنبوردینگ' : 'پروفایل کاربری'">
+        <x-ui.title :icon="$onboarding ? 'apartment' : 'person'" :title="$onboarding ? 'آنبوردینگ' : 'پروفایل کاربری'" :short="$onboarding ? 'آنبوردینگ' : 'پروفایل'">
             <x-slot:actions>
+                @unless(tenantOff('onboarding'))
+                    <x-ui.loaders.skeleton.bar width="w-24" height="h-8" class="max-sm:!w-8"/>
+                @endunless
                 <div class="hidden md:flex items-center gap-2">
                     @unless($onboarding)
                         <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>

@@ -6,18 +6,17 @@ import sidebarRailMixin from "../mixins/sidebarRail.js";
 import chatScaleMixin from "../mixins/chatScale.js";
 import clipboardMixin from "../mixins/clipboard.js";
 import pasteImageMixin from "../mixins/pasteImage.js";
-import chatBase from "../mixins/chatBase.js";
+import chatBase, { NEAR_BOTTOM_PX } from "../mixins/chatBase.js";
+import chatOutbox from "../mixins/chatOutbox.js";
+import chatSignal from "../mixins/chatSignal.js";
 import fancyboxMixin from "../mixins/fancybox.js";
 import aiEditMixin from "../mixins/aiEdit.js";
 import { smsMemoryMixin } from "../mixins/persistentState.js";
 
 const SCOPE = 'contact';
-const OPEN_POLL_CEILING_MS = 20000;
-const IDLE_POLL_CEILING_MS = 30000;
 const MAX_BODY_LENGTH = 2000;
 const UNDO_TOAST_MS = 4000;
 const SEND_LOCK_RESET_MS = 500;
-const NEAR_BOTTOM_PX = 120;
 const LOAD_OLDER_SCROLL_THRESHOLD = 80;
 const SCROLL_FAB_DISTANCE_THRESHOLD = 200;
 const MSG_VIEWPORT_ID = 'msg-viewport';
@@ -27,20 +26,18 @@ const NEWEST_UNREAD_ATTR = 'data-newest-unread';
 const DATA_RF_MESSAGE_PREFIX = 'message';
 const INPUT_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 const SEARCH_FOCUS_PARAM = 'focus_msg';
-const POLL_FALLBACK_EVERY = 10;
 const TOO_LONG_MSG = 'متن پیام نباید بیشتر از ۲۰۰۰ کاراکتر باشد.';
 
 const RF_ID_OFFSET = DATA_RF_MESSAGE_PREFIX.length + 1;
 const ROW_SEL = `[data-rf^="${DATA_RF_MESSAGE_PREFIX}-"]`;
 const UNREAD_SEL = `[${TOTAL_UNREAD_ATTR}]`;
-const TYPING_SEL = '[data-typing]';
 const EDITABLE_SEL = 'textarea, input, [contenteditable="true"], [contenteditable=""]';
 const INTERACTIVE_SEL = 'a,button,[role="button"],[contenteditable],input,textarea';
 
 const ta = () => document.getElementById(MSG_TEXTAREA_ID);
 
 export default function contact({ senderId = null, smsYear = null } = {}) {
-    let ac, vpAc, vpRo, scrollRaf, selRaf, unreadObs, digest, ticks = 0, selectSeq = 0;
+    let ac, vpAc, vpRo, scrollRaf, selRaf, unreadObs, selectSeq = 0;
 
     return {
         ...maximizeMixin('contact'),
@@ -50,6 +47,8 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
         ...clipboardMixin(),
         ...pasteImageMixin(),
         ...chatBase(SCOPE),
+        ...chatOutbox(SCOPE),
+        ...chatSignal(SCOPE),
         ...fancyboxMixin(),
         ...smsMemoryMixin({ senderId, smsYear }),
         bgOption: 'a',
@@ -58,6 +57,9 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
         quoteChip: { visible: false, x: 0, y: 0, id: null, sender: '', snippet: '' },
 
         init() {
+            let cloning = false;
+            window.Alpine?.skipDuringClone(() => {}, () => { cloning = true; })();
+            if (cloning) return;
             ac = new AbortController();
             const { signal } = ac;
             this.initChatScale(signal);
@@ -104,6 +106,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             }, { signal });
 
             this._draftInit(signal);
+            this._obInit(signal);
 
             this.$wire.on('message-sent', (e) => {
                 this.sending = false;
@@ -184,7 +187,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
 
                     if (this.newBelow > 0 && sh - st - ch < NEAR_BOTTOM_PX / 8) {
                         this.newBelow = 0;
-                        if (this.$wire.focusAnchorId == null) this.$wire.markRead(this.$wire.activeUserId);
+                        if (this.$wire.focusAnchorId == null) this.$wire.markRead(this.$wire.activeUserId)?.catch?.(() => {});
                     }
 
                     const up = st < lastSt;
@@ -211,6 +214,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
                 prevCh = ch;
             });
             vpRo.observe(vp);
+            this._obBind();
         },
 
         _isl() { return this.$wire.$island('messages'); },
@@ -222,66 +226,12 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             return true;
         },
 
-        async _pollTick(force = false) {
-            const fullSidebar = force || ++ticks % POLL_FALLBACK_EVERY === 0;
-            const open = !!this.$wire.activeUserId && !document.hidden;
-            const roomBefore = this.$wire.activeUserId;
-            const lastBefore = open ? this._readLastMessageMarker() : null;
-            const typingBefore = open ? this._readTypingMarker() : null;
-            let changed = false;
-            let unreadRose = false;
-
-            try {
-                const d = await this._pollDigest(force);
-                if (fullSidebar || d !== digest) {
-                    this._riseOnlyMuted();
-                    const unreadBefore = this._readUnread();
-                    await this._sidebar();
-                    digest = d;
-                    const unreadAfter = this._readUnread();
-                    changed = unreadAfter !== unreadBefore;
-                    unreadRose = unreadAfter > unreadBefore;
-                    if (unreadRose && document.hidden) this._ringIncoming(null);
-                }
-
-                if (open) {
-                    const vp = this._msgViewportEl;
-                    const nearBefore = !!vp && vp.scrollHeight - vp.scrollTop - vp.clientHeight < NEAR_BOTTOM_PX;
-                    const topBefore = vp?.scrollTop ?? 0;
-                    await this._refreshThread();
-                    if (roomBefore !== this.$wire.activeUserId) return this._applyPollResult(true, OPEN_POLL_CEILING_MS);
-                    const nearBottom = nearBefore && this._msgViewportEl === vp && vp.scrollTop >= topBefore - 4;
-                    this.autoDirection(ta());
-                    const lastAfter = this._readLastMessageMarker();
-                    if (lastAfter !== lastBefore) this._dropFiles();
-                    const threadChanged = lastAfter !== lastBefore && lastBefore !== null && lastAfter !== null && lastAfter !== this._selfMarker && this._markerAdvanced(lastAfter, lastBefore);
-                    const incoming = threadChanged && !this._lastMessageIsMine();
-                    if (threadChanged) {
-                        if (nearBottom) this.$nextTick(() => this.scrollToBottom(true));
-                        else this.newBelow += this._rowsNewerThan(lastBefore);
-                    }
-                    if (incoming && nearBottom && !document.hidden && this.$wire.focusAnchorId == null) this.$wire.markRead(this.$wire.activeUserId);
-                    if (incoming) this._ringIncoming(this.$wire.activeUserId, lastAfter);
-                    else if (unreadRose && !threadChanged) this._ringIncoming(null);
-                    changed ||= lastAfter !== lastBefore || this._readTypingMarker() !== typingBefore;
-                }
-            } catch {}
-
-            this._applyPollResult(changed, open ? OPEN_POLL_CEILING_MS : IDLE_POLL_CEILING_MS);
-        },
-
-        _sendTypingPing() { return this._isl().pingTyping(); },
-
-        _readUnread() {
-            return parseInt(document.querySelector(UNREAD_SEL)?.getAttribute(TOTAL_UNREAD_ATTR), 10) || 0;
+        _pulseGap(pulse, applied) {
+            return pulse.sv !== applied.sv || (pulse.room === applied.room && pulse.rv !== applied.rv);
         },
 
         _readNewestUnread() {
             return parseInt(document.querySelector(UNREAD_SEL)?.getAttribute(NEWEST_UNREAD_ATTR), 10) || 0;
-        },
-
-        _readTypingMarker() {
-            return document.querySelector(TYPING_SEL)?.getAttribute('data-typing') ?? null;
         },
 
         _readLastMessageMarker() {
@@ -402,13 +352,12 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
                     this.$nextTick(() => {
                         this._bindViewport(); this.scrollToUnread(); this._draftRestore();
                         this.revealRoom();
+                        if (matchMedia('(hover: hover)').matches) ta()?.focus();
                     });
+                    this._repollNow(false);
                     return this._sidebar();
                 })
-                .then(() => {
-                    if (seq !== selectSeq) return;
-                    if (matchMedia('(hover: hover)').matches) this.$nextTick(() => ta()?.focus());
-                });
+                .catch(() => {});
         },
 
         resetUI() {
@@ -443,8 +392,8 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             this.quoteChip.visible = false;
             this.openActionsId = null;
 
-            this.$wire.replyTo(id);
-            this.$wire.cancelEdit();
+            this.$wire.replyTo(id)?.catch?.(() => {});
+            this.$wire.cancelEdit()?.catch?.(() => {});
             this.$nextTick(() => ta()?.focus());
         },
 
@@ -543,6 +492,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
 
         async sendMessage() {
             if (this._switching) return;
+            if (this._obTry()) return;
             if (this.sending) {
                 this._queuedSend = ta()?.value?.trim() ? this.$wire.activeUserId : null;
                 return;

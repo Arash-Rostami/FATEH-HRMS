@@ -1,5 +1,5 @@
 @use('App\Models\Project')
-<aside class="chat-scale flex-shrink-0 flex flex-col overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.2,0,0,1)] md:flex w-full md:w-[320px] lg:w-[360px] bg-[var(--md-sys-color-surface)]"
+<aside class="chat-scale flex-shrink-0 flex flex-col overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.2,0,0,1)] md:flex w-full md:w-[320px] lg:w-[360px] bg-[var(--md-sys-color-surface)] border-l border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]"
        :class="{ 'hidden': mobileShowChat, 'sb-collapsed': sbCollapsed, 'animate-sidebar-slide': sbSlide }"
        aria-label="لیست پروژه‌ها">
 
@@ -33,10 +33,16 @@
                         <span class="material-symbols-rounded text-[14px]" x-text="$store.sound.isAllMuted('project') ? 'volume_off' : 'volume_up'"></span>
                     </button>
                 @endif
-                <a href="{{ route('tasksheet', ['project' => $activeProjectId]) }}" wire:navigate title="گزارش کارکرد من" aria-label="گزارش کارکرد من"
-                   class="sb-fade w-6 h-6 rounded-lg flex items-center justify-center transition-all bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary)] hover:text-[var(--md-sys-color-on-primary)] active:scale-90">
-                    <span class="material-symbols-rounded text-[14px]">assignment_turned_in</span>
-                </a>
+                <button type="button" x-show="$store.push.supported" x-cloak
+                        x-on:click="$store.push.toggle('project')"
+                        :aria-pressed="$store.push.isEnabled('project')"
+                        :aria-label="$store.push.isEnabled('project') ? 'غیرفعال کردن اعلان مرورگر' : 'فعال کردن اعلان مرورگر'"
+                        :title="$store.push.isEnabled('project') ? 'خاموش‌کردن اعلان مرورگر' : 'روشن‌کردن اعلان مرورگر'"
+                        class="sb-fade w-6 h-6 rounded-lg flex items-center justify-center transition-all bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] active:scale-90"
+                        :class="$store.push.isEnabled('project') ? '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' : 'hover:brightness-95'">
+                    <span class="material-symbols-rounded text-[14px]"
+                          x-text="$store.push.isEnabled('project') ? 'notifications_active' : 'notifications_off'"></span>
+                </button>
                 <button type="button" x-on:click="$wire.openCreate()" title="ایجاد پروژه جدید" aria-label="ایجاد پروژه جدید"
                         class="sb-fade w-6 h-6 rounded-lg flex items-center justify-center transition-all bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary)] hover:text-[var(--md-sys-color-on-primary)] active:scale-90">
                     <span class="material-symbols-rounded text-[14px]">add</span>
@@ -63,8 +69,8 @@
                     role="option" tabindex="0" aria-selected="{{ $activeProjectId === $project['id'] ? 'true' : 'false' }}"
                     :style="{ order: $store.pinned.isPinned({{ $project['id'] }}, 'project') ? -1 : 0 }"
                     @class([
-                        'sb-row group ripple-effect relative isolate w-full shrink-0 flex items-center gap-3 px-4 py-2.5 text-right transition-all duration-200 cursor-pointer rounded-xl',
-                        'bg-[color-mix(in_srgb,var(--md-sys-color-primary-container)_40%,transparent)]' => $activeProjectId === $project['id'],
+                        'sb-row group ripple-effect relative isolate w-full shrink-0 flex items-center gap-3 px-4 py-2.5 text-right transition-all duration-200 cursor-pointer rounded-md',
+                        'bg-[color-mix(in_srgb,var(--md-sys-color-primary-container)_40%,transparent)] border-r-2 border-[var(--md-sys-color-primary)] rounded-r-none' => $activeProjectId === $project['id'],
                         'hover:bg-[var(--md-sys-color-surface-variant)]' => $activeProjectId !== $project['id'],
                     ])>
 

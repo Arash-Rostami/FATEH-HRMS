@@ -45,7 +45,11 @@ class CorrectLetterAction
 
         $letter->subject = $subject;
         $letter->their_number = LetterRules::plain($fields['their_number'] ?? '', 64);
-        $letter->their_date = LetterRules::checkedDate($date, 'theirDate');
+        try {
+            $letter->their_date = LetterRules::checkedDate($date, 'theirDate');
+        } catch (ValidationException) {
+            throw LetterRules::fail('correction.their_date', 'invalid_value');
+        }
         $spec['sender'] = LetterBody::senderBlock($fields['sender'] ?? '', is_array($spec['sender'] ?? null) ? $spec['sender'] : []);
         $letter->spec = $spec;
     }

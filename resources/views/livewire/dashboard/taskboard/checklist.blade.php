@@ -323,7 +323,7 @@
                                    :error="collect([...$errors->get('form.attachments*'), ...$errors->get('attachments*')])->flatten()->all()"
                                    remove="removeAttachment"
                                    clear="$set('form.attachments', [])" />
-                <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 mt-1">می‌توانید تا ۵ فایل پیوست داشته باشید. فایل‌های قبلی هم در این تعداد حساب می‌شوند. حجم هر تصویر یا فایل PDF، Word و Excel حداکثر {{ convertToPersian((string) (config('uploads.document') / 1024)) }} مگابایت است. برای حذف فایل قبلی، آن را بردارید و تغییرات را ذخیره کنید.</p>
+                <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 mt-1">می‌توانید تا {{ convertToPersian((string) config('uploads.max_files.form')) }} فایل پیوست داشته باشید. فایل‌های قبلی هم در این تعداد حساب می‌شوند. حجم هر تصویر یا فایل PDF، Word و Excel حداکثر {{ convertToPersian((string) (config('uploads.document') / 1024)) }} مگابایت است. برای حذف فایل قبلی، آن را بردارید و تغییرات را ذخیره کنید.</p>
 
                 </div>
             @endunless

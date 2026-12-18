@@ -1,23 +1,21 @@
 <div dir="rtl"
      x-data="dms()"
      @keydown.escape.window="onEscape($event)"
-     class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade"
+     class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade-page"
     >
 
-    <div class="max-w-[88rem] mx-auto page-wrapper">
+    <div class="max-w-[88rem] shell-wide mx-auto page-wrapper">
 
         <x-ui.title
             icon="folder_open"
-            :title="$activeTab === 'systematic' ? 'مدیریت اسناد' : 'مدیریت اسناد (سوابق)'"
+            :title="$activeTab === 'systematic' ? 'مدیریت اسناد' : 'مدیریت اسناد (سوابق)'" :short="$activeTab === 'systematic' ? 'اسناد' : 'سوابق'"
             :count="$this->totalDocs"
             countLabel="سند">
             <x-slot:actions>
-                <div wire:key="dms-title-links" class="max-sm:hidden">
-                    <x-ui.buttons.module-links :active="$activeTab" :tabs="[
-                        ['id' => 'systematic', 'label' => 'اسناد', 'icon' => 'description', 'route' => route('dms', ['tab' => 'systematic'])],
-                        ['id' => 'non_systematic', 'label' => 'سوابق', 'icon' => 'history', 'route' => route('dms', ['tab' => 'non_systematic'])],
-                    ]"/>
-                </div>
+                <x-ui.buttons.module-links :active="$activeTab" :tabs="[
+                    ['id' => 'systematic', 'label' => 'اسناد', 'icon' => 'description', 'route' => route('dms', ['tab' => 'systematic'])],
+                    ['id' => 'non_systematic', 'label' => 'سوابق', 'icon' => 'history', 'route' => route('dms', ['tab' => 'non_systematic'])],
+                ]"/>
                 <x-ui.buttons.title-more guide="dms">
                     <x-slot:actions>
                         <x-ui.buttons.form variant="tonal" size="sm-icon" icon="notifications"
@@ -28,9 +26,9 @@
                                            @click="$dispatch('open-modal', { name: 'dms-status-legend' })"/>
                     </x-slot:actions>
                     <x-slot:menu>
-                        <div wire:key="dms-menu-links" class="contents sm:hidden">
-                            <x-ui.modals.menu-row icon="description" label="اسناد" :href="route('dms', ['tab' => 'systematic'])"/>
-                            <x-ui.modals.menu-row icon="history" label="سوابق" :href="route('dms', ['tab' => 'non_systematic'])"/>
+                        <div wire:key="dms-menu-links" class="hidden" data-declutter-menu-links>
+                            <x-ui.modals.menu-row :icon="$activeTab === 'systematic' ? 'history' : 'description'" :label="$activeTab === 'systematic' ? 'سوابق' : 'اسناد'"
+                                                  :href="route('dms', ['tab' => $activeTab === 'systematic' ? 'non_systematic' : 'systematic'])" wire:navigate/>
                         </div>
                         <x-ui.modals.menu-row icon="notifications" label="راهنمای نشانگر اعلان" click="open = false; $dispatch('open-modal', { name: 'dms-badge-legend' })"/>
                         <x-ui.modals.menu-row icon="help" label="راهنمای وضعیت سند" click="open = false; $dispatch('open-modal', { name: 'dms-status-legend' })"/>

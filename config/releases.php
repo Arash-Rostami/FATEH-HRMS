@@ -30,4 +30,5 @@ return collect([
     'launchpad-apps',                      // β.26
     'messaging-sibling-nav',               // β.27
     'agent-and-messaging',                 // β.28
+    'panel-consistency-and-messaging',     // β.29
 ])->mapWithKeys(fn (string $id) => [$id => require __DIR__."/releases/{$id}.php"])->all();

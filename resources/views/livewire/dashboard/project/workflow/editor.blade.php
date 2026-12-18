@@ -111,7 +111,7 @@
     </div>
 
     <!-- Actions / Footer -->
-    <div class="flex items-center justify-between pt-2 border-t border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)] mt-2">
+    <div class="flex items-center justify-end gap-2 pt-2 border-t border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)] mt-2">
         <x-ui.buttons.form wire:click="addStep" variant="tonal" icon="add">افزودن مرحله</x-ui.buttons.form>
 
         <x-ui.buttons.form type="button" wire:click="saveWorkflow" icon="task_alt">

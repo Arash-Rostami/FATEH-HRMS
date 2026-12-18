@@ -66,6 +66,16 @@ class FortifyServiceProvider extends ServiceProvider
             Limit::perMinute(300)->by($request->ip()),
         ]);
 
+        RateLimiter::for('chat-send', fn (Request $request) => [
+            Limit::perMinute(60)->by((string) ($request->user()?->id ?? $request->ip())),
+            Limit::perMinute(1200)->by($request->ip()),
+        ]);
+
+        RateLimiter::for('chat-pulse', fn (Request $request) => [
+            Limit::perMinute(60)->by((string) ($request->user()?->id ?? $request->ip())),
+            Limit::perMinute(8000)->by($request->ip()),
+        ]);
+
         RateLimiter::for('two-factor', function (Request $request) {
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
         });

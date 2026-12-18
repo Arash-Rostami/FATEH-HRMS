@@ -27,7 +27,7 @@
 
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         @foreach($tiles as $tile)
-            <div class="rounded-xl bg-[var(--md-sys-color-surface-container-low)] px-3.5 py-3 flex flex-col gap-1 animate-slide-up-fade animate-delay-{{ $loop->index * 100 }}">
+            <div class="rounded-xl bg-[var(--md-sys-color-surface-container-low)] px-3.5 py-3 flex flex-col gap-1">
                 <div class="flex items-center gap-1.5 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">
                     <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-primary)]">{{ $tile['icon'] }}</span>
                     {{ $tile['label'] }}
@@ -65,7 +65,7 @@
         @endforeach
 
         @foreach($plainTiles as $tile)
-            <div class="rounded-xl bg-[var(--md-sys-color-surface-container-low)] px-3.5 py-3 flex flex-col gap-1 animate-slide-up-fade animate-delay-{{ (count($tiles) + $loop->index) * 100 }}">
+            <div class="rounded-xl bg-[var(--md-sys-color-surface-container-low)] px-3.5 py-3 flex flex-col gap-1">
                 <div class="flex items-center gap-1.5 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">
                     <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-on-surface-variant)]">{{ $tile['icon'] }}</span>
                     {{ $tile['label'] }}
@@ -82,7 +82,7 @@
         <div wire:key="tasksheet-priority-chips" class="flex flex-wrap items-center gap-2">
             <span class="text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">کارهای انجام‌شده به تفکیک اولویت:</span>
             @foreach($priorityChips as $chip)
-                <span wire:key="tasksheet-priority-chip-{{ crc32($chip['label']) }}" class="inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-bold {{ $chip['classes'] }} animate-slide-up-fade animate-delay-{{ $loop->index * 100 }}">
+                <span wire:key="tasksheet-priority-chip-{{ crc32($chip['label']) }}" class="inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-bold {{ $chip['classes'] }}">
                     {{ $chip['label'] }}
                     <span>{{ convertToPersian($chip['count']) }}</span>
                 </span>

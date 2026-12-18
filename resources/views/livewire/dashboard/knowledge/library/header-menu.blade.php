@@ -13,10 +13,6 @@
         </button>
     </x-slot:trigger>
     <x-slot:content>
-        <x-ui.modals.menu-row icon="menu_book" label="کتابخانه" :href="route('knowledge', ['tab' => 'reports'])" wire:navigate/>
-        @unless(tenantOff('ai-report'))
-            <x-ui.modals.menu-row icon="article" label="گزارش ساز هوشمند" :href="route('ai-report')" wire:navigate/>
-        @endunless
         <div class="px-2 pt-1.5 pb-1" x-on:click.stop>
             <p class="mb-1 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">اندازهٔ آیکون‌ها و دکمه‌ها</p>
             <x-ui.buttons.chat-scale spread/>

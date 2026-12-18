@@ -5,7 +5,6 @@ namespace App\Livewire\Dashboard\Knowledge\Actions;
 use App\Models\KnowledgeProgress;
 use App\Models\Media;
 use App\Models\User;
-use App\Services\Cache\ModelCacheVersion;
 use App\Services\Menu\StateService;
 use Illuminate\Support\Facades\DB;
 
@@ -33,7 +32,6 @@ class SaveProgressAction
 
         $stamp = now()->format('Y-m-d H:i:s');
         $mediaRows = [];
-        $durations = [];
 
         foreach ($parsed as $item) {
             $row = $playable->get($item['id']);
@@ -43,35 +41,23 @@ class SaveProgressAction
             }
 
             $sent = self::sane($item['duration']);
+            $sent = $sent !== null && $sent >= 10 && $sent >= $item['position'] ? $sent : null;
             $stored = $row->duration_seconds >= 1 ? $row->duration_seconds : null;
             $built = self::build($user->id, $item, $existing->get('media:'.$item['id']), $stored ?? $sent, $stamp, 'media_id');
 
             if ($built !== null) {
                 $mediaRows[] = $built;
             }
-
-            if ($stored === null && $sent !== null && $sent >= 10 && $sent >= (int) ($item['position'] ?? 0)) {
-                $durations[$item['id']] = $sent;
-            }
         }
 
         $firstPlay = array_filter($mediaRows, fn (array $row) => !$existing->has('media:'.$row['media_id'])) !== []
             && StateService::lit($user->id, 'media-controller');
 
-        $write = function () use ($mediaRows, $durations, $firstPlay) {
-            self::upsert('media_id', $mediaRows);
+        self::upsert('media_id', $mediaRows);
 
-            if ($firstPlay) {
-                DB::afterCommit(fn () => StateService::flush());
-            }
-
-            if ($durations !== []) {
-                Media::writeSystemDurations($durations);
-                DB::afterCommit(fn () => ModelCacheVersion::bump(Media::class));
-            }
-        };
-
-        $durations !== [] ? DB::transaction($write) : $write();
+        if ($firstPlay) {
+            DB::afterCommit(fn () => StateService::flush());
+        }
 
         return count($mediaRows);
     }

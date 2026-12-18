@@ -3458,15 +3458,17 @@ class ProfileTest extends TestCase
 
         $empty = Livewire::actingAs($user)->test(Agent::class);
         $empty->assertSee('راهنمای اتصال');
-        $this->assertStringContainsString('wire:key="profile-agent-guide" x-data="{ open: false }"', $empty->html());
-        $this->assertStringNotContainsString('open: true', $empty->html());
+        $this->assertStringContainsString('wire:key="profile-agent-guide"', $empty->html());
+        $this->assertStringContainsString('x-data="{ toolsOpen: false }"', $empty->html());
+        $this->assertStringNotContainsString('toolsOpen: true', $empty->html());
 
         $user->createToken('mine', ['contact:read'], now()->addDays(5));
 
         $filled = Livewire::actingAs($user)->test(Agent::class);
         $filled->assertSee('راهنمای اتصال');
-        $this->assertStringContainsString('wire:key="profile-agent-guide" x-data="{ open: false }"', $filled->html());
-        $this->assertStringNotContainsString('open: true', $filled->html());
+        $this->assertStringContainsString('wire:key="profile-agent-guide"', $filled->html());
+        $this->assertStringContainsString('x-data="{ toolsOpen: false }"', $filled->html());
+        $this->assertStringNotContainsString('toolsOpen: true', $filled->html());
     }
 
     public function test_the_agent_tab_wears_the_ai_signature_only_while_mcp_is_on(): void
@@ -3926,7 +3928,7 @@ class ProfileTest extends TestCase
 
         $html = Livewire::actingAs($this->agentUser())->test(Agent::class)->html();
 
-        $chips = fn (string $html, string $text): int => preg_match_all('/!text-\[10px\][^<]{0,240}?>\s*' . preg_quote($text, '/') . '\s*<\/span>/u', $html);
+        $chips = fn (string $html, string $text): int => preg_match_all('/ text-\[10px\][^<]{0,240}?>\s*' . preg_quote($text, '/') . '\s*<\/span>/u', $html);
 
         $this->assertStringContainsString("x-bind:disabled=\"locked('announce')\"", $html);
         $this->assertSame($options->reject()->count(), $chips($html, 'فقط خواندن'));

@@ -1,4 +1,6 @@
 @php
+    $mbImage = convertToPersian((string) intdiv((int) config('uploads.image'), 1024));
+    $mbDoc = convertToPersian((string) intdiv((int) config('uploads.document'), 1024));
     $fields = [
         [
             'icon' => 'label',
@@ -58,13 +60,13 @@
             'icon' => 'image',
             'label' => 'تصویر جلد',
             'tag' => 'اختیاری',
-            'hint' => 'حداکثر ۵ مگابایت. اگر خالی باشد، یک تصویر پیش‌فرض متناسب با فرمت فایل نمایش داده می‌شود.',
+            'hint' => 'حداکثر ' . $mbImage . ' مگابایت. اگر خالی باشد، یک تصویر پیش‌فرض متناسب با فرمت فایل نمایش داده می‌شود.',
         ],
         [
             'icon' => 'file_present',
             'label' => 'فایل گزارش',
             'tag' => 'الزامی',
-            'hint' => 'فایل اصلی گزارش؛ فقط PDF یا Word، حداکثر ۱۰ مگابایت. کاربر همین فایل را دانلود می‌کند.',
+            'hint' => 'فایل اصلی گزارش؛ PDF، Word، Excel یا PowerPoint، حداکثر ' . $mbDoc . ' مگابایت. کاربر همین فایل را دانلود می‌کند.',
         ],
     ];
 @endphp
@@ -76,7 +78,7 @@
         <p class="text-[14px] font-black text-[var(--md-sys-color-on-surface)]">«گزارش» یک سندِ منتشرشده برای همکاران است</p>
     </div>
     <p class="text-[12.5px] text-[var(--md-sys-color-on-surface-variant)] leading-7 font-medium px-1">
-        فایل PDF یا Word را بارگذاری کنید و عنوان، توضیح و مخاطبان آن را مشخص کنید. کاربرانِ دارای دسترسی می‌توانند گزارش فعال را در «کتابخانه (گزارشات)» ببینند و دریافت کنند.
+        فایل PDF، Word، Excel یا PowerPoint را بارگذاری کنید و عنوان، توضیح و مخاطبان آن را مشخص کنید. کاربرانِ دارای دسترسی می‌توانند گزارش فعال را در «کتابخانه (گزارشات)» ببینند و دریافت کنند.
     </p>
     <p class="text-[12.5px] text-[var(--md-sys-color-on-surface-variant)] leading-7 font-medium px-1">
         «کتابخانه (گزارشات)» و «رسانه» در منوی مدیریت جدا هستند. اگر به هر دو دسترسی دارید، با دکمه‌های بالای فهرست بین آن‌ها جابه‌جا شوید.

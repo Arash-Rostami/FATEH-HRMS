@@ -6,14 +6,17 @@ use App\Livewire\Dashboard\Suggestion\Actions\CreateSuggestionAction;
 use App\Livewire\Dashboard\Suggestion\Forms\SuggestionForm;
 use App\Livewire\Dashboard\Suggestion\Presentation\SuggestionPresenter;
 use App\Models\Department;
-use App\Models\Review;
 use App\Models\Suggestion;
 use App\Services\Cache\ModelCacheVersion;
+use App\Support\SuggestionAccessPolicy;
 use App\Traits\Livewire\AnnouncesInvalidForm;
 use App\Traits\Livewire\FocusOnRecord;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Lazy;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -29,6 +32,7 @@ class Main extends Component
     use WithPagination;
 
     public SuggestionForm $form;
+    #[Locked]
     public int $perPage = 5;
     public string $panel = 'empty';
     public string $search = '';
@@ -57,9 +61,21 @@ class Main extends Component
         return Department::getCachedOptions()->toArray();
     }
 
+    #[Computed]
+    public function createSteps(): array
+    {
+        return SuggestionPresenter::createSteps($this->form);
+    }
+
+    #[Computed]
+    public function canSubmit(): bool
+    {
+        return SuggestionAccessPolicy::canSubmit();
+    }
+
     public function focusRecord(int $id): bool
     {
-        if (Suggestion::whereKey($id)->exists()) {
+        if (Suggestion::visibleTo()->whereKey($id)->exists()) {
             $this->selectSuggestion($id);
             return true;
         }
@@ -75,11 +91,15 @@ class Main extends Component
 
     public function loadMore(): void
     {
-        $this->perPage += 10;
+        $this->perPage = min($this->perPage + 10, 100);
     }
 
     public function openCreate(): void
     {
+        if (! $this->canSubmit) {
+            return;
+        }
+
         $this->resetForm();
         $this->selectedId = null;
         $this->panel = 'create';
@@ -90,21 +110,24 @@ class Main extends Component
         return new SuggestionPresenter($suggestion);
     }
 
-    public function placeholder(): \Illuminate\View\View
+    public function placeholder(): View
     {
-        return view('livewire.dashboard.suggestion.placeholder')
+        return view('livewire.dashboard.suggestion.placeholder', [
+            'canSubmit' => SuggestionAccessPolicy::canSubmit(),
+        ])
             ->extends('layouts.app')
             ->section('content');
     }
 
     public function render()
     {
+        $this->form->departments = array_values(array_filter($this->form->departments, 'is_string'));
         $this->form->descriptionDepts += array_fill_keys($this->form->departments, '');
         return view('livewire.dashboard.suggestion', [
             'rules' => Suggestion::RULES,
             'purposes' => Suggestion::PURPOSES,
             'priorities' => Suggestion::PRIORITIES,
-            'reviewFeedback' => Review::FEEDBACKS,
+            'reviewFeedback' => SuggestionPresenter::feedbackOptions(),
             'workFlow' => SuggestionPresenter::workflowSteps()
         ])->extends('layouts.app')->section('content');
     }
@@ -113,7 +136,7 @@ class Main extends Component
     public function topContributors()
     {
         return ModelCacheVersion::remember(Suggestion::class, 'top-contributors', now()->addSeconds(ModelCacheVersion::defaultSeconds()), fn () => Suggestion::query()
-            ->select('user_id', \DB::raw('count(*) as total_suggestions'), \DB::raw("SUM(stage IN ('accepted', 'closed')) as accepted_suggestions"))
+            ->select('user_id', DB::raw('count(*) as total_suggestions'), DB::raw("SUM(stage IN ('accepted', 'closed')) as accepted_suggestions"))
             ->with('user:id,name')
             ->groupBy('user_id')
             ->orderByDesc('accepted_suggestions')
@@ -141,8 +164,9 @@ class Main extends Component
     public function suggestions()
     {
         return Suggestion::query()
-            ->with(['user.profile.department', 'reviews'])
-            ->selectRaw('*, JSON_LENGTH(departments) as departments_count')
+            ->visibleTo()
+            ->select(['id', 'title', 'departments', 'stage', 'priority', 'user_id', 'created_at'])
+            ->with('user:id,name')
             ->withReviewCounts()
             ->when($this->attentionOnly, fn($q) => $q->attentionRequired())
             ->when($this->search !== '', function ($q) {
@@ -179,7 +203,7 @@ class Main extends Component
             })
             ->orderByRaw("FIELD(priority, 'high', 'medium', 'low')")
             ->orderByDesc('created_at')
-            ->paginate($this->perPage);
+            ->paginate(max(1, min($this->perPage, 100)));
     }
 
     #[Computed]

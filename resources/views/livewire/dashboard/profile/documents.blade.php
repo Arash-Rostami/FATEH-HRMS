@@ -195,7 +195,7 @@
 
             <x-ui.forms.attach wire:model="form.customFile" input-id="profile-custom-file"
                                :multiple="false"
-                               accept="pdf,jpg,jpeg,png,webp"
+                               :accept="uploadMimes('pdf', 'photo', 'webp')"
                                mimes="PDF، JPG، PNG یا WebP"
                                label="انتخاب فایل مدرک" title="فایل مدرک را اینجا رها کنید"
                                :max-kb="config('uploads.document')"

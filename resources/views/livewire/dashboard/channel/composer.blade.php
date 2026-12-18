@@ -1,4 +1,4 @@
-<footer data-room="{{ $this->activeChannelId }}" data-no-keep class="flex-shrink-0 border-t backdrop-blur-sm bg-[color-mix(in_srgb,var(--md-sys-color-surface)_90%,transparent)] border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]">
+<footer data-room="{{ $this->activeChannelId }}" @if(chatLiveOn('channel')) data-live="1" @endif @if(chatPulseOn('channel')) data-pulse="1" @endif data-no-keep class="flex-shrink-0 shadow-[0_-1px_3px_rgb(0_0_0/0.08)] backdrop-blur-sm bg-[color-mix(in_srgb,var(--md-sys-color-surface)_90%,transparent)]">
     @include('livewire.dashboard.messaging.connection-badge')
     @error('composer.body')
     <div class="flex items-center gap-1.5 px-4 pt-2.5 text-[11px] text-[var(--md-sys-color-error)]" role="alert">

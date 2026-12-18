@@ -1,9 +1,12 @@
 @php($faqCards = (session('faqs_view_mode', 'list') === 'card' || tenantOff('faq:list')) && !tenantOff('faq:card'))
-<div class="animate-fade relative w-full max-w-[88rem] mx-auto flex flex-col" dir="rtl" role="status" aria-label="در حال بارگذاری پرسش‌های متداول">
-    <x-ui.title icon="help" title="پرسش‌های متداول">
+<div x-data="faq" class="relative w-full max-w-[88rem] mx-auto flex flex-col" dir="rtl" role="status" aria-label="در حال بارگذاری پرسش‌های متداول">
+    <x-ui.title icon="help" title="پرسش‌های متداول" short="پرسش‌ها">
         <x-slot:actions>
+            @unless(tenantOff('knowledge:media'))
+                <x-ui.loaders.skeleton.bar width="w-24" height="h-8" class="max-sm:!w-8"/>
+            @endunless
             <div class="hidden md:flex items-center gap-2">
-                <x-ui.loaders.skeleton.bar width="w-16" height="h-9" class="!rounded-xl"/>
+                <x-ui.loaders.skeleton.bar width="w-[4.25rem]" height="h-9" class="!rounded-xl"/>
                 <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>
                 <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>
             </div>

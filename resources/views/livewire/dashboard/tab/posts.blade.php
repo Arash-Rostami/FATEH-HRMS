@@ -1,5 +1,5 @@
 <div
-    class="animate-fade w-full max-w-[88rem] mx-auto relative flex flex-col gap-6 lg:h-full lg:max-h-[calc(100svh-6rem)] lg:overflow-hidden"
+    class="animate-fade-page w-full max-w-[88rem] mx-auto relative flex flex-col gap-6 lg:h-full lg:max-h-[calc(100svh-6rem)] lg:overflow-hidden"
     dir="rtl"
     x-data="share()"
     wire:ignore.self
@@ -7,6 +7,9 @@
 >
     <x-ui.title icon="campaign" title="اعلانات" :count="$this->totalPosts">
         <x-slot:actions>
+            <x-ui.buttons.module-links :tabs="[
+                ['id' => 'feed', 'icon' => 'rss_feed', 'label' => 'اخبار و فیدها', 'condition' => !tenantOff('feed'), 'click' => '$dispatch(\'switch-tab\', { tab: \'feed\' })'],
+            ]"/>
             <x-ui.buttons.title-more guide="announce">
             <x-slot:actions>
             <x-ui.buttons.view-toggle module="announce" />
@@ -29,6 +32,11 @@
             </button>
             </x-slot:actions>
             <x-slot:menu>
+                @unless(tenantOff('feed'))
+                    <div wire:key="posts-menu-links" class="hidden" data-declutter-menu-links>
+                        <x-ui.modals.menu-row icon="rss_feed" label="اخبار و فیدها" click="open = false; $dispatch('switch-tab', { tab: 'feed' })"/>
+                    </div>
+                @endunless
                 <div x-on:click.stop>
                     @unless(tenantOff('announce:card') || tenantOff('announce:list'))
                         <x-ui.modals.menu-row icon="grid_view" label="نمای کارتی" role="menuitemradio" checked="view === 'card'" click="if (view !== 'card') { view = 'card'; $wire.toggleView('card') }"/>

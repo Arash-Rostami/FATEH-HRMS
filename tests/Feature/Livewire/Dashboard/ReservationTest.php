@@ -2120,12 +2120,10 @@ class ReservationTest extends TestCase
 
     public function test_both_filter_clear_controls_pass_true_so_picked_hours_survive()
     {
-        foreach (['reservation.blade.php', 'reservation/booking-panel.blade.php'] as $file) {
-            $source = file_get_contents(resource_path('views/livewire/dashboard/' . $file));
+        $source = file_get_contents(resource_path('views/livewire/dashboard/reservation/facets.blade.php'));
 
-            $this->assertStringContainsString("this.\$wire.call('resetFilters', true)", $source, $file);
-            $this->assertStringNotContainsString("call('resetFilters')", $source, $file);
-        }
+        $this->assertStringContainsString("this.\$wire.call('resetFilters', true)", $source);
+        $this->assertStringNotContainsString("call('resetFilters')", $source);
     }
 
     public function test_mount_rolls_to_the_first_date_that_clears_the_notice_window()
@@ -4125,10 +4123,10 @@ class ReservationTest extends TestCase
         $html = Livewire::actingAs($user)->test(Main::class)->html();
 
         $this->assertStringContainsString('ابزارهای بیشتر', $html);
-        $this->assertSame(1, substr_count($html, '$wire.openDaily()'));
+        $this->assertSame(2, substr_count($html, '$wire.openDaily()'));
+        $this->assertStringContainsString('data-declutter-menu-links', $html);
         $this->assertStringNotContainsString('wire:click="openDaily"', $html);
         $this->assertStringContainsString('max-sm:hidden">رزروهای همکاران', $html);
-        $this->assertStringContainsString('sm:hidden">همکاران<', $html);
         $this->assertStringContainsString("name: &#039;reservation-legend&#039;", $html);
     }
 }

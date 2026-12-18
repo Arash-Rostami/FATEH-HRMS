@@ -1,7 +1,7 @@
 <div
         x-data="links"
         @keydown.window="handleHotkey($event)"
-        class="animate-fade w-full max-w-[88rem] mx-auto relative space-y-6"
+        class="animate-fade-page w-full max-w-[88rem] shell-wide mx-auto relative space-y-6"
         dir="rtl">
 
     @php
@@ -11,7 +11,7 @@
         ];
     @endphp
 
-    <x-ui.title icon="open_in_new" title="لینک‌های سازمان" :count="$this->totalLinks" countLabel="لینک">
+    <x-ui.title icon="open_in_new" title="لینک‌های سازمان" short="لینک‌ها" :count="$this->totalLinks" countLabel="لینک">
         <x-slot:actions>
             <x-ui.buttons.title-more guide="links">
             <x-slot:actions>

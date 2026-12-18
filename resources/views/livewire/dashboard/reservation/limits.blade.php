@@ -1,6 +1,6 @@
         @use('App\Livewire\Dashboard\Reservation\Presentation\PolicySummaryPresenter')
         @if($this->activeLimitUsage !== null || $this->cancelLimitUsage !== null)
-        <div wire:key="reservation-limits" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 animate-slide-up-fade">
+        <div wire:key="reservation-limits" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
         @if($this->activeLimitUsage !== null)
             @php($usage = $this->activeLimitUsage)
             @php($tone = PolicySummaryPresenter::quotaTone($usage['level']))

@@ -6,9 +6,9 @@
     <div class="w-10 h-10 rounded-xl bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] flex items-center justify-center shrink-0">
         <span class="material-symbols-rounded text-[20px] font-fill">article</span>
     </div>
-    <h2 class="text-base font-bold text-[var(--md-sys-color-on-surface)] whitespace-nowrap">گزارش‌های شما</h2>    <div class="flex-1 h-px bg-[var(--md-sys-color-outline-variant)] min-w-[20px] opacity-50"></div>
-    <span wire:key="ai-report-list-total" title="مجموع گزارش‌های این زبانه"
-          class="text-[11px] font-bold px-2.5 py-1 rounded-lg tabular-nums bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">{{ convertToPersian((string) $this->total) }}</span>
+    <h2 class="text-base font-bold text-[var(--md-sys-color-on-surface)] whitespace-nowrap">تاریخچه</h2>
+    <div class="flex-1 h-px bg-[var(--md-sys-color-outline-variant)] min-w-[20px] opacity-50"></div>
+    <x-ui.badge compact variant="info" wire:key="ai-report-list-total" title="مجموع گزارش‌های این زبانه" class="font-bold tabular-nums">{{ convertToPersian((string) $this->total) }}</x-ui.badge>
 </div>
 
 <div wire:key="ai-report-list-tabs" class="w-fit max-w-full mx-auto md:mx-0 z-1 mb-2">
@@ -41,7 +41,7 @@
             @php($row = $presenter->listRow($rowReport, (int) auth()->id()))
             <button type="button" wire:key="ai-report-list-{{ $row['id'] }}" wire:click="open({{ $row['id'] }})"
                     x-on:click="window.innerWidth < 1024 && $el.closest('[dir=rtl]')?.scrollTo({ top: 0, behavior: 'smooth' })"
-                    class="group relative overflow-hidden w-full text-start flex flex-col gap-1 p-3 rounded-xl border border-transparent transition-all duration-300 hover:border-[var(--md-sys-color-primary)]/30 animate-slide-up-fade {{ $report !== null && $report->id === $row['id'] ? 'bg-[var(--md-sys-color-primary-container)]' : 'bg-[var(--md-sys-color-surface)] hover:bg-[var(--md-sys-color-surface-container-high)]' }}">
+                    class="group relative overflow-hidden w-full text-start flex flex-col gap-1 p-3 rounded-xl transition-all duration-300 {{ $report !== null && $report->id === $row['id'] ? 'bg-[var(--md-sys-color-primary-container)]' : 'bg-[var(--md-sys-color-surface)] hover:bg-[var(--md-sys-color-surface-container-high)]' }}">
                 <x-ui.card-bar :active="$report !== null && $report->id === $row['id']"/>
                 <span class="flex items-center justify-between gap-2 min-w-0">
                     <span class="flex items-center gap-1.5 min-w-0">

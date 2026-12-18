@@ -1449,6 +1449,7 @@ describe('contact send ghost', () => {
     }
 
     test('the ghost exists before send() resolves and is gone after a resolve with no message-sent', async () => {
+        vi.useFakeTimers();
         const c = contact();
         const { resolveSend, send } = holdSend(c);
         c.$wire.composer.body = 'server-draft';
@@ -1457,16 +1458,18 @@ describe('contact send ghost', () => {
 
         const pending = c.sendMessage();
         expect(vp.querySelector('[data-ghost] [dir="auto"]').textContent).toBe('hello');
-        expect(send).toHaveBeenCalledWith('hello', null, expect.any(String));
-        expect(ta.value).toBe('hello');
+        expect(send).toHaveBeenCalledWith('hello', null, expect.any(String), true);
+        expect(ta.value).toBe('');
         expect(c.$wire.composer.body).toBe('server-draft');
         expect(c.$wire.set).not.toHaveBeenCalled();
 
         resolveSend();
         await pending;
+        await vi.advanceTimersByTimeAsync(2000);
+        vi.useRealTimers();
 
         expect(vp.querySelector('[data-ghost]')).toBeNull();
-        expect(ta.value).toBe('hello');
+        expect(ta.value).toBe('');
         expect(c.$wire.composer.body).toBe('server-draft');
         expect(c.$wire.set).not.toHaveBeenCalled();
         expect(c.$wire.$island).toHaveBeenCalled();
@@ -1734,8 +1737,8 @@ describe('contact composer draft store wiring (send integrity, clear rule, sent-
         c.$wire.$island = vi.fn(() => ({ send, refreshActive: vi.fn() }));
 
         const pending = c.sendMessage();
-        expect(send).toHaveBeenCalledWith('hello', '12', rev);
-        expect(ta.readOnly).toBe(true);
+        expect(send).toHaveBeenCalledWith('hello', '12', rev, true);
+        expect(ta.readOnly).toBe(false);
 
         handler({ id: 5, rev });
         finish(5);
@@ -1775,6 +1778,7 @@ describe('contact composer draft store wiring (send integrity, clear rule, sent-
         c.$wire.$island = vi.fn(() => ({ send, refreshActive }));
 
         await c.sendMessage();
+        await vi.advanceTimersByTimeAsync(2000);
 
         expect(refreshActive).toHaveBeenCalledTimes(1);
         expect(ghostSeen).toBe(true);

@@ -45,7 +45,7 @@ class ReportFormPresenter
                 fn(TemporaryUploadedFile $file): string => FileNamer::stored('report', $file)
             )
             ->nullable()
-            ->helperText(__('resources/report/strings.hints.cover_image'));
+            ->helperText(__('resources/report/strings.hints.cover_image', ['mb' => convertToPersian((string) intdiv((int) config('uploads.image'), 1024))]));
     }
 
     public static function departmentId(): Select
@@ -165,7 +165,7 @@ class ReportFormPresenter
                 fn(TemporaryUploadedFile $file): string => FileNamer::stored('report', $file)
             )
             ->required()
-            ->helperText(__('resources/report/strings.hints.file_path'));
+            ->helperText(__('resources/report/strings.hints.file_path', ['mb' => convertToPersian((string) intdiv((int) config('uploads.document'), 1024))]));
     }
 
     public static function title(): TextInput

@@ -56,7 +56,7 @@
     ];
 
     $attachments = [
-        'حداکثر ' . convertToPersian('5') . ' فایل؛ هر فایل تا ' . convertToPersian('10') . ' مگابایت (تصویر/PDF/Word/Excel).',
+        'حداکثر ' . convertToPersian((string) config('uploads.max_files.form')) . ' فایل؛ هر فایل تا ' . convertToPersian((string) intdiv((int) config('uploads.document'), 1024)) . ' مگابایت (تصویر/PDF/Word/Excel).',
         'برای پیدا کردن پیوست، خود وظیفه را باز کنید؛ نام ذخیره‌شدهٔ فایل ممکن است با نام اولیه فرق داشته باشد.',
         'برای هر پیوست، نام، نوع و اندازهٔ فایل هم ثبت می‌شود.',
         'هنگام حذف دائمی وظیفه، فایل‌های پیوست آن هم پاک می‌شوند.',

@@ -1,6 +1,6 @@
 @php( $isProfileTab = $activeTab !== 'onboarding')
 <div
-    class="relative w-full h-full p-4 md:p-8 overflow-y-auto scrollbar-hide animate-fade"
+    class="relative w-full h-full p-4 md:p-8 overflow-y-auto scrollbar-hide animate-fade-page"
     x-data="settings()"
     @confirmation-confirmed.window="{{ confirmDialogListener(['confirmAction' => true]) }}"
     dir="rtl"
@@ -8,9 +8,13 @@
     <div class="max-w-[88rem] mx-auto">
         <x-ui.title
             :icon="$isProfileTab ? 'person' : 'apartment'"
-            :title="$isProfileTab ? 'پروفایل کاربری' : 'آنبوردینگ'"
+            :title="$isProfileTab ? 'پروفایل کاربری' : 'آنبوردینگ'" :short="$isProfileTab ? 'پروفایل' : 'آنبوردینگ'"
         >
             <x-slot:actions>
+                <x-ui.buttons.module-links :active="$isProfileTab ? 'profile' : 'onboarding'" :tabs="[
+                    ['id' => 'profile', 'icon' => 'person', 'label' => 'پروفایل', 'click' => '$wire.setTab(\'info\')'],
+                    ['id' => 'onboarding', 'icon' => 'apartment', 'label' => 'آنبوردینگ', 'condition' => !tenantOff('onboarding'), 'click' => '$wire.setTab(\'onboarding\')'],
+                ]"/>
                 <x-ui.buttons.title-more guide="profile">
                     <x-slot:actions>
                         @if($isProfileTab)
@@ -45,6 +49,15 @@
                         @endif
                     </x-slot:actions>
                     <x-slot:menu>
+                        <div wire:key="profile-menu-links" class="hidden" data-declutter-menu-links>
+                            @if($isProfileTab)
+                                @unless(tenantOff('onboarding'))
+                                    <x-ui.modals.menu-row icon="apartment" label="آنبوردینگ" click="open = false; $wire.setTab('onboarding')"/>
+                                @endunless
+                            @else
+                                <x-ui.modals.menu-row icon="person" label="پروفایل" click="open = false; $wire.setTab('info')"/>
+                            @endif
+                        </div>
                         @if($isProfileTab)
                             <div wire:key="profile-menu-profile" class="contents">
                                 <x-ui.modals.menu-row icon="notifications" label="راهنمای نشانگر اعلان" click="open = false; $dispatch('open-modal', { name: 'profile-badge-legend' })"/>

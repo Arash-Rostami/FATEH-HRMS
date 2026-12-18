@@ -27,6 +27,19 @@ const SAFETY_POLL_MS = 5 * 60 * 1000;
 const PUSH_REPOLL_JITTER_MS = 800;
 const SHARED_DIGEST_FACTOR = 1.5;
 const TYPING_PING_MS = 3000;
+const PULSE_URL = '/chat/pulse';
+const PULSE_MS = 4000;
+const PULSE_VERIFY_MS = 8000;
+const PULSE_JITTER = 0.4;
+const PULSE_TIMEOUT_MS = 10000;
+const PULSE_COOLDOWN_MS = 60000;
+const PULSE_COALESCE_MS = 150;
+const PULSE_SEL = '[data-pulse]';
+const OPEN_POLL_CEILING_MS = 20000;
+const IDLE_POLL_CEILING_MS = 30000;
+const POLL_FALLBACK_EVERY = 10;
+const PULSE_FALLBACK_EVERY = 20;
+export const NEAR_BOTTOM_PX = 120;
 
 const EVENT_TOAST = 'toast';
 const ID_VIEWPORT = 'msg-viewport';
@@ -55,11 +68,15 @@ const ROOM_SEL = '[data-room]';
 const newRev = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
 const SETTLE_STOP_EVENTS = ['wheel', 'touchstart', 'touchmove', 'pointerdown', 'keydown'];
 const MSG_ROW_SEL = '[data-rf*="message-"]';
+const TOTAL_UNREAD_ATTR = 'data-total-unread';
+const UNREAD_SEL = `[${TOTAL_UNREAD_ATTR}]`;
+const TYPING_SEL = '[data-typing]';
 let noEnterTimer = null;
 let noEnterLoads = 0;
 let roomSwapTimer = null;
 let roomEpoch = 0;
 const POLL_ACTIONS = new Set(['pollDigest', 'refreshUnread', 'refreshActive', 'messagesStamp', 'markRead']);
+const ROOM_SETTERS = new Set(['selectContact', 'selectChannel', 'backToList', 'focusRecord', 'focusMessage', 'joinChannel', 'createChannel', 'leaveChannel', 'deleteChannel']);
 const UNREAD_ID_SEL = '[data-unread-id]';
 const DAY_SEL = '[data-day]';
 const SWIPE_ACTIVATE_PX = 14;
@@ -102,9 +119,14 @@ const FONT_KEY_RE = /^[a-z][a-z0-9-]{0,40}$/;
 export default function chatBase(scope) {
     const settingsKey = 'chat-settings:' + scope;
     const BOOKMARKS = scope === 'channel' ? 'channel-message' : 'message';
+    const roomProp = scope === 'channel' ? 'activeChannelId' : 'activeUserId';
     const drafts = new Map();
     const cleared = new Set();
     let sends = 0;
+    let ticks = 0;
+    let pulses = 0;
+    let applied = null;
+    let digest;
     const draftKey = (room) => `${DRAFT_PREFIX}${document.documentElement.dataset.uid ?? ''}:${scope}:${room}`;
     const rowSel = (id) => `[data-rf="${BOOKMARKS}-${id}"]`;
     const heardKey = () => `${UNREAD_MARK_PREFIX}${document.documentElement.dataset.uid ?? ''}:${scope}`;
@@ -119,6 +141,28 @@ export default function chatBase(scope) {
         _lastIncomingAt: 0,
         _ringPending: null,
         _muteEval: null,
+
+        async _sidebarRound() {
+            this._riseOnlyMuted();
+            const before = this._readUnread();
+            await this._sidebar();
+            this._afterSidebar?.();
+            const after = this._readUnread();
+            const rose = after > before;
+            if (rose && document.hidden) this._ringIncoming(null);
+            return { changed: after !== before, rose };
+        },
+
+        _sendTypingPing() { return this._isl().pingTyping(); },
+
+        _readUnread() {
+            return parseInt(document.querySelector(UNREAD_SEL)?.getAttribute(TOTAL_UNREAD_ATTR), 10) || 0;
+        },
+
+        _readTypingMarker() {
+            return document.querySelector(TYPING_SEL)?.getAttribute('data-typing') ?? null;
+        },
+
         _riseOnlyMuted() {
             if (typeof this._readUnread !== 'function') return false;
 
@@ -269,6 +313,9 @@ export default function chatBase(scope) {
         _pollRelease: null,
         _sharedDigest: null,
         _sharedAt: 0,
+        _sharedPulse: null,
+        _sharedPulseAt: 0,
+        _pulseRetryAt: 0,
         _lastTypingPing: 0,
         _pollInFlight: false,
         _repollQueued: false,
@@ -377,8 +424,15 @@ export default function chatBase(scope) {
         _staleGuard(signal) {
             const off = this.$wire.$interceptMessage(({ message, cancel, onSuccess }) => {
                 const epoch = roomEpoch;
-                onSuccess(() => {
-                    if (epoch !== roomEpoch && message.getActions().every((a) => POLL_ACTIONS.has(a.name))) cancel();
+                onSuccess(({ payload }) => {
+                    const actions = message.getActions();
+                    if (actions.some((a) => ROOM_SETTERS.has(a.name))) return;
+                    if (epoch !== roomEpoch && actions.every((a) => POLL_ACTIONS.has(a.name))) return cancel();
+
+                    const data = payload?.snapshot?.data;
+                    const answered = data?.[roomProp];
+                    if (answered === undefined) return;
+                    if (String(answered ?? '') !== String(this.$wire[roomProp] ?? '')) cancel();
                 });
             });
             signal?.addEventListener('abort', () => off?.(), { once: true });
@@ -493,6 +547,11 @@ export default function chatBase(scope) {
             this._pollBc = new BroadcastChannel(`chat-poll-${scope}`);
             this._pollBc.onmessage = ({ data }) => {
                 if (data.key !== this._pollKey()) return;
+                if (data.pulse) {
+                    this._sharedPulse = data.pulse;
+                    this._sharedPulseAt = Date.now();
+                    return;
+                }
                 this._sharedDigest = data.digest;
                 this._sharedAt = Date.now();
             };
@@ -544,12 +603,45 @@ export default function chatBase(scope) {
             return digest;
         },
 
+        _pulseActive() {
+            return Date.now() >= this._pulseRetryAt && !document.hidden && !!this.$wire[roomProp] && !!document.querySelector(PULSE_SEL);
+        },
+
+        async _pollPulse(force = false) {
+            const room = this.$wire[roomProp];
+            const epoch = roomEpoch;
+            const shared = !force && this._pollBc && !this._pollLeader && this._sharedPulse?.room === room && Date.now() - this._sharedPulseAt < PULSE_MS * SHARED_DIGEST_FACTOR;
+            if (shared) return this._sharedPulse;
+            const stale = () => this._destroyed || this._switching || epoch !== roomEpoch || room !== this.$wire[roomProp];
+
+            try {
+                const response = await fetch(`${PULSE_URL}?scope=${scope}&room=${room}`, {
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    redirect: 'manual',
+                    signal: AbortSignal.timeout(PULSE_TIMEOUT_MS),
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                const data = await response.json();
+                if (!response.ok || data?.ok !== true || data.room !== room || typeof data.sv !== 'string' || typeof data.rv !== 'string' || typeof data.ty !== 'string') throw new Error('pulse');
+                if (stale()) return false;
+                const pulse = { sv: data.sv, rv: data.rv, ty: data.ty, room };
+                this._pollBc?.postMessage({ pulse, key: this._pollKey() });
+                return pulse;
+            } catch {
+                if (stale()) return false;
+                this._pulseRetryAt = Date.now() + PULSE_COOLDOWN_MS;
+                return null;
+            }
+        },
+
         startPolling(signal) {
             if (signal) {
                 navigator.serviceWorker?.addEventListener('message', ({ data }) => {
                     if (data?.type === 'chat-push' && data.scope === scope && !document.hidden && !this._navigating) this._wakeOnPush();
                 }, { signal });
                 this._joinPollGroup(signal);
+                this._signalStart?.(signal)?.catch(() => {});
             }
             if (this._destroyed || this._navigating || this._timer !== null) return;
             if (!this._navWatch) {
@@ -580,6 +672,84 @@ export default function chatBase(scope) {
             this._pollIntervalMs = POLL_BASE_MS;
         },
 
+        async _pollTick(force = false) {
+            const fullSidebar = force || ++ticks % POLL_FALLBACK_EVERY === 0;
+            const hard = force && !this._hinted;
+            this._hinted = false;
+            const roomBefore = this.$wire[roomProp];
+            const open = !!roomBefore && !document.hidden;
+            const lastBefore = open ? this._readLastMessageMarker() : null;
+            const typingBefore = open ? this._readTypingMarker() : null;
+            let changed = false;
+            let unreadRose = false;
+            let pulse = null;
+
+            try {
+                pulse = open && this._pulseActive() && ++pulses % PULSE_FALLBACK_EVERY !== 0 ? await this._pollPulse(force) : null;
+                if (pulse === false) return;
+                if (pulse && !force && applied && this._pulseGap(pulse, applied)) this._signalMissed?.();
+
+                let d;
+                let sidebarDue;
+                let threadDue = true;
+                if (pulse) {
+                    sidebarDue = hard || !applied || pulse.sv !== applied.sv;
+                    threadDue = hard || !applied || pulse.room !== applied.room || pulse.rv !== applied.rv || pulse.ty !== applied.ty;
+                } else {
+                    applied = null;
+                    d = await this._pollDigest(force);
+                    sidebarDue = fullSidebar || d !== digest;
+                }
+
+                const side = sidebarDue ? this._sidebarRound() : null;
+                if (side && !pulse) {
+                    ({ changed, rose: unreadRose } = await side);
+                    digest = d;
+                }
+
+                const refreshed = open && threadDue;
+                const vp = this._msgViewportEl;
+                const nearBefore = !!vp && vp.scrollHeight - vp.scrollTop - vp.clientHeight < NEAR_BOTTOM_PX;
+                const topBefore = vp?.scrollTop ?? 0;
+                if (pulse) {
+                    const refresh = refreshed ? (this._pollCall = this._isl().refreshActive()) : null;
+                    const [sideRes, threadRes] = await Promise.allSettled([side, refresh]);
+                    if (sideRes.value) ({ changed, rose: unreadRose } = sideRes.value);
+                    if (roomBefore !== this.$wire[roomProp]) return;
+                    const keep = (k) => (applied?.room === pulse.room ? applied[k] : undefined);
+                    const threadFailed = threadRes.status === 'rejected';
+                    applied = {
+                        room: pulse.room,
+                        sv: sideRes.status === 'rejected' ? keep('sv') : pulse.sv,
+                        rv: threadFailed ? keep('rv') : pulse.rv,
+                        ty: threadFailed ? keep('ty') : pulse.ty,
+                    };
+                } else if (open) {
+                    await this._refreshThread();
+                }
+
+                if (refreshed) {
+                    if (roomBefore !== this.$wire[roomProp]) return this._applyPollResult(true, OPEN_POLL_CEILING_MS);
+                    const nearBottom = nearBefore && this._msgViewportEl === vp && vp.scrollTop >= topBefore - 4;
+                    this.autoDirection(byId(ID_TA));
+                    const lastAfter = this._readLastMessageMarker();
+                    if (lastAfter !== lastBefore) this._dropFiles();
+                    const threadChanged = lastAfter !== lastBefore && lastBefore !== null && lastAfter !== null && lastAfter !== this._selfMarker && this._markerAdvanced(lastAfter, lastBefore);
+                    const incoming = threadChanged && !this._lastMessageIsMine();
+                    if (threadChanged) {
+                        if (nearBottom) this.$nextTick(() => this.scrollToBottom(true));
+                        else this.newBelow += this._rowsNewerThan(lastBefore);
+                    }
+                    if (incoming && nearBottom && !document.hidden && this.$wire.focusAnchorId == null) this.$wire.markRead(this.$wire[roomProp])?.catch?.(() => {});
+                    if (incoming) this._ringIncoming(this.$wire[roomProp], lastAfter);
+                    else if (unreadRose && !threadChanged) this._ringIncoming(null);
+                    changed ||= lastAfter !== lastBefore || this._readTypingMarker() !== typingBefore;
+                } else if (open && unreadRose) this._ringIncoming(null);
+            } catch {}
+
+            if (!pulse) this._applyPollResult(changed, open ? OPEN_POLL_CEILING_MS : IDLE_POLL_CEILING_MS);
+        },
+
         async _runPollTick(force = false) {
             if (this._navigating || this._switching) return;
             if (document.hidden && this.$store?.push && !this.$store.push.pollsHidden(scope)) {
@@ -604,7 +774,8 @@ export default function chatBase(scope) {
         },
 
         _wakeOnPush() {
-            const wait = scope === 'contact' ? 0 : Math.random() * PUSH_REPOLL_JITTER_MS;
+            this._hinted = true;
+            const wait = this._pulseActive() ? PULSE_COALESCE_MS + (scope === 'contact' ? 0 : Math.random() * PUSH_REPOLL_JITTER_MS) : scope === 'contact' ? 0 : Math.random() * PUSH_REPOLL_JITTER_MS;
             if (!wait) return this._repollNow();
             if (this._pushRepollTimer) return;
             this._pushRepollTimer = setTimeout(() => {
@@ -724,8 +895,9 @@ export default function chatBase(scope) {
         },
 
         _schedulePollTick() {
-            const spread = document.hidden ? POLL_JITTER_HIDDEN : POLL_JITTER;
-            const base = document.hidden && this.$store?.push?.live ? SAFETY_POLL_MS : this._pollIntervalMs;
+            const pulse = this._pulseActive();
+            const spread = document.hidden ? POLL_JITTER_HIDDEN : pulse ? PULSE_JITTER : POLL_JITTER;
+            const base = document.hidden && this.$store?.push?.live ? SAFETY_POLL_MS : pulse ? (this._signalHealthy?.() ? PULSE_VERIFY_MS : PULSE_MS) : this._pollIntervalMs;
             const delay = base * (1 - spread / 2 + Math.random() * spread);
             clearTimeout(this._timer);
             this._timer = setTimeout(() => {
@@ -995,7 +1167,7 @@ export default function chatBase(scope) {
                 .then(() => this.$nextTick(() => {
                     if (room !== this._conv()) return;
                     this.scrollToBottom();
-                    if (!document.hidden) this.$wire.markRead(room);
+                    if (!document.hidden) this.$wire.markRead(room)?.catch?.(() => {});
                 }))
                 .catch(() => {});
         },
@@ -1363,7 +1535,7 @@ export default function chatBase(scope) {
         },
 
         downloadGalleryFile(msgId, index) {
-            this.$wire.downloadAttachment(msgId, index);
+            this.$wire.downloadAttachment(msgId, index)?.catch?.(() => {});
         },
 
         removeBookmark(id) {
@@ -1542,6 +1714,16 @@ export default function chatBase(scope) {
             this._ghost = el;
             this.scrollToBottom();
             return el;
+        },
+
+        _noEnterHold() {
+            clearTimeout(noEnterTimer);
+            document.documentElement.classList.add('no-enter');
+        },
+
+        _noEnterRelease() {
+            clearTimeout(noEnterTimer);
+            if (!noEnterLoads) noEnterTimer = setTimeout(() => document.documentElement.classList.remove('no-enter'), 600);
         },
 
         _ghostSettle(el) {

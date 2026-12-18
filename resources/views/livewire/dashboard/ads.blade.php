@@ -1,12 +1,12 @@
 <div
-        class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade"
+        class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade-page"
        
         dir="rtl">
 
-    <div class="max-w-[88rem] mx-auto page-wrapper">
+    <div class="max-w-[88rem] shell-wide mx-auto page-wrapper">
         <x-ui.title
                 icon="work"
-                title="فرصت‌های شغلی"
+                title="فرصت‌های شغلی" short="فرصت‌ها"
                 :count="$this->stats['active']"
                 countLabel="فرصت فعال"
         >

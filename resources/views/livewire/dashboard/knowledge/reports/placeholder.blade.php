@@ -1,6 +1,6 @@
 @php($view = session('reports_view_mode', 'list') === 'card' ? 'card' : 'list')
 
-<div class="animate-fade w-full max-w-[88rem] mx-auto flex flex-col" dir="rtl" role="status" aria-label="در حال بارگذاری گزارشات">
+<div class="w-full max-w-[88rem] shell-full mx-auto flex flex-col" dir="rtl" role="status" aria-label="در حال بارگذاری گزارشات">
     @if($view === 'card')
         <div class="hidden md:flex w-full items-center gap-6 overflow-hidden" style="height: clamp(420px, calc(100svh - 200px), 800px);">
             @for($i = 0; $i < 4; $i++)

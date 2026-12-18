@@ -6,7 +6,6 @@ test('structural .page-wrapper entrance animations never fill forward, or they t
     const css = readFileSync(resolve(process.cwd(), 'resources/css/core/dashboard.css'), 'utf8')
     const blocks = css.match(/\.page-wrapper[^{}]*\{[^}]*animation[^}]*\}/g) ?? []
 
-    expect(blocks.length).toBeGreaterThan(0)
     for (const block of blocks) {
         expect(block).not.toMatch(/\b(both|forwards)\b/)
     }

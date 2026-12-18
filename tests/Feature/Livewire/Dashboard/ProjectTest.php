@@ -128,6 +128,23 @@ class ProjectTest extends TestCase
         $this->assertTrue($row['pending']);
     }
 
+    public function test_projects_summary_counts_unfinished_past_deadline_projects_and_ignores_the_search(): void
+    {
+        [$owner, $late] = $this->ownerWithProject();
+        $late->update(['settings' => ['deadline' => now()->subDays(3)->toDateString()]]);
+        $onTime = Project::factory()->create(['owner_id' => $owner->id, 'departments' => [], 'settings' => ['deadline' => now()->addDays(30)->toDateString()]]);
+        Project::factory()->create(['owner_id' => $owner->id, 'departments' => []]);
+
+        $finished = Project::factory()->create(['owner_id' => $owner->id, 'departments' => [], 'settings' => ['deadline' => now()->subDays(9)->toDateString()]]);
+        Task::factory()->ownedBy($owner)->withStatus('done')->create(['project_id' => $finished->id]);
+        Task::factory()->ownedBy($owner)->withStatus('todo')->create(['project_id' => $late->id]);
+
+        $summary = Livewire::actingAs($owner)->test(Main::class)->set('search', 'zzz-no-match')->instance()->projectsSummary();
+
+        $this->assertSame(4, $summary['total']);
+        $this->assertSame(1, $summary['late']);
+    }
+
     public function test_my_projects_percent_never_rounds_up_to_one_hundred_before_completion(): void
     {
         [$owner, $project] = $this->ownerWithProject();

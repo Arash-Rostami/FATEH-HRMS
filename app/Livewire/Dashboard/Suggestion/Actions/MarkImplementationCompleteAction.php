@@ -13,20 +13,24 @@ class MarkImplementationCompleteAction
 {
     public function execute(Suggestion $suggestion): ?Review
     {
-        abort_unless(SuggestionAccessPolicy::canMarkComplete($suggestion), 403);
+        abort_unless(SuggestionAccessPolicy::canView($suggestion) && SuggestionAccessPolicy::canMarkComplete($suggestion), 403);
 
         $deptId = Auth::user()->profile->department_id;
-        $review = SuggestionAccessPolicy::departmentReview($suggestion, $deptId);
+        $review = null;
 
-        DB::transaction(function () use ($review, $suggestion): void {
+        DB::transaction(function () use (&$review, $suggestion, $deptId): void {
+            $locked = Suggestion::with('reviews')->lockForUpdate()->findOrFail($suggestion->id);
+            abort_unless(SuggestionAccessPolicy::canView($locked) && SuggestionAccessPolicy::canMarkComplete($locked), 403);
+
+            $review = SuggestionAccessPolicy::departmentReview($locked, $deptId);
             $review->complete = true;
             $review->save();
 
-            $suggestion->load('reviews')->syncStage();
+            $locked->load('reviews')->syncStage();
         });
 
         StateService::flush();
 
-        return $review->refresh();
+        return $review;
     }
 }

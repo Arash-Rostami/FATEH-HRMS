@@ -3,16 +3,17 @@
     x-data="channel()"
     data-outgoing-sound="{{ asset('build/assets/audio/outgoing.mp3') }}"
     data-incoming-sound="{{ asset('build/assets/audio/incoming.mp3') }}"
+    @if(chatSocketOn('channel')) data-signal="{{ json_encode(['key' => config('broadcasting.connections.reverb.key'), 'host' => config('chat.socket.host'), 'port' => config('chat.socket.port'), 'tls' => config('chat.socket.tls'), 'uid' => auth()->id()]) }}" @endif
     x-on:keydown.escape.window="onEscape($event)"
     x-on:smart-edit.window="enhanceFromMenu($event.detail.id, $event.detail.body)"
     x-on:message-forwarded="_syncSidebarAfterOwnAction($wire)"
     x-on:confirmation-confirmed.window="if ($event.detail.method === 'leaveChannel') leaveChannel($event.detail.params); else if ($event.detail.method === 'deleteChannel') doDeleteChannel($event.detail.params); else if ($event.detail.method === 'changeChannelType') doChangeType(...$event.detail.params); else if ($event.detail.method === 'cancelInvite') doCancelInvite(...$event.detail.params)"
     role="region"
     aria-label="گروه‌ها"
-    class="w-full h-[calc(100dvh-60px)] md:h-[max(640px,calc(100dvh-80px))] relative px-4 py-4 md:px-6 md:py-8 overflow-hidden animate-fade"
+    class="w-full h-[calc(100dvh-60px)] md:h-[max(640px,calc(100dvh-80px))] relative px-4 py-4 md:px-6 md:py-8 overflow-hidden animate-fade-page"
     style="scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent) transparent;">
 
-    <div class="max-w-[88rem] mx-auto page-wrapper h-full flex flex-col">
+    <div class="max-w-[88rem] shell-full mx-auto page-wrapper h-full flex flex-col">
 
         <div class="contents" data-declutter-title>
         <x-ui.title icon="campaign" title="گروه‌ها">
@@ -86,24 +87,14 @@
                     @elseif($activeChannelId && $this->activeChannel)
                         <div wire:key="pane-active" class="contents">
                             @include('livewire.dashboard.channel.header')
-                            <button type="button" x-on:click="toggleHeaderDeclutter()" :aria-pressed="headerDeclutter"
-                                    :aria-label="headerDeclutter ? 'نمایش سربرگ' : 'خلوت‌سازی سربرگ'"
-                                    :title="headerDeclutter ? 'نمایش سربرگ' : 'پنهان‌کردن سربرگ'"
-                                    class="absolute top-4 end-5 z-30 h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] transition-all duration-200 ease-out active:scale-95"
-                                    :class="headerDeclutter ? 'flex' : 'hidden'">
-                                <span class="material-symbols-rounded text-base rotate-90">unfold_more</span>
-                            </button>
-                            <button type="button" x-on:click="backToList()" aria-label="بازگشت" title="بازگشت"
-                                    class="absolute top-4 start-5 z-30 h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] transition-all duration-200 ease-out active:scale-95"
-                                    :class="headerDeclutter ? 'flex' : 'hidden'">
-                                <span class="material-symbols-rounded text-base">arrow_forward</span>
-                            </button>
+                            <x-ui.buttons.form wire:key="channel-declutter-show" variant="tonal" size="sm-icon" icon="unfold_more" x-on:click="toggleHeaderDeclutter()" x-show="headerDeclutter" x-cloak x-bind:aria-pressed="headerDeclutter" aria-label="نمایش سربرگ" title="نمایش سربرگ" class="!absolute top-4 end-5 z-30 [&_span]:rotate-90"/>
+                            <x-ui.buttons.form wire:key="channel-declutter-back" variant="tonal" size="sm-icon" icon="arrow_forward" x-on:click="backToList()" x-show="headerDeclutter" x-cloak aria-label="بازگشت" title="بازگشت" class="!absolute top-4 start-5 z-30"/>
                             <x-ui.decor.chat-pattern x-show="backgroundPattern === 'on'"/>
                             @include('livewire.dashboard.channel.messages')
                             @if($this->abilities['post'])
                                 <div wire:key="channel-composer" class="contents">@include('livewire.dashboard.channel.composer')</div>
                             @else
-                                <footer wire:key="channel-readonly" class="flex-shrink-0 flex items-center justify-center gap-2 px-4 py-4 border-t border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)] bg-[var(--md-sys-color-surface-container-low)] text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                                <footer wire:key="channel-readonly" @if(chatPulseOn('channel')) data-pulse="1" @endif class="flex-shrink-0 flex items-center justify-center gap-2 px-4 py-4 shadow-[0_-1px_3px_rgb(0_0_0/0.08)] bg-[var(--md-sys-color-surface-container-low)] text-xs text-[var(--md-sys-color-on-surface-variant)]">
                                     <span class="material-symbols-rounded text-[18px]">visibility</span>
                                     <span>خوشحالیم که در این گروه همراه ما هستید. در حال حاضر امکان مشاهده و جست‌وجوی پیام‌ها برای شما فراهم است</span>
                                 </footer>
@@ -125,5 +116,8 @@
     @include('livewire.dashboard.messaging.quote-chip')
     @include('livewire.dashboard.messaging.forward')
     @include('livewire.dashboard.messaging.reaction-picker')
+    @if(chatLiveOn('channel'))
+        @include('livewire.dashboard.messaging.outbox')
+    @endif
 
 </div>

@@ -79,6 +79,27 @@ redirect_stderr=true
 stdout_logfile=/var/www/html/storage/logs/worker.log
 EOF
 
+if grep -qs '^BROADCAST_CONNECTION=reverb' .env; then
+cat > /etc/supervisor/conf.d/reverb.conf << 'EOF'
+[program:reverb]
+command=/bin/bash -c "ulimit -n 10000 && exec php /var/www/html/artisan reverb:start --host=127.0.0.1 --port=8080"
+autostart=true
+autorestart=true
+user=office-bms
+stopwaitsecs=10
+redirect_stderr=true
+stdout_logfile=/var/www/html/storage/logs/reverb.log
+EOF
+cat > /etc/apache2/conf-available/reverb-proxy.conf << 'EOF'
+ProxyPass "/app/" "ws://127.0.0.1:8080/app/"
+ProxyPassReverse "/app/" "ws://127.0.0.1:8080/app/"
+ProxyPass "/apps/" "http://127.0.0.1:8080/apps/"
+ProxyPassReverse "/apps/" "http://127.0.0.1:8080/apps/"
+EOF
+a2enmod -q proxy proxy_http proxy_wstunnel >/dev/null
+a2enconf -q reverb-proxy >/dev/null
+fi
+
 crontab -l 2>/dev/null | grep -q schedule:run && crontab -l | grep -v schedule:run | crontab -
 crontab -u $U -l 2>/dev/null | grep -q schedule:run || (crontab -u $U -l 2>/dev/null; echo "* * * * * cd $APP && php artisan schedule:run >> /dev/null 2>&1") | crontab -u $U -
 
@@ -161,4 +182,10 @@ if [ "$CODE" != 302 ] || ! supervisorctl status | grep -q RUNNING; then
   echo "-- worker log"; tail -n 8 storage/logs/worker.log | cut -c1-300 | sed -E 's/(PASSWORD|password)=[^ ]*/\1=<hidden>/g'
   echo "-- redis"; redis-cli -a "$RP" ping 2>/dev/null
   echo "-- database"; as "php artisan tinker --execute='echo DB::table(\"users\")->count();'" 2>&1 | tail -2 | cut -c1-300
+fi
+
+if grep -qs '^BROADCAST_CONNECTION=reverb' .env; then
+  echo "=== SOCKET SERVER ==="
+  supervisorctl status reverb
+  echo "REMINDER: before enabling CHAT_SOCKET_CONTACT for users, run the 30-minute hold test from your PC and from phone data: temp/chbkn/socket-hold-test.ps1 -HostName <domain> -Key <REVERB_APP_KEY>. GO = enable it, NO-GO = leave it false (the pulse still works)."
 fi

@@ -20,7 +20,7 @@
                     style="background: {{ $tone['bg'] }}"
                     title="{{ $tone['label'] }}: {{ $user->name }}"
                     class="group !cursor-help flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-xl
-                           transition-all duration-300 animate-fade"
+                           transition-all duration-300 animate-fade-page"
                 >
                     <div class="relative shrink-0">
                         <span class="flex rounded-[28%] ring-2 {{ $tone['ring'] }} ring-offset-2 ring-offset-[var(--md-sys-color-surface)]">

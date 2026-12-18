@@ -16,6 +16,7 @@ export function createWireMock(props = {}) {
     const wire = {
         set: vi.fn(),
         on: vi.fn(),
+        $interceptMessage: vi.fn(() => () => {}),
         cancelReply: vi.fn(),
         cancelEdit: vi.fn(),
         replyTo: vi.fn(),

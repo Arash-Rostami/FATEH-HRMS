@@ -23,7 +23,7 @@ import media from '../media.js';
 const episode = (id, values = {}) => ({ id, title: 'جلسه', topic: '', duration: 300, file_url: '/storage/example.mp3', unlock_at: null, ...values });
 const item = (id, values = {}) => ({ id, title: `رسانه ${id}`, kind: 'audio', type: 'single', department: 'فناوری', episodes: [episode(id)], materials: [], total_duration: 300, ...values });
 
-function component(items, factory = media, userId = '') {
+function component(items, factory = media, userId = '', select = true) {
     const root = factory();
     root.$el = document.createElement('div');
     root.$el.dataset.userId = userId;
@@ -34,6 +34,7 @@ function component(items, factory = media, userId = '') {
     root.$watch = vi.fn();
     root.$wire = { $refresh: vi.fn().mockResolvedValue() };
     root.readLibrary();
+    if (select && !root.selectedId && items.length) root.choose(items[0].id, false);
     return root;
 }
 
@@ -64,6 +65,12 @@ describe('media library', () => {
         root.onlySaved = false;
         root.filter = 'audio';
         expect(root.visibleItems.map(row => row.id)).toEqual([2, 1]);
+    });
+
+    it('opens on the master list without auto-selecting an item', () => {
+        const root = component([item(1), item(2)], media, '', false);
+        expect(root.selectedId).toBeNull();
+        expect(root.mobileDetail).toBe(false);
     });
 
     it('keeps player descriptors intact and selects locally', () => {
@@ -146,6 +153,26 @@ describe('media library', () => {
         root.$el.dataset.library = JSON.stringify({ serverNow: Date.now() / 1000, items: [], notes: {}, progress: {} });
         root.readLibrary();
         expect(Object.keys(JSON.parse(localStorage.getItem('media_progress')))).toEqual(['1']);
+    });
+
+    it('counts total, learning, new and finished items for the empty-pane stats', () => {
+        const root = component([item(1, { is_new: true }), item(2), item(3, { is_new: true })]);
+        root.library.progress = { 2: { position: 60, completed: false } };
+        root.progressOf = id => (id === 2 ? 0.2 : 0);
+        expect(root.stat('total')).toBe('۳');
+        expect(root.stat('fresh')).toBe('۲');
+        expect(root.stat('learning')).toBe('۱');
+        expect(root.stat('done')).toBe('۰');
+        expect(root.stat('unknown')).toBe('۰');
+        expect(component([]).stat('total')).toBe('۰');
+    });
+
+    it('asks the shared confirmation before a note is deleted', () => {
+        const root = component([item(1)]);
+        root.deleteNote = vi.fn();
+        root.askDeleteNote(7);
+        expect(root.$dispatch).toHaveBeenCalledWith('open-confirmation', expect.objectContaining({ method: 'deleteNote', params: 7, type: 'dispatch', tone: 'danger' }));
+        expect(root.deleteNote).not.toHaveBeenCalled();
     });
 
     it('copies a real episode moment using the clipboard mixin', () => {

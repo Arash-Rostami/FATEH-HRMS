@@ -5,15 +5,17 @@ namespace App\Livewire\Dashboard\Channel\Actions;
 use App\Livewire\Dashboard\Channel\Forms\ChannelMessageComposerForm;
 use App\Models\Channel;
 use App\Models\ChannelMessage;
+use App\Services\Messaging\Concerns\ResolvesClientId;
 use App\Traits\CleansAttachedFiles;
 use App\Traits\StoresAttachedFiles;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class SendChannelMessageAction
 {
-    use CleansAttachedFiles, StoresAttachedFiles;
+    use CleansAttachedFiles, ResolvesClientId, StoresAttachedFiles;
 
 
     public function execute(ChannelMessageComposerForm $form, int $channelId): ChannelMessage
@@ -25,8 +27,12 @@ class SendChannelMessageAction
         return $this->create((int) auth()->id(), $channelId, $form->body, $form->replyToId, $form->attachments);
     }
 
-    public function create(int $senderId, int $channelId, string $body, ?int $replyToId, array $files = [], bool $strictReply = false): ChannelMessage
+    public function create(int $senderId, int $channelId, string $body, ?int $replyToId, array $files = [], bool $strictReply = false, ?string $clientId = null): ChannelMessage
     {
+        if ($clientId !== null && $existing = $this->existingByClientId($senderId, $channelId, $body, $clientId)) {
+            return $existing;
+        }
+
         $channel = Channel::withoutTrashed()
             ->whereKey($channelId)
             ->writableBy($senderId)
@@ -40,28 +46,39 @@ class SendChannelMessageAction
             throw ValidationException::withMessages(['reply_to_id' => 'The message to reply to is not available in this channel.']);
         }
 
-        $message = DB::transaction(function () use ($body, $resolvedReplyId, $files, $channel, $channelId, $senderId) {
-            $message = ChannelMessage::create([
-                'channel_id'  => $channelId,
-                'sender_id'   => $senderId,
-                'body'        => trim($body),
-                'attachments' => null,
-                'reply_to_id' => $resolvedReplyId,
-            ]);
+        try {
+            return DB::transaction(function () use ($body, $resolvedReplyId, $files, $channel, $channelId, $senderId, $clientId) {
+                $message = ChannelMessage::create([
+                    'channel_id'  => $channelId,
+                    'sender_id'   => $senderId,
+                    'body'        => trim($body),
+                    'attachments' => null,
+                    'reply_to_id' => $resolvedReplyId,
+                ] + ($clientId !== null ? ['client_id' => $clientId] : []));
 
-            $attachments = $this->storeAttachments($files, $channelId, $message->id);
+                $attachments = $this->storeAttachments($files, $channelId, $message->id);
 
-            if ($attachments) {
-                $message->update(['attachments' => $attachments]);
+                if ($attachments) {
+                    $message->update(['attachments' => $attachments]);
+                }
+
+                $channel->memberUsers()->newPivotStatementForId($senderId)
+                    ->update(['last_read_message_id' => $message->id, 'updated_at' => now()]);
+
+                return $message;
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            if ($clientId !== null && $existing = $this->existingByClientId($senderId, $channelId, $body, $clientId)) {
+                return $existing;
             }
 
-            $channel->memberUsers()->newPivotStatementForId($senderId)
-                ->update(['last_read_message_id' => $message->id, 'updated_at' => now()]);
+            throw $e;
+        }
+    }
 
-            return $message;
-        });
-
-        return $message;
+    private function existingByClientId(int $senderId, int $channelId, string $body, string $clientId): ?ChannelMessage
+    {
+        return $this->resolveClientId(ChannelMessage::class, 'channel_id', $senderId, $channelId, $body, $clientId);
     }
 
     private function ensureMember(?Channel $channel): void

@@ -18,7 +18,7 @@ return [
     'launchpad' => 10240,
     'launchpad_total' => 51200,
 
-    'max_files' => ['reply' => 3, 'form' => 5],
+    'max_files' => ['reply' => 3, 'form' => 5, 'gallery' => 50, 'feed_images' => 8, 'feed_videos' => 1],
 
     'mimes' => [
         'photo' => 'jpg,jpeg,png',

@@ -11,7 +11,7 @@ trait HasMessageHooks
     protected static function bootHasMessageHooks(): void
     {
         static::forceDeleted(self::deleteAttachmentsOnForceDeleted(...));
-        static::created(fn(self $message) => self::bumpDmThreadDigestAfterCommit($message, false));
+        static::created(fn(self $message) => self::bumpDmThreadDigestAfterCommit($message));
         static::created(fn(self $message) => SendChatPushJob::fire('contact', (int) $message->recipient_id, (int) $message->sender_id));
         static::updated(self::bumpDmThreadDigestAfterCommit(...));
         static::deleted(self::bumpDmThreadDigestAfterCommit(...));

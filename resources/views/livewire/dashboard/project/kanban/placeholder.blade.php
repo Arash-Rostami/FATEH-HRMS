@@ -1,7 +1,7 @@
 @php
     $view = in_array($view ?? '', ['card', 'list'], true) ? $view : 'list';
 @endphp
-<div class="animate-fade" x-data @project-kanban-refresh.window="$wire.loadKanbanBoard()" role="status" aria-label="در حال بارگذاری برد وظایف">
+<div x-data @project-kanban-refresh.window="$wire.loadKanbanBoard()" role="status" aria-label="در حال بارگذاری برد وظایف">
     <div class="mb-3 rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-4 sm:p-5 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0 flex-1">
             <x-ui.loaders.skeleton.bar width="w-10" height="h-10" class="rounded-xl shrink-0"/>

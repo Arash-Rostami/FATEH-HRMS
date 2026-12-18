@@ -1,6 +1,6 @@
-<div class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade" dir="rtl" role="status" aria-label="در حال بارگذاری فرصت‌های شغلی">
-    <div class="max-w-[88rem] mx-auto page-wrapper">
-        <x-ui.title icon="work" title="فرصت‌های شغلی">
+<div class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto" dir="rtl" role="status" aria-label="در حال بارگذاری فرصت‌های شغلی">
+    <div class="max-w-[88rem] shell-wide mx-auto page-wrapper">
+        <x-ui.title icon="work" title="فرصت‌های شغلی" short="فرصت‌ها">
             <x-slot:actions>
                 <div class="hidden md:flex items-center gap-2">
                     <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>

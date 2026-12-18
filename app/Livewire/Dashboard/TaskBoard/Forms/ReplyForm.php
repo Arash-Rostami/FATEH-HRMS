@@ -30,9 +30,9 @@ class ReplyForm extends Form
         return [
             'body.required_without' => 'یک پیام بنویسید یا فایل پیوست کنید.',
             'body.max' => 'متن پاسخ نباید بیشتر از ۴۰۰۰ کاراکتر باشد.',
-            'files.max' => 'حداکثر ۳ فایل می‌توانید ضمیمه کنید.',
+            'files.max' => 'حداکثر ' . convertToPersian((string) config('uploads.max_files.reply')) . ' فایل می‌توانید ضمیمه کنید.',
             'files.*.file' => 'فایل ضمیمه باید معتبر باشد.',
-            'files.*.max' => 'حجم فایل نباید بیشتر از ۱۰ مگابایت باشد.',
+            'files.*.max' => 'حجم فایل نباید بیشتر از ' . convertToPersian((string) intdiv((int) config('uploads.document'), 1024)) . ' مگابایت باشد.',
             'files.*.mimes' => 'این نوع فایل پذیرفته نمی‌شود. از تصویر، PDF، سند Word یا ODT، یا فایل Excel یا ODS استفاده کنید.',
         ];
     }

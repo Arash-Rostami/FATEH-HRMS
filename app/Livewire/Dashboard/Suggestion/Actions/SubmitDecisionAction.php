@@ -3,7 +3,6 @@
 namespace App\Livewire\Dashboard\Suggestion\Actions;
 
 use App\Livewire\Dashboard\Suggestion\Forms\DecisionForm;
-use App\Models\Department;
 use App\Models\Review;
 use App\Models\Suggestion;
 use App\Models\User;
@@ -18,16 +17,9 @@ class SubmitDecisionAction
 {
     public function execute(DecisionForm $form, Suggestion $suggestion): void
     {
-        abort_unless(SuggestionAccessPolicy::canDecide($suggestion), 403);
+        abort_unless(SuggestionAccessPolicy::canView($suggestion) && SuggestionAccessPolicy::canDecide($suggestion), 403);
 
         $form->validate();
-
-        $validDepts = Department::getCachedModels()->keys()->diff(['MA'])->all();
-        if (array_diff($form->referralDepts, $validDepts)) {
-            throw ValidationException::withMessages([
-                'decisionForm.referralDepts' => 'یک یا چند واحد انتخابی معتبر نیست.',
-            ]);
-        }
 
         $rankedByDept = User::highestRankingInDepartments($form->referralDepts);
         if ($form->decision === 'accepted' && array_diff($form->referralDepts, $rankedByDept->keys()->all())) {
@@ -37,32 +29,38 @@ class SubmitDecisionAction
         }
 
         DB::transaction(function () use ($form, $suggestion, $rankedByDept): void {
-            $suggestion->comments = $form->decisionComment;
-            $suggestion->save();
+            $locked = Suggestion::with('reviews')->lockForUpdate()->findOrFail($suggestion->id);
+            abort_unless(SuggestionAccessPolicy::canView($locked) && SuggestionAccessPolicy::canDecide($locked), 403);
+
+            $locked->comments = $form->decisionComment;
+            $locked->save();
 
             $isAccepted = $form->decision === 'accepted';
 
-            Review::updateOrCreate(
-                ['suggestion_id' => $suggestion->id, 'department_id' => 'MA'],
-                [
-                    'feedback' => match ($form->decision) {
-                        'accepted'     => 'agree',
-                        'rejected'     => 'disagree',
-                        'under_review' => 'incomplete',
-                    },
-                    'comments' => $form->decisionComment,
-                    'referral' => $isAccepted ? $form->referralDepts : null,
-                    'actions'  => $isAccepted ? $form->referralActions : null,
-                    'user_id'  => Auth::id(),
-                    'complete' => false,
-                ]
-            );
+            $attributes = [
+                'feedback' => match ($form->decision) {
+                    'accepted'     => 'agree',
+                    'rejected'     => 'disagree',
+                    'under_review' => 'incomplete',
+                },
+                'comments' => $form->decisionComment,
+                'referral' => $isAccepted ? $form->referralDepts : null,
+                'actions'  => $isAccepted ? $form->referralActions : null,
+                'user_id'  => Auth::id(),
+                'complete' => false,
+            ];
 
-            if ($isAccepted && !empty($form->referralDepts)) {
-                $this->ensureReferralReviews($suggestion, $form, $rankedByDept);
+            if ($ceoReview = SuggestionAccessPolicy::ceoReview($locked)) {
+                $ceoReview->update($attributes);
+            } else {
+                $locked->reviews()->create($attributes + ['department_id' => 'MA']);
             }
 
-            $suggestion->load('reviews')->syncStage();
+            if ($isAccepted && !empty($form->referralDepts)) {
+                $this->ensureReferralReviews($locked, $form, $rankedByDept);
+            }
+
+            $locked->load('reviews')->syncStage();
         });
 
         StateService::flush();
@@ -70,10 +68,7 @@ class SubmitDecisionAction
 
     private function ensureReferralReviews(Suggestion $suggestion, DecisionForm $form, Collection $rankedByDept): void
     {
-        $existingDeptIds = Review::where('suggestion_id', $suggestion->id)
-            ->whereIn('department_id', $form->referralDepts)
-            ->pluck('department_id')
-            ->all();
+        $existingDeptIds = $suggestion->reviews->pluck('department_id')->all();
 
         $now = now();
         $rows = [];

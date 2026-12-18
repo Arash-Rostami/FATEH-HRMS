@@ -36,6 +36,7 @@ use App\Models\ChannelMessage;
 use App\Models\Department;
 use App\Models\User;
 use App\Services\Messaging\PollDigestService;
+use App\Services\Messaging\TypingStore;
 use App\Support\ChannelAccessPolicy;
 use App\Traits\Livewire\BulkSelectsPeople;
 use App\Traits\Livewire\ChatComposer;
@@ -402,6 +403,7 @@ class Main extends Component
         return $rows->map(fn($m) => [
             'id' => (int)$m->id,
             'sender_id' => (int)$m->sender_id,
+            'client_id' => $m->getAttributes()['client_id'] ?? null,
             'body' => $m->body,
             'attachments' => $m->attachments,
             'reactions' => $m->reactions ?? [],
@@ -915,7 +917,7 @@ class Main extends Component
             return;
         }
 
-        $key = "typing:ch:{$this->activeChannelId}";
+        $key = TypingStore::channelKey($this->activeChannelId);
         $now = now()->timestamp;
         $map = collect(Cache::get($key, []))->filter(fn($entry) => $entry[1] > $now)->all();
         $map[auth()->id()] = [auth()->user()->name, $now + 8];
@@ -932,7 +934,7 @@ class Main extends Component
         $now = now()->timestamp;
         $myId = auth()->id();
 
-        return collect(Cache::get("typing:ch:{$this->activeChannelId}", []))
+        return collect(Cache::get(TypingStore::channelKey($this->activeChannelId), []))
             ->filter(fn($entry, $userId) => $entry[1] > $now && (int) $userId !== $myId)
             ->map(fn($entry) => $entry[0])
             ->values()
@@ -945,7 +947,7 @@ class Main extends Component
             return;
         }
 
-        $key = "typing:ch:{$this->activeChannelId}";
+        $key = TypingStore::channelKey($this->activeChannelId);
         $map = Cache::get($key, []);
         unset($map[auth()->id()]);
         Cache::put($key, $map, now()->addSeconds(60));

@@ -113,6 +113,8 @@
             <div wire:key="cmsg-{{ $msg['id'] }}"
                  data-rf="channel-message-{{ $msg['id'] }}"
                  data-sender-name="{{ $msg['sender_name'] }}"
+                 @if($msg['client_id'] && $msg['is_mine']) data-cid="{{ $msg['client_id'] }}" data-mine @endif
+                 @if($loop->last && $loop->parent->last && $msg['is_mine']) data-tail="mine" @endif
                  data-types="{{ $msg['type_flags'] }}"
                  x-show="passesTypeFilter($el.dataset.types)"
                  x-on:click="if(window.getSelection().toString().trim()==='' && !$event.target.closest('a,button,[role=button],[contenteditable],input,textarea')) toggleActions({{ $msg['id'] }})"
@@ -134,7 +136,7 @@
                     <div wire:key="channel-msg-spacer" class="flex-shrink-0 w-7" aria-hidden="true"></div>
                 @endif
 
-                <div class="max-w-[70%] md:max-w-[60%] lg:max-w-[55%] relative"
+                <div class="max-w-[70%] md:max-w-[60%] lg:max-w-[55%] relative msg-bubble-cap"
                      :class="isEditing && editingMsgId === {{ $msg['id'] }} ? 'w-full !max-w-[80%] md:!max-w-[68%] lg:!max-w-[62%]' : ''">
 
                     @if($msg['is_mine'])
@@ -219,7 +221,7 @@
                             $viewedAttachments = collect($msg['attachments'] ?? [])->filter(fn($a) => !empty($a['viewers']))->values();
                         @endphp
                         @if($msg['is_last'] || ($msg['is_mine'] && $viewedAttachments->isNotEmpty()))
-                            <div class="flex items-center gap-1.5 mt-1.5 {{ $msg['is_mine'] ? 'justify-start pl-1' : 'justify-end pr-1' }}">
+                            <div wire:key="channel-msg-footer" class="flex items-center gap-1.5 mt-1.5 {{ $msg['is_mine'] ? 'justify-start pl-1' : 'justify-end pr-1' }}">
                                 @if($msg['is_last'])
                                     @if($msg['is_edited'])
                                         <span class="text-[9px] tracking-wide font-medium italic text-[var(--md-sys-color-on-surface-variant)] opacity-45">ویرایش شده</span>
@@ -329,6 +331,8 @@
             </div>
         </div>
     @endforelse
+
+    <div id="msg-outbox" wire:ignore wire:key="msg-outbox-{{ $this->activeChannelId }}" class="contents"></div>
 
     <div wire:key="load-newer" class="flex justify-center py-2" x-show="$wire.hasNewer" x-transition style="{{ $hasNewer ? '' : 'display:none;' }}">
         <x-ui.buttons.load-more

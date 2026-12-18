@@ -1,4 +1,4 @@
-<div class="sticky top-6 space-y-4 animate-slide-up-fade" style="animation-delay: 0.3s;">
+<div class="sticky top-6 space-y-4">
     <div class="flex items-center gap-3 mb-2">
         <div class="w-10 h-10 rounded-xl bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] flex items-center justify-center shrink-0">
             <span class="material-symbols-rounded text-[20px] font-fill">schedule</span>
@@ -24,8 +24,7 @@
 
         @forelse($this->historyReservations as $reservation)
             <div wire:key="history-{{ $reservation->id }}"
-                 class='group relative overflow-hidden flex items-center justify-between p-4 rounded-xl transition-colors bg-[var(--md-sys-color-surface-container-highest)] hover:bg-[var(--md-sys-color-surface-variant)] animate-slide-up-fade'
-                 style="animation-delay: {{ ($loop->index ?? 0) * 0.05 }}s;">
+                 class='group relative overflow-hidden flex items-center justify-between p-4 rounded-xl transition-colors bg-[var(--md-sys-color-surface-container-highest)] hover:bg-[var(--md-sys-color-surface-variant)]'>
 
                 <x-ui.card-bar/>
 

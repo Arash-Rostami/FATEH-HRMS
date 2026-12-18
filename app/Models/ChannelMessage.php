@@ -39,6 +39,7 @@ class ChannelMessage extends Model
         'attachments',
         'reply_to_id',
         'is_edited',
+        'client_id',
     ];
 
     public function channel(): BelongsTo

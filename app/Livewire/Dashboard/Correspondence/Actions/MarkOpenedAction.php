@@ -14,7 +14,7 @@ class MarkOpenedAction
 
     public function execute(Correspondence $letter, int $userId): void
     {
-        if (!in_array($letter->status, self::STATUSES, true) ||!is_array($letter->parties) || $this->pendingIndex($letter->parties, $userId) === null) {
+        if (!in_array($letter->status, self::STATUSES, true) || !is_array($letter->parties) || $this->pendingIndex($letter->parties, $userId) === null) {
             return;
         }
 

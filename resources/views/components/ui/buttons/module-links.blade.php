@@ -1,9 +1,5 @@
 @props(['tabs' => [], 'active' => null])
 
-@php
-    $iconOnly = collect($tabs)->filter(fn ($t) => ($t['condition'] ?? true) && ($t['id'] ?? '') !== $active)->count() > 1;
-@endphp
-
 <div class="flex items-center gap-1.5">
     @foreach($tabs as $tab)
         @if(($tab['condition'] ?? true) && ($tab['id'] ?? '') !== $active)
@@ -23,23 +19,18 @@
                        rel="noopener noreferrer"
                    @else
                        href="{{ $tab['route'] }}"
-                       wire:navigate
+                       wire:navigate.hover
                        x-on:click="navigating = true; setTimeout(() => navigating = false, 6000)"
                    @endif
                    aria-label="{{ $tab['label'] . (($tab['unread'] ?? 0) > 0 ? '، ' . convertToPersian(min($tab['unread'], 99)) . ' پیام خوانده‌نشده' : '') }}"
                    title="{{ $tab['label'] }}"
-                   class="group relative flex items-center gap-1.5 px-3 {{ $iconOnly && !isset($tab['short']) ? 'max-sm:px-2' : '' }} py-1.5 rounded-xl text-xs font-bold
+                   class="group relative flex items-center gap-1.5 h-8 px-3 max-sm:px-2 rounded-lg text-xs font-bold
                           bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]
                           shadow-sm transition-all duration-200 active:scale-95
                           hover:bg-[var(--md-sys-color-primary)] hover:text-[var(--md-sys-color-on-primary)]
                           hover:shadow-[0_4px_12px_color-mix(in_srgb,var(--md-sys-color-primary)_30%,transparent)]">
                     <span class="material-symbols-rounded text-[16px] transition-transform duration-200 group-hover:scale-110">{{ $tab['icon'] }}</span>
-                    @if(isset($tab['short']))
-                        <span class="tracking-tight max-sm:hidden">{{ $tab['label'] }}</span>
-                        <span class="tracking-tight sm:hidden">{{ $tab['short'] }}</span>
-                    @else
-                        <span class="tracking-tight {{ $iconOnly ? 'max-sm:hidden' : '' }}">{{ $tab['label'] }}</span>
-                    @endif
+                    <span class="tracking-tight max-sm:hidden">{{ $tab['label'] }}</span>
                     @if(($tab['unread'] ?? 0) > 0)
                         <span wire:key="module-links-unread-{{ $tab['id'] }}" data-unread
                               class="flex-shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-bold whitespace-nowrap flex items-center justify-center

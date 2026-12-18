@@ -3,9 +3,9 @@
      data-library="{{ json_encode($this->library, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) }}"
      data-progress-url="{{ route('media.progress') }}" data-user-id="{{ auth()->id() }}" data-notes-url="{{ route('media.notes') }}"
      data-sync="{{ json_encode(config('media.sync') + ['completion_ratio' => config('media.completion_ratio'), 'position_tolerance' => config('media.position_tolerance')]) }}" data-open="{{ $open }}"
-     class="w-full h-[calc(100dvh-60px)] md:h-[max(640px,calc(100dvh-80px))] relative overflow-hidden animate-fade"
+     class="w-full h-[calc(100dvh-60px)] md:h-[max(640px,calc(100dvh-80px))] relative pt-2 pb-4 md:pb-8 overflow-hidden animate-fade-page"
      role="region" aria-label="کتابخانهٔ رسانه">
-    <div class="max-w-[88rem] mx-auto page-wrapper h-full flex flex-col">
+    <div class="max-w-[88rem] shell-full mx-auto page-wrapper h-full flex flex-col">
         @include('components.dashboard.header.focus-chip')
         <template x-teleport="#knowledge-header-tools">
             @include('livewire.dashboard.knowledge.library.header-tools')

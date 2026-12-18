@@ -627,8 +627,8 @@ class PostsTest extends TestCase
         $html = Livewire::actingAs($user)->test(Posts::class)->html();
 
         $this->assertGreaterThanOrEqual(4, substr_count($html, 'flex flex-wrap max-md:flex-nowrap items-center gap-3 mb-8'));
-        $this->assertSame(2, substr_count($html, 'تازه‌ترین‌ها</h2>'));
-        $this->assertStringContainsString('سنجاق‌شده</h2>', $html);
+        $this->assertSame(2, substr_count($html, 'تازه‌ترین‌ها</span></h2>'));
+        $this->assertStringContainsString('سنجاق‌شده</span></h2>', $html);
         $this->assertStringNotContainsString('text-[13px] font-bold tracking-wide', $html);
     }
 }

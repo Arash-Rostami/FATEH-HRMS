@@ -1,13 +1,13 @@
 @php($savedView = session('reservation_view_mode', 'classic'))
 @php($avantgarde = $savedView === 'avantgarde' && ! tenantOff('reservation:avantgarde'))
-<div class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade" dir="rtl" role="status" aria-label="در حال بارگذاری سامانه رزرواسیون">
+<div class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto" dir="rtl" role="status" aria-label="در حال بارگذاری سامانه رزرواسیون">
     <div class="max-w-[88rem] mx-auto page-wrapper">
         <x-ui.title icon="event_available" title="رزرواسیون">
             <x-slot:actions>
+                <x-ui.loaders.skeleton.bar width="w-32" height="h-8" class="max-sm:!w-8"/>
                 <div class="hidden md:flex items-center gap-2">
-                    <x-ui.loaders.skeleton.bar width="w-40" height="h-8" class="!rounded-xl"/>
                     @unless(tenantOff('reservation:classic') || tenantOff('reservation:avantgarde'))
-                        <x-ui.loaders.skeleton.bar width="w-16" height="h-9" class="!rounded-xl"/>
+                        <x-ui.loaders.skeleton.bar width="w-[4.25rem]" height="h-9" class="!rounded-xl"/>
                     @endunless
                     <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>
                 </div>

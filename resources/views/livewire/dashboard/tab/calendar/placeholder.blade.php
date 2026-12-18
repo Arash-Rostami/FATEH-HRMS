@@ -1,6 +1,6 @@
 @php($calView = session('calendar_view_mode', 'month'))
-<div dir="rtl" class="relative w-full max-w-[88rem] mx-auto flex flex-col gap-4 h-auto" role="status" aria-label="در حال بارگذاری تقویم">
-    <x-ui.title icon="calendar_month" title="تقویم کاری">
+<div dir="rtl" class="relative w-full max-w-[88rem] shell-wide mx-auto flex flex-col gap-4 h-auto" role="status" aria-label="در حال بارگذاری تقویم">
+    <x-ui.title icon="calendar_month" title="تقویم کاری" short="تقویم">
         <x-slot:actions>
             <div class="hidden md:flex items-center gap-2">
                 <x-ui.loaders.skeleton.bar width="w-24" height="h-9" class="!rounded-xl"/>

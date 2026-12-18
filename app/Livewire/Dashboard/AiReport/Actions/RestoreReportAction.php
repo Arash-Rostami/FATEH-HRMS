@@ -16,7 +16,7 @@ class RestoreReportAction
             $fresh = AiReport::query()->whereKey($report->id)->lockForUpdate()->first();
 
             if (!$fresh || !AiReportAccessPolicy::canRestore($fresh, $user)) {
-                throw new RuntimeException('restore denied');
+                throw new RuntimeException(__('resources/ai_report/strings.errors.not_allowed'));
             }
 
             $versions = array_values($fresh->versions ?? []);

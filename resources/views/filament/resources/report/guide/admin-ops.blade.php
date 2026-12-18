@@ -1,4 +1,6 @@
 @php
+    $mbImage = convertToPersian((string) intdiv((int) config('uploads.image'), 1024));
+    $mbDoc = convertToPersian((string) intdiv((int) config('uploads.document'), 1024));
     $ops = [
         [
             'icon' => 'visibility',
@@ -45,12 +47,12 @@
         [
             'icon' => 'image',
             'label' => 'تصویر جلد',
-            'hint' => 'فقط تصویر، حداکثر ۵ مگابایت؛ می‌توانید آن را ویرایش، باز یا دانلود کنید.',
+            'hint' => 'فقط تصویر، حداکثر ' . $mbImage . ' مگابایت؛ می‌توانید آن را ویرایش، باز یا دانلود کنید.',
         ],
         [
             'icon' => 'file_present',
             'label' => 'فایل گزارش',
-            'hint' => 'نسخهٔ نهایی را با قالب PDF یا Word و حداکثر اندازهٔ ۱۰ مگابایت بارگذاری کنید. کاربر همین فایل را دریافت می‌کند.',
+            'hint' => 'نسخهٔ نهایی را با قالب PDF، Word، Excel یا PowerPoint و حداکثر اندازهٔ ' . $mbDoc . ' مگابایت بارگذاری کنید. کاربر همین فایل را دریافت می‌کند.',
         ],
         [
             'icon' => 'subject',

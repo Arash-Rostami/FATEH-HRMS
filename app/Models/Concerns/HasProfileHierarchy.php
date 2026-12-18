@@ -59,17 +59,23 @@ trait HasProfileHierarchy
     {
         if ($this->isTopExecutive()) return true;
 
-        $anyTopExecutiveExists = static::visibleOnBoard()
+        if ($this->anyTopExecutiveExists()) return false;
+
+        return $this->isInDepartment($this->anyActiveMaUserExists() ? 'MA' : 'MG');
+    }
+
+    private function anyTopExecutiveExists(): bool
+    {
+        return once(fn() => static::visibleOnBoard()
             ->whereHas('profile', fn(Builder $q) => $q->whereIn('position', ['chairman', 'ceo']))
-            ->exists();
+            ->exists());
+    }
 
-        if ($anyTopExecutiveExists) return false;
-
-        $anyActiveMaUserExists = static::visibleOnBoard()
+    private function anyActiveMaUserExists(): bool
+    {
+        return once(fn() => static::visibleOnBoard()
             ->whereHas('profile', fn(Builder $q) => $q->where('department_id', 'MA'))
-            ->exists();
-
-        return $this->isInDepartment($anyActiveMaUserExists ? 'MA' : 'MG');
+            ->exists());
     }
 
     public function isDeptHead(): bool

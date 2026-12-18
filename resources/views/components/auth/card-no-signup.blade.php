@@ -5,7 +5,7 @@
     data-auth-card
     @card-restore.window="minimized = false"
     @keydown.escape.window="if (flipped) { flipped = false; $refs.flip.checked = false } else if (!minimized && !$event.defaultPrevented) { minimized = true; $dispatch('card-minimize') }"
-    class="flex w-full max-h-screen items-center justify-center bg-transparent p-0 animate-slide-in-top animate-delay-1250"
+    class="flex w-full max-h-screen items-center justify-center bg-transparent p-0 animate-fade animate-delay-1250"
 >
     {{-- Minimized Bubble --}}
     <template x-teleport="body">

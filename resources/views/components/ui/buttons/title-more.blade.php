@@ -6,14 +6,14 @@
     $hasGuide = $guideOnly && !tenantOff('knowledge:media') && Media::guideFor($guide, auth()->user());
 @endphp
 
-<div class="hidden md:flex items-center gap-2">
+<div data-title-more data-title-more-actions class="hidden md:flex items-center gap-2">
     {{ $actions ?? '' }}
     @if($guide)
         <x-ui.video-guide :module="$guide"/>
     @endif
 </div>
 @if(isset($menu) || $hasGuide)
-    <div class="md:hidden">
+    <div class="md:hidden" data-title-more data-title-more-menu>
         <x-ui.modals.popover alignment="top-full left-0 origin-top-left">
         <x-slot:trigger>
             <button
@@ -37,5 +37,5 @@
     </x-ui.modals.popover>
     </div>
 @elseif(!$guideOnly)
-    <div class="md:hidden" {{ $attributes }}></div>
+    <div class="md:hidden" data-title-more {{ $attributes }}></div>
 @endif

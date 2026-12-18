@@ -3,15 +3,18 @@
     @record-focus.window="if ($event.detail.type === 'feeds') activeId = $event.detail.id"
     @confirmation-confirmed.window="if ($event.detail.method === 'delete-comment-confirmed') $wire.dispatch('delete-comment-confirmed', {commentId: $event.detail.params})"
     @keydown.escape.window="onEscape($event)"
-    class="animate-fade"
+    class="animate-fade-page"
     gap="gap-0"
     dir="rtl"
 >
     <x-ui.title
         icon="rss_feed"
-        title="اخبار و فیدها"
+        title="اخبار و فیدها" short="اخبار"
         :count="$this->totalFeeds">
         <x-slot:actions>
+            <x-ui.buttons.module-links :tabs="[
+                ['id' => 'post', 'icon' => 'campaign', 'label' => 'اعلانات', 'condition' => !tenantOff('announce'), 'click' => '$dispatch(\'switch-tab\', { tab: \'post\' })'],
+            ]"/>
             <x-ui.buttons.title-more guide="feed">
             <x-slot:actions>
             @php
@@ -43,6 +46,20 @@
             </button>
             </x-slot:actions>
             <x-slot:menu>
+                @unless(tenantOff('announce'))
+                    <div wire:key="feeds-menu-links" class="hidden" data-declutter-menu-links>
+                        <x-ui.modals.menu-row icon="campaign" label="اعلانات" click="open = false; $dispatch('switch-tab', { tab: 'post' })"/>
+                    </div>
+                @endunless
+                <div class="max-md:hidden">
+                    <div x-on:click.stop>
+                        @unless(tenantOff('feed:filmstrip') || tenantOff('feed:magazine'))
+                            <x-ui.modals.menu-row icon="view_carousel" label="نوار فیلم" role="menuitemradio" checked="view === 'filmstrip'" click="if (view !== 'filmstrip') { view = 'filmstrip'; $wire.toggleView('filmstrip') }"/>
+                            <x-ui.modals.menu-row icon="dashboard" label="نمای مجله" role="menuitemradio" checked="view === 'magazine'" click="if (view !== 'magazine') { view = 'magazine'; $wire.toggleView('magazine') }"/>
+                        @endunless
+                        <x-ui.modals.menu-row icon="timeline" label="نمایش یا پنهان‌کردن نوار تاریخ" checked="showTimeline" x-show="view === 'filmstrip'" click="showTimeline = !showTimeline"/>
+                    </div>
+                </div>
                 <x-ui.month-filter-menu :months="$months"/>
                 <x-ui.modals.menu-row icon="notifications" label="راهنمای نشانگر اعلان" click="open = false; $dispatch('open-modal', { name: 'feeds-badge-legend' })"/>
                 <x-ui.modals.menu-row icon="help" label="راهنمای اخبار و فیدها" click="open = false; $dispatch('open-modal', { name: 'feeds-legend' })"/>

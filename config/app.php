@@ -101,6 +101,10 @@ return [
 
     'debug' => (bool)env('APP_DEBUG', false),
 
+    'server_timing' => (bool)env('SERVER_TIMING', false),
+
+    'adaptive_lazy' => (bool)env('ADAPTIVE_LAZY', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application URL

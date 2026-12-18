@@ -33,7 +33,7 @@ No rows are created for other stakeholder departments up front in this pipeline 
 ### 2.3 `MA`/`MG`-department users cannot submit suggestions at all
 
 `MA` is blocked because `syncStage()` (§3) reads *any* review row with `department_id === 'MA'` as the senior-decision-maker's verdict — an MA-department manager submitting their own suggestion had their pre-agreed home-department review misread as the final decision — auto-`accepted` in the same request, zero real review. `MG` carries no such data-collision risk (`syncStage()` never special-cases `MG`), but as of the MA→MG `isSeniorDecisionMaker()` fallback tier (§4), an MG user could otherwise submit a suggestion and later decide it themselves under the no-chairman/ceo-and-no-active-MA fallback — a conflict-of-interest surface deliberately closed the same way. Rather than reworking `syncStage()`'s MA-detection, creation itself is blocked for both MA- and MG-department users, in both panels:
-- User panel: `CreateSuggestionAction::execute()` throws `ValidationException` if `Auth::user()?->profile?->department_id` is `MA` or `MG`; the create-suggestion buttons (`list.blade.php`, `placeholder.blade.php`) are also hidden for MA/MG users.
+- User panel: `CreateSuggestionAction::execute()` throws `ValidationException` if `Auth::user()?->profile?->department_id` is `MA` or `MG`; the create-suggestion buttons (`list.blade.php`, `empty.blade.php`) are hidden through `Main::canSubmit` (`SuggestionAccessPolicy::canSubmit`) for MA/MG users.
 - Admin panel: the `user_id` field's `SuggestionSubmitterNotFromMaOrMg` rule (`SuggestionFormPresenter`) blocks form submission for an MA/MG-department submitter before `CreateSuggestion::createSuggestionRecord()` — the single shared creation path (§7) — ever runs. `SuggestionsRelationManager`'s `CreateAction` is `->visible()`-gated when the owner record's department is `MA` or `MG`, AND its `->using()` closure re-checks with `abort_if(..., 403)` before calling `createSuggestionRecord()` — defense-in-depth against a replayed/crafted action call bypassing a stale `visible` state (same `visible()` + server-recheck shape used elsewhere in the admin panel, e.g. `ReleaseRequestTablePresenter`, `RequestActions`).
 
 A submitter with no profile department is blocked the same way (`errors.no_department`; create buttons hidden when `authDeptCode` is empty).
@@ -79,12 +79,18 @@ MA review feedback = anything else → awaiting_decision
 
 | Method | Rule |
 |---|---|
+| `canView(?Suggestion, ?User)` | (2026-12-17) submitter, OR own `department_id` in `departments[]`, OR in the MA review's `referral[]`, OR `isSeniorDecisionMaker()` (checked last, it can query). Mirrored in SQL by `Suggestion::scopeVisibleTo($user)`; keep the two in step |
+| `canSubmit(?User)` | has a `department_id` that is not `MA`/`MG` — the one source for the create button, `openCreate` and `CreateSuggestionAction` |
 | `canDecide(?Suggestion)` | `Auth::user()->isSeniorDecisionMaker()` AND stage is `awaiting_decision` |
 | `canGiveFeedback(?Suggestion)` | user is a dept head, **not** a top executive, has a `department_id`; stage `team_remarks` → must be the **home** dept (`departments[0]`); stage `dept_remarks` → dept must be **any** listed dept; AND that dept's review doesn't already carry a valid verdict; stage `under_review` → home dept (`departments[0]`) again — the §3 escape — and the valid-verdict veto is **skipped** for that stage so the head can resubmit |
 | `canMarkComplete(?Suggestion)` | user is a dept head, **not** a top executive, has a `department_id`; the MA (CEO) review's `referral[]` must include that dept; that dept's own review must exist and not already be `complete` |
 | `ceoReview(?Suggestion)` | `reviews->firstWhere('department_id', 'MA')` |
 | `departmentReview(?Suggestion, deptId)` | `reviews->firstWhere('department_id', $deptId)` |
 | `buildReviewRows(...)` | pure row-builder, no DB write — see §2 |
+
+**Visibility (2026-12-17).** Nobody sees a suggestion outside `canView`. Every entry point goes through it: the list, `focusRecord` and the global search (`SuggestionResource::scope()`) use `scopeVisibleTo`; `Detail::suggestion()` returns null (the «gone» view) when `canView` fails; the three write Actions (`SubmitDecisionAction`, `SubmitFeedbackAction`, `MarkImplementationCompleteAction`) re-load the row with `lockForUpdate` inside the transaction and re-check `canView` + the role check there, so a concurrent change cannot slip through. The leaderboard stays global (names and counts only). A suggestion with empty `departments[]` is visible to its submitter and the senior decision makers only. `isSeniorDecisionMaker()` memoises its two global existence checks per user instance with `once()`.
+
+**Validation (2026-12-17).** Every form field has a rule, a Persian message and an attribute name. Comments are capped at 2000 characters, the description at 10000; `decisionComment` is required for rejected / under_review, `referralActions` when accepting with referral units, the feedback comment when the verdict is «مخالف». Pickers use `Rule::in` over cached department codes with `distinct`, so a tampered payload fails validation instead of 500. `Main::$perPage` is `#[Locked]` and capped at 100.
 
 ### Position-based authority (`HasProfileHierarchy`)
 

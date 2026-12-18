@@ -5,15 +5,17 @@ namespace App\Livewire\Dashboard\Contact\Actions;
 use App\Livewire\Dashboard\Contact\Forms\MessageComposerForm;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\Messaging\Concerns\ResolvesClientId;
 use App\Traits\CleansAttachedFiles;
 use App\Traits\StoresAttachedFiles;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class SendMessageAction
 {
-    use CleansAttachedFiles, StoresAttachedFiles;
+    use CleansAttachedFiles, ResolvesClientId, StoresAttachedFiles;
 
     public function execute(MessageComposerForm $form, int $recipientId): Message
     {
@@ -24,11 +26,33 @@ class SendMessageAction
         return $this->create((int) auth()->id(), $recipientId, $form->body, $form->replyToId, $form->attachments);
     }
 
-    public function create(int $senderId, int $recipientId, string $body, ?int $replyToId, array $attachments = [], bool $strictReply = false): Message
+    public function create(int $senderId, int $recipientId, string $body, ?int $replyToId, array $attachments = [], bool $strictReply = false, ?string $clientId = null): Message
     {
-        User::visibleOnBoard()->findOrFail($recipientId);
+        if ($clientId !== null && $existing = $this->existingByClientId($senderId, $recipientId, $body, $clientId)) {
+            return $existing;
+        }
 
-        $message = DB::transaction(function () use ($attachments, $body, $replyToId, $strictReply, $recipientId, $senderId) {
+        User::visibleOnBoard()->findOrFail($recipientId, ['users.id']);
+
+        try {
+            return $this->insert($senderId, $recipientId, $body, $replyToId, $attachments, $strictReply, $clientId);
+        } catch (UniqueConstraintViolationException $e) {
+            if ($clientId !== null && $existing = $this->existingByClientId($senderId, $recipientId, $body, $clientId)) {
+                return $existing;
+            }
+
+            throw $e;
+        }
+    }
+
+    private function existingByClientId(int $senderId, int $recipientId, string $body, string $clientId): ?Message
+    {
+        return $this->resolveClientId(Message::class, 'recipient_id', $senderId, $recipientId, $body, $clientId);
+    }
+
+    private function insert(int $senderId, int $recipientId, string $body, ?int $replyToId, array $attachments, bool $strictReply, ?string $clientId): Message
+    {
+        $message = DB::transaction(function () use ($attachments, $body, $replyToId, $strictReply, $recipientId, $senderId, $clientId) {
             $stored = $this->storeAttachments($attachments, $senderId);
 
             try {
@@ -44,7 +68,7 @@ class SendMessageAction
                     'body'         => trim($body),
                     'attachments'  => $stored ?: null,
                     'reply_to_id'  => $resolvedReplyId,
-                ]);
+                ] + ($clientId !== null ? ['client_id' => $clientId] : []));
             } catch (\Throwable $e) {
                 static::deleteStoredFiles($stored);
 

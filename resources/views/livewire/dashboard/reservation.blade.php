@@ -1,6 +1,6 @@
 @use('App\Enums\ResourceType')
 <div
-    class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade"
+    class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade-page"
     dir="rtl"
     x-data="reservation()"
     @confirmation-confirmed.window="{{ confirmDialogListener(['book' => true, 'cancel' => true]) }}"
@@ -13,11 +13,9 @@
             :count="count($this->resources)"
             countLabel="مورد">
             <x-slot:actions>
-                <div wire:key="reservation-title-links" class="max-md:hidden">
-                    <x-ui.buttons.module-links :tabs="[
-                        ['id' => 'daily', 'icon' => 'groups', 'label' => 'رزروهای همکاران', 'short' => 'همکاران', 'click' => '$wire.openDaily()'],
-                    ]"/>
-                </div>
+                <x-ui.buttons.module-links :tabs="[
+                    ['id' => 'daily', 'icon' => 'groups', 'label' => 'رزروهای همکاران', 'click' => '$wire.openDaily()'],
+                ]"/>
                 <x-ui.buttons.title-more guide="reservation">
                     <x-slot:actions>
                         <x-ui.buttons.view-toggle
@@ -33,7 +31,9 @@
                         <x-ui.buttons.form variant="ghost" size="sm-icon" icon="help" x-on:click="$dispatch('open-modal', { name: 'reservation-legend' })" title="راهنمای رزرو" aria-label="راهنمای رزرو"/>
                     </x-slot:actions>
                     <x-slot:menu>
-                        <x-ui.modals.menu-row wire:key="reservation-menu-daily" icon="groups" label="رزروهای همکاران" click="open = false; $wire.openDaily()"/>
+                        <div wire:key="reservation-menu-links" class="hidden" data-declutter-menu-links>
+                            <x-ui.modals.menu-row icon="groups" label="رزروهای همکاران" click="open = false; $wire.openDaily()"/>
+                        </div>
                         @unless(tenantOff('reservation:classic') || tenantOff('reservation:avantgarde'))
                             <div x-on:click.stop>
                                 <x-ui.modals.menu-row icon="grid_view" label="نمای کلاسیک" role="menuitemradio" checked="view === 'classic'" click="if (view !== 'classic') { view = 'classic'; $wire.toggleView('classic') }"/>
@@ -85,11 +85,11 @@
                             </x-ui.buttons.form>
                         </div>
 
-                        <div class="mb-6 animate-slide-up-fade">
+                        <div class="mb-6">
                             @include('livewire.dashboard.reservation.date')
                         </div>
 
-                        <div class="mb-8 animate-slide-up-fade flex flex-col gap-6">
+                        <div class="mb-8 flex flex-col gap-6">
                             @includeWhen(!(ResourceType::tryFrom($activeTab)?->isFullDay() ?? true), 'livewire.dashboard.reservation.time')
 
                             @include('livewire.dashboard.reservation.facets', ['panelKey' => 'classic'])
@@ -104,8 +104,7 @@
                 @endif
 
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-12 w-full items-start">
-                    <div class="lg:col-span-8 space-y-6 animate-slide-up-fade min-w-0"
-                         style="animation-delay: 0.25s;">
+                    <div class="lg:col-span-8 space-y-6 min-w-0">
                         @includeWhen(! empty($tabs), 'livewire.dashboard.reservation.cards')
                     </div>
 

@@ -1,4 +1,4 @@
-<div class="space-y-6 animate-fade" dir="rtl" role="status" aria-label="در حال بارگذاری آنبوردینگ">
+<div class="space-y-6" dir="rtl" role="status" aria-label="در حال بارگذاری آنبوردینگ">
     <div class="overflow-hidden rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm">
         <div class="flex items-center gap-3 px-4 py-4 md:px-6">
             <x-ui.loaders.skeleton.bar width="w-10" height="h-10" class="!rounded-xl shrink-0"/>

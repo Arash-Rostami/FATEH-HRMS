@@ -120,8 +120,8 @@ class TaskForm extends Form
             'attachments' => [
                 'array',
                 function (string $attribute, mixed $value, Closure $fail) {
-                    if (count($this->existingAttachments) + count($this->attachments) > 5) {
-                        $fail(__('resources/task/strings.validation.attachments.max_items'));
+                    if (count($this->existingAttachments) + count($this->attachments) > config('uploads.max_files.form')) {
+                        $fail(__('resources/task/strings.validation.attachments.max_items', ['count' => convertToPersian((string) config('uploads.max_files.form'))]));
                     }
                 },
             ],

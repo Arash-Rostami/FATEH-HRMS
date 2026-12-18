@@ -1,4 +1,4 @@
-<div class="animate-fade" @project-workflow-refresh.window="$wire.refreshWorkflow()" role="status" aria-label="در حال بارگذاری چرخه‌های کاری">
+<div @project-workflow-refresh.window="$wire.refreshWorkflow()" role="status" aria-label="در حال بارگذاری چرخه‌های کاری">
     <div class="flex flex-wrap items-center gap-2 mb-4">
         <div class="flex-1 min-w-0 flex flex-col gap-2">
             <x-ui.loaders.skeleton.bar width="w-28" height="h-3.5"/>

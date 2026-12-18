@@ -9,6 +9,8 @@ use App\Services\Reservation\ValidationService;
 use App\Services\TenantService;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Morilog\Jalali\CalendarUtils;
 use Morilog\Jalali\Jalalian;
@@ -695,6 +697,54 @@ if (!function_exists('contactAiOn')) {
     function contactAiOn(): bool
     {
         return !tenantOff('contact:ai') && AiClient::isConfigured() && filled(config('ai.messaging.rules'));
+    }
+}
+
+if (!function_exists('chatLiveOn')) {
+    function chatLiveOn(string $scope): bool
+    {
+        $table = ['contact' => 'messages', 'channel' => 'channel_messages'][$scope] ?? null;
+
+        if ($table === null || !config("chat.live.{$scope}") || tenantOff($scope)) {
+            return false;
+        }
+
+        $attributes = request()->attributes;
+        $key = "chat-live:{$scope}";
+
+        if (!$attributes->has($key)) {
+            $attributes->set($key, Cache::remember("chat-live:cid:{$scope}", 60, fn () => Schema::hasColumn($table, 'client_id') && collect(Schema::getIndexes($table))->contains(fn (array $index) => $index['name'] === "{$table}_sender_client_unique" && $index['unique'] && $index['columns'] === ['sender_id', 'client_id'])));
+        }
+
+        return $attributes->get($key);
+    }
+}
+
+if (!function_exists('chatPulseOn')) {
+    function chatPulseOn(string $scope): bool
+    {
+        $attributes = request()->attributes;
+        $key = "chat-pulse:{$scope}";
+
+        if (!$attributes->has($key)) {
+            $attributes->set($key, (bool) config("chat.pulse.{$scope}") && !tenantOff($scope));
+        }
+
+        return $attributes->get($key);
+    }
+}
+
+if (!function_exists('chatSocketOn')) {
+    function chatSocketOn(string $scope): bool
+    {
+        $attributes = request()->attributes;
+        $key = "chat-socket:{$scope}";
+
+        if (!$attributes->has($key)) {
+            $attributes->set($key, (bool) config("chat.socket.{$scope}") && chatPulseOn($scope) && !tenantOff("{$scope}:socket") && config('broadcasting.default') === 'reverb');
+        }
+
+        return $attributes->get($key);
     }
 }
 

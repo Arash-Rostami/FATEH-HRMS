@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Middleware\AdaptLazyLoading;
 use App\Http\Middleware\EnsureTenantModuleOn;
 use App\Http\Middleware\EnsureUserModulePermission;
+use App\Http\Middleware\MeasureRequest;
 use App\Http\Middleware\SecureLetterLink;
 use App\Http\Middleware\UpdateLastSeen;
 use App\Services\ExceptionPresenter;
@@ -26,13 +28,16 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         then: fn () => Route::middleware('web')->group(base_path('routes/cache.php')),
     )
+    ->withBroadcasting(__DIR__ . '/../routes/channels.php', ['middleware' => ['web', 'auth', 'throttle:30,1']])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'module' => EnsureUserModulePermission::class,
             'tenant.on' => EnsureTenantModuleOn::class,
             'letter.link' => SecureLetterLink::class,
         ]);
-        $middleware->appendToGroup('web', [UpdateLastSeen::class]);
+        $middleware->prependToGroup('web', [MeasureRequest::class]);
+        $middleware->appendToGroup('web', [UpdateLastSeen::class, AdaptLazyLoading::class]);
+        $middleware->encryptCookies(except: [AdaptLazyLoading::COOKIE]);
         $middleware->validateCsrfTokens(except: ['media/progress', 'media/notes']);
 
         $middleware->trustProxies(at: env('TRUSTED_PROXIES'));

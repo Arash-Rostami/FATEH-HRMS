@@ -1,8 +1,8 @@
-<div dir="rtl" class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade" role="status" aria-label="در حال بارگذاری پرسشنامه انرژی">
+<div dir="rtl" class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto" role="status" aria-label="در حال بارگذاری پرسشنامه انرژی">
     <div class="max-w-[88rem] mx-auto page-wrapper">
-        <x-ui.title icon="energy" title="پرسشنامه انرژی">
+        <x-ui.title icon="energy" title="پرسشنامه انرژی" short="انرژی">
             <x-slot:actions>
-                <x-ui.loaders.skeleton.bar width="w-24" height="h-7" class="max-md:hidden"/>
+                <x-ui.loaders.skeleton.bar width="w-24" height="h-8" class="max-sm:!w-8"/>
                 <div class="hidden md:flex items-center gap-2">
                     <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>
                     <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>

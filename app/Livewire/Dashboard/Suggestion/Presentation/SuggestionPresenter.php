@@ -2,11 +2,14 @@
 
 namespace App\Livewire\Dashboard\Suggestion\Presentation;
 
+use App\Livewire\Dashboard\Suggestion\Forms\SuggestionForm;
 use App\Models\Department;
 use App\Models\Review;
 use App\Models\Suggestion;
 use App\Models\Concerns\HasPublicAssetUrl;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class SuggestionPresenter
 {
@@ -110,7 +113,7 @@ class SuggestionPresenter
     {
         $s = $this->suggestion;
         $deadline = $this->deadlineConfig();
-        $userDep = $s->user?->profile?->department?->displayLabel() ?? '-';
+        $userDep = Department::getCachedModels()->get($s->departments[0] ?? '')?->displayLabel() ?? '-';
         $totalDeps = count((array) ($s->departments ?? []));
         $respondedDeps = $this->getValidFeedbackCount();
 
@@ -156,12 +159,52 @@ class SuggestionPresenter
         return in_array($this->suggestion->stage, ['awaiting_decision', 'accepted', 'rejected', 'under_review', 'closed'], true);
     }
 
+    public function serial(): string
+    {
+        return 'SN-' . $this->suggestion->created_at->format('Ymd') . '-' . str_pad((string) $this->suggestion->id, 6, '0', STR_PAD_LEFT);
+    }
+
+    public function descriptionHtml(): string
+    {
+        $description = $this->suggestion->description;
+
+        return Str::sanitizeHtml(is_array($description) ? ($description['self'] ?? '') : (string) $description);
+    }
+
+    public static function createSteps(SuggestionForm $form): array
+    {
+        $basicsDone = mb_strlen(trim($form->title)) >= 3
+            && mb_strlen(trim($form->descriptionSelf)) >= 10;
+
+        $goalsDone = $form->rule !== [] && $form->purpose !== [];
+        $filed = $form->attachment !== null;
+
+        $steps = [
+            ['icon' => 'description', 'label' => 'اطلاعات پایه', 'done' => $basicsDone, 'pending' => 'ناقص'],
+            ['icon' => 'rule', 'label' => 'اصل و هدف', 'done' => $goalsDone, 'pending' => 'ناقص'],
+            ['icon' => 'attach_file', 'label' => 'فایل ضمیمه', 'done' => $filed, 'pending' => 'اختیاری'],
+        ];
+
+        $activeSet = false;
+
+        return array_map(function (array $step) use (&$activeSet) {
+            $state = $step['done'] ? 'done' : ($activeSet ? 'upcoming' : 'active');
+            $activeSet = $activeSet || !$step['done'];
+
+            return ['icon' => $step['icon'], 'label' => $step['label'], 'state' => $state, 'meta' => $step['done'] ? 'کامل' : $step['pending']];
+        }, $steps);
+    }
+
+    public static function feedbackOptions(): array
+    {
+        return Arr::except(Review::FEEDBACKS, ['incomplete', 'unknown']);
+    }
+
     public function showDeptDetails($suggestion, $item)
     {
         $deps = $suggestion->departments ?? [];
-        $count = $suggestion->departments_count ?? count($deps);
+        $count = count($deps);
         $models = Department::getCachedModels();
-        $fallbackModel = $suggestion->user?->profile?->department;
         $glue = ' ⭑ ';
 
         $labelize = fn(array $codes, callable $pick) => collect($codes)
@@ -171,24 +214,10 @@ class SuggestionPresenter
             ->implode($glue);
 
         return match ($item) {
-            'truncated_deps' => $count ? $labelize(array_slice($deps, 0, 2), fn($d) => $d->displayLabel()) : ($fallbackModel?->displayLabel() ?? '—'),
-            'all_deps' => $count ? $labelize($deps, fn($d) => $d->tooltipLabel()) : ($fallbackModel?->tooltipLabel() ?? '—'),
+            'truncated_deps' => $count ? $labelize(array_slice($deps, 0, 2), fn($d) => $d->displayLabel()) : '—',
+            'all_deps' => $count ? $labelize($deps, fn($d) => $d->tooltipLabel()) : '—',
             'deps_count' => $count,
             default => null,
-        };
-    }
-
-    public function stageBadgeClasses(): string
-    {
-        return match ($this->suggestion->stage) {
-            'team_remarks' => 'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]',
-            'dept_remarks' => 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]',
-            'awaiting_decision' => 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border border-[var(--md-sys-color-primary)]',
-            'accepted' => 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]',
-            'rejected' => 'bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)]',
-            'under_review' => 'bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-900/30 dark:text-amber-200 dark:border-amber-700',
-            'closed' => 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface)] border-2 border-[var(--md-sys-color-outline)]',
-            default => 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)]',
         };
     }
 
@@ -197,6 +226,13 @@ class SuggestionPresenter
         [$bg, $on, $icon] = $this->resolveMeta(self::STAGE_META, $this->suggestion->stage, self::DEFAULT_STAGE_META);
         return [
             'bg' => $bg, 'on' => $on, 'icon' => $icon,
+            'color' => match ($this->suggestion->stage) {
+                'team_remarks', 'dept_remarks' => 'secondary',
+                'awaiting_decision', 'under_review' => 'primary',
+                'accepted' => 'tertiary',
+                'rejected' => 'error',
+                default => 'default',
+            },
             'badge_icon' => Suggestion::STAGE_ICONS[$this->suggestion->stage] ?? '',
             'label' => Suggestion::STAGES[$this->suggestion->stage] ?? $this->suggestion->stage,
         ];
@@ -204,10 +240,12 @@ class SuggestionPresenter
 
     public function stats(): array
     {
+        $counts = $this->getReviews()->countBy('feedback');
+
         return [
-            $this->buildStat('موافق', 'thumb_up', 'primary', $this->suggestion->agree_count),
-            $this->buildStat('مخالف', 'thumb_down', 'error', $this->suggestion->disagree_count),
-            $this->buildStat('بدون نظر قطعی', 'thumbs_up_down', 'on-surface-variant', $this->suggestion->neutral_count),
+            $this->buildStat('موافق', 'thumb_up', 'primary', $counts->get('agree')),
+            $this->buildStat('مخالف', 'thumb_down', 'error', $counts->get('disagree')),
+            $this->buildStat('بدون نظر قطعی', 'thumbs_up_down', 'on-surface-variant', $counts->get('neutral')),
         ];
     }
 
@@ -217,7 +255,7 @@ class SuggestionPresenter
     {
         $currentStep = $this->currentStep();
         $isRejected = $this->suggestion->stage === 'rejected';
-        $userDept = $this->suggestion->user?->profile?->department_id;
+        $userDept = $this->suggestion->departments[0] ?? null;
         $userReview = $userDept ? ($this->getReviewsMap()[$userDept] ?? null) : null;
         $blocked = $userReview && !in_array($userReview->feedback, ['agree', 'disagree', 'neutral'], true);
 
@@ -287,7 +325,7 @@ class SuggestionPresenter
         $review = $reviewsMap[$dept] ?? null;
         $feedback = $review?->feedback ?? self::DEFAULT_FEEDBACK;
         $style = $this->feedbackStyle($feedback);
-        $deptModel = $review?->department ?? Department::getCachedModels()->get($dept);
+        $deptModel = Department::getCachedModels()->get($dept);
 
         return [
             'dept'        => $dept,
@@ -313,6 +351,7 @@ class SuggestionPresenter
     {
         $isCeo = $review->department_id === self::CEO_DEPT_ID;
         $style = $this->feedbackStyle($review->feedback);
+        $deptModel = Department::getCachedModels()->get($review->department_id);
 
         return [
             'review'           => $review,
@@ -325,8 +364,8 @@ class SuggestionPresenter
             'is_ma'            => $isCeo,
             'is_action'        => in_array($review->department_id, $referrals, true),
             'is_system_generated' => !$isCeo && $review->comments === Review::AUTO_RESOLVE_COMMENT,
-            'label'            => $isCeo ? 'مدیریت ارشد' : ($review->department?->displayLabel() ?? Department::getCachedModels()->get($review->department_id)?->displayLabel() ?? $review->department_id),
-            'tooltip'          => $isCeo ? null : ($review->department?->tooltipLabel() ?? Department::getCachedModels()->get($review->department_id)?->tooltipLabel()),
+            'label'            => $isCeo ? 'مدیریت ارشد' : ($deptModel?->displayLabel() ?? $review->department_id),
+            'tooltip'          => $isCeo ? null : $deptModel?->tooltipLabel(),
             'referral_labels'  => collect(($review->referral ?? []))
                 ->map(fn($code) => Department::getCachedModels()->get($code))
                 ->filter()
@@ -366,7 +405,7 @@ class SuggestionPresenter
 
     private function formatResponseCount(int $total, int $responded): string
     {
-        return $total > 0 ? convertToPersian("{$responded} / {$total} ") : '0';
+        return $total > 0 ? convertToPersian("{$responded} / {$total} ") : '۰';
     }
 
     private function getReviewByDeptId(?string $id): ?Review
@@ -414,33 +453,33 @@ class SuggestionPresenter
 
     private function stepStyleConfig(): array
     {
-        $iconBase = 'w-10 h-10 rounded-xl flex items-center justify-center border-2 transition-all duration-300 bg-[var(--md-sys-color-surface)]';
-        $cardBase = 'flex-1 rounded-xl p-4 transition-all duration-300 border';
+        $iconBase = 'w-10 h-10 rounded-xl flex items-center justify-center';
+        $cardBase = 'flex-1 rounded-xl p-4';
         $titleBase = 'text-sm font-bold tracking-wide';
 
         return [
             'active' => [
-                'badge_classes' => 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] animate-pulse',
-                'icon_classes' => "{$iconBase} border-[var(--md-sys-color-primary)] text-[var(--md-sys-color-primary)] shadow-md shadow-[var(--md-sys-color-primary)]/20 scale-105",
-                'card_classes' => "{$cardBase} bg-[var(--md-sys-color-primary-container)] border-r-4 border-[var(--md-sys-color-primary)]",
+                'badge_classes' => 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]',
+                'icon_classes' => "{$iconBase} bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]",
+                'card_classes' => "{$cardBase} bg-[var(--md-sys-color-primary-container)]",
                 'title_classes' => "{$titleBase} text-[var(--md-sys-color-on-primary-container)]",
             ],
             'done' => [
                 'badge_classes' => 'bg-[var(--md-sys-color-tertiary)] text-[var(--md-sys-color-on-tertiary)]',
-                'icon_classes' => "{$iconBase} border-[var(--md-sys-color-tertiary)] bg-[var(--md-sys-color-tertiary)] text-[var(--md-sys-color-on-tertiary)]",
-                'card_classes' => "{$cardBase} bg-[var(--md-sys-color-surface-variant)] border-r-4 border-[var(--md-sys-color-tertiary)]",
+                'icon_classes' => "{$iconBase} bg-[var(--md-sys-color-tertiary)] text-[var(--md-sys-color-on-tertiary)]",
+                'card_classes' => "{$cardBase} bg-[var(--md-sys-color-surface-container-highest)]",
                 'title_classes' => "{$titleBase} text-[var(--md-sys-color-on-surface)]",
             ],
             'rejected' => [
                 'badge_classes' => 'bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)]',
-                'icon_classes' => "{$iconBase} border-[var(--md-sys-color-error)] bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)]",
-                'card_classes' => "{$cardBase} bg-[color-mix(in_srgb,var(--md-sys-color-error)_8%,transparent)] border-r-4 border-[var(--md-sys-color-error)]",
-                'title_classes' => "{$titleBase} text-[var(--md-sys-color-on-error)]",
+                'icon_classes' => "{$iconBase} bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)]",
+                'card_classes' => "{$cardBase} bg-[color-mix(in_srgb,var(--md-sys-color-error)_8%,transparent)]",
+                'title_classes' => "{$titleBase} text-[var(--md-sys-color-on-surface)]",
             ],
             'pending' => [
                 'badge_classes' => 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)]',
-                'icon_classes' => "{$iconBase} border-[var(--md-sys-color-outline)] text-[var(--md-sys-color-on-surface-variant)] group-hover:border-[var(--md-sys-color-primary)]",
-                'card_classes' => "{$cardBase} bg-[var(--md-sys-color-surface)] border-[var(--md-sys-color-outline-variant)] hover:border-[var(--md-sys-color-outline)]",
+                'icon_classes' => "{$iconBase} bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]",
+                'card_classes' => "{$cardBase} bg-[var(--md-sys-color-surface-container-highest)]",
                 'title_classes' => "{$titleBase} text-[var(--md-sys-color-on-surface)]",
             ],
         ];

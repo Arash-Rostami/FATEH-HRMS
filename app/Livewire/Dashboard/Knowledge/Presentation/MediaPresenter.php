@@ -175,7 +175,11 @@ class MediaPresenter
             'title' => $report->title,
             'type' => $report->file_type,
             'url' => Report::resolvePublicAssetUrl($path),
-            'size_label' => $size === null ? '' : convertToPersian((string) round($size / 1024)) . ' کیلوبایت',
+            'size_label' => match (true) {
+                $size === null => '',
+                $size >= 1048576 => convertToPersian(number_format($size / 1048576, 1)) . ' مگابایت',
+                default => convertToPersian((string) round($size / 1024)) . ' کیلوبایت',
+            },
         ];
     }
 }

@@ -31,6 +31,10 @@
     animation: fadeIn 0.8s ease-out both !important;
 }
 
+.animate-fade-page {
+    animation: fadeIn 150ms cubic-bezier(0.22, 1, 0.36, 1) backwards !important;
+}
+
 @keyframes fadeInDown {
     0% {
         opacity: 0;

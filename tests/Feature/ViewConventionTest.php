@@ -75,12 +75,14 @@ class ViewConventionTest extends TestCase
     private const ALLOWED_AVATAR_STACK = [];
 
     private const ALLOWED_MAXIMIZE_TOGGLE = [
+        'livewire/dashboard/knowledge/library/workspace.blade.php',
         'livewire/dashboard/messaging/header-actions.blade.php',
         'livewire/dashboard/project/header.blade.php',
     ];
 
     private const ALLOWED_AI_SPARKLE = [
         'livewire/dashboard/ai-report/legend.blade.php',
+        'livewire/dashboard/ai-report/placeholder.blade.php',
         'livewire/dashboard/correspondence/composer.blade.php',
         'livewire/dashboard/tab/feeds/legend.blade.php',
         'components/dashboard/navbars/right.blade.php',

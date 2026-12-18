@@ -3,13 +3,16 @@
     wire:ignore.self
     @record-focus.window="if ($event.detail.type === 'faqs') { active = $event.detail.id; view = '{{ tenantOff('faq:card') ? 'list' : 'card' }}' }"
 
-    class="animate-fade relative w-full max-w-[88rem] mx-auto flex flex-col"
+    class="animate-fade-page relative w-full max-w-[88rem] mx-auto flex flex-col"
     dir="rtl"
 >
 
     <div class="pb-0 shrink-0">
-        <x-ui.title icon="help" title="پرسش‌های متداول" :count="$this->totalFaqs" countLabel="پرسش">
+        <x-ui.title icon="help" title="پرسش‌های متداول" short="پرسش‌ها" :count="$this->totalFaqs" countLabel="پرسش">
             <x-slot:actions>
+                <x-ui.buttons.module-links :tabs="[
+                    ['id' => 'media', 'icon' => 'video_library', 'label' => 'رسانه', 'condition' => !tenantOff('knowledge:media'), 'route' => route('knowledge', ['tab' => 'media'])],
+                ]"/>
                 <x-ui.buttons.title-more guide="faq">
                 <x-slot:actions>
                 <x-ui.buttons.view-toggle module="faq"/>
@@ -24,6 +27,11 @@
                 </button>
                 </x-slot:actions>
                 <x-slot:menu>
+                    @unless(tenantOff('knowledge:media'))
+                        <div wire:key="faqs-menu-links" class="hidden" data-declutter-menu-links>
+                            <x-ui.modals.menu-row icon="video_library" label="رسانه" :href="route('knowledge', ['tab' => 'media'])" wire:navigate/>
+                        </div>
+                    @endunless
                     <div x-on:click.stop>
                         @unless(tenantOff('faq:card') || tenantOff('faq:list'))
                             <div class="max-md:hidden">

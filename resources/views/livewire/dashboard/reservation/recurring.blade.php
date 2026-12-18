@@ -15,7 +15,7 @@
     @if($isRecurring)
         <div wire:key="reservation-recurring-options" class="contents">
         <p class="max-md:hidden text-xs leading-6 text-[var(--md-sys-color-on-surface-variant)]">تعداد شامل نوبت اول است؛ مثلاً ۴ یعنی همین تاریخ و سه نوبت بعدی. هر نوبت جداگانه بررسی می‌شود؛ نتیجهٔ قطعی را پس از ثبت در تاریخچه ببینید.</p>
-        <div class="flex flex-wrap gap-6 animate-slide-up-fade">
+        <div class="flex flex-wrap gap-6">
 
             <div class="flex flex-col gap-2">
                 <label class="text-[11px] uppercase tracking-widest font-bold text-[var(--md-sys-color-primary)] flex items-center gap-2">
@@ -56,7 +56,7 @@
         </div>
 
         @if(!empty($this->recurPreview))
-            <div wire:key="reservation-recur-preview" class="flex flex-col gap-2 animate-slide-up-fade">
+            <div wire:key="reservation-recur-preview" class="flex flex-col gap-2">
                 <div class="flex items-center gap-1.5">
                     <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-on-surface-variant)]">event_repeat</span>
                     <span class="text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">تاریخ‌های پیشنهادی برای تکرار</span>

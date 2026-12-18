@@ -5,7 +5,7 @@
     <h2 class="text-base font-bold text-[var(--md-sys-color-on-surface)] whitespace-nowrap">فهرست برنامه‌ها</h2>
     <div class="flex-1 h-px bg-[var(--md-sys-color-outline-variant)] min-w-[20px] opacity-50"></div>
     <span wire:key="launchpad-side-total"
-          class="text-[11px] font-bold px-2.5 py-1 rounded-lg tabular-nums bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">{{ convertToPersian((string) $this->counts[$listStatus]) }}</span>
+          class="text-[11px] font-bold px-2.5 py-1 rounded-lg whitespace-nowrap tabular-nums bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">{{ convertToPersian((string) $this->counts[$listStatus]) }}</span>
 </div>
 
 <div wire:key="launchpad-side-tabs" class="w-fit max-w-full mx-auto md:mx-0 z-1 mb-2">
@@ -21,7 +21,7 @@
     />
 </div>
 
-<div class="bg-[var(--md-sys-color-surface)] rounded-2xl p-2 flex flex-col gap-2 shadow-sm overflow-y-auto max-h-[calc(100vh-15rem)]">
+<div class="p-2 flex flex-col gap-2 overflow-y-auto max-h-[calc(100vh-15rem)]">
 @if($this->rows->isEmpty() && $listStatus === 'inactive')
     <div wire:key="launchpad-side-empty-inactive" class="contents"><x-ui.empty icon="visibility_off" title="برنامه‌ای پیدا نشد" variant="list"/></div>
 @elseif($this->rows->isEmpty())
@@ -37,8 +37,7 @@
                     <x-ui.buttons.form wire:key="launchpad-side-link-off" variant="tonal" icon="open_in_new" class="min-w-0 flex-1 justify-start" title="برنامه فعلاً در دسترس نیست" disabled><span dir="auto" class="truncate">{{ $row['title'] }}</span></x-ui.buttons.form>
                 @else
                     <button type="button" wire:key="launchpad-side-open" wire:click="open({{ $row['id'] }})"
-                            x-on:click="window.innerWidth < 1024 && $el.closest('[dir=rtl]')?.scrollTo({ top: 0, behavior: 'smooth' })"
-                            class="group relative overflow-hidden min-w-0 flex-1 text-start flex flex-col gap-1 p-3 rounded-xl border border-transparent transition-all duration-300 hover:border-[var(--md-sys-color-primary)]/30 animate-slide-up-fade {{ $openId === $row['id'] ? 'bg-[var(--md-sys-color-primary-container)]' : 'bg-[var(--md-sys-color-surface)] hover:bg-[var(--md-sys-color-surface-container-high)]' }}">
+                            class="group relative overflow-hidden min-w-0 flex-1 text-start flex flex-col gap-1 p-3 rounded-xl transition-all duration-300 {{ $openId ===$row['id'] ? 'bg-[var(--md-sys-color-primary-container)]' : 'bg-[var(--md-sys-color-surface-container-highest)] hover:bg-[var(--md-sys-color-surface-container-high)]' }}">
                         <x-ui.card-bar :active="$openId === $row['id']"/>
                         <span dir="auto" class="text-[13px] font-bold text-[var(--md-sys-color-on-surface)] truncate">{{ $row['title'] }}</span>
                         <span class="text-[10.5px] text-[var(--md-sys-color-on-surface-variant)]">{{ $row['status'] }}</span>

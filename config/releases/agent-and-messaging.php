@@ -3,7 +3,7 @@
 return [
     'id' => 'agent-and-messaging',
     'version' => 'β.28',
-    'badge' => 'جدیدترین',
+    'badge' => 'دستیار',
     'period' => 'آذر ۱۴۰۵',
     'icon' => 'smart_toy',
     'color' => 'primary',

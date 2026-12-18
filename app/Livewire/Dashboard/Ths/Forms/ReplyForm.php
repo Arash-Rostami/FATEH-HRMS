@@ -32,7 +32,7 @@ class ReplyForm extends Form
             'body.max' => 'متن پاسخ نباید بیشتر از ۴۰۰۰ کاراکتر باشد.',
             'files.max' => 'می‌توانید حداکثر ' . convertToPersian(config('uploads.max_files.reply')) . ' فایل پیوست کنید.',
             'files.*.file' => 'فایل پیوست خوانده نشد. دوباره آن را انتخاب کنید.',
-            'files.*.max' => 'حجم فایل نباید بیشتر از ۱۰ مگابایت باشد.',
+            'files.*.max' => 'حجم فایل نباید بیشتر از ' . convertToPersian((string) intdiv((int) config('uploads.document'), 1024)) . ' مگابایت باشد.',
             'files.*.mimes' => 'این نوع فایل پذیرفته نمی‌شود. تصویر، PDF، سند Word یا ODT، و فایل Excel یا ODS مجاز است.',
         ];
     }

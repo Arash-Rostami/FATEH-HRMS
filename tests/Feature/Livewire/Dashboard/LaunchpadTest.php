@@ -4512,8 +4512,12 @@ B7n05Bmpzmfzd+I7+y+mec8=
         $component = Livewire::withQueryParams(['embed' => 1, 'a' => $row->id])->actingAs($viewer)->test(Main::class)
             ->assertSeeHtml('wire:key="launchpad-embed-link"')
             ->assertDontSeeHtml('wire:key="launchpad-unavailable"')
-            ->assertSeeHtml('<a href="' . $go . '" target="launchpad-frame" aria-label="ورود دوباره"')
-            ->assertSeeHtml('<a href="' . $go . '" target="_blank" rel="noopener" aria-label="باز کردن در پنجره جدید"');
+            ->assertSeeHtml('href="' . $go . '"')
+            ->assertSeeHtml('target="launchpad-frame"')
+            ->assertSeeHtml('aria-label="ورود دوباره"')
+            ->assertSeeHtml('target="_blank"')
+            ->assertSeeHtml('rel="noopener"')
+            ->assertSeeHtml('aria-label="باز کردن در پنجره جدید"');
 
         $html = $component->html();
         $this->assertSame(1, substr_count($html, '<iframe'));

@@ -15,12 +15,7 @@
         :class="headerDeclutter ? 'h-0! py-0! overflow-hidden! pointer-events-none! border-b-0! shadow-none!' : ''">
 
     <div class="flex min-w-0 flex-1 items-center gap-2.5 md:gap-3.5">
-        <button type="button"
-                x-on:click="backToList()"
-                aria-label="بازگشت"
-                class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] active:scale-95 md:hidden">
-            <span class="material-symbols-rounded text-base">arrow_forward</span>
-        </button>
+        <x-ui.buttons.form variant="tonal" size="sm-icon" icon="arrow_forward" x-on:click="backToList()" class="md:!hidden" aria-label="بازگشت"/>
 
         <div class="relative flex-shrink-0">
             <div

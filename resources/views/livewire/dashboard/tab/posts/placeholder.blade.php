@@ -1,8 +1,11 @@
-<div class="animate-fade w-full max-w-[88rem] mx-auto relative flex flex-col gap-6 lg:h-full lg:max-h-[calc(100svh-6rem)] lg:overflow-hidden" dir="rtl" role="status" aria-label="در حال بارگذاری اعلانات">
+<div class="w-full max-w-[88rem] mx-auto relative flex flex-col gap-6 lg:h-full lg:max-h-[calc(100svh-6rem)] lg:overflow-hidden" dir="rtl" role="status" aria-label="در حال بارگذاری اعلانات">
     <x-ui.title icon="campaign" title="اعلانات">
         <x-slot:actions>
+            @unless(tenantOff('feed'))
+                <x-ui.loaders.skeleton.bar width="w-24" height="h-8" class="max-sm:!w-8"/>
+            @endunless
             <div class="hidden md:flex items-center gap-2">
-                <x-ui.loaders.skeleton.bar width="w-16" height="h-9" class="!rounded-xl"/>
+                <x-ui.loaders.skeleton.bar width="w-[4.25rem]" height="h-9" class="!rounded-xl"/>
                 <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>
                 <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>
                 <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>

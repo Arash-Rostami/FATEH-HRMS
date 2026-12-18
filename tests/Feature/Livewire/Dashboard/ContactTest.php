@@ -982,7 +982,7 @@ class ContactTest extends TestCase
         $contact = User::factory()->create(['status' => 'active']);
 
         $ids = [];
-        foreach (range(1, 20) as $i) {
+        foreach (range(1, 40) as $i) {
             $msg = $i % 2 === 0
                 ? Message::create(['sender_id' => $me->id, 'recipient_id' => $contact->id, 'body' => "me {$i}"])
                 : Message::create(['sender_id' => $contact->id, 'recipient_id' => $me->id, 'body' => "contact {$i}"]);
@@ -1116,7 +1116,7 @@ class ContactTest extends TestCase
             ->call('loadNewerMessages')
             ->assertSet('focusNewer', 5)
             ->assertSet('focusAnchorId', null)
-            ->assertSet('messagesLimit', 10);
+            ->assertSet('messagesLimit', 18);
 
         $component->instance()->messages;
 
@@ -1783,7 +1783,7 @@ class ContactTest extends TestCase
         $source = file_get_contents(resource_path('views/livewire/dashboard/contact/composer.blade.php'));
 
         $this->assertMatchesRegularExpression(
-            '/<footer wire:key="composer-active" data-room="\{\{ \$this->activeUserId \}\}" data-no-keep /',
+            '/<footer wire:key="composer-active" data-room="\{\{ \$this->activeUserId \}\}" .*data-no-keep /',
             $source
         );
     }

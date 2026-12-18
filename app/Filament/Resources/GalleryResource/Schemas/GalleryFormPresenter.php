@@ -80,7 +80,7 @@ class GalleryFormPresenter
             ->disk('public')
             ->directory('gallery')
             ->multiple()
-            ->maxFiles(50)
+            ->maxFiles(config('uploads.max_files.gallery'))
             ->rules([new FileSizeByType])
             ->acceptedFileTypes([
                 'image/jpeg',
@@ -103,7 +103,11 @@ class GalleryFormPresenter
             ->openable()
             ->required()
             ->columnSpanFull()
-            ->helperText(__('resources/gallery/strings.hints.path'));
+            ->helperText(__('resources/gallery/strings.hints.path', [
+                'files' => convertToPersian((string) config('uploads.max_files.gallery')),
+                'img' => convertToPersian((string) intdiv((int) config('uploads.image'), 1024)),
+                'vid' => convertToPersian((string) intdiv((int) config('uploads.video'), 1024)),
+            ]));
     }
 
     public static function title(): TextInput

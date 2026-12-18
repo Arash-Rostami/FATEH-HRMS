@@ -1,12 +1,16 @@
 <div dir="rtl"
-     class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade"
+     class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto"
      role="status" aria-label="در حال بارگذاری تسک‌شیت">
-    <div class="max-w-[88rem] mx-auto page-wrapper flex flex-col gap-4">
+    <div class="max-w-[88rem] shell-wide mx-auto page-wrapper flex flex-col gap-4">
         <x-ui.title icon="assignment_turned_in" title="تسک‌شیت">
             <x-slot:actions>
-                <div class="hidden md:flex items-center gap-1.5">
-                    <x-ui.loaders.skeleton.bar width="w-28" height="h-8" class="!rounded-xl"/>
-                    <x-ui.loaders.skeleton.bar width="w-24" height="h-8" class="!rounded-xl"/>
+                <div class="flex items-center gap-1.5">
+                    @unless(tenantOff('taskboard'))
+                        <x-ui.loaders.skeleton.bar width="w-28" height="h-8" class="max-sm:!w-8"/>
+                    @endunless
+                    @unless(tenantOff('projects'))
+                        <x-ui.loaders.skeleton.bar width="w-24" height="h-8" class="max-sm:!w-8"/>
+                    @endunless
                 </div>
                 <x-ui.loaders.skeleton.bar width="w-10" height="h-10" class="!rounded-xl max-md:hidden"/>
                 <div class="hidden md:flex items-center gap-2">

@@ -1,4 +1,4 @@
-<x-ui.scroll-panel class="animate-fade" gap="gap-0" dir="rtl" role="status" aria-label="در حال بارگذاری گالری">
+<x-ui.scroll-panel gap="gap-0" dir="rtl" role="status" aria-label="در حال بارگذاری گالری">
     <x-ui.title icon="photo_library" title="گالری">
         <x-slot:actions>
             <div class="hidden md:flex items-center gap-2">

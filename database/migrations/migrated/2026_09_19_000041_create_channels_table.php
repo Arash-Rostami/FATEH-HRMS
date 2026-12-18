@@ -16,6 +16,7 @@ return new class extends Migration {
                 $table->string('description', 500)->nullable();
                 $table->string('type', 20)->default('open');
                 $table->unsignedBigInteger('owner_id')->nullable();
+                $table->unsignedBigInteger('pinned_message_id')->nullable();
                 $table->timestamps();
                 $table->softDeletes();
                 $table->charset('utf8mb4');

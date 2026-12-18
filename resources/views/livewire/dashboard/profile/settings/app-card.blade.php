@@ -45,7 +45,7 @@
         <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] opacity-70">برای Microsoft Edge مسیر برنامه را با <span dir="ltr">"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"</span> جایگزین کنید.</p>
     </div>
 
-    <div class="flex flex-wrap gap-2">
+    <div class="flex flex-wrap justify-end gap-2">
         <x-ui.buttons.form variant="primary" icon="task_alt" x-on:click="enableEverything()" x-bind:disabled="appBusy">فعال‌سازی همه</x-ui.buttons.form>
     </div>
     <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] opacity-70 max-md:hidden">اعلان‌ها را از بخش «اعلان‌ها» هم می‌توانید جداگانه تنظیم و آزمایش کنید.</p>

@@ -280,7 +280,7 @@ class Workspace extends Component
         if ($this->form->addTag($value)) {
             return true;
         }
-        $this->addError('form.tags', 'حداکثر تعداد برچسب پر است');
+        $this->addError('form.tags', __('resources/correspondence/strings.errors.tags_full'));
 
         return false;
     }

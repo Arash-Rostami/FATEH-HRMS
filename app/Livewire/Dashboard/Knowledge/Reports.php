@@ -7,6 +7,7 @@ use App\Models\Report;
 use App\Traits\Livewire\FocusOnRecord;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Isolate;
@@ -33,7 +34,7 @@ class Reports extends Component
 
     private ?Collection $reportsPage = null;
 
-    public function download($id)
+    public function download(int $id)
     {
         $report = $this->visibleReportsQuery()->whereKey($id)->first();
 
@@ -127,8 +128,10 @@ class Reports extends Component
 
     protected function scopedReportsQuery()
     {
+        $term = addcslashes(Str::limit($this->search, 100, ''), '%_\\');
+
         return $this->visibleReportsQuery()
-            ->when($this->search !== '', fn ($q) => $q->where(fn ($q) => $q->where('title', 'like', "%{$this->search}%")->orWhere('description', 'like', "%{$this->search}%")))
+            ->when($term !== '', fn ($q) => $q->where(fn ($q) => $q->where('title', 'like', "%{$term}%")->orWhere('description', 'like', "%{$term}%")))
             ->when($this->activeFilter !== 'all', fn ($q) => $q->where('department_id', $this->activeFilter));
     }
 

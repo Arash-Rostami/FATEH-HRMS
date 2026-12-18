@@ -1,4 +1,7 @@
 @php
+    $mbImage = convertToPersian((string) intdiv((int) config('uploads.image'), 1024));
+    $mbDoc = convertToPersian((string) intdiv((int) config('uploads.document'), 1024));
+    $mbVideo = convertToPersian((string) intdiv((int) config('uploads.video'), 1024));
     $fields = [
         [
             'icon' => 'person',
@@ -28,13 +31,13 @@
             'icon' => 'videocam',
             'label' => 'ویدیوها',
             'tag' => 'فهرستی',
-            'hint' => 'برای هر ویدیو، عنوان، فایل (حداکثر ۹۵ مگابایت)، تصویر پیش‌نمایش (حداکثر ۵ مگابایت) و مدت زمان دلخواه را وارد کنید. می‌توانید ترتیب ویدیوها را تغییر دهید.',
+            'hint' => 'برای هر ویدیو، عنوان، فایل (حداکثر ' . $mbVideo . ' مگابایت)، تصویر پیش‌نمایش (حداکثر ' . $mbImage . ' مگابایت) و مدت زمان دلخواه را وارد کنید. می‌توانید ترتیب ویدیوها را تغییر دهید.',
         ],
         [
             'icon' => 'menu_book',
             'label' => 'راهنماها',
             'tag' => 'فهرستی',
-            'hint' => 'برای هر راهنما، عنوان و فایل PDF، Word یا Excel با حجم حداکثر ۱۰ مگابایت را وارد کنید. نوع و حجم فایل هنگام ذخیره خودکار ثبت می‌شود.',
+            'hint' => 'برای هر راهنما، عنوان و فایل PDF، Word یا Excel با حجم حداکثر ' . $mbDoc . ' مگابایت را وارد کنید. نوع و حجم فایل هنگام ذخیره خودکار ثبت می‌شود.',
         ],
         [
             'icon' => 'dashboard_customize',

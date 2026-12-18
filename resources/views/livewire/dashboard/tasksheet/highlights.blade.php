@@ -3,7 +3,7 @@
 @if(!empty($cards))
     <div wire:key="tasksheet-highlights" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         @foreach($cards as $card)
-            <div wire:key="tasksheet-highlight-{{ $card['item']['task_id'] }}" class="group relative overflow-hidden rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-4 flex flex-col gap-2 animate-slide-up-fade animate-delay-{{ $loop->index * 100 }} transition-[border-color,box-shadow] duration-300">
+            <div wire:key="tasksheet-highlight-{{ $card['item']['task_id'] }}" class="group relative overflow-hidden rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-4 flex flex-col gap-2 transition-[border-color,box-shadow] duration-300">
                 <x-ui.card-bar/>
                 <div class="flex items-center gap-2 text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)]">
                     <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">{{ $card['icon'] }}</span>

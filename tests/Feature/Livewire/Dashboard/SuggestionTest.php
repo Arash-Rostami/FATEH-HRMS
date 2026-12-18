@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Livewire\Dashboard;
 
+use App\Livewire\Dashboard\Suggestion\Actions\MarkImplementationCompleteAction;
 use App\Livewire\Dashboard\Suggestion\Detail;
 use App\Livewire\Dashboard\Suggestion\Main;
 use App\Livewire\Dashboard\Suggestion\Presentation\SuggestionPresenter;
@@ -10,12 +11,15 @@ use App\Models\Profile;
 use App\Models\Review;
 use App\Models\Suggestion;
 use App\Models\User;
+use App\Support\SuggestionAccessPolicy;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class SuggestionTest extends TestCase
@@ -203,7 +207,7 @@ class SuggestionTest extends TestCase
             ->set('form.rule', ['simplify'])
             ->set('form.departments', ['ZZ'])
             ->call('submit')
-            ->assertHasErrors(['form.departments']);
+            ->assertHasErrors(['form.departments.0']);
 
         $this->assertSame(0, Suggestion::where('title', 'Fake dept probe')->count());
     }
@@ -244,6 +248,451 @@ class SuggestionTest extends TestCase
             ->assertSet('perPage', 15)
             ->call('loadMore')
             ->assertSet('perPage', 25);
+    }
+
+    public function test_per_page_is_locked_and_never_exceeds_100()
+    {
+        $user = $this->deptUser('TST', 'expert');
+
+        $component = Livewire::actingAs($user)->test(Main::class);
+
+        foreach (range(1, 12) as $ignored) {
+            $component->call('loadMore');
+        }
+
+        $component->assertSet('perPage', 100);
+
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+        $component->set('perPage', 500);
+    }
+
+    private function visibilityFixture(): array
+    {
+        $submitter = $this->deptUser('SUBD', 'expert');
+        $listed = $this->deptUser('LSTD', 'expert');
+        $referred = $this->deptUser('REFD', 'expert');
+        $outsider = $this->deptUser('OUTD', 'expert');
+        $ceo = $this->deptUser('MA', 'ceo');
+
+        $suggestion = $this->makeSuggestion([
+            'user_id' => $submitter->id,
+            'departments' => ['SUBD', 'LSTD'],
+            'stage' => 'accepted',
+            'title' => 'VisibilityProbe ' . uniqid(),
+        ]);
+        Review::factory()->create([
+            'suggestion_id' => $suggestion->id,
+            'department_id' => 'MA',
+            'feedback' => 'agree',
+            'referral' => ['REFD'],
+            'user_id' => $ceo->id,
+        ]);
+
+        return [$suggestion->load('reviews'), $submitter, $listed, $referred, $outsider, $ceo];
+    }
+
+    public function test_can_view_true_for_submitter_listed_department_referred_department_and_senior()
+    {
+        [$suggestion, $submitter, $listed, $referred, , $ceo] = $this->visibilityFixture();
+
+        $this->assertTrue(SuggestionAccessPolicy::canView($suggestion, $submitter));
+        $this->assertTrue(SuggestionAccessPolicy::canView($suggestion, $listed));
+        $this->assertTrue(SuggestionAccessPolicy::canView($suggestion, $referred));
+        $this->assertTrue(SuggestionAccessPolicy::canView($suggestion, $ceo));
+    }
+
+    public function test_can_view_false_for_an_outsider_and_for_a_null_suggestion()
+    {
+        [$suggestion, , , , $outsider] = $this->visibilityFixture();
+
+        $this->assertFalse(SuggestionAccessPolicy::canView($suggestion, $outsider));
+        $this->assertFalse(SuggestionAccessPolicy::canView(null, $outsider));
+        $this->assertFalse(SuggestionAccessPolicy::canView($suggestion, null));
+    }
+
+    public function test_scope_visible_to_agrees_with_can_view_for_every_actor()
+    {
+        [$suggestion, $submitter, $listed, $referred, $outsider, $ceo] = $this->visibilityFixture();
+
+        foreach ([$submitter, $listed, $referred, $outsider, $ceo] as $actor) {
+            $this->assertSame(
+                SuggestionAccessPolicy::canView($suggestion, $actor),
+                Suggestion::visibleTo($actor)->whereKey($suggestion->id)->exists(),
+                'scope and policy disagree for user ' . $actor->id
+            );
+        }
+    }
+
+    public function test_list_and_title_count_hide_suggestions_of_other_departments()
+    {
+        [$suggestion, , , , $outsider] = $this->visibilityFixture();
+
+        $component = Livewire::actingAs($outsider)->test(Main::class);
+        $page = $component->instance()->suggestions;
+
+        $this->assertNull($page->getCollection()->firstWhere('id', $suggestion->id));
+        $this->assertSame(Suggestion::visibleTo($outsider)->count(), $page->total());
+    }
+
+    public function test_list_search_cannot_reach_a_suggestion_of_another_department()
+    {
+        [$suggestion, , , , $outsider] = $this->visibilityFixture();
+        $serial = (new SuggestionPresenter($suggestion))->serial();
+
+        $component = Livewire::actingAs($outsider)->test(Main::class);
+
+        foreach ([$suggestion->title, $serial] as $term) {
+            $ids = $component->set('search', $term)->instance()->suggestions->getCollection()->pluck('id')->all();
+            $this->assertNotContains($suggestion->id, $ids);
+        }
+    }
+
+    public function test_focus_record_refuses_a_suggestion_the_user_may_not_view()
+    {
+        [$suggestion, , , , $outsider] = $this->visibilityFixture();
+
+        Livewire::actingAs($outsider)
+            ->test(Main::class)
+            ->call('focusRecord', $suggestion->id)
+            ->assertSet('selectedId', null)
+            ->assertSet('panel', 'empty');
+    }
+
+    public function test_detail_shows_the_gone_notice_and_writes_nothing_for_a_forged_suggestion_id()
+    {
+        [$suggestion, , , , $outsider] = $this->visibilityFixture();
+        $before = Review::where('suggestion_id', $suggestion->id)->count();
+
+        Livewire::actingAs($outsider)
+            ->test(Detail::class, ['suggestionId' => $suggestion->id])
+            ->assertViewIs('livewire.dashboard.suggestion.detail.gone')
+            ->set('feedbackForm.feedback', 'agree')
+            ->call('submitFeedback')
+            ->set('decisionForm.decision', 'rejected')
+            ->call('submitDecision')
+            ->call('markComplete');
+
+        $this->assertSame($before, Review::where('suggestion_id', $suggestion->id)->count());
+        $this->assertNull(Review::where('suggestion_id', $suggestion->id)->where('department_id', 'OUTD')->first());
+    }
+
+    public function test_can_submit_false_for_ma_mg_and_deptless_true_otherwise()
+    {
+        $this->assertFalse(SuggestionAccessPolicy::canSubmit($this->deptUser('MA', 'manager')));
+        $this->assertFalse(SuggestionAccessPolicy::canSubmit($this->deptUser('MG', 'manager')));
+        $this->assertFalse(SuggestionAccessPolicy::canSubmit(User::factory()->create(['status' => 'active'])));
+        $this->assertFalse(SuggestionAccessPolicy::canSubmit(null));
+        $this->assertTrue(SuggestionAccessPolicy::canSubmit($this->deptUser('TST', 'expert')));
+    }
+
+    public function test_open_create_is_refused_when_the_user_may_not_submit()
+    {
+        Livewire::actingAs($this->deptUser('MG', 'manager'))
+            ->test(Main::class)
+            ->call('openCreate')
+            ->assertSet('panel', 'empty');
+    }
+
+    private function awaitingDecision(): array
+    {
+        Auth::logout();
+        $this->uniqueDept('TST');
+        $ceo = $this->deptUser('MA', 'ceo');
+        $suggestion = $this->makeSuggestion(['stage' => 'awaiting_decision', 'departments' => ['TST']]);
+        Review::factory()->create([
+            'suggestion_id' => $suggestion->id, 'department_id' => 'TST',
+            'feedback' => 'agree', 'complete' => false, 'user_id' => $ceo->id,
+        ]);
+
+        return [$ceo, $suggestion];
+    }
+
+    public function test_decision_comment_required_for_rejected_and_under_review_optional_for_accepted()
+    {
+        [$ceo, $suggestion] = $this->awaitingDecision();
+
+        foreach (['rejected', 'under_review'] as $decision) {
+            $component = Livewire::actingAs($ceo)
+                ->test(Detail::class, ['suggestionId' => $suggestion->id])
+                ->set('decisionForm.decision', $decision)
+                ->call('submitDecision')
+                ->assertHasErrors(['decisionForm.decisionComment' => 'required_if']);
+
+            $this->assertSame(
+                'برای رد یا نیاز به تکمیل، دلیل را در توضیح تصمیم بنویسید.',
+                $component->errors()->first('decisionForm.decisionComment')
+            );
+        }
+
+        Livewire::actingAs($ceo)
+            ->test(Detail::class, ['suggestionId' => $suggestion->id])
+            ->set('decisionForm.decision', 'accepted')
+            ->call('submitDecision')
+            ->assertHasNoErrors(['decisionForm.decisionComment']);
+    }
+
+    public function test_referral_actions_required_when_referral_departments_are_chosen()
+    {
+        [$ceo, $suggestion] = $this->awaitingDecision();
+
+        $component = Livewire::actingAs($ceo)
+            ->test(Detail::class, ['suggestionId' => $suggestion->id])
+            ->set('decisionForm.decision', 'accepted')
+            ->set('decisionForm.referralDepts', ['TST'])
+            ->call('submitDecision')
+            ->assertHasErrors(['decisionForm.referralActions' => 'required']);
+
+        $this->assertSame(
+            'برای ارجاع به واحدها، کارهای لازم برای اجرا را بنویسید.',
+            $component->errors()->first('decisionForm.referralActions')
+        );
+
+        Livewire::actingAs($ceo)
+            ->test(Detail::class, ['suggestionId' => $suggestion->id])
+            ->set('decisionForm.decision', 'accepted')
+            ->call('submitDecision')
+            ->assertHasNoErrors(['decisionForm.referralActions']);
+    }
+
+    public function test_feedback_comment_required_only_for_disagree()
+    {
+        $this->uniqueDept('TST');
+        $head = $this->deptUser('TST', 'expert');
+        $suggestion = $this->makeSuggestion(['stage' => 'dept_remarks', 'departments' => ['TST']]);
+
+        $component = Livewire::actingAs($head)
+            ->test(Detail::class, ['suggestionId' => $suggestion->id])
+            ->set('feedbackForm.feedback', 'disagree')
+            ->call('submitFeedback')
+            ->assertHasErrors(['feedbackForm.comment' => 'required_if']);
+
+        $this->assertSame(
+            'برای مخالفت، دلیل را در توضیح بنویسید.',
+            $component->errors()->first('feedbackForm.comment')
+        );
+
+        Livewire::actingAs($head)
+            ->test(Detail::class, ['suggestionId' => $suggestion->id])
+            ->set('feedbackForm.feedback', 'agree')
+            ->call('submitFeedback')
+            ->assertHasNoErrors();
+    }
+
+    public function test_text_fields_over_their_limit_are_rejected()
+    {
+        $this->uniqueDept('TST');
+        $author = $this->deptUser('PS', 'expert');
+
+        $main = Livewire::actingAs($author)
+            ->test(Main::class)
+            ->set('form.title', 'Limit probe')
+            ->set('form.descriptionSelf', str_repeat('a', 10001))
+            ->set('form.purpose', ['cost'])
+            ->set('form.rule', ['simplify'])
+            ->set('form.departments', ['TST'])
+            ->set('form.selfFill', true)
+            ->set('form.descriptionTeam', str_repeat('a', 2001))
+            ->set('form.descriptionDepts', ['TST' => str_repeat('a', 2001)])
+            ->call('submit')
+            ->assertHasErrors([
+                'form.descriptionSelf' => 'max',
+                'form.descriptionTeam' => 'max',
+                'form.descriptionDepts.TST' => 'max',
+            ]);
+
+        $this->assertSame(0, Suggestion::where('title', 'Limit probe')->count());
+        $this->assertStringContainsString('۱۰٬۰۰۰', $main->errors()->first('form.descriptionSelf'));
+
+        [$ceo, $suggestion] = $this->awaitingDecision();
+
+        Livewire::actingAs($ceo)
+            ->test(Detail::class, ['suggestionId' => $suggestion->id])
+            ->set('decisionForm.decision', 'accepted')
+            ->set('decisionForm.decisionComment', str_repeat('a', 2001))
+            ->set('decisionForm.referralDepts', ['TST'])
+            ->set('decisionForm.referralActions', str_repeat('a', 2001))
+            ->call('submitDecision')
+            ->assertHasErrors([
+                'decisionForm.decisionComment' => 'max',
+                'decisionForm.referralActions' => 'max',
+            ]);
+
+        $head = $this->deptUser('TST', 'expert');
+        $pending = $this->makeSuggestion(['stage' => 'dept_remarks', 'departments' => ['TST']]);
+
+        Livewire::actingAs($head)
+            ->test(Detail::class, ['suggestionId' => $pending->id])
+            ->set('feedbackForm.feedback', 'agree')
+            ->set('feedbackForm.comment', str_repeat('a', 2001))
+            ->call('submitFeedback')
+            ->assertHasErrors(['feedbackForm.comment' => 'max']);
+    }
+
+    public function test_array_fields_reject_non_scalar_and_unknown_items()
+    {
+        $this->uniqueDept('TST');
+        $author = $this->deptUser('PS', 'expert');
+
+        Livewire::actingAs($author)
+            ->test(Main::class)
+            ->set('form.departments', [['x'], 'TST'])
+            ->assertSet('form.departments', ['TST']);
+
+        Livewire::actingAs($author)
+            ->test(Main::class)
+            ->set('form.title', 'Array probe')
+            ->set('form.descriptionSelf', 'Valid description for the array probe.')
+            ->set('form.purpose', ['cost', 'nope'])
+            ->set('form.rule', ['simplify', 'simplify'])
+            ->set('form.departments', ['ZZ'])
+            ->set('form.selfFill', true)
+            ->set('form.feedback', ['TST' => 'hacked'])
+            ->call('submit')
+            ->assertHasErrors([
+                'form.purpose.1' => 'in',
+                'form.rule.0' => 'distinct',
+                'form.departments.0' => 'in',
+                'form.feedback.TST' => 'in',
+            ]);
+
+        [$ceo, $suggestion] = $this->awaitingDecision();
+
+        Livewire::actingAs($ceo)
+            ->test(Detail::class, ['suggestionId' => $suggestion->id])
+            ->set('decisionForm.decision', 'accepted')
+            ->set('decisionForm.referralDepts', ['MA'])
+            ->call('submitDecision')
+            ->assertHasErrors(['decisionForm.referralDepts.0' => 'in']);
+    }
+
+    public function test_decision_must_be_one_of_the_three_options()
+    {
+        [$ceo, $suggestion] = $this->awaitingDecision();
+
+        Livewire::actingAs($ceo)
+            ->test(Detail::class, ['suggestionId' => $suggestion->id])
+            ->set('decisionForm.decision', 'hacked')
+            ->call('submitDecision')
+            ->assertHasErrors(['decisionForm.decision' => 'in']);
+
+        $this->assertNull(Review::where('suggestion_id', $suggestion->id)->where('department_id', 'MA')->first());
+    }
+
+    public function test_mark_complete_rechecks_on_the_locked_row_and_refuses_a_stale_model()
+    {
+        $this->uniqueDept('TST');
+        $ceo = $this->deptUser('MA', 'ceo');
+        $head = $this->deptUser('TST', 'manager');
+        $suggestion = $this->makeSuggestion(['stage' => 'accepted', 'departments' => ['TST']]);
+        Review::factory()->create([
+            'suggestion_id' => $suggestion->id, 'department_id' => 'MA',
+            'feedback' => 'agree', 'referral' => ['TST'], 'user_id' => $ceo->id,
+        ]);
+        Review::factory()->create([
+            'suggestion_id' => $suggestion->id, 'department_id' => 'TST',
+            'feedback' => 'agree', 'complete' => false, 'user_id' => $head->id,
+        ]);
+
+        $this->actingAs($head);
+        $stale = Suggestion::with('reviews')->findOrFail($suggestion->id);
+
+        DB::table('reviews')->where('suggestion_id', $suggestion->id)->where('department_id', 'TST')->update(['complete' => true]);
+
+        try {
+            app(MarkImplementationCompleteAction::class)->execute($stale);
+            $this->fail('A stale model must be refused on the locked row.');
+        } catch (HttpException $e) {
+            $this->assertSame(403, $e->getStatusCode());
+        }
+
+        $this->assertSame('accepted', $suggestion->refresh()->stage);
+    }
+
+    public function test_create_panel_renders_the_shared_attach_and_locks_submit_while_uploading()
+    {
+        Livewire::actingAs($this->deptUser('TST', 'expert'))
+            ->test(Main::class)
+            ->call('openCreate')
+            ->assertSee('id="suggestion-attachment"', false)
+            ->assertSee('attach(', false)
+            ->assertSee('x-bind:disabled="uploading"', false);
+    }
+
+    public function test_detail_feedback_and_decision_use_the_shared_radio()
+    {
+        $this->uniqueDept('TST');
+        $head = $this->deptUser('TST', 'expert');
+        $pending = $this->makeSuggestion(['stage' => 'dept_remarks', 'departments' => ['TST']]);
+
+        Livewire::actingAs($head)
+            ->test(Detail::class, ['suggestionId' => $pending->id])
+            ->assertSee('name="feedbackForm.feedback"', false)
+            ->assertDontSee('has-[:checked]:scale', false);
+
+        [$ceo, $suggestion] = $this->awaitingDecision();
+
+        Livewire::actingAs($ceo)
+            ->test(Detail::class, ['suggestionId' => $suggestion->id])
+            ->assertSee('name="decisionForm.decision"', false)
+            ->assertDontSee('has-[:checked]:scale', false);
+    }
+
+    public function test_serial_matches_the_format_the_list_search_accepts()
+    {
+        $author = $this->deptUser('TST', 'expert');
+        $suggestion = $this->makeSuggestion(['user_id' => $author->id, 'title' => 'SerialFormatProbe']);
+        $serial = (new SuggestionPresenter($suggestion))->serial();
+
+        $this->assertSame(
+            'SN-' . $suggestion->created_at->format('Ymd') . '-' . str_pad((string) $suggestion->id, 6, '0', STR_PAD_LEFT),
+            $serial
+        );
+
+        $ids = Livewire::actingAs($author)
+            ->test(Main::class)
+            ->set('search', $serial)
+            ->instance()->suggestions->getCollection()->pluck('id')->all();
+
+        $this->assertSame([$suggestion->id], $ids);
+    }
+
+    public function test_workflow_steps_carry_no_border_ring_or_pulse()
+    {
+        $forbidden = '/(^|\s)(border|ring|shadow|animate-|scale-|hover:|group-hover:)/';
+
+        foreach (array_keys(Suggestion::STAGES) as $stage) {
+            $suggestion = $this->makeSuggestion(['stage' => $stage]);
+            $presenter = new SuggestionPresenter($suggestion->load('reviews'));
+
+            foreach ($presenter->workflowItems() as $item) {
+                foreach (['badge_classes', 'icon_classes', 'card_classes', 'title_classes'] as $key) {
+                    $this->assertDoesNotMatchRegularExpression($forbidden, $item[$key], $stage . ' ' . $key);
+                }
+            }
+        }
+    }
+
+    public function test_detail_resolves_department_labels_without_loading_review_relations()
+    {
+        $this->uniqueDept('TST');
+        $head = $this->deptUser('TST', 'expert');
+        $suggestion = $this->makeSuggestion(['stage' => 'dept_remarks', 'departments' => ['TST']]);
+        Review::factory()->create([
+            'suggestion_id' => $suggestion->id, 'department_id' => 'TST',
+            'feedback' => 'agree', 'user_id' => $head->id,
+        ]);
+
+        $label = Department::getCachedModels()->get('TST')?->displayLabel();
+        $this->assertNotNull($label);
+
+        $component = Livewire::actingAs($head)
+            ->test(Detail::class, ['suggestionId' => $suggestion->id])
+            ->assertSee($label);
+
+        $component->instance()->suggestion->reviews->each(function (Review $review) {
+            $this->assertFalse($review->relationLoaded('department'));
+            $this->assertFalse($review->relationLoaded('user'));
+        });
     }
 
     public function test_submit_creates_suggestion_and_dispatches_success_toast_and_resets_panel()
@@ -405,8 +854,8 @@ class SuggestionTest extends TestCase
     public function test_search_filters_by_title()
     {
         $user = $this->deptUser('TST', 'expert');
-        $match = $this->makeSuggestion(['title' => 'AlphaUniqueTokenProbe']);
-        $other = $this->makeSuggestion(['title' => 'BetaUniqueTokenProbe']);
+        $match = $this->makeSuggestion(['title' => 'AlphaUniqueTokenProbe', 'user_id' => $user->id]);
+        $other = $this->makeSuggestion(['title' => 'BetaUniqueTokenProbe', 'user_id' => $user->id]);
 
         $results = Livewire::actingAs($user)
             ->test(Main::class)
@@ -420,8 +869,8 @@ class SuggestionTest extends TestCase
     public function test_search_filters_by_serial_number()
     {
         $user = $this->deptUser('TST', 'expert');
-        $match = $this->makeSuggestion(['title' => 'SerialMatchProbe']);
-        $other = $this->makeSuggestion(['title' => 'SerialOtherProbe']);
+        $match = $this->makeSuggestion(['title' => 'SerialMatchProbe', 'user_id' => $user->id]);
+        $other = $this->makeSuggestion(['title' => 'SerialOtherProbe', 'user_id' => $user->id]);
         $serial = 'SN-' . $match->created_at->format('Ymd') . '-' . str_pad($match->id, 6, '0', STR_PAD_LEFT);
 
         $results = Livewire::actingAs($user)
@@ -436,15 +885,14 @@ class SuggestionTest extends TestCase
     public function test_search_by_full_serial_with_lpad_padded_id_finds_the_suggestion()
     {
         $user = $this->deptUser('TST', 'expert');
-        $match = $this->makeSuggestion(['title' => 'FullSerialProbe']);
-        $control = $this->makeSuggestion(['title' => 'FullSerialControlProbe']);
+        $match = $this->makeSuggestion(['title' => 'FullSerialProbe', 'user_id' => $user->id]);
+        $control = $this->makeSuggestion(['title' => 'FullSerialControlProbe', 'user_id' => $user->id]);
         DB::table('suggestions')->where('id', $match->id)->update(['created_at' => '2037-05-04 12:30:00']);
 
         $serial = 'SN-20370504-' . str_pad((string) $match->id, 6, '0', STR_PAD_LEFT);
 
         $ids = Livewire::actingAs($user)
             ->test(Main::class)
-            ->set('perPage', 200)
             ->set('search', $serial)
             ->instance()->suggestions->getCollection()->pluck('id')->all();
 
@@ -455,13 +903,12 @@ class SuggestionTest extends TestCase
     public function test_search_by_partial_date_prefix_finds_the_suggestion()
     {
         $user = $this->deptUser('TST', 'expert');
-        $match = $this->makeSuggestion(['title' => 'PartialDateProbe']);
-        $control = $this->makeSuggestion(['title' => 'PartialDateControlProbe']);
+        $match = $this->makeSuggestion(['title' => 'PartialDateProbe', 'user_id' => $user->id]);
+        $control = $this->makeSuggestion(['title' => 'PartialDateControlProbe', 'user_id' => $user->id]);
         DB::table('suggestions')->where('id', $match->id)->update(['created_at' => '2037-05-04 12:30:00']);
 
         $ids = Livewire::actingAs($user)
             ->test(Main::class)
-            ->set('perPage', 200)
             ->set('search', 'SN-2037')
             ->instance()->suggestions->getCollection()->pluck('id')->all();
 
@@ -472,13 +919,12 @@ class SuggestionTest extends TestCase
     public function test_search_by_serial_typed_with_persian_digits_finds_the_suggestion()
     {
         $user = $this->deptUser('TST', 'expert');
-        $match = $this->makeSuggestion(['title' => 'PersianDigitSerialProbe']);
-        $control = $this->makeSuggestion(['title' => 'PersianDigitSerialControlProbe']);
+        $match = $this->makeSuggestion(['title' => 'PersianDigitSerialProbe', 'user_id' => $user->id]);
+        $control = $this->makeSuggestion(['title' => 'PersianDigitSerialControlProbe', 'user_id' => $user->id]);
         DB::table('suggestions')->where('id', $match->id)->update(['created_at' => '2037-05-04 12:30:00']);
 
         $ids = Livewire::actingAs($user)
             ->test(Main::class)
-            ->set('perPage', 200)
             ->set('search', 'SN-۲۰۳۷')
             ->instance()->suggestions->getCollection()->pluck('id')->all();
 
@@ -489,12 +935,11 @@ class SuggestionTest extends TestCase
     public function test_search_sn_without_digits_still_matches_via_fallback_branch()
     {
         $user = $this->deptUser('TST', 'expert');
-        $match = $this->makeSuggestion(['title' => 'FallbackSerialProbe']);
+        $match = $this->makeSuggestion(['title' => 'FallbackSerialProbe', 'user_id' => $user->id]);
 
         $ids = Livewire::actingAs($user)
             ->test(Main::class)
-            ->set('perPage', 200)
-            ->set('search', 'SN-')
+            ->set('search', '-' . str_pad((string) $match->id, 6, '0', STR_PAD_LEFT))
             ->instance()->suggestions->getCollection()->pluck('id')->all();
 
         $this->assertContains($match->id, $ids);
@@ -503,12 +948,11 @@ class SuggestionTest extends TestCase
     public function test_search_by_title_substring_still_matches()
     {
         $user = $this->deptUser('TST', 'expert');
-        $match = $this->makeSuggestion(['title' => 'SubstringTokenProbeZQ']);
-        $control = $this->makeSuggestion(['title' => 'UnrelatedControlProbe']);
+        $match = $this->makeSuggestion(['title' => 'SubstringTokenProbeZQ', 'user_id' => $user->id]);
+        $control = $this->makeSuggestion(['title' => 'UnrelatedControlProbe', 'user_id' => $user->id]);
 
         $ids = Livewire::actingAs($user)
             ->test(Main::class)
-            ->set('perPage', 200)
             ->set('search', 'stringTokenProbe')
             ->instance()->suggestions->getCollection()->pluck('id')->all();
 
@@ -519,16 +963,17 @@ class SuggestionTest extends TestCase
     public function test_search_with_single_zero_character_does_not_filter_due_to_falsy_truthiness_check()
     {
         $user = $this->deptUser('TST', 'expert');
-        $withZero = $this->makeSuggestion(['title' => 'Has0TokenProbe']);
-        $withoutZero = $this->makeSuggestion(['title' => 'NoZeroMatchProbe']);
+        $withZero = $this->makeSuggestion(['title' => 'Has0TokenProbe', 'user_id' => $user->id]);
+        $withoutZero = $this->makeSuggestion(['title' => 'NoZeroMatchProbe', 'user_id' => $user->id]);
 
-        $results = Livewire::actingAs($user)
+        $component = Livewire::actingAs($user)
             ->test(Main::class)
-            ->set('perPage', 50)
-            ->set('search', '0')
-            ->instance()->suggestions->getCollection();
+            ->set('search', '0');
 
-        $this->assertNotNull($results->firstWhere('id', $withoutZero->id), 'PHP falsy "0" skips the when() guard at Main.php:140 so the title filter is a no-op (masked here by serials always containing "0")');
+        $component->call('loadMore')->call('loadMore');
+        $results = $component->instance()->suggestions->getCollection();
+
+        $this->assertNotNull($results->firstWhere('id', $withoutZero->id), 'PHP falsy "0" skips the when() guard so the title filter is a no-op (masked here by serials always containing "0")');
         $this->assertNotNull($results->firstWhere('id', $withZero->id));
     }
 
@@ -1340,7 +1785,7 @@ class SuggestionTest extends TestCase
 
         Livewire::actingAs($user)
             ->test(Main::class)
-            ->assertDontSee('glow-sm', false)
+            ->assertDontSee('wire:click="openCreate"', false)
             ->assertDontSee('ثبت پیشنهاد جدید');
     }
 
@@ -1350,7 +1795,7 @@ class SuggestionTest extends TestCase
 
         Livewire::actingAs($user)
             ->test(Main::class)
-            ->assertDontSee('glow-sm', false)
+            ->assertDontSee('wire:click="openCreate"', false)
             ->assertDontSee('ثبت پیشنهاد جدید');
     }
 
@@ -1418,7 +1863,8 @@ class SuggestionTest extends TestCase
 
         Livewire::actingAs($author)
             ->test(Main::class)
-            ->set('perPage', 200)
+            ->call('loadMore')
+            ->call('loadMore')
             ->assertSet('suggestions', function ($p) use ($low, $highOld, $mediumOlder) {
                 $titles = $p->getCollection()->pluck('title')->values();
                 $pos = fn($t) => $titles->search($t);
@@ -1499,15 +1945,15 @@ class SuggestionTest extends TestCase
 
         Livewire::actingAs($home)
             ->test(Main::class)
-            ->set('perPage', 200)
+            ->call('loadMore')
+            ->call('loadMore')
             ->assertSet('attentionOnly', false)
-            ->assertSet('suggestions', fn($p) => $p->getCollection()->contains('title', $mine->title))
+            ->assertSet('suggestions', fn($p) => $p->getCollection()->contains('title', $mine->title)
+                && ! $p->getCollection()->contains('title', $others->title))
             ->call('setAttentionOnly', true)
             ->assertSet('attentionOnly', true)
             ->assertSet('suggestions', fn($p) => $p->getCollection()->contains('title', $mine->title)
-                && ! $p->getCollection()->contains('title', $others->title))
-            ->call('setAttentionOnly', false)
-            ->assertSet('suggestions', fn($p) => $p->getCollection()->contains('title', $others->title));
+                && ! $p->getCollection()->contains('title', $others->title));
     }
 
     public function test_attention_only_stays_scoped_when_searching_by_serial(): void
@@ -1530,11 +1976,10 @@ class SuggestionTest extends TestCase
     public function test_list_cards_render_priority_chip_from_priority_config(): void
     {
         $user = User::factory()->create(['status' => 'active']);
-        $high = $this->makeSuggestion(['priority' => 'high', 'title' => 'High ' . uniqid()]);
-        $low = $this->makeSuggestion(['priority' => 'low', 'title' => 'Low ' . uniqid()]);
+        $high = $this->makeSuggestion(['priority' => 'high', 'title' => 'High ' . uniqid(), 'user_id' => $user->id]);
+        $low = $this->makeSuggestion(['priority' => 'low', 'title' => 'Low ' . uniqid(), 'user_id' => $user->id]);
 
-        $testable = Livewire::actingAs($user)->test(Main::class)
-            ->set('perPage', 200);
+        $testable = Livewire::actingAs($user)->test(Main::class);
         $testable->assertSee($high->title)->assertSee($low->title)
             ->assertSee('اولویت: زیاد')
             ->assertSee('اولویت: کم')
@@ -1636,8 +2081,10 @@ class SuggestionTest extends TestCase
             ->test(Detail::class, ['suggestionId' => $suggestion->id])
             ->instance()->suggestion;
 
-        $this->assertSame((int) $list->neutral_count, (int) $detail->neutral_count);
-        $this->assertSame(0, (int) $detail->neutral_count);
+        $neutral = collect((new SuggestionPresenter($detail))->stats())->firstWhere('label', 'بدون نظر قطعی');
+
+        $this->assertSame((int) $list->neutral_count, $neutral['count']);
+        $this->assertSame(0, $neutral['count']);
     }
 
     public function test_submit_decision_rejects_invalid_referral_department_codes_with_a_visible_error(): void
@@ -1656,7 +2103,7 @@ class SuggestionTest extends TestCase
             ->set('decisionForm.decisionComment', 'Approved.')
             ->set('decisionForm.referralDepts', ['TST', 'QQ'])
             ->call('submitDecision')
-            ->assertHasErrors(['decisionForm.referralDepts']);
+            ->assertHasErrors(['decisionForm.referralDepts.1']);
 
         $this->assertNull(Review::where('suggestion_id', $suggestion->id)->where('department_id', 'MA')->first());
         $suggestion->refresh();
@@ -1682,13 +2129,12 @@ class SuggestionTest extends TestCase
     public function test_search_by_displayed_serial_with_short_unpadded_id_finds_the_suggestion(): void
     {
         $user = $this->deptUser('TST', 'expert');
-        $match = $this->makeSuggestion(['title' => 'ShortSerialProbe']);
-        $control = $this->makeSuggestion(['title' => 'ShortSerialControlProbe']);
+        $match = $this->makeSuggestion(['title' => 'ShortSerialProbe', 'user_id' => $user->id]);
+        $control = $this->makeSuggestion(['title' => 'ShortSerialControlProbe', 'user_id' => $user->id]);
         DB::table('suggestions')->where('id', $match->id)->update(['created_at' => '2037-05-04 12:30:00']);
 
         $ids = Livewire::actingAs($user)
             ->test(Main::class)
-            ->set('perPage', 200)
             ->set('search', 'SN-20370504-' . $match->id)
             ->instance()->suggestions->getCollection()->pluck('id')->all();
 
@@ -1699,12 +2145,11 @@ class SuggestionTest extends TestCase
     public function test_search_with_literal_percent_does_not_wildcard_match(): void
     {
         $user = $this->deptUser('TST', 'expert');
-        $match = $this->makeSuggestion(['title' => 'Has%PercentProbe']);
-        $control = $this->makeSuggestion(['title' => 'NoPercentTokenProbe']);
+        $match = $this->makeSuggestion(['title' => 'Has%PercentProbe', 'user_id' => $user->id]);
+        $control = $this->makeSuggestion(['title' => 'NoPercentTokenProbe', 'user_id' => $user->id]);
 
         $ids = Livewire::actingAs($user)
             ->test(Main::class)
-            ->set('perPage', 200)
             ->set('search', '%')
             ->instance()->suggestions->getCollection()->pluck('id')->all();
 

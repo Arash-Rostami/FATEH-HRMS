@@ -3,17 +3,15 @@
     [$windowStart, $windowEnd] = $presenter->windowBounds($report['window']);
 @endphp
 
-<div dir="rtl" x-data="tasksheet(@js($readOnly))" class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade">
-    <div class="max-w-[88rem] mx-auto page-wrapper flex flex-col gap-4 print:gap-3">
+<div dir="rtl" x-data="tasksheet(@js($readOnly))" class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade-page">
+    <div class="max-w-[88rem] shell-wide mx-auto page-wrapper flex flex-col gap-4 print:gap-3">
         <x-ui.title icon="assignment_turned_in" title="تسک‌شیت">
             <x-slot:actions>
                 @unless($readOnly)
-                    <div class="hidden md:block">
-                        <x-ui.buttons.module-links :tabs="[
-                            ['id' => 'tasks', 'label' => 'برد وظایف', 'icon' => 'dashboard', 'route' => route('tasks')],
-                            ['id' => 'projects', 'label' => 'پروژه‌ها', 'icon' => 'workspaces', 'route' => route('projects')],
-                        ]"/>
-                    </div>
+                    <x-ui.buttons.module-links :tabs="[
+                        ['id' => 'tasks', 'label' => 'برد وظایف', 'icon' => 'dashboard', 'condition' => !tenantOff('taskboard'), 'route' => route('tasks')],
+                        ['id' => 'projects', 'label' => 'پروژه‌ها', 'icon' => 'workspaces', 'condition' => !tenantOff('projects'), 'route' => route('projects')],
+                    ]"/>
 
                     <div class="hidden md:flex items-center gap-2 print:hidden">
                         <x-ui.hover-popover width="w-72" alignment="top-full left-0 mt-2 origin-top-left">
@@ -60,8 +58,14 @@
                     </x-slot:actions>
                     <x-slot:menu>
                         @unless($readOnly)
-                            <x-ui.modals.menu-row icon="dashboard" label="برد وظایف" :href="route('tasks')" wire:navigate/>
-                            <x-ui.modals.menu-row icon="workspaces" label="پروژه‌ها" :href="route('projects')" wire:navigate/>
+                            <div wire:key="tasksheet-menu-links" class="hidden" data-declutter-menu-links>
+                                @unless(tenantOff('taskboard'))
+                                    <x-ui.modals.menu-row icon="dashboard" label="برد وظایف" :href="route('tasks')" wire:navigate/>
+                                @endunless
+                                @unless(tenantOff('projects'))
+                                    <x-ui.modals.menu-row icon="workspaces" label="پروژه‌ها" :href="route('projects')" wire:navigate/>
+                                @endunless
+                            </div>
                             <x-ui.modals.menu-row icon="download" label="خروجی اکسل" click="open = false; $wire.export()"/>
                             <x-ui.modals.menu-row icon="print" label="چاپ گزارش" click="open = false; printExpandAll()"/>
                             <x-ui.modals.menu-row icon="forward_to_inbox" label="اشتراک‌گذاری گزارش" click="open = false; $wire.set('isShareOpen', true)"/>

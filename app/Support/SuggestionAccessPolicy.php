@@ -4,10 +4,37 @@ namespace App\Support;
 
 use App\Models\Review;
 use App\Models\Suggestion;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
 final class SuggestionAccessPolicy
 {
+    public static function canView(?Suggestion $suggestion, ?User $user = null): bool
+    {
+        $user ??= Auth::user();
+        if (!$suggestion || !$user) return false;
+
+        if ($suggestion->user_id === $user->id) return true;
+
+        $deptId = $user->profile?->department_id;
+        if ($deptId && (
+            in_array($deptId, $suggestion->departments ?? [], true)
+            || in_array($deptId, self::ceoReview($suggestion)?->referral ?? [], true)
+        )) {
+            return true;
+        }
+
+        return $user->isSeniorDecisionMaker();
+    }
+
+    public static function canSubmit(?User $user = null): bool
+    {
+        $user ??= Auth::user();
+        $dept = $user?->profile?->department_id;
+
+        return $dept && !in_array($dept, ['MA', 'MG'], true);
+    }
+
     public static function canDecide(?Suggestion $suggestion): bool
     {
         $user = Auth::user();

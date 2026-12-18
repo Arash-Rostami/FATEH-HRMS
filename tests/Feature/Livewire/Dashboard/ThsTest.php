@@ -4422,7 +4422,7 @@ class ThsTest extends TestCase
         $component = Livewire::actingAs($user)->test(Main::class);
 
         $this->assertStringContainsString('$wire.switchTab(&#039;log&#039;)', $component->html());
-        $this->assertStringContainsString('wire:key="ths-title-links"', $component->html());
+        $this->assertStringContainsString('wire:key="module-links-log"', $component->html());
 
         $component->call('switchTab', 'log')->assertSet('activeTab', 'log');
 

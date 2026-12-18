@@ -1,6 +1,6 @@
 @php($launch = (session('links_view_mode') === 'launch' || tenantOff('links:rail')) && !tenantOff('links:launch'))
-<div class="animate-fade w-full max-w-[88rem] mx-auto relative space-y-6" dir="rtl" role="status" aria-label="در حال بارگذاری لینک‌ها">
-    <x-ui.title icon="open_in_new" title="لینک‌های سازمان">
+<div class="w-full max-w-[88rem] shell-wide mx-auto relative space-y-6" dir="rtl" role="status" aria-label="در حال بارگذاری لینک‌ها">
+    <x-ui.title icon="open_in_new" title="لینک‌های سازمان" short="لینک‌ها">
         <x-slot:actions>
             <div class="hidden md:flex items-center gap-2">
                 <x-ui.loaders.skeleton.bar width="w-16" height="h-9" class="!rounded-xl"/>

@@ -1,4 +1,4 @@
-<div class="space-y-6 animate-fade" dir="rtl" role="status" aria-label="در حال بارگذاری اطلاعات تکمیلی">
+<div class="space-y-6" dir="rtl" role="status" aria-label="در حال بارگذاری اطلاعات تکمیلی">
     @for($i = 0; $i < 3; $i++)
         <div class="bg-[var(--md-sys-color-surface)] rounded-2xl overflow-hidden shadow-sm">
             <div class="px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)]/60 flex items-center gap-3">

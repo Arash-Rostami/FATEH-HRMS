@@ -1,4 +1,4 @@
-<div class="space-y-6 animate-fade" dir="rtl" role="status" aria-label="در حال بارگذاری استعدادها">
+<div class="space-y-6" dir="rtl" role="status" aria-label="در حال بارگذاری استعدادها">
     <div class="bg-[var(--md-sys-color-surface)] rounded-2xl p-6 shadow-sm">
         <x-ui.loaders.skeleton.bar width="w-full" height="h-4" class="mb-2"/>
         <x-ui.loaders.skeleton.bar width="w-3/4" height="h-4" class="mb-6"/>

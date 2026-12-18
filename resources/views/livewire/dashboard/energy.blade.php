@@ -7,22 +7,20 @@
      sections: @js($sections ?? []),
      categoryKeys: @js($categoryKeys ?? []),
 }"
-     class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade"
+     class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade-page"
     >
 
     <div class="max-w-[88rem] mx-auto page-wrapper">
         <x-ui.title
             icon="energy"
-            :title="$activeTab === 'chart' ? 'پرسشنامه انرژی (نتایج)' : 'پرسشنامه انرژی'"
+            :title="$activeTab === 'chart' ? 'پرسشنامه انرژی (نتایج)' : 'پرسشنامه انرژی'" short="انرژی"
             count="{{ $this->userTestCount }}"
         >
             <x-slot:actions>
-                <div class="max-md:hidden">
-                    <x-ui.buttons.module-links :active="$activeTab" :tabs="[
-                        ['id' => 'survey', 'icon' => 'poll', 'label' => 'پرسشنامه', 'click' => '$wire.switchTab(\'survey\')'],
-                        ['id' => 'chart', 'icon' => 'bar_chart', 'label' => 'نتایج', 'click' => '$wire.switchTab(\'chart\')'],
-                    ]"/>
-                </div>
+                <x-ui.buttons.module-links :active="$activeTab" :tabs="[
+                    ['id' => 'survey', 'icon' => 'poll', 'label' => 'پرسشنامه', 'click' => '$wire.switchTab(\'survey\')'],
+                    ['id' => 'chart', 'icon' => 'bar_chart', 'label' => 'نتایج', 'click' => '$wire.switchTab(\'chart\')'],
+                ]"/>
                 <x-ui.buttons.title-more guide="energy">
                     <x-slot:actions>
                         <button
@@ -43,11 +41,10 @@
                         </button>
                     </x-slot:actions>
                     <x-slot:menu>
-                        @if($activeTab === 'chart')
-                            <x-ui.modals.menu-row wire:key="energy-menu-survey" icon="poll" label="پرسشنامه" click="open = false; $wire.switchTab('survey')"/>
-                        @else
-                            <x-ui.modals.menu-row wire:key="energy-menu-chart" icon="bar_chart" label="نتایج" click="open = false; $wire.switchTab('chart')"/>
-                        @endif
+                        <div wire:key="energy-menu-links" class="hidden" data-declutter-menu-links>
+                            <x-ui.modals.menu-row :icon="$activeTab === 'chart' ? 'poll' : 'bar_chart'" :label="$activeTab === 'chart' ? 'پرسشنامه' : 'نتایج'"
+                                                  :click="'open = false; $wire.switchTab(\'' . ($activeTab === 'chart' ? 'survey' : 'chart') . '\')'"/>
+                        </div>
                         <x-ui.modals.menu-row icon="notifications" label="راهنمای نشانگر اعلان" click="open = false; $dispatch('open-modal', { name: 'energy-badge-legend' })"/>
                         <x-ui.modals.menu-row icon="help" label="راهنمای پرسشنامه انرژی" click="open = false; $dispatch('open-modal', { name: 'energy-legend' })"/>
                     </x-slot:menu>
@@ -67,7 +64,7 @@
 
         <div class="w-full mb-8">
             <div x-show="activeTab==='survey'"
-                 class="w-full animate-fade"
+                 class="w-full animate-fade-page"
                  x-transition:leave="transition ease-in duration-200"
                  x-transition:leave-start="opacity-100"
                  x-transition:leave-end="opacity-0"
@@ -97,7 +94,7 @@
                 @endif
             </div>
             @if($activeTab === 'chart')
-                <div wire:key="energy-chart-pane" class="w-full animate-fade">
+                <div wire:key="energy-chart-pane" class="w-full animate-fade-page">
                     <livewire:dashboard.energy.chart wire:key="energy-chart"/>
                 </div>
             @endif

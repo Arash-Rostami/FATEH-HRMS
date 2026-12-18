@@ -1,4 +1,6 @@
 @php
+    $mbImage = convertToPersian((string) intdiv((int) config('uploads.image'), 1024));
+    $mbVideo = convertToPersian((string) intdiv((int) config('uploads.video'), 1024));
     $ops = [
         [
             'icon' => 'view_carousel',
@@ -13,7 +15,7 @@
         [
             'icon' => 'photo_library',
             'label' => 'تصویر و ویدیو',
-            'hint' => 'می‌توانید تا ۸ تصویر، هرکدام حداکثر ۵ مگابایت، و یک ویدیو تا ۹۵ مگابایت اضافه کنید.',
+            'hint' => 'می‌توانید تا ' . convertToPersian((string) config('uploads.max_files.feed_images')) . ' تصویر، هرکدام حداکثر ' . $mbImage . ' مگابایت، و یک ویدیو تا ' . $mbVideo . ' مگابایت اضافه کنید.',
         ],
         [
             'icon' => 'forum',

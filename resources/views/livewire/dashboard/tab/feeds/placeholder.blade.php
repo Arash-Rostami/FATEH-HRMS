@@ -1,8 +1,11 @@
-<x-ui.scroll-panel class="animate-fade" gap="gap-0" dir="rtl" role="status" aria-label="در حال بارگذاری اخبار و فیدها">
-    <x-ui.title icon="rss_feed" title="اخبار و فیدها">
+<x-ui.scroll-panel gap="gap-0" dir="rtl" role="status" aria-label="در حال بارگذاری اخبار و فیدها">
+    <x-ui.title icon="rss_feed" title="اخبار و فیدها" short="اخبار">
         <x-slot:actions>
+            @unless(tenantOff('announce'))
+                <x-ui.loaders.skeleton.bar width="w-24" height="h-8" class="max-sm:!w-8"/>
+            @endunless
             <div class="hidden md:flex items-center gap-2">
-                <x-ui.loaders.skeleton.bar width="w-16" height="h-9" class="!rounded-xl"/>
+                <x-ui.loaders.skeleton.bar width="w-[4.25rem]" height="h-9" class="!rounded-xl"/>
                 <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>
                 <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>
                 <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>

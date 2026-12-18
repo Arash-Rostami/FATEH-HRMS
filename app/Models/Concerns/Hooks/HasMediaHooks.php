@@ -22,35 +22,6 @@ trait HasMediaHooks
         static::deleted(self::deleteFilesOnDeleted(...));
     }
 
-    public static function writeSystemDurations(array $secondsById): void
-    {
-        $clean = [];
-
-        foreach ($secondsById as $id => $seconds) {
-            $id = (int) $id;
-            $seconds = (int) $seconds;
-
-            if ($id > 0 && $seconds >= 1) {
-                $clean[$id] = $seconds;
-            }
-        }
-
-        if ($clean === []) {
-            return;
-        }
-
-        $case = 'CASE `id`';
-
-        foreach ($clean as $id => $seconds) {
-            $case .= ' WHEN '.$id.' THEN '.$seconds;
-        }
-
-        DB::table((new static())->getTable())
-            ->whereIn('id', array_keys($clean))
-            ->where(fn ($inner) => $inner->whereNull('duration_seconds')->orWhere('duration_seconds', '<', 1))
-            ->update(['duration_seconds' => DB::raw($case.' ELSE `duration_seconds` END')]);
-    }
-
     private static function probeDurationOnSaving(self $media): void
     {
         if ($media->duration_seconds !== null || ! is_string($media->file_path) || $media->file_path === '' || ! $media->isDirty('file_path')) {

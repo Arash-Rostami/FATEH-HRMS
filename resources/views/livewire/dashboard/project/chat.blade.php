@@ -82,7 +82,7 @@
         </div>
         </div>
     @else
-        <div wire:key="project-teamchat-skeleton" class="flex-1 min-h-0 flex flex-col gap-1 px-1 animate-fade" role="status" aria-label="در حال بارگذاری پیام‌ها">
+        <div wire:key="project-teamchat-skeleton" class="flex-1 min-h-0 flex flex-col gap-1 px-1 animate-fade-page" role="status" aria-label="در حال بارگذاری پیام‌ها">
             @for($i = 0; $i < 4; $i++)
                 <div @class(['flex items-end gap-2', 'justify-start' => $i % 2 === 0, 'justify-end' => $i % 2 !== 0])>
                     <x-ui.loaders.skeleton.bar width="{{ $i % 2 === 0 ? 'w-2/5' : 'w-1/3' }}" height="h-9" class="rounded-2xl"/>

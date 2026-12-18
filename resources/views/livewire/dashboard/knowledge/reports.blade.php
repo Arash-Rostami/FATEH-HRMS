@@ -1,4 +1,4 @@
-<div class="animate-fade w-full max-w-[88rem] mx-auto flex flex-col"
+<div class="animate-fade-page w-full max-w-[88rem] shell-full mx-auto flex flex-col"
      dir="rtl"
      x-data="report()"
      x-on:open-knowledge-report="openReport($event.detail.report)"
@@ -69,7 +69,7 @@
                 <template x-for="item in recent" :key="item.id">
                         <button @click="openRecent(item)" type="button"
                                 class="snap-start shrink-0 w-32 group group/rc cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] rounded-xl">
-                            <div class="relative overflow-hidden w-full rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-3 py-3 flex flex-col items-center gap-2 shadow-sm transition-all duration-300 group-hover/rc:-translate-y-0.5">
+                            <div class="relative overflow-hidden w-full rounded-xl bg-[var(--md-sys-color-surface-container-highest)] px-3 py-3 flex flex-col items-center gap-2 shadow-sm transition-all duration-300">
                                 <x-ui.card-bar/>
                                 <img :src="item.payload.thumbnail" :alt="item.payload.title" class="h-7 w-7 rounded-lg object-cover">
                                 <span :title="item.payload.title"

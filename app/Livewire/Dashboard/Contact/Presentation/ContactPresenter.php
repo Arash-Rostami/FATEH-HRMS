@@ -134,6 +134,7 @@ class ContactPresenter
 
             return [
                 'id' => $id,
+                'client_id' => $msg['client_id'] ?? null,
                 'body' => $body,
                 'body_html' => nl2br($this->linkify(e($parts['note'])), false),
                 'forwarded_html' => $parts['forwarded'] === null ? null : nl2br($this->linkify(e($parts['forwarded'])), false),

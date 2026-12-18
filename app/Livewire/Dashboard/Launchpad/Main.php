@@ -536,7 +536,11 @@ class Main extends Component
 
     public function placeholder(): View
     {
-        return view('livewire.dashboard.launchpad.placeholder');
+        $tab = request()->query('tab');
+
+        return view('livewire.dashboard.launchpad.placeholder', [
+            'tab' => in_array($tab, self::TABS, true) ? $tab : 'list',
+        ]);
     }
 
     public function render(): View

@@ -326,11 +326,6 @@
     }
 
     @media (prefers-reduced-motion: no-preference) {
-        .sc-card {
-            animation: slideUpFade 0.45s cubic-bezier(0.2, 0, 0, 1) backwards;
-            animation-delay: calc(min(var(--i, 0), 24) * 28ms);
-        }
-
         .sc-grid:has(.sc-open) .sc-card:not(.sc-open) {
             opacity: 0.55;
             transform: scale(0.97);
@@ -1183,36 +1178,6 @@
         animation-range: entry 0% entry 100px;
     }
 
-    .page-wrapper > div > *:nth-child(1) {
-        animation: slideUpFade 0.45s cubic-bezier(0.4, 0, 0.2, 1) backwards;
-        animation-delay: 0.05s;
-    }
-
-    .page-wrapper > div > *:nth-child(2) {
-        animation: slideUpFade 0.45s cubic-bezier(0.4, 0, 0.2, 1) backwards;
-        animation-delay: 0.12s;
-    }
-
-    .page-wrapper > div > *:nth-child(3) {
-        animation: slideUpFade 0.45s cubic-bezier(0.4, 0, 0.2, 1) backwards;
-        animation-delay: 0.19s;
-    }
-
-    .page-wrapper > div > *:nth-child(3) > div > *:nth-child(1) {
-        animation: slideUpFade 0.45s cubic-bezier(0.4, 0, 0.2, 1) backwards;
-        animation-delay: 0.26s;
-    }
-
-    .page-wrapper > div > *:nth-child(3) > div > *:nth-child(2) {
-        animation: slideUpFade 0.45s cubic-bezier(0.4, 0, 0.2, 1) backwards;
-        animation-delay: 0.33s;
-    }
-
-    .page-wrapper > div > *:nth-child(3) > div > *:nth-child(3) {
-        animation: slideUpFade 0.45s cubic-bezier(0.4, 0, 0.2, 1) backwards;
-        animation-delay: 0.40s;
-    }
-
     .suggestion-form-enter > * {
         animation: animate-slide-up 0.4s both;
     }
@@ -1264,6 +1229,22 @@
 
     .bubble-enter {
         animation: none;
+    }
+
+    #msg-viewport:has(#msg-outbox > *) [wire\:key="empty-state"] {
+        display: none;
+    }
+
+    #msg-viewport [data-tail="mine"][data-ob-run] [wire\:key$="-msg-footer"] {
+        display: none;
+    }
+
+    #msg-viewport [data-tail="mine"][data-ob-run] [wire\:key$="-msg-avatar"] {
+        visibility: hidden;
+    }
+
+    #msg-viewport [data-tail="mine"][data-ob-run] .msg-bubble {
+        border-bottom-left-radius: 0.375rem;
     }
 
     .toast-enter {
@@ -1815,9 +1796,17 @@
     display: flex;
     overflow: hidden;
     border-radius: 1rem;
-    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 50%, transparent);
-    box-shadow: 0 8px 32px color-mix(in srgb, var(--md-sys-color-primary) 15%, transparent);
+    border: none;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.04), 0 0 4px rgb(0 0 0 / 0.08);
     transition: border-radius 0.3s ease;
+}
+
+:root.dark .chat-widget:not(.max-widget) {
+    box-shadow: 0 1px 3px 0 rgb(0 0 0 / .35), 0 0 0 1px color-mix(in srgb, var(--md-sys-color-outline-variant) 22%, transparent);
+}
+
+.chat-widget.max-widget {
+    box-shadow: 0 8px 32px color-mix(in srgb, var(--md-sys-color-primary) 15%, transparent);
 }
 
 .command-palette-backdrop {
@@ -3057,10 +3046,35 @@ html.declutter [data-declutter-hide],
 html.declutter-local #footer [data-declutter-hide] {
     display: none !important;
 }
-@media (max-width: 767px) {
-    html.declutter [data-declutter-title],
-    html.declutter-local [data-declutter-title] {
-        display: none !important;
+html.declutter [data-declutter-title],
+html.declutter-local [data-declutter-title] {
+    display: none !important;
+}
+html.declutter .title-actions > :not([data-title-more]):not([data-declutter-keep]),
+html.declutter-local .title-actions > :not([data-title-more]):not([data-declutter-keep]) {
+    display: none !important;
+}
+html.declutter .title-count,
+html.declutter-local .title-count {
+    display: none !important;
+}
+html.declutter [data-title-more-actions],
+html.declutter-local [data-title-more-actions] {
+    display: none !important;
+}
+html.declutter [data-title-more-menu],
+html.declutter-local [data-title-more-menu] {
+    display: block !important;
+}
+html.declutter [data-declutter-menu-links],
+html.declutter-local [data-declutter-menu-links] {
+    display: contents !important;
+}
+@media screen and (min-width: 1600px) {
+    .shell-wide { max-width: 112rem; }
+    .shell-full { max-width: 100%; }
+    @layer utilities {
+        .shell-full .msg-bubble-cap { max-width: min(55%, 45rem) !important; }
     }
 }
 @media (max-width: 639px) {

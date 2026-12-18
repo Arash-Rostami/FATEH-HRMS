@@ -1,20 +1,20 @@
 <div dir="rtl"
-     class="w-full h-[calc(100dvh-60px)] md:h-[max(640px,calc(100dvh-80px))] relative px-4 py-4 md:px-6 md:py-8 overflow-hidden animate-fade"
+     class="w-full h-[calc(100dvh-60px)] md:h-[max(640px,calc(100dvh-80px))] relative px-4 py-4 md:px-6 md:py-8 overflow-hidden"
      role="status" aria-label="در حال بارگذاری پروژه‌ها">
-    <div class="max-w-[88rem] mx-auto page-wrapper h-full flex flex-col">
+    <div class="max-w-[88rem] shell-full mx-auto page-wrapper h-full flex flex-col">
         <div class="contents" data-declutter-title>
         <x-ui.title icon="workspaces" title="پروژه‌ها">
             <x-slot:actions>
-                <div class="hidden sm:flex items-center gap-1.5">
-                    <x-ui.loaders.skeleton.bar width="w-24" height="h-8" class="!rounded-xl"/>
-                    <x-ui.loaders.skeleton.bar width="w-24" height="h-8" class="!rounded-xl"/>
-                </div>
-                <div class="flex sm:hidden items-center gap-1.5">
-                    <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>
-                    <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>
+                <div class="flex items-center gap-1.5">
+                    @unless(tenantOff('taskboard'))
+                        <x-ui.loaders.skeleton.bar width="w-24" height="h-8" class="max-sm:!w-8"/>
+                    @endunless
+                    @unless(tenantOff('tasksheet'))
+                        <x-ui.loaders.skeleton.bar width="w-24" height="h-8" class="max-sm:!w-8"/>
+                    @endunless
                 </div>
                 <div class="hidden md:flex items-center gap-2">
-                    <x-ui.loaders.skeleton.bar width="w-28" height="h-8" class="!rounded-xl"/>
+                    <x-ui.loaders.skeleton.bar width="w-[6.75rem]" height="h-8" class="!rounded-xl"/>
                     <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>
                     <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>
                 </div>
@@ -25,7 +25,7 @@
         </div>
 
         <div class="chat-widget flex-1 min-h-0">
-            <aside class="flex-shrink-0 w-full md:w-[320px] lg:w-[360px] bg-[var(--md-sys-color-surface)] flex flex-col min-h-0">
+            <aside class="flex-shrink-0 w-full md:w-[320px] lg:w-[360px] bg-[var(--md-sys-color-surface)] border-l border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)] flex flex-col min-h-0">
                 <div class="flex-shrink-0 px-4 pt-4 pb-3 flex flex-col gap-3">
                     <div class="flex items-center gap-2.5">
                         <x-ui.loaders.skeleton.bar width="w-8" height="h-8" class="shrink-0"/>
@@ -38,7 +38,9 @@
                 </div>
                 <div class="flex flex-col overflow-hidden min-h-0">
                     @for($i = 0; $i < 6; $i++)
-                        <x-ui.loaders.skeleton.avatar-row :lines="2"/>
+                        <div @class(['max-md:hidden' => $i > 3])>
+                            <x-ui.loaders.skeleton.avatar-row :lines="2"/>
+                        </div>
                     @endfor
                 </div>
             </aside>

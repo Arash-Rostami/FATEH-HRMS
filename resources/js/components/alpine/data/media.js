@@ -81,6 +81,9 @@ export default function media() {
             this.initTableTools();
             this.initChatScale(controller.signal);
             window.addEventListener('media:state', () => this.syncTrackContext(), { signal: controller.signal });
+            window.addEventListener('confirmation-confirmed', (event) => {
+                if (event.detail?.method === 'deleteNote') this.deleteNote(event.detail.params);
+            }, { signal: controller.signal });
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) this.scheduleUnlock();
             }, { signal: controller.signal });
@@ -127,10 +130,8 @@ export default function media() {
                 hydrated = true;
                 const params = new URLSearchParams(location.search);
                 const requested = Number(this.$el.dataset.open ?? params.get('open'));
-                const remembered = this._readLastOpenId();
                 const found = this.items.find(item => item.id === requested || item.episodes.some(ep => ep.id === requested));
-                const fallback = byId.get(remembered) ?? this.items[0];
-                const item = found ?? byId.get(this.cur?.sid) ?? fallback;
+                const item = found ?? byId.get(this.cur?.sid);
                 if (item) {
                     this.choose(item.id, !!found);
                     const idx = found?.episodes.findIndex(ep => ep.id === requested) ?? -1;
@@ -284,6 +285,11 @@ export default function media() {
         },
 
         backToList() { this.mobileDetail = false; },
+
+        closeItem() {
+            this.selectedId = null;
+            this.mobileDetail = false;
+        },
         setFilter(value) { this.filter = value; },
         setTab(value) { this.tab = value; },
         showEpisodes() { this.setTab('episodes'); },
@@ -391,6 +397,16 @@ export default function media() {
             return index >= 0 && this.progressOf(this.selectedId) > 0 ? `ادامه از جلسهٔ ${this.number(index + 1)} · ${this.time(this.resumeAt(this.selectedId, index))}` : 'پخش';
         },
 
+        stat(kind) {
+            const count = {
+                total: () => this.items.length,
+                learning: () => this.items.filter(item => inProgress(this.progressOf(item.id))).length,
+                fresh: () => this.items.filter(item => item.is_new && !this.played(item.id)).length,
+                done: () => this.items.filter(item => this.progressOf(item.id) >= 1).length,
+            }[kind];
+            return this.number(count ? count() : 0);
+        },
+
         doneCount() {
             return this.selected?.episodes.filter((ep, idx) => this.episodeState(this.selectedId, idx) === 'done').length ?? 0;
         },
@@ -491,6 +507,17 @@ export default function media() {
             } catch (error) {
                 this.noteFailed(error, 'یادداشت ذخیره نشد. دوباره تلاش کنید.');
             } finally { this.noteBusy = false; }
+        },
+
+        askDeleteNote(id) {
+            this.$dispatch('open-confirmation', {
+                title: 'حذف یادداشت',
+                message: 'این یادداشت برای همیشه حذف می‌شود؟',
+                method: 'deleteNote',
+                params: id,
+                type: 'dispatch',
+                tone: 'danger',
+            });
         },
 
         async deleteNote(id) {

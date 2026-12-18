@@ -5,12 +5,11 @@
     $hasMoreContacts = $this->hasMoreContacts;
 @endphp
 <aside @class([
-    'chat-scale flex-shrink-0 flex flex-col border-l overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.2,0,0,1)]',
+    'chat-scale flex-shrink-0 flex flex-col overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.2,0,0,1)]',
     'hidden' => $mobileShowChat,
     'flex' => !$mobileShowChat,
     'md:flex w-full md:w-[320px] lg:w-[360px]',
-    'bg-[var(--md-sys-color-surface)]',
-    'border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]'
+    'bg-[var(--md-sys-color-surface)] border-l border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]'
 ]) x-bind:class="{ 'hidden': $wire.mobileShowChat, 'flex': !$wire.mobileShowChat, 'animate-slide-from-left': !$wire.mobileShowChat && window.innerWidth < 768, 'sb-collapsed': sbCollapsed, 'animate-sidebar-slide': sbSlide }"
    aria-label="فهرست گفت‌وگوها" data-total-unread="{{ $totalUnread }}" data-newest-unread="{{ (int) $this->unreadMark->newest }}">
 
@@ -19,7 +18,7 @@
         <div class="sb-head flex items-center justify-between mb-4">
             <div class="sb-fade flex items-center gap-2.5">
                 <div
-                    class="w-8 h-8 rounded-lg flex items-center justify-center bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]">
+                    @class(['w-8 h-8 rounded-lg flex items-center justify-center transition-colors', 'bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)]' => $totalUnread, 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]' => !$totalUnread])>
                     <span class="material-symbols-rounded text-[18px] font-fill">forum</span>
                 </div>
                 <div>
@@ -31,8 +30,8 @@
             </div>
             <div class="sb-cluster ms-auto flex items-center gap-1.5">
                 @if($totalUnread)
-                    <span class="sb-fade min-w-[20px] h-5 px-1.5 rounded-lg text-[10px] font-bold flex items-center justify-center
-                                 bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]"
+                    <span class="sb-fade min-w-[20px] h-5 px-1.5 rounded-md text-[10px] font-bold flex items-center justify-center
+                                 bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)]"
                           aria-label="{{ $totalUnread }} پیام خوانده‌نشده">
                         {{ $totalUnread > 99 ? '⁹⁹⁺' : $totalUnread }}
                     </span>
@@ -102,7 +101,7 @@
                  :title="sbCollapsed ? @js($contact['name']) : null"
                 @class([
                     'sb-row group ripple-effect after:pointer-events-none relative isolate w-full shrink-0 flex items-center gap-3 px-4 py-2.5 text-right transition-all duration-200 cursor-pointer rounded-md',
-                    'bg-[color-mix(in_srgb,var(--md-sys-color-primary-container)_40%,transparent)] border-r-2 border-[var(--md-sys-color-primary)]' => $activeUserId === $contact['id'],
+                    'bg-[color-mix(in_srgb,var(--md-sys-color-primary-container)_40%,transparent)] border-r-2 border-[var(--md-sys-color-primary)] rounded-r-none' => $activeUserId === $contact['id'],
                     'hover:bg-[var(--md-sys-color-surface-variant)]' => $activeUserId !== $contact['id'],
                 ])>
 
@@ -113,7 +112,7 @@
                                  :inactive="$contact['inactive']" size="md" icon-size="text-xl"
                                  :online="$contact['is_online']" :status="$contact['presence']" :focus="$contact['focus']" :uid="$contact['id']"/>
                     @if($contact['unread'])
-                        <span class="sb-rail-dot absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-lg text-[9px] font-bold items-center justify-center ring-2 ring-[var(--md-sys-color-surface)] bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">{{ $contact['unread'] > 99 ? '⁹⁹⁺' : $contact['unread'] }}</span>
+                        <span class="sb-rail-dot absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-md text-[9px] font-bold items-center justify-center ring-2 ring-[var(--md-sys-color-surface)] bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)]">{{ $contact['unread'] > 99 ? '⁹⁹⁺' : $contact['unread'] }}</span>
                     @endif
                 </div>
 
@@ -167,9 +166,9 @@
                                 </time>
                             @endif
                             @if($contact['unread'])
-                                <span class="flex-shrink-0 min-w-[18px] h-[18px] px-1 rounded-lg text-[10px] font-bold
+                                <span class="flex-shrink-0 min-w-[18px] h-[18px] px-1 rounded-md text-[10px] font-bold
                                              flex items-center justify-center
-                                             bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">
+                                             bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)]">
                                     {{ $contact['unread'] > 99 ? '⁹⁹⁺' : $contact['unread'] }}
                                 </span>
                             @endif

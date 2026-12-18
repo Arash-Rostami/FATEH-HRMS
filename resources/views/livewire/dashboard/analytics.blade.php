@@ -1,13 +1,13 @@
 <div
         dir="rtl"
-        class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade"
+        class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade-page"
        
 >
-    <div class="max-w-[88rem] mx-auto page-wrapper">
+    <div class="max-w-[88rem] shell-wide mx-auto page-wrapper">
 
         <x-ui.title
                 icon="analytics"
-                title="تحلیل‌های سازمانی"
+                title="تحلیل‌های سازمانی" short="تحلیل‌ها"
                 :count="17"
                 countLabel="نمودار"
         >
@@ -51,7 +51,7 @@
 
             @foreach($presenter->categories() as $catKey => $cat)
                 <div x-show="category === '{{ $catKey }}'" x-cloak
-                     class="analytics-card group relative overflow-hidden animate-slide-up-fade rounded-2xl flex flex-col min-h-[420px]">
+                     class="analytics-card group relative overflow-hidden rounded-2xl flex flex-col min-h-[420px]">
                     <x-ui.card-bar/>
                     <header class="px-5 py-4 border-b border-[var(--md-sys-color-outline-variant)]/20 flex flex-wrap items-center gap-3 shrink-0">
                         <div class="flex size-8 items-center justify-center rounded-lg bg-[var(--tool-amethyst-bg)] text-[var(--tool-amethyst-color)]">
@@ -71,7 +71,7 @@
                                     :class="activeModule.{{ $catKey }} === '{{ $moduleKey }}'
                                         ? 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]'
                                         : 'bg-[var(--md-sys-color-surface-variant)]/30 text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60'"
-                                    class="animate-slide-up-fade animate-delay-{{ $loop->index * 100 }} rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors">
+                                    class="rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors">
                                 {{ $moduleLabel }}
                             </button>
                         @endforeach

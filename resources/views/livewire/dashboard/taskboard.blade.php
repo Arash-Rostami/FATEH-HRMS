@@ -2,19 +2,23 @@
      x-data="taskboard()"
      @keydown.escape.window="onEscape($event)"
      x-on:confirmation-confirmed.window="{{ confirmDialogListener(['deleteTask' => true, 'bulkDelete' => false]) }}"
-     class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade container-scrollbar custom-scrollbar">
+     class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade-page container-scrollbar custom-scrollbar">
 
     <span x-init="boardReady()" class="hidden" aria-hidden="true"></span>
 
     <x-ui.modals.max-backdrop state="maximizedColumn" close="toggleMaximize(null)"/>
 
-    <div class="max-w-[88rem] mx-auto page-wrapper">
+    <div class="max-w-[88rem] shell-full mx-auto page-wrapper">
         <x-ui.title
             icon="dashboard"
             title="برد وظایف"
             :count="array_sum($totalCount)"
             countLabel="وظیفه">
             <x-slot:actions>
+                <x-ui.buttons.module-links :tabs="[
+                    ['id' => 'projects', 'icon' => 'workspaces', 'label' => 'پروژه‌ها', 'condition' => !tenantOff('projects'), 'route' => route('projects')],
+                    ['id' => 'tasksheet', 'icon' => 'assignment_turned_in', 'label' => 'تسک‌شیت', 'condition' => !tenantOff('tasksheet'), 'route' => route('tasksheet')],
+                ]"/>
                 <x-ui.buttons.title-more guide="taskboard">
                     <x-slot:actions>
                         <x-ui.buttons.view-toggle :modes="$presenter->viewModes()" state="$wire.viewMode" action="setViewMode" :responsive="true" module="taskboard"/>
@@ -38,6 +42,14 @@
                         </button>
                     </x-slot:actions>
                     <x-slot:menu>
+                        <div wire:key="taskboard-menu-links" class="hidden" data-declutter-menu-links>
+                            @unless(tenantOff('projects'))
+                                <x-ui.modals.menu-row icon="workspaces" label="پروژه‌ها" :href="route('projects')" wire:navigate/>
+                            @endunless
+                            @unless(tenantOff('tasksheet'))
+                                <x-ui.modals.menu-row icon="assignment_turned_in" label="تسک‌شیت" :href="route('tasksheet')" wire:navigate/>
+                            @endunless
+                        </div>
                         @php $allowedViews = collect($presenter->viewModes())->reject(fn($vm) => tenantOff('taskboard:' . $vm['value'])); @endphp
                         @if($allowedViews->count() > 1)
                             @foreach($allowedViews as $vm)
@@ -95,8 +107,30 @@
             </div>
         @endif
 
-        <div wire:key="taskboard-view-skeleton" wire:loading.flex wire:target="setViewMode" class="flex-col gap-2 pt-2" role="status" aria-label="در حال بارگذاری...">
-            <x-ui.loaders.skeleton.table-stripe :columns="4" :rows="6"/>
+        <div wire:key="taskboard-view-skeleton">
+            <div wire:loading.flex wire:target="setViewMode('card')" class="flex-col pt-2" role="status" aria-label="در حال بارگذاری کارت‌ها">
+                <div class="md:hidden"><x-ui.loaders.skeleton.column-stack :cards="3" class="!w-full"/></div>
+                <div class="hidden md:flex items-start gap-4">
+                    @for($i = 0; $i < 4; $i++)
+                        <div class="md:flex-1 md:min-w-0 md:max-w-md"><x-ui.loaders.skeleton.column-stack :cards="3" class="!w-full"/></div>
+                    @endfor
+                </div>
+            </div>
+            <div wire:loading.flex wire:target="setViewMode('list')" class="flex-col" role="status" aria-label="در حال بارگذاری فهرست">
+                @include('livewire.dashboard.taskboard.placeholder-list')
+            </div>
+            <div wire:loading.flex wire:target="setViewMode('table')" class="flex-col gap-3 pt-2" role="status" aria-label="در حال بارگذاری جدول">
+                <div class="md:hidden"><x-ui.loaders.skeleton.table-stripe :columns="3" :rows="6"/></div>
+                <div class="hidden md:block"><x-ui.loaders.skeleton.table-stripe :columns="7" :rows="8"/></div>
+            </div>
+            <div wire:loading.flex wire:target="setViewMode('timeline')" class="flex-col gap-2 pt-2" role="status" aria-label="در حال بارگذاری زمان‌بندی">
+                @for($r = 0; $r < 6; $r++)
+                    <div @class(['flex items-center gap-3 rounded-xl bg-[var(--md-sys-color-surface)] px-4 py-3 shadow-sm', 'max-md:hidden' => $r > 3])>
+                        <x-ui.loaders.skeleton.bar width="w-24" height="h-3"/>
+                        <x-ui.loaders.skeleton.bar width="w-1/3" height="h-4" class="ms-auto"/>
+                    </div>
+                @endfor
+            </div>
         </div>
     </div>
 

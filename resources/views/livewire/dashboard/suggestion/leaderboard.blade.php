@@ -1,6 +1,6 @@
 @if($this->topContributors->count() > 0)
     <div wire:key="suggestion-leaderboard" x-data="{ open: false }" x-layer="open" class="fixed right-0 top-[20%] z-[60] flex items-start">
-        <button @click="open = true"
+        <button @click="open = true" title="برترین مشارکت‌کنندگان" aria-label="برترین مشارکت‌کنندگان"
                 class="bg-gradient-to-b from-[var(--md-sys-color-surface-variant)] to-[var(--md-sys-color-surface)] border-y border-l border-[var(--md-sys-color-outline-variant)]/50 shadow-md p-3 rounded-l-2xl flex flex-col items-center justify-center transition-all duration-300 hover:pr-4"
                 x-show="!open"
                 x-transition:enter="transition ease-out duration-300"
@@ -21,7 +21,7 @@
                         <span class="material-symbols-rounded text-xl text-[var(--md-sys-color-primary)]">workspace_premium</span>
                         <h3 class="font-bold text-sm">برترین مشارکت‌کنندگان</h3>
                     </div>
-                    <x-ui.modals.close-button close="open = false" size="sm" class="bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/30"/>
+                    <x-ui.modals.close-button close="open = false" size="sm" class="bg-[var(--md-sys-color-surface)]"/>
                 </div>
 
                 <div class="flex flex-col gap-2 max-h-[60vh] overflow-y-auto pr-1">

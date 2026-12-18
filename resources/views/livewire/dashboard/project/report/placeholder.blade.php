@@ -1,4 +1,4 @@
-<div class="mt-4 flex flex-col gap-4 animate-fade" @project-report-refresh.window="$wire.refreshReport()" role="status" aria-label="در حال بارگذاری گزارش">
+<div class="mt-4 flex flex-col gap-4" @project-report-refresh.window="$wire.refreshReport()" role="status" aria-label="در حال بارگذاری گزارش">
     <div class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-4 sm:p-5 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0 flex-1">
             <x-ui.loaders.skeleton.bar width="w-10" height="h-10" class="rounded-xl shrink-0"/>

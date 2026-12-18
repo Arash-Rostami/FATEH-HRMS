@@ -12,7 +12,7 @@
     $mcpOffered = $mcpModules->pluck('key');
     $mcpCanWrite = $mcpModules->contains('writable', true);
     $mcpReadOnlyTag = $mcpCanWrite && $mcpModules->contains('writable', false);
-    $d10 = convertToPersian('10');
+    $d10 = convertToPersian((string) intdiv((int) config('uploads.document'), 1024));
     $d11 = convertToPersian('11');
     $d90 = convertToPersian('90');
     $d100 = convertToPersian('100');

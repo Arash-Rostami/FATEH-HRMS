@@ -54,8 +54,8 @@
                 mark
             />
 
-            <div class="flex items-center justify-between gap-2 pt-2">
-                <div wire:key="profile-sign-code-save" class="ms-auto">
+            <div class="flex items-center justify-end pt-2">
+                <div wire:key="profile-sign-code-save">
                     <x-ui.buttons.form
                         type="submit"
                         variant="tonal"

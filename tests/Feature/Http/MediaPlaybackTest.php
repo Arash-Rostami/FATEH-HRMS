@@ -177,19 +177,14 @@ class MediaPlaybackTest extends TestCase
         $this->assertSame(1250, $this->progress()->position);
     }
 
-    public function test_a_zero_stored_duration_is_treated_as_unknown_and_backfilled(): void
+    public function test_a_zero_stored_duration_is_treated_as_unknown_and_never_overwritten_by_a_client(): void
     {
         DB::table('media')->where('id', $this->episode->id)->update(['duration_seconds' => 0]);
 
         SaveProgressAction::execute($this->viewer, [$this->item(20, 20, false, 80)]);
 
-        $this->assertSame(80, (int) $this->episode->fresh()->duration_seconds);
-
-        DB::table('media')->where('id', $this->episode->id)->update(['duration_seconds' => 0]);
-
-        SaveProgressAction::execute($this->viewer, [$this->item(30, 30, false, 0)]);
-
         $this->assertSame(0, (int) $this->episode->fresh()->duration_seconds);
+        $this->assertSame(20, $this->progress()->position);
     }
 
     public function test_a_client_cannot_backfill_a_tiny_or_position_contradicting_duration(): void
@@ -269,7 +264,7 @@ class MediaPlaybackTest extends TestCase
         $this->assertSame(0, MediaNote::query()->whereIn('media_id', [$secret->id, $hidden->id, $this->episode->id])->count());
     }
 
-    public function test_a_null_duration_is_backfilled_without_touching_the_row_clock(): void
+    public function test_a_plausible_client_duration_is_never_persisted_to_the_media_row(): void
     {
         $this->episode->update(['duration_seconds' => null]);
         $stamp = $this->episode->fresh()->updated_at->toDateTimeString();
@@ -278,8 +273,9 @@ class MediaPlaybackTest extends TestCase
 
         $row = DB::table('media')->where('id', $this->episode->id)->first();
 
-        $this->assertSame(80, (int) $row->duration_seconds);
+        $this->assertNull($row->duration_seconds);
         $this->assertSame($stamp, $row->updated_at);
+        $this->assertSame(20, $this->progress()->position);
     }
 
     public function test_note_add_trims_the_body_and_delete_removes_only_the_owners_note(): void
@@ -393,7 +389,7 @@ class MediaPlaybackTest extends TestCase
         }
     }
 
-    public function test_a_duration_backfill_invalidates_the_catalog_but_plain_progress_never_does(): void
+    public function test_progress_saves_never_invalidate_the_catalog(): void
     {
         ModelCacheVersion::bump(Media::class);
         $this->assertSame(['v' => 1], Media::cachedCatalog('KMDA', fn () => ['v' => 1]));
@@ -405,8 +401,8 @@ class MediaPlaybackTest extends TestCase
         DB::table('media')->where('id', $this->episode->id)->update(['duration_seconds' => null]);
         SaveProgressAction::execute($this->viewer, [$this->item(20, 20, false, 100)]);
 
-        $this->assertSame(100, (int) $this->episode->fresh()->duration_seconds);
-        $this->assertSame(['v' => 2], Media::cachedCatalog('KMDA', fn () => ['v' => 2]));
+        $this->assertNull($this->episode->fresh()->duration_seconds);
+        $this->assertSame(['v' => 1], Media::cachedCatalog('KMDA', fn () => ['v' => 2]));
     }
 
     public function test_a_first_play_flushes_the_menu_state_only_while_the_badge_is_lit(): void

@@ -550,7 +550,7 @@
         </div>
     @endif
 
-    <div class="flex flex-wrap gap-2">
+    <div class="flex flex-wrap justify-end gap-2">
         <x-ui.buttons.form type="button" variant="tonal" icon="task_alt" loading="save" data-tags-flush x-bind:disabled="blocked" x-on:click="save()">ذخیره</x-ui.buttons.form>
         @if($state['structural'])
             <div wire:key="correspondence-share-actions" class="contents">

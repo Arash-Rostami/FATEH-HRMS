@@ -22,14 +22,18 @@ use PDOException;
 use RuntimeException;
 use Throwable;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Lazy;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
+use App\Traits\Livewire\AnnouncesInvalidForm;
 use App\Traits\Livewire\BulkSelectsPeople;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
+#[Lazy]
 class Main extends Component
 {
+    use AnnouncesInvalidForm;
     use BulkSelectsPeople;
     use WithFileUploads;
 
@@ -110,6 +114,13 @@ class Main extends Component
     {
         foreach (self::GUARDED_WHEN_READ_ONLY as $guarded) {
             abort_if($this->readOnly && str_starts_with($name, $guarded), 403);
+        }
+    }
+
+    public function updatedActiveTab(string $value): void
+    {
+        if (!in_array($value, self::TABS, true)) {
+            $this->activeTab = 'compose';
         }
     }
 
@@ -497,7 +508,7 @@ class Main extends Component
     public function pollList(): void
     {
         $previous = $this->listSignature;
-        unset($this->reports, $this->hasGenerating);
+        unset($this->reports, $this->generatingId, $this->hasGenerating);
         $this->reports;
         $this->announceFinished();
 
@@ -588,9 +599,17 @@ class Main extends Component
     }
 
     #[Computed]
+    public function generatingId(): ?int
+    {
+        $id = AiReport::query()->freshGenerating((int) auth()->id())->value('id');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    #[Computed]
     public function hasGenerating(): bool
     {
-        return AiReport::query()->freshGenerating((int) auth()->id())->exists();
+        return $this->generatingId !== null;
     }
 
     #[Computed]
@@ -617,6 +636,11 @@ class Main extends Component
             ->all();
     }
 
+    protected function announceInvalidOn(): array
+    {
+        return ['generate', 'refine'];
+    }
+
     protected function bulkSelectTargets(): array
     {
         return ['shareRecipients'];
@@ -636,6 +660,19 @@ class Main extends Component
     public function quota(): array
     {
         return ['used' => AiReport::quotaUsed((int) auth()->id()), 'cap' => max(0, AiReport::quotaCap())];
+    }
+
+    public function placeholder(): View
+    {
+        $report = request()->route('report');
+
+        if ($report instanceof AiReport && $report->exists && request()->routeIs('ai-report.shared') && AiReportAccessPolicy::canView($report, auth()->user())) {
+            $this->redirect(route('ai-report', ['r' => $report->id]));
+        }
+
+        return view('livewire.dashboard.ai-report.placeholder')
+            ->extends('layouts.app')
+            ->section('content');
     }
 
     public function render(): View
@@ -676,7 +713,7 @@ class Main extends Component
 
     private function forgetReport(): void
     {
-        unset($this->report, $this->reports, $this->quota, $this->hasGenerating, $this->total);
+        unset($this->report, $this->reports, $this->quota, $this->generatingId, $this->hasGenerating, $this->total);
     }
 
     private function blockAt(AiReport $report, string $ref): ?array
@@ -748,7 +785,7 @@ class Main extends Component
     private function announceFinished(): void
     {
         $userId = (int) auth()->id();
-        $current = AiReport::query()->freshGenerating($userId)->value('id');
+        $current = $this->generatingId;
         $watched = $this->watchedId;
         $this->watchedId = $current;
 

@@ -53,9 +53,6 @@
 
                         @include('livewire.dashboard.taskboard.today')
 
-                        <x-ui.buttons.form wire:key="taskboard-tools-tasksheet" variant="ghost" size="sm-icon" icon="assignment_turned_in" :href="route('tasksheet')" wire:navigate
-                                           title="تسک‌شیت" aria-label="تسک‌شیت"/>
-
                         @if(in_array($viewMode, ['card', 'list', 'table'], true))
                             <x-ui.buttons.form wire:key="taskboard-tools-pin" variant="ghost" size="sm-icon" icon="push_pin" @click="toggleFavoritesOnly()" ::aria-pressed="showFavoritesOnly"
                                                title="فقط وظایف سنجاق‌شده" ::title="showFavoritesOnly ? 'نمایش همهٔ وظایف' : 'فقط وظایف سنجاق‌شده'" ::aria-label="showFavoritesOnly ? 'نمایش همهٔ وظایف' : 'فقط وظایف سنجاق‌شده'"

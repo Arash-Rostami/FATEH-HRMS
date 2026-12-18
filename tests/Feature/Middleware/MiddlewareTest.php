@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Middleware;
 
+use App\Http\Middleware\AdaptLazyLoading;
 use App\Http\Middleware\EnsureHasPermission;
 use App\Http\Middleware\EnsureUserModulePermission;
+use App\Http\Middleware\MeasureRequest;
 use App\Http\Middleware\SecureLetterLink;
 use App\Http\Middleware\UpdateLastSeen;
 use App\Models\Permission;
@@ -14,6 +16,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Cache\RateLimiter as CacheRateLimiter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Once;
+use Livewire\Features\SupportLazyLoading\SupportLazyLoading;
 use Tests\TestCase;
 
 class MiddlewareTest extends TestCase
@@ -270,6 +273,46 @@ class MiddlewareTest extends TestCase
             $expected = $name === 'Cache-Control' ? $value.', private' : $value;
             $this->assertSame($expected, $response->headers->get($name));
         }
+    }
+
+    public function test_measure_request_adds_the_timing_header_only_when_the_switch_is_on_and_the_web_group_carries_it(): void
+    {
+        Route::middleware(MeasureRequest::class)->get('/zz-measure', function () {
+            DB::select('select 1');
+            DB::select('select 2');
+
+            return 'ok';
+        });
+
+        config(['app.server_timing' => false]);
+        $this->get('/zz-measure')->assertOk()->assertHeaderMissing('Server-Timing');
+        $this->get('/login')->assertHeaderMissing('Server-Timing');
+
+        config(['app.server_timing' => true]);
+        $header = $this->get('/zz-measure')->assertOk()->headers->get('Server-Timing');
+        $this->assertMatchesRegularExpression('/^app;dur=[\d.]+, db;dur=[\d.]+, slowest;dur=[\d.]+, queries;desc="2"$/', $header);
+        $this->get('/login')->assertHeader('Server-Timing');
+    }
+
+    public function test_adapt_lazy_loading_renders_eager_by_default_lazy_on_the_slow_cookie_and_restores_the_flag(): void
+    {
+        $probe = fn () => SupportLazyLoading::$disableWhileTesting ? 'eager' : 'lazy';
+
+        Route::middleware(AdaptLazyLoading::class)->get('/zz-adapt', $probe);
+        Route::middleware(AdaptLazyLoading::class)->get('/admin/zz-adapt', $probe);
+
+        $before = SupportLazyLoading::$disableWhileTesting;
+
+        config(['app.adaptive_lazy' => false]);
+        $this->assertSame('lazy', $this->get('/zz-adapt')->getContent());
+
+        config(['app.adaptive_lazy' => true]);
+        $this->assertSame('eager', $this->get('/zz-adapt')->getContent());
+        $this->assertSame('eager', $this->withUnencryptedCookie(AdaptLazyLoading::COOKIE, '0')->get('/zz-adapt')->getContent());
+        $this->assertSame('lazy', $this->get('/admin/zz-adapt')->getContent());
+        $this->assertSame('lazy', $this->withUnencryptedCookie(AdaptLazyLoading::COOKIE, '1')->get('/zz-adapt')->getContent());
+
+        $this->assertSame($before, SupportLazyLoading::$disableWhileTesting);
     }
 
     public function test_correspondence_link_errors_render_empty_404_and_429_with_security_headers(): void

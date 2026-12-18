@@ -131,6 +131,6 @@ class UpdateReportAction
 
     private function deny(): never
     {
-        throw new RuntimeException('این عملیات مجاز نیست.');
+        throw new RuntimeException(__('resources/ai_report/strings.errors.not_allowed'));
     }
 }

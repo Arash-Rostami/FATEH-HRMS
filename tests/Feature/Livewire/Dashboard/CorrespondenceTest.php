@@ -1172,7 +1172,7 @@ class CorrespondenceTest extends TestCase
         $this->actingAs($author);
         $presenter = new CorrespondencePresenter();
 
-        $this->assertSame(['table_rows', 'edit_note'], array_column(array_reverse($presenter->classicTabItems()), 'icon'));
+        $this->assertSame(['history', 'edit_note'], array_column(array_reverse($presenter->classicTabItems()), 'icon'));
         $this->assertSame('inbox', $presenter->listTabItems()[0]['icon']);
         $this->assertSame((int) config('ai.correspondence.poll_seconds'), $presenter->pollSeconds());
         $this->assertContainsOnlyFloat($presenter->paperData($this->letter($author), 'link')['margins']);
@@ -3206,7 +3206,7 @@ class CorrespondenceTest extends TestCase
         $this->assertStringNotContainsString('correspondence-classic-tabs', $component->html());
         $this->assertStringContainsString('$wire.blank()', $component->html());
         $this->assertStringNotContainsString('correspondence-blank', $component->html());
-        $this->assertStringContainsString('tracking-tight sm:hidden">جدید', $component->html());
+        $this->assertStringContainsString('max-sm:hidden">نامهٔ جدید', $component->html());
 
         $component->call('switchTab', 'table')->assertSet('activeTab', 'table');
 

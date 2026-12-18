@@ -1,4 +1,4 @@
-@props(['icon', 'label', 'click' => '', 'checked' => null, 'role' => null, 'href' => null, 'download' => false, 'ai' => false, 'iconExpr' => null, 'labelExpr' => null])
+@props(['icon', 'label' => '', 'click' => '', 'checked' => null, 'role' => null, 'href' => null, 'download' => false, 'ai' => false, 'iconExpr' => null, 'labelExpr' => null])
 
 @php
     $tag = $href ? 'a' : 'button';

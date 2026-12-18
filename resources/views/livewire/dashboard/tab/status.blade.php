@@ -1,4 +1,4 @@
-<div class="animate-fade w-full max-w-[88rem] mx-auto flex flex-col gap-4"
+<div class="animate-fade-page w-full max-w-[88rem] shell-wide mx-auto flex flex-col gap-4"
      x-data="status(@js($view), @js(session('status_view_mode') === 'chart' && ! tenantOff('status:chart')))"
      x-on:keydown.escape.window="openId = null"
      wire:ignore.self>
@@ -6,7 +6,7 @@
     <div dir="rtl">
         <x-ui.title
             icon="badge"
-            title="وضعیت همکاران"
+            title="وضعیت همکاران" short="همکاران"
             :count="array_sum($this->stats)"
             countLabel="نفر">
             <x-slot:actions>
@@ -38,6 +38,14 @@
                 </button>
                 </x-slot:actions>
                 <x-slot:menu>
+                    @unless(tenantOff('status:grid') || tenantOff('status:chart'))
+                        <div class="max-md:hidden">
+                            <div x-on:click.stop>
+                                <x-ui.modals.menu-row icon="grid_view" label="نمای کارتی" role="menuitemradio" checked="view === 'grid'" click="if (view !== 'grid') { view = 'grid'; $wire.toggleView('grid') }"/>
+                                <x-ui.modals.menu-row icon="account_tree" label="نمای ساختار سازمانی" role="menuitemradio" checked="view === 'chart'" click="if (view !== 'chart') { view = 'chart'; $wire.toggleView('chart') }"/>
+                            </div>
+                        </div>
+                    @endunless
                     @if(count($this->todaysOccasions))
                         <x-ui.modals.menu-row wire:key="status-menu-occasions" icon="celebration" label="مناسبت‌های امروز" click="open = false; document.getElementById('todays-occasions')?.scrollIntoView({ behavior: 'smooth', block: 'start' })"/>
                     @endif

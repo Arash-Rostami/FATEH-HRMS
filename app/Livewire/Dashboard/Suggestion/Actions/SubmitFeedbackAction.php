@@ -3,7 +3,6 @@
 namespace App\Livewire\Dashboard\Suggestion\Actions;
 
 use App\Livewire\Dashboard\Suggestion\Forms\FeedbackForm;
-use App\Models\Review;
 use App\Models\Suggestion;
 use App\Services\Menu\StateService;
 use App\Support\SuggestionAccessPolicy;
@@ -14,32 +13,35 @@ class SubmitFeedbackAction
 {
     public function execute(FeedbackForm $form, Suggestion $suggestion): void
     {
-        abort_unless(SuggestionAccessPolicy::canGiveFeedback($suggestion), 403);
+        abort_unless(SuggestionAccessPolicy::canView($suggestion) && SuggestionAccessPolicy::canGiveFeedback($suggestion), 403);
 
         $form->validate();
 
         DB::transaction(function () use ($form, $suggestion): void {
-            Review::updateOrCreate(
-                [
-                    'suggestion_id' => $suggestion->id,
-                    'department_id' => Auth::user()?->profile->department_id,
-                ],
-                [
-                    'feedback' => $form->feedback,
-                    'comments' => $form->comment,
-                    'user_id'  => Auth::id(),
-                    'complete' => false,
-                ]
-            );
+            $locked = Suggestion::with('reviews')->lockForUpdate()->findOrFail($suggestion->id);
+            abort_unless(SuggestionAccessPolicy::canView($locked) && SuggestionAccessPolicy::canGiveFeedback($locked), 403);
 
-            if ($suggestion->stage === 'under_review') {
-                Review::where('suggestion_id', $suggestion->id)
-                    ->where('department_id', 'MA')
-                    ->where('feedback', 'incomplete')
-                    ->update(['feedback' => 'unknown']);
+            $deptId = Auth::user()->profile->department_id;
+            $attributes = [
+                'feedback' => $form->feedback,
+                'comments' => $form->comment,
+                'user_id'  => Auth::id(),
+                'complete' => false,
+            ];
+
+            if ($review = SuggestionAccessPolicy::departmentReview($locked, $deptId)) {
+                $review->update($attributes);
+            } else {
+                $locked->reviews()->create($attributes + ['department_id' => $deptId]);
             }
 
-            $suggestion->load('reviews')->syncStage();
+            $ceoReview = SuggestionAccessPolicy::ceoReview($locked);
+
+            if ($locked->stage === 'under_review' && $ceoReview?->feedback === 'incomplete') {
+                $ceoReview->update(['feedback' => 'unknown']);
+            }
+
+            $locked->load('reviews')->syncStage();
         });
 
         StateService::flush();

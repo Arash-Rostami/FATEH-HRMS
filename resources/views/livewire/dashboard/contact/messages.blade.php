@@ -84,6 +84,8 @@
             @endif
             <div wire:key="msg-{{ $msg['id'] }}"
                  data-rf="message-{{ $msg['id'] }}"
+                 @if($msg['client_id'] && $msg['is_mine']) data-cid="{{ $msg['client_id'] }}" data-mine @endif
+                 @if($loop->last && $loop->parent->last && $msg['is_mine']) data-tail="mine" @endif
                  data-types="{{ $msg['type_flags'] }}"
                  x-show="passesTypeFilter($el.dataset.types)"
                  x-on:click="toggleActions({{ $msg['id'] }}, $event)"
@@ -104,7 +106,7 @@
                     <div wire:key="contact-msg-spacer" class="flex-shrink-0 w-7" aria-hidden="true"></div>
                 @endif
 
-                <div class="max-w-[70%] md:max-w-[60%] lg:max-w-[55%] relative"
+                <div class="max-w-[70%] md:max-w-[60%] lg:max-w-[55%] relative msg-bubble-cap"
                      :class="editingMsg?.id === {{ $msg['id'] }} ? 'w-full !max-w-[80%] md:!max-w-[68%] lg:!max-w-[62%]' : ''">
 
                     @if($msg['is_mine'])
@@ -277,6 +279,8 @@
             </div>
         </div>
     @endforelse
+
+    <div id="msg-outbox" wire:ignore wire:key="msg-outbox-{{ $this->activeUserId }}" class="contents"></div>
 
     <div wire:key="load-newer" class="flex justify-center py-2" x-show="$wire.hasNewer" x-transition style="{{ $hasNewer ? '' : 'display:none;' }}">
         <x-ui.buttons.load-more

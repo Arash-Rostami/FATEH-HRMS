@@ -1,6 +1,6 @@
-<div dir="rtl" class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade" role="status" aria-label="در حال بارگذاری تحلیل‌های سازمانی">
-    <div class="max-w-[88rem] mx-auto page-wrapper">
-        <x-ui.title icon="analytics" title="تحلیل‌های سازمانی">
+<div dir="rtl" class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto" role="status" aria-label="در حال بارگذاری تحلیل‌های سازمانی">
+    <div class="max-w-[88rem] shell-wide mx-auto page-wrapper">
+        <x-ui.title icon="analytics" title="تحلیل‌های سازمانی" short="تحلیل‌ها">
             <x-slot:actions>
                 <div class="hidden md:flex items-center gap-2">
                     <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>

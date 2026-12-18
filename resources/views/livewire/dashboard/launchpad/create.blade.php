@@ -1,12 +1,8 @@
 <x-ui.forms.card class="flex flex-col gap-3" x-data="{ uploading: false }" x-on:attach-busy="uploading = $event.detail.busy">
     <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">فایل‌های آمادهٔ برنامه را اینجا بارگذاری کنید و مشخص کنید چه کسانی بتوانند آن را ببینند. برای آشنایی با روش افزودن برنامه، راهنمای بالای صفحه را بخوانید.</p>
-    <div wire:key="launchpad-cap-rules" x-data="{ open: false }">
-        <x-ui.buttons.form variant="ghost" icon="rule" x-on:click="open = !open" x-bind:aria-expanded="open" size="sm">
-            نکته‌های مهم دربارهٔ ظرفیت دپارتمان
-            <x-ui.badge class="!px-1.5 !py-0 !text-[10px]">{{ convertToPersian((string) count($capRules)) }}</x-ui.badge>
-            <span class="material-symbols-rounded text-[16px] transition-transform duration-200" :class="open ? 'rotate-180' : ''">expand_more</span>
-        </x-ui.buttons.form>
-        <div x-show="open" x-collapse x-cloak class="mt-2 flex flex-col gap-2 rounded-xl bg-[var(--md-sys-color-surface-container-low)] p-3">
+    <x-ui.tools-panel wire:key="launchpad-cap-rules" icon="rule" title="نکته‌های مهم دربارهٔ ظرفیت دپارتمان">
+        <x-slot:actions><x-ui.badge class="!px-1.5 !py-0 !text-[10px]">{{ convertToPersian((string) count($capRules)) }}</x-ui.badge></x-slot:actions>
+        <div class="flex flex-col gap-2">
             @foreach($capRules as $group => $text)
                 <div wire:key="launchpad-cap-rule-{{ $loop->index }}" class="flex items-start gap-1.5">
                     <span class="w-16 shrink-0 text-[10px] font-bold text-[var(--md-sys-color-on-surface-variant)]">{{ $group }}</span>
@@ -14,7 +10,7 @@
                 </div>
             @endforeach
         </div>
-    </div>
+    </x-ui.tools-panel>
     <x-ui.forms.input label="نام برنامه" name="form.title" wire:model="form.title" mark/>
     <x-ui.forms.textarea label="توضیح کوتاه (اختیاری)" name="form.description" wire:model="form.description"/>
     <x-ui.forms.select label="دپارتمان" name="form.department_id" wire:model="form.department_id" mark>
@@ -46,41 +42,63 @@
             <x-ui.forms.input label="صفحهٔ موردنظر در سامانه (اختیاری)" name="form.path" wire:model="form.path"/>
             <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">برای باز شدن صفحهٔ اصلی، این قسمت را خالی بگذارید. برای صفحه‌ای دیگر، فقط بخش بعد از نشانی سامانه را بنویسید؛ مثلاً <bdi>reports/q1</bdi>. نشانی کامل یا علامت / در ابتدای آن ننویسید.</p>
         </div>
-    @else
-        <div wire:key="launchpad-kind-static" class="flex flex-col gap-3">
-    <x-ui.forms.attach id="form.files" input-id="launchpad-files" wire:model="form.files"
-                       :append="false"
-                       :max-kb="config('uploads.launchpad')"
-                       :total-kb="config('uploads.launchpad_total')"
-                       :max-files="$this->limits['max_files']"
-                       :error="collect($errors->get('form.files*'))->flatten()->all()" />
-    <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">فایل اصلی با نام دقیق <bdi>index.html</bdi> و همهٔ فایل‌های همراه آن را با هم انتخاب کنید. همه باید در یک پوشه و کنار هم باشند؛ فایل ZIP یا پوشه انتخاب نکنید. هر بار انتخاب، فهرست قبلی را عوض می‌کند. حداکثر {{ convertToPersian((string) $this->limits['max_files']) }} فایل؛ حجم هر فایل تا {{ convertToPersian((string) $this->limits['per_file_mb']) }} مگابایت و حجم همهٔ فایل‌ها با هم تا {{ convertToPersian((string) $this->limits['total_mb']) }} مگابایت.</p>
-    @if($precheck === [])
-        <div wire:key="launchpad-precheck-empty" class="contents"><x-ui.empty icon="folder_open" title="فایلی انتخاب نشده است"/></div>
-    @elseif($precheck['ok'])
-        <div wire:key="launchpad-precheck-ok" class="flex flex-col gap-2">
-            <p class="text-sm">فایل‌ها برای ذخیره آماده‌اند. فایل اصلی <bdi>index.html</bdi> پیدا شد. تعداد: {{ convertToPersian((string) $precheck['count']) }} از {{ convertToPersian((string) $precheck['max_count']) }} فایل مجاز</p>
-            <x-ui.quota-meter label="حجم کل فایل‌ها (به بایت)" :used="$precheck['bytes']" :cap="$precheck['max_bytes']" :pct="$precheck['pct']" :tone="$precheck['tone']"/>
-        </div>
-    @else
-        <div wire:key="launchpad-precheck-blocked" class="flex flex-col gap-2">
-            <p class="text-sm">پیش از ذخیره، مشکل‌های زیر را برطرف کنید. فایل اصلی <bdi>index.html</bdi>: {{ $precheck['has_entry'] ? 'پیدا شد' : 'پیدا نشد' }}. تعداد: {{ convertToPersian((string) $precheck['count']) }} از {{ convertToPersian((string) $precheck['max_count']) }} فایل مجاز</p>
-            <x-ui.quota-meter label="حجم کل فایل‌ها (به بایت)" :used="$precheck['bytes']" :cap="$precheck['max_bytes']" :pct="$precheck['pct']" :tone="$precheck['tone']"/>
-            @foreach($precheck['rejected'] as $rejected)<p wire:key="launchpad-rejected-{{ $loop->index }}" class="text-sm text-[var(--md-sys-color-error)]"><bdi>{{ $rejected['name'] }}</bdi>: {{ $rejected['reason'] }}</p>@endforeach
-            @foreach($precheck['messages'] as $message)<p wire:key="launchpad-precheck-error-{{ $loop->index }}" class="text-sm text-[var(--md-sys-color-error)]">{{ $message }}</p>@endforeach
-        </div>
     @endif
+    <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <x-ui.tools-panel wire:key="launchpad-audience-panel" class="{{ $this->form->kind === 'link' ? 'lg:col-span-2' : '' }}" icon="group_add" title="چه کسانی برنامه را ببینند؟" hint="مخاطبان و تاریخ‌ها را بعداً از «جزئیات» و سپس «ویرایش» تغییر دهید" :open="true">
+            @if($errors->has('form.audience'))<span wire:key="launchpad-audience-open" x-init="toolsOpen = true" class="hidden"></span>@endif
+            <div class="flex flex-col gap-3">
+            <div wire:key="launchpad-public-switch" class="flex items-center justify-between bg-[var(--md-sys-color-surface-container-highest)] p-3 rounded-xl">
+                <div class="flex items-center gap-3 text-[var(--md-sys-color-on-surface)]">
+                    <div class="p-2 bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] rounded-lg">
+                        <span class="material-symbols-rounded">public</span>
+                    </div>
+                    <div>
+                        <p class="font-bold text-sm">نمایش برای همهٔ کاربران سامانه</p>
+                        <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">{{ $this->form->public ? 'همهٔ کاربران سامانه برنامه را می‌بینند؛ نیازی به انتخاب مخاطب نیست.' : 'فقط شما، مدیران برنامه و افرادی که از فهرست زیر انتخاب می‌کنید آن را می‌بینند.' }}</p>
+                    </div>
+                </div>
+                <label class="cursor-pointer">
+                    <x-ui.forms.switch name="form.public" :live="true"/>
+                </label>
+            </div>
+            @if(!$this->form->public)
+                <div wire:key="launchpad-audience-block" class="flex flex-col gap-3">
+                    @error('form.audience')<p wire:key="launchpad-audience-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p>@enderror
+                    <x-dashboard.member-picker wire:key="launchpad-audience-picker" model="form.audience" :candidates="$this->candidates" mode="multi" bulk :limit="config('launchpad.max_audience')" :dept-options="$this->deptOptions"/>
+                </div>
+            @endif
+            </div>
+        </x-ui.tools-panel>
+        @if($this->form->kind !== 'link')
+            <div wire:key="launchpad-kind-static" class="flex flex-col gap-3 max-lg:order-first">
+            <x-ui.forms.attach id="form.files" input-id="launchpad-files" wire:model="form.files"
+                               :append="false"
+                               :max-kb="config('uploads.launchpad')"
+                               :total-kb="config('uploads.launchpad_total')"
+                               :max-files="$this->limits['max_files']"
+                               :error="collect($errors->get('form.files*'))->flatten()->all()" />
+            <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">فایل اصلی با نام دقیق <bdi>index.html</bdi> و همهٔ فایل‌های همراه آن را با هم انتخاب کنید. همه باید در یک پوشه و کنار هم باشند؛ فایل ZIP یا پوشه انتخاب نکنید. هر بار انتخاب، فهرست قبلی را عوض می‌کند. حداکثر {{ convertToPersian((string) $this->limits['max_files']) }} فایل؛ حجم هر فایل تا {{ convertToPersian((string) $this->limits['per_file_mb']) }} مگابایت و حجم همهٔ فایل‌ها با هم تا {{ convertToPersian((string) $this->limits['total_mb']) }} مگابایت.</p>
+            @if($precheck['ok'] ?? false)
+                <div wire:key="launchpad-precheck-ok" class="flex flex-col gap-2">
+                    <p class="text-sm">فایل‌ها برای ذخیره آماده‌اند. فایل اصلی <bdi>index.html</bdi> پیدا شد. تعداد: {{ convertToPersian((string) $precheck['count']) }} از {{ convertToPersian((string) $precheck['max_count']) }} فایل مجاز</p>
+                    <x-ui.quota-meter label="حجم کل فایل‌ها (به بایت)" :used="$precheck['bytes']" :cap="$precheck['max_bytes']" :pct="$precheck['pct']" :tone="$precheck['tone']"/>
+                </div>
+            @elseif($precheck !== [])
+                <div wire:key="launchpad-precheck-blocked" class="flex flex-col gap-2">
+                    <p class="text-sm">پیش از ذخیره، مشکل‌های زیر را برطرف کنید. فایل اصلی <bdi>index.html</bdi>: {{ $precheck['has_entry'] ? 'پیدا شد' : 'پیدا نشد' }}. تعداد: {{ convertToPersian((string) $precheck['count']) }} از {{ convertToPersian((string) $precheck['max_count']) }} فایل مجاز</p>
+                    <x-ui.quota-meter label="حجم کل فایل‌ها (به بایت)" :used="$precheck['bytes']" :cap="$precheck['max_bytes']" :pct="$precheck['pct']" :tone="$precheck['tone']"/>
+                    @foreach($precheck['rejected'] as $rejected)<p wire:key="launchpad-rejected-{{ $loop->index }}" class="text-sm text-[var(--md-sys-color-error)]"><bdi>{{ $rejected['name'] }}</bdi>: {{ $rejected['reason'] }}</p>@endforeach
+                    @foreach($precheck['messages'] as $message)<p wire:key="launchpad-precheck-error-{{ $loop->index }}" class="text-sm text-[var(--md-sys-color-error)]">{{ $message }}</p>@endforeach
+                </div>
+            @endif
+            </div>
+        @endif
+    </div>
+    @if($this->form->kind !== 'link')
     @php($sourceError = collect($errors->keys())->contains(fn ($key) => str_starts_with($key, 'form.source')))
-    <div wire:key="launchpad-source" x-data="{ open: false }" class="rounded-2xl bg-[var(--md-sys-color-surface)] w-full overflow-hidden shadow-sm">
-        @if($sourceError)<span wire:key="launchpad-source-open" x-init="open = true" class="hidden"></span>@endif
-        <button type="button" @click="open = !open" :aria-expanded="open" class="w-full flex items-center justify-between gap-2 px-4 py-3 text-right hover:bg-[var(--md-sys-color-surface-variant)]/30 transition-colors">
-            <span class="flex flex-col gap-0.5">
-                <span class="flex items-center gap-2 text-sm font-bold text-[var(--md-sys-color-on-surface)]"><span class="material-symbols-rounded text-[18px] text-[var(--md-sys-color-primary)]">cloud_sync</span>دریافت خودکار اطلاعات (اختیاری)@if($sourceError)<span wire:key="launchpad-source-error-flag" class="material-symbols-rounded text-[18px] text-[var(--md-sys-color-error)]">error</span>@endif</span>
-                <span class="text-xs text-[var(--md-sys-color-on-surface-variant)]">فقط برای برنامه‌هایی که اطلاعات تازه را از سرویس دیگر یا گوگل‌شیت می‌گیرند. در غیر این صورت، این بخش را خالی بگذارید.</span>
-            </span>
-            <span class="material-symbols-rounded text-[18px] text-[var(--md-sys-color-on-surface-variant)] transition-transform duration-200" :class="open ? 'rotate-180' : ''">expand_more</span>
-        </button>
-        <div x-show="open" x-collapse x-cloak style="display:none" class="flex flex-col gap-3 px-4 pb-4 pt-3 border-t border-[var(--md-sys-color-outline-variant)]/60">
+    <x-ui.tools-panel wire:key="launchpad-source" icon="cloud_sync" title="دریافت خودکار اطلاعات (اختیاری)" hint="فقط برای برنامه‌هایی که اطلاعات تازه را از سرویس دیگر یا گوگل‌شیت می‌گیرند. در غیر این صورت، این بخش را خالی بگذارید." hintShort="فقط برای برنامه‌های دارای منبع داده" :open="$sourceError">
+        @if($sourceError)<span wire:key="launchpad-source-open" x-init="toolsOpen = true" class="hidden"></span>@endif
+        <div class="flex flex-col gap-3">
             <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">سامانه هر شب اطلاعات را از سرویس انتخاب‌شده می‌گیرد و در فایل <bdi>data.json</bdi> می‌گذارد. برنامه باید برای خواندن این فایل آماده شده باشد. همهٔ اطلاعات دریافتی برای مخاطبان برنامه و مدیران قابل مشاهده است. اگر تنظیمات اتصال را نمی‌دانید، آن‌ها را از سازندهٔ برنامه بگیرید. اگر «نوع منبع داده» را روی «بدون منبع داده» قرار دهید، اتصال قبلی حفظ می‌شود.</p>
             @foreach($this->form->sourceRows() as $rowId => $fields)
                 <div wire:key="launchpad-source-row-{{ $rowId }}" class="grid grid-cols-1 gap-3 {{ match (array_sum(array_map(fn ($f) => ($f['wide'] ?? false) ? 2 : 1, $fields))) { 1 => '', 2 => 'md:grid-cols-2', default => 'md:grid-cols-3' } }}">
@@ -102,39 +120,22 @@
                 </div>
             @endforeach
         </div>
-    </div>
-    </div>
+    </x-ui.tools-panel>
     @endif
-    <div wire:key="launchpad-public-switch" class="flex items-center justify-between bg-[var(--md-sys-color-surface)] p-4 rounded-2xl shadow-sm">
-        <div class="flex items-center gap-3 text-[var(--md-sys-color-on-surface)]">
-            <div class="p-2 bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] rounded-lg">
-                <span class="material-symbols-rounded">public</span>
-            </div>
-            <div>
-                <p class="font-bold text-sm">برای همه کاربران</p>
-                <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">اگر روشن باشد، همهٔ کاربران سامانه می‌توانند برنامه را ببینند و لازم نیست مخاطب انتخاب کنید. اگر خاموش باشد، فقط مالک، مدیران و مخاطبان انتخاب‌شده آن را می‌بینند.</p>
-            </div>
+    <x-ui.tools-panel wire:key="launchpad-create-dates" icon="event" title="زمان‌بندی دسترسی (اختیاری)" hint="تاریخ شروع، پایان و آخرین روز نگهداری" :open="$errors->hasAny(['form.accessible_from','form.accessible_to','form.expire_at']) || $this->form->accessible_from || $this->form->accessible_to || $this->form->expire_at">
+        @if($errors->hasAny(['form.accessible_from','form.accessible_to','form.expire_at']))<span wire:key="launchpad-create-dates-open" x-init="toolsOpen = true" class="hidden"></span>@endif
+        <div class="flex flex-col gap-3">
+            <x-ui.forms.date label="از چه تاریخی باز شود؟ (اختیاری)" prefix="from" :startYear="jNow()" :endYear="jNow() + 5" :spaced="false"/>
+            <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 -mt-2">خالی بگذارید تا مخاطبان از همین حالا به برنامه دسترسی داشته باشند. تاریخ‌ها را شمسی وارد کنید.</p>
+            <x-ui.forms.date label="تا چه تاریخی باز بماند؟ (اختیاری)" prefix="to" :startYear="jNow()" :endYear="jNow() + 5" :spaced="false"/>
+            <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 -mt-2">تا پایان این روز برای مخاطبان باز می‌ماند. پس از آن بسته می‌شود، اما حذف نمی‌شود. خالی یعنی بدون محدودیت پایان دسترسی.</p>
+            <x-ui.forms.date label="آخرین روز نگهداری برنامه (اختیاری)" prefix="expiry" :startYear="jNow()" :endYear="jNow() + 5" :spaced="false"/>
+            <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 -mt-2">پس از پایان این روز، برنامه از دسترس مخاطبان خارج می‌شود و هنگام پاک‌سازی خودکار، همراه فایل‌هایش حذف می‌شود. خالی بگذارید تا خودکار حذف نشود.</p>
+            @error('form.accessible_from')<p wire:key="launchpad-access-from-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p>@enderror
+            @error('form.accessible_to')<p wire:key="launchpad-access-to-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p>@enderror
+            @error('form.expire_at')<p wire:key="launchpad-expire-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p>@enderror
         </div>
-        <label class="cursor-pointer">
-            <x-ui.forms.switch name="form.public" :live="true"/>
-        </label>
-    </div>
-    @if(!$this->form->public)
-        <div wire:key="launchpad-audience-block" class="flex flex-col gap-3">
-            <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">چه کسانی برنامه را ببینند؟ افراد را از فهرست زیر انتخاب کنید. اگر کسی را انتخاب نکنید، فقط شما و مدیران برنامه را می‌بینید. مخاطبان و تاریخ‌ها را بعداً می‌توانید از «جزئیات» و سپس «ویرایش» تغییر دهید.</p>
-            @error('form.audience')<p wire:key="launchpad-audience-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p>@enderror
-            <x-dashboard.member-picker wire:key="launchpad-audience-picker" model="form.audience" :candidates="$this->candidates" mode="multi" bulk :limit="config('launchpad.max_audience')" :dept-options="$this->deptOptions"/>
-        </div>
-    @endif
-    <x-ui.forms.date label="از چه تاریخی باز شود؟ (اختیاری)" prefix="from" :startYear="jNow()" :endYear="jNow() + 5" :spaced="false"/>
-    <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 -mt-2">خالی بگذارید تا مخاطبان از همین حالا به برنامه دسترسی داشته باشند. تاریخ‌ها را شمسی وارد کنید.</p>
-    <x-ui.forms.date label="تا چه تاریخی باز بماند؟ (اختیاری)" prefix="to" :startYear="jNow()" :endYear="jNow() + 5" :spaced="false"/>
-    <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 -mt-2">تا پایان این روز برای مخاطبان باز می‌ماند. پس از آن بسته می‌شود، اما حذف نمی‌شود. خالی یعنی بدون محدودیت پایان دسترسی.</p>
-    <x-ui.forms.date label="آخرین روز نگهداری برنامه (اختیاری)" prefix="expiry" :startYear="jNow()" :endYear="jNow() + 5" :spaced="false"/>
-    <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 -mt-2">پس از پایان این روز، برنامه از دسترس مخاطبان خارج می‌شود و هنگام پاک‌سازی خودکار، همراه فایل‌هایش حذف می‌شود. خالی بگذارید تا خودکار حذف نشود.</p>
-    @error('form.accessible_from')<p wire:key="launchpad-access-from-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p>@enderror
-    @error('form.accessible_to')<p wire:key="launchpad-access-to-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p>@enderror
-    @error('form.expire_at')<p wire:key="launchpad-expire-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p>@enderror
+    </x-ui.tools-panel>
     <div class="flex flex-wrap items-center justify-end gap-2">
         <x-ui.buttons.form variant="ai" loading="save" loadingText="در حال ساخت…" wire:click="save" x-bind:disabled="uploading">ساخت هوشمند</x-ui.buttons.form>
     </div>

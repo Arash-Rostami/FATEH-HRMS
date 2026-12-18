@@ -16,7 +16,7 @@
             'icon' => 'image',
             'label' => 'تصویر',
             'tag' => 'عمومی',
-            'hint' => 'تصویر اصلی اعلان را با حجم حداکثر ' . convertToPersian('5') . ' مگابایت و قالب jpg، png، gif یا webp انتخاب کنید.',
+            'hint' => 'تصویر اصلی اعلان را با حجم حداکثر ' . convertToPersian((string) intdiv((int) config('uploads.image'), 1024)) . ' مگابایت و قالب jpg، png، gif یا webp انتخاب کنید.',
         ],
         [
             'icon' => 'push_pin',

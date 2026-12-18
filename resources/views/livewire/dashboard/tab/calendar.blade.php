@@ -1,6 +1,6 @@
 <div
     dir="rtl"
-    class="relative w-full max-w-[88rem] mx-auto flex flex-col gap-4 h-auto"
+    class="animate-fade-page relative w-full max-w-[88rem] shell-wide mx-auto flex flex-col gap-4 h-auto"
     x-data="calendarView({ senderId: @js(auth()->id()), smsYear: @js($smsYear) })"
     @sms-sent.window="rememberSms($event.detail)"
     @calendar-nav.window="dayOnly = true"
@@ -9,7 +9,7 @@
     @keydown.escape.window="onEscape($event)"
     @confirmation-confirmed.window="if (($event.detail || {}).method === 'deleteEvent') $wire.call('deleteEvent', $event.detail.params)">
 
-    <x-ui.title icon="calendar_month" title="تقویم کاری" :count="$this->holidayCount" countLabel="تعطیلی">
+    <x-ui.title icon="calendar_month" title="تقویم کاری" short="تقویم" :count="$this->holidayCount" countLabel="تعطیلی">
         <x-slot:actions>
             <x-ui.buttons.title-more guide="calendar">
             <x-slot:actions>

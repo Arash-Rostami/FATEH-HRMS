@@ -74,7 +74,7 @@ class FeedFormPresenter
             ->disk('public')
             ->directory('feed/image')
             ->maxSize(config('uploads.image'))
-            ->maxFiles(8)
+            ->maxFiles(config('uploads.max_files.feed_images'))
             ->previewable()
             ->downloadable()
             ->openable()
@@ -88,7 +88,10 @@ class FeedFormPresenter
             ->panelLayout('grid')
             ->reorderable()
             ->columnSpanFull()
-            ->helperText(__('resources/feed/strings.hints.media_images'));
+            ->helperText(__('resources/feed/strings.hints.media_images', [
+                'img' => convertToPersian((string) config('uploads.max_files.feed_images')),
+                'mb' => convertToPersian((string) intdiv((int) config('uploads.image'), 1024)),
+            ]));
     }
 
     public static function mediaVideos(): FileUpload
@@ -101,7 +104,7 @@ class FeedFormPresenter
             ->downloadable()
             ->openable()
             ->maxSize(config('uploads.video'))
-            ->maxFiles(1)
+            ->maxFiles(config('uploads.max_files.feed_videos'))
             ->acceptedFileTypes([
                 'video/mp4',
                 'video/mpeg',
@@ -116,7 +119,7 @@ class FeedFormPresenter
             )
             ->columnSpanFull()
             ->reorderable()
-            ->helperText(__('resources/feed/strings.hints.media_videos'));
+            ->helperText(__('resources/feed/strings.hints.media_videos', ['mb' => convertToPersian((string) intdiv((int) config('uploads.video'), 1024))]));
     }
 
     public static function mergeMediaPaths(array $data): array

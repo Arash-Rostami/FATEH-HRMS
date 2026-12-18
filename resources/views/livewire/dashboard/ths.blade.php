@@ -1,5 +1,5 @@
 <div
-    class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade"
+    class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade-page"
     dir="rtl"
     x-data="ths()"
     @keydown.escape.window="onEscape($event)"
@@ -8,17 +8,15 @@
         class="transition-all duration-300 max-w-[88rem] mx-auto page-wrapper">
         <x-ui.title
             icon="support_agent"
-            :title="match($activeTab) { 'rate' => 'تیکتینگ (ارزیابی)', 'log' => 'تیکتینگ (تاریخچه)', default => 'تیکتینگ' }"
+            :title="match($activeTab) { 'rate' => 'تیکتینگ (ارزیابی)', 'log' => 'تیکتینگ (تاریخچه)', default => 'تیکتینگ' }" short="تیکتینگ"
             :count="$this->totalTickets"
         >
             <x-slot:actions>
-                <div wire:key="ths-title-links" class="max-sm:hidden">
-                    <x-ui.buttons.module-links :active="$activeTab" :tabs="[
-                        ['id' => 'rate', 'icon' => 'star', 'label' => 'ارزیابی', 'condition' => (bool) $this->ticketToRate, 'click' => '$wire.switchTab(\'rate\')'],
-                        ['id' => 'new', 'icon' => 'add_box', 'label' => 'تیکت جدید', 'condition' => ! $this->ticketToRate, 'click' => '$wire.switchTab(\'new\')'],
-                        ['id' => 'log', 'icon' => 'history', 'label' => 'تاریخچه', 'click' => '$wire.switchTab(\'log\')'],
-                    ]"/>
-                </div>
+                <x-ui.buttons.module-links :active="$activeTab" :tabs="[
+                    ['id' => 'rate', 'icon' => 'star', 'label' => 'ارزیابی', 'condition' => (bool) $this->ticketToRate, 'click' => '$wire.switchTab(\'rate\')'],
+                    ['id' => 'new', 'icon' => 'add_box', 'label' => 'تیکت جدید', 'condition' => ! $this->ticketToRate, 'click' => '$wire.switchTab(\'new\')'],
+                    ['id' => 'log', 'icon' => 'history', 'label' => 'تاریخچه', 'click' => '$wire.switchTab(\'log\')'],
+                ]"/>
                 <x-ui.buttons.title-more guide="ths">
                     <x-slot:actions>
                         <x-ui.buttons.form variant="tonal" size="sm-icon" icon="notifications"
@@ -29,13 +27,15 @@
                                            @click="$dispatch('open-modal', { name: 'ths-legend' })"/>
                     </x-slot:actions>
                     <x-slot:menu>
-                        <div wire:key="ths-menu-new" class="contents sm:hidden">
-                            @if($this->ticketToRate)
+                        <div wire:key="ths-menu-new" class="hidden" data-declutter-menu-links>
+                            @if($this->ticketToRate && $activeTab !== 'rate')
                                 <x-ui.modals.menu-row wire:key="ths-menu-rate" icon="star" label="ارزیابی" click="open = false; $wire.switchTab('rate')"/>
-                            @else
+                            @elseif(! $this->ticketToRate && $activeTab !== 'new')
                                 <x-ui.modals.menu-row wire:key="ths-menu-add" icon="add" label="تیکت جدید" click="open = false; $wire.switchTab('new')"/>
                             @endif
-                            <x-ui.modals.menu-row icon="history" label="تاریخچه" click="open = false; $wire.switchTab('log')"/>
+                            @if($activeTab !== 'log')
+                                <x-ui.modals.menu-row wire:key="ths-menu-log" icon="history" label="تاریخچه" click="open = false; $wire.switchTab('log')"/>
+                            @endif
                         </div>
                         <x-ui.modals.menu-row icon="notifications" label="راهنمای نشانگر اعلان" click="open = false; $dispatch('open-modal', { name: 'ths-badge-legend' })"/>
                         <x-ui.modals.menu-row icon="help" label="راهنمای ثبت و پیگیری تیکت" click="open = false; $dispatch('open-modal', { name: 'ths-legend' })"/>
@@ -58,22 +58,18 @@
         <div x-show="$wire.activeTab !== 'log'"
              class='py-4 px-4 md:px-6 min-h-[400px] relative index-10 overflow-x-auto rounded-2xl  bg-[var(--md-sys-color-surface)] shadow-sm'>
             <div x-show="$wire.activeTab === 'new' && !@js((bool) $this->ticketToRate)"
-                 x-transition:enter="transition ease-out duration-300"
-                 x-transition:enter-start="opacity-0 translate-y-4"
-                 x-transition:enter-end="opacity-100 translate-y-0"
+                 x-transition:enter="animate-fade-page"
                  class="w-full">
                 @include('livewire.dashboard.ths.create')
             </div>
             <div x-show="$wire.activeTab === 'rate' && @js((bool) $this->ticketToRate)"
-                 x-transition:enter="transition ease-out duration-300"
-                 x-transition:enter-start="opacity-0 translate-y-4"
-                 x-transition:enter-end="opacity-100 translate-y-0"
+                 x-transition:enter="animate-fade-page"
                  class="w-full">
                 @include('livewire.dashboard.ths.rate')
             </div>
         </div>
         <div x-show="$wire.activeTab === 'log'"
-             x-transition:enter="animate-fade"
+             x-transition:enter="animate-fade-page"
              class="w-full">
             <x-ui.modals.max-backdrop/>
             <div>

@@ -45,6 +45,7 @@ class Message extends Model
         'reply_to_id',
         'is_edited',
         'read_at',
+        'client_id',
     ];
 
 

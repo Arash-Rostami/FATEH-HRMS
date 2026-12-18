@@ -1,4 +1,4 @@
-<div class="space-y-5 animate-fade" dir="rtl" role="status" aria-label="در حال بارگذاری اتصال دستیار">
+<div class="space-y-5" dir="rtl" role="status" aria-label="در حال بارگذاری اتصال دستیار">
     <div class="rounded-2xl bg-[var(--md-sys-color-error-container)]/40 p-5">
         <div class="flex gap-4 items-center">
             <x-ui.loaders.skeleton.bar width="w-10" height="h-10"/>

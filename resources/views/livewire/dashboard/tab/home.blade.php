@@ -1,12 +1,12 @@
 <div
-    class="home-page flex flex-col w-full max-w-[88rem] mx-auto !pt-0 text-[var(--md-sys-color-on-surface)] transition-colors duration-300 antialiased selection:bg-[var(--md-sys-color-primary)] selection:text-[var(--md-sys-color-on-primary)]"
+    class="animate-fade-page home-page flex flex-col w-full max-w-[88rem] shell-wide mx-auto !pt-0 text-[var(--md-sys-color-on-surface)] transition-colors duration-300 antialiased selection:bg-[var(--md-sys-color-primary)] selection:text-[var(--md-sys-color-on-primary)]"
     dir="rtl"
     data-greeting="{{ shortGreeting(auth()->user()?->casual_name ?? '') }}"
     x-data="home($el.dataset.greeting)">
 
     <x-ui.title icon="home" title="خانه">
         <x-slot name="actions">
-            <div class="relative" x-data="{ open: false, names: { deck: 'میز کار', shortcuts: 'دسترسی سریع', guide: 'بخش‌های سامانه', modules: 'ماژول‌های سیستم' } }"
+            <div class="relative" data-declutter-keep x-data="{ open: false, names: { deck: 'میز کار', shortcuts: 'دسترسی سریع', guide: 'بخش‌های سامانه', modules: 'ماژول‌های سیستم' } }"
                  x-on:click.outside="open = false" x-on:keydown.escape.window="open = false">
                 <x-ui.buttons.icon-toggle state="open" icon="tune" title="شخصی‌سازی صفحه" aria-label="شخصی‌سازی صفحه" class="!flex"/>
                 <div x-show="open" x-cloak x-transition.opacity
@@ -709,7 +709,7 @@
 <div x-data="{ activeZone: 'all' }" data-col="guide" class="mb-8">
     <x-ui.title icon="architecture" title="دسترسی‌ها">
         <x-slot name="actions">
-            <div class="hidden sm:flex items-center gap-1 text-[10px] font-bold">
+            <div data-declutter-keep class="hidden sm:flex items-center gap-1 text-[10px] font-bold">
                 <button type="button" @click="activeZone = 'all'"
                         :class="activeZone === 'all' ? 'bg-[var(--md-sys-color-secondary)] text-[var(--md-sys-color-on-secondary)]' : 'bg-[var(--md-sys-color-surface-variant)]/50 text-[var(--md-sys-color-on-surface-variant)]'"
                         class="px-2.5 py-1 rounded-lg transition-colors">همهٔ بخش‌ها</button>

@@ -49,7 +49,9 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
+use Livewire\Features\SupportLazyLoading\SupportLazyLoading;
 use Livewire\Livewire;
+use function Livewire\on;
 use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
@@ -67,6 +69,7 @@ class AiReportTest extends TestCase
         config(['cache.default' => 'array']);
         Cache::flush();
         Livewire::withoutLazyLoading();
+        on('flush-state', fn () => SupportLazyLoading::disableWhileTesting());
         app()->setLocale('fa');
         Storage::fake('local');
         config(['ai.gateway.key' => 'test-key', 'ai.gateway.url' => 'https://gateway.test/v1', 'ai.report.daily_cap' => 10, 'ai.report.cooldown' => 0]);
@@ -242,6 +245,8 @@ class AiReportTest extends TestCase
         $this->assertFalse(AiReportAccessPolicy::canView($report, null));
         $this->assertFalse(AiReportAccessPolicy::canView($draft, $recipient));
         $this->assertTrue(AiReportAccessPolicy::canView($draft, $owner));
+        $this->assertFalse(AiReportAccessPolicy::canView($draft, $admin));
+        $this->assertFalse(AiReportAccessPolicy::canView($this->report($owner, ['status' => AiReport::STATUS_GENERATING]), $admin));
         $this->assertTrue(AiReportAccessPolicy::canView($inactive, $owner));
         $this->assertFalse(AiReportAccessPolicy::canView($inactive, $admin));
         $this->assertFalse(AiReportAccessPolicy::canView($inactive, $recipient));
@@ -4301,7 +4306,7 @@ JSON, true);
 
         Livewire::actingAs($owner)->test(Main::class, ['report' => $ready])
             ->assertSeeHtml('wire:key="ai-report-print-button"')
-            ->assertSeeHtml('ذخیره به‌صورت PDF')
+            ->assertSeeHtml('چاپ یا ذخیره PDF')
             ->assertDontSeeHtml('wire:key="ai-report-pdf-button"')
             ->assertDontSeeHtml('picture_as_pdf')
             ->call('toggleView', 'table')
@@ -6034,11 +6039,11 @@ JSON, true);
         $component->call('switchTab', 'table')->assertSet('activeTab', 'table');
 
         $html = $component->html();
-        $this->assertStringContainsString('>گزارش‌ساز</h2>', $html);
+        $this->assertStringContainsString('>گزارش‌ساز</span></h2>', $html);
         $this->assertStringContainsString('$wire.switchTab(&#039;report&#039;)', $html);
         $this->assertStringContainsString('ابزارهای بیشتر', $html);
-        $this->assertSame(1, substr_count($html, 'href="' . route('knowledge') . '"'));
+        $this->assertSame(2, substr_count($html, 'href="' . route('knowledge') . '"'));
+        $this->assertStringContainsString('data-declutter-menu-links', $html);
         $this->assertStringContainsString('max-sm:hidden">کتابخانه (گزارشات)', $html);
-        $this->assertStringContainsString('sm:hidden">کتابخانه<', $html);
     }
 }

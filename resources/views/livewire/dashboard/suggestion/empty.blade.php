@@ -1,12 +1,8 @@
-<div wire:key="suggestion-panel-empty" class="h-full min-h-[480px] flex flex-col items-center justify-center p-8 md:p-12 rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm">
+<div wire:loading.block wire:target="selectSuggestion" class="w-full">
+    @include('livewire.dashboard.suggestion.detail.placeholder')
+</div>
 
-    <div class="contents" wire:loading wire:target="selectSuggestion">
-        <div class="w-full">
-            @include('livewire.dashboard.suggestion.detail.placeholder')
-        </div>
-    </div>
-
-    <div class="contents" wire:loading.remove wire:target="selectSuggestion">
+<div wire:key="suggestion-panel-empty" wire:loading.remove wire:target="selectSuggestion" class="h-full min-h-[480px] flex flex-col items-center justify-center p-8 md:p-12 rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm">
         <div class="flex flex-col items-center w-full">
             <span class="material-symbols-rounded mb-4 select-none !text-[96px] text-[var(--md-sys-color-on-surface)] opacity-[0.07]">
                 touch_app
@@ -20,7 +16,7 @@
                 از لیست سمت راست یک پیشنهاد انتخاب کنید یا پیشنهاد جدیدی ثبت نمایید.
             </p>
 
-            @if($this->authDeptCode && !in_array($this->authDeptCode, ['MA', 'MG'], true))
+            @if($this->canSubmit)
             <x-ui.buttons.form
                     icon="add"
                     wire:click="openCreate">

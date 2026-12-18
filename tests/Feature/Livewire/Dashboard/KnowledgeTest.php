@@ -80,7 +80,7 @@ class KnowledgeTest extends TestCase
             ->assertSet('activeTab', 'reports')
             ->assertSeeHtml('wire:key="knowledge-reports-pane"')
             ->assertDontSeeHtml('wire:key="knowledge-library-pane"')
-            ->assertSeeHtml('کتابخانه (گزارشات)</h2>')
+            ->assertSeeHtml('کتابخانه (گزارشات)</span></h2>')
             ->assertDontSeeHtml('href="' . route('knowledge', ['tab' => 'media']) . '"')
             ->assertDontSeeHtml('href="' . route('knowledge', ['tab' => 'reports']) . '"');
 
@@ -98,7 +98,7 @@ class KnowledgeTest extends TestCase
             ->assertSet('activeTab', 'media')
             ->assertSeeHtml('wire:key="knowledge-library-pane"')
             ->assertDontSeeHtml('wire:key="knowledge-reports-pane"')
-            ->assertSeeHtml('>رسانه</h2>');
+            ->assertSeeHtml('>رسانه</span></h2>');
 
         Livewire::actingAs($user)->test(Knowledge::class)
             ->set('activeTab', 'media')

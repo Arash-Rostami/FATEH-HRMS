@@ -5,16 +5,16 @@
      x-on:project-open-task-create.window="$wire.openCreateModal()"
      x-on:project-duplicate-task.window="$wire.duplicateTask($event.detail.taskId)"
      x-on:project-switch-tab.window="$wire.switchTab($event.detail.tab)"
-     class="w-full h-[calc(100dvh-60px)] md:h-[max(640px,calc(100dvh-80px))] relative px-4 py-4 md:px-6 md:py-8 overflow-hidden animate-fade"
+     class="w-full h-[calc(100dvh-60px)] md:h-[max(640px,calc(100dvh-80px))] relative px-4 py-4 md:px-6 md:py-8 overflow-hidden animate-fade-page"
     >
 
-    <div class="max-w-[88rem] mx-auto page-wrapper h-full flex flex-col">
+    <div class="max-w-[88rem] shell-full mx-auto page-wrapper h-full flex flex-col">
         <div class="contents" data-declutter-title>
         <x-ui.title icon="workspaces" title="پروژه‌ها" :count="$this->myProjectsTotal" countLabel="پروژه">
             <x-slot:actions>
                 <x-ui.buttons.module-links :tabs="[
-                    ['id' => 'tasks', 'icon' => 'dashboard', 'label' => 'برد وظایف', 'route' => route('tasks')],
-                    ['id' => 'tasksheet', 'icon' => 'assignment_turned_in', 'label' => 'تسک‌شیت', 'route' => route('tasksheet')],
+                    ['id' => 'tasks', 'icon' => 'dashboard', 'label' => 'برد وظایف', 'condition' => !tenantOff('taskboard'), 'route' => route('tasks')],
+                    ['id' => 'tasksheet', 'icon' => 'assignment_turned_in', 'label' => 'تسک‌شیت', 'condition' => !tenantOff('tasksheet'), 'route' => route('tasksheet')],
                 ]"/>
                 <x-ui.buttons.title-more guide="projects">
                     <x-slot:actions>
@@ -134,7 +134,19 @@
                     @else
                         <div wire:key="pane-empty" class="contents">
                             <x-ui.modals.maximize-button class="absolute top-3 left-3 z-20"/>
-                            <x-ui.empty icon="workspaces" title="پروژه‌ای انتخاب نشده" description="یک پروژه از فهرست کنار انتخاب کنید یا پروژهٔ جدیدی بسازید" fill/>
+                            @component('livewire.dashboard.messaging.empty-state', [
+                                'icon' => 'workspaces',
+                                'title' => 'پروژه‌ای انتخاب نشده',
+                                'subtitle' => 'یک پروژه از فهرست کنار انتخاب کنید یا پروژهٔ جدیدی بسازید',
+                                'mobileIcon' => 'workspaces',
+                                'mobileText' => 'یک پروژه انتخاب کنید',
+                            ])
+                                <x-ui.stats-strip :items="[
+                                    ['icon' => 'workspaces', 'label' => 'پروژه‌ها', 'value' => $this->projectsSummary['total']],
+                                    ['icon' => 'event_busy', 'label' => 'دارای تاخیر', 'value' => $this->projectsSummary['late']],
+                                    ['icon' => 'mail', 'label' => 'دعوت‌ها', 'value' => count($this->pendingInviteProjects)],
+                                ]"/>
+                            @endcomponent
                         </div>
                     @endif
                 </main>

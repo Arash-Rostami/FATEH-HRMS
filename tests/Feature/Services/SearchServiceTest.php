@@ -699,14 +699,20 @@ class SearchServiceTest extends TestCase
         $this->assertSame('url:/projects?open=' . $project->id, $item['action']);
     }
 
-    public function test_suggestion_search_resource_is_org_wide_and_routes_to_suggestion(): void
+    public function test_suggestion_search_resource_shows_only_viewable_rows_and_routes_to_suggestion(): void
     {
-        $suggestion = Suggestion::factory()->create(['title' => $this->token()]);
+        $submitter = User::factory()->create(['status' => 'active']);
+        $stranger = User::factory()->create(['status' => 'active']);
+        $suggestion = Suggestion::factory()->create(['title' => $this->token(), 'user_id' => $submitter->id, 'departments' => []]);
 
+        $this->actingAs($submitter);
         $item = $this->firstItem($this->runResource(SuggestionResource::class, $suggestion->title));
 
         $this->assertItemShape($item, 'suggestion', 'پیشنهادات', 'lightbulb');
         $this->assertSame('url:/suggestion?open=' . $suggestion->id, $item['action']);
+
+        $this->actingAs($stranger);
+        $this->assertSame([], $this->runResource(SuggestionResource::class, $suggestion->title)['items'] ?? []);
     }
 
     public function test_ad_search_resource_scope_only_returns_active_rows(): void

@@ -220,6 +220,53 @@ describe('livewire-errors — the fail handler', () => {
         delete window.Alpine
     })
 
+    test('three slow successes in a row show the VPN hint toast once per session, a fast one resets the streak', () => {
+        localStorage.removeItem('slow-link-hint')
+        const toastSpy = vi.fn()
+        window.addEventListener('toast', toastSpy)
+        const now = vi.spyOn(performance, 'now').mockReturnValueOnce(0).mockReturnValue(5000)
+        arm()
+        hookSucceedCallback()
+        hookSucceedCallback()
+        expect(toastSpy).not.toHaveBeenCalled()
+        now.mockReturnValue(100)
+        hookSucceedCallback()
+        now.mockReturnValue(5000)
+        hookSucceedCallback()
+        hookSucceedCallback()
+        expect(toastSpy).not.toHaveBeenCalled()
+        hookSucceedCallback()
+        expect(toastSpy).toHaveBeenCalledTimes(1)
+        expect(toastSpy.mock.calls[0][0].detail.type).toBe('warning')
+        hookSucceedCallback()
+        hookSucceedCallback()
+        hookSucceedCallback()
+        expect(toastSpy).toHaveBeenCalledTimes(1)
+        window.removeEventListener('toast', toastSpy)
+        localStorage.removeItem('slow-link-hint')
+        now.mockRestore()
+    })
+
+    test('the VPN hint never lands on a fresh toast or on the shaky badge, and stays available for later', () => {
+        localStorage.removeItem('slow-link-hint')
+        const app = { shaky: false }
+        window.Alpine = { store: () => app }
+        const toastSpy = vi.fn()
+        window.addEventListener('toast', toastSpy)
+        const now = vi.spyOn(performance, 'now').mockReturnValueOnce(0).mockReturnValue(5000)
+        arm()
+        window.dispatchEvent(new CustomEvent('toast', { detail: { message: 'x', type: 'error' } }))
+        hookSucceedCallback()
+        hookSucceedCallback()
+        hookSucceedCallback()
+        expect(toastSpy).toHaveBeenCalledTimes(1)
+        expect(localStorage.getItem('slow-link-hint')).toBeNull()
+        window.removeEventListener('toast', toastSpy)
+        localStorage.removeItem('slow-link-hint')
+        now.mockRestore()
+        delete window.Alpine
+    })
+
     test('a network-level failure (content null, 503) or a 408 raises the app shaky flag, a fast success clears it, a 422 never raises it', () => {
         const app = { shaky: false }
         window.Alpine = { store: () => app }
@@ -256,5 +303,66 @@ describe('livewire-errors — the fail handler', () => {
 
         expect(toastSpy.mock.calls[0][0].detail.message).toBe('خطایی رخ داد؛ دوباره تلاش کنید')
         window.removeEventListener('toast', toastSpy)
+    })
+})
+
+describe('livewire-errors — the slow-link cookie', () => {
+    const slowCookie = () => document.cookie.includes('net-slow=1')
+    const clearCookie = () => {
+        document.cookie = 'net-slow=; Max-Age=0; Path=/'
+    }
+    const arm = () => {
+        mockLivewire()
+        dispatchInit()
+    }
+
+    beforeEach(() => {
+        clearCookie()
+        localStorage.removeItem('slow-link-hint')
+    })
+
+    afterEach(() => {
+        clearCookie()
+        localStorage.removeItem('slow-link-hint')
+        delete navigator.connection
+    })
+
+    test('one slow success sets nothing, a second within two minutes sets the cookie', () => {
+        const now = vi.spyOn(performance, 'now').mockReturnValueOnce(0).mockReturnValue(2500)
+        arm()
+        hookSucceedCallback()
+        expect(slowCookie()).toBe(false)
+        hookSucceedCallback()
+        expect(slowCookie()).toBe(true)
+        now.mockRestore()
+    })
+
+    test('fast, 60 s or longer and hidden-tab samples never set the cookie', () => {
+        const now = vi.spyOn(performance, 'now').mockReturnValueOnce(0).mockReturnValue(1000)
+        arm()
+        hookSucceedCallback()
+        hookSucceedCallback()
+        now.mockReturnValue(61000)
+        hookSucceedCallback()
+        hookSucceedCallback()
+        now.mockReturnValue(2500)
+        Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+        hookSucceedCallback()
+        hookSucceedCallback()
+        Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+        expect(slowCookie()).toBe(false)
+        now.mockRestore()
+    })
+
+    test('boot seeds the cookie for data saver or a 3g link', () => {
+        Object.defineProperty(navigator, 'connection', { value: { effectiveType: '3g', saveData: false }, configurable: true })
+        arm()
+        expect(slowCookie()).toBe(true)
+    })
+
+    test('boot leaves a fast link alone and survives a browser without the connection API', () => {
+        Object.defineProperty(navigator, 'connection', { value: { effectiveType: '4g', saveData: false }, configurable: true })
+        arm()
+        expect(slowCookie()).toBe(false)
     })
 })

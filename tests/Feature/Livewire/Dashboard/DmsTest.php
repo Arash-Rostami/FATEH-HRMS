@@ -1953,12 +1953,11 @@ class DmsTest extends TestCase
         Livewire::withoutLazyLoading();
         $html = Livewire::actingAs($user)->test(Main::class)->html();
 
-        $this->assertStringContainsString('مدیریت اسناد</h2>', $html);
+        $this->assertStringContainsString('مدیریت اسناد</span></h2>', $html);
         $this->assertStringNotContainsString('مدیریت اسناد (اسناد)', $html);
-        $strip = (string) strstr($html, 'wire:key="dms-title-links"', false);
-        $strip = substr($strip, 0, (int) strpos($strip, 'dms-menu-links'));
-        $this->assertStringContainsString('href="' . route('dms', ['tab' => 'non_systematic']) . '"', $strip);
-        $this->assertStringNotContainsString('href="' . route('dms', ['tab' => 'systematic']) . '"', $strip);
+        $this->assertStringContainsString('wire:key="module-links-non_systematic"', $html);
+        $this->assertStringNotContainsString('wire:key="module-links-systematic"', $html);
+        $this->assertStringContainsString('href="' . route('dms', ['tab' => 'non_systematic']) . '"', $html);
 
         Livewire::withoutLazyLoading();
         $records = Livewire::actingAs($user)->test(Main::class)->set('activeTab', 'non_systematic')->html();

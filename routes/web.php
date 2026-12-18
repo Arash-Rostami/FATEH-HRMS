@@ -32,6 +32,7 @@ use App\Http\Controllers\LaunchpadFileController;
 use App\Http\Controllers\LaunchpadGoController;
 use App\Http\Controllers\MediaNoteController;
 use App\Http\Controllers\MediaProgressController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Middleware\UpdateLastSeen;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -125,6 +126,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/media', fn (Request $request) => redirect()->route('knowledge', ['tab' => 'media'] + $request->only('open', 't'), 302));
     Route::get('/launchpad/{launchpad}/go', LaunchpadGoController::class)->middleware('throttle:30,1')->where('launchpad', '[1-9][0-9]{0,9}')->name('launchpad.go');
     Route::post('/push/subscription', PushSubscriptionController::class)->middleware('throttle:20,1')->name('push.subscription');
+    Route::post('/chat/send', [ChatController::class, 'send'])->middleware('throttle:chat-send')->withoutMiddleware(UpdateLastSeen::class)->name('chat.send');
+    Route::get('/chat/pulse', [ChatController::class, 'pulse'])->middleware('throttle:chat-pulse')->withoutMiddleware(UpdateLastSeen::class)->name('chat.pulse');
     Route::get('/ai-report', AiReport::class)->name('ai-report');
     Route::get('/ai-report/shared/{report}', AiReport::class)->middleware('signed')->name('ai-report.shared');
     Route::get('/correspondence', Correspondence::class)->name('correspondence');

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Lazy;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
@@ -26,6 +27,7 @@ use PDOException;
 use RuntimeException;
 use Throwable;
 
+#[Lazy]
 class Main extends Component
 {
     private const TABS = ['compose', 'report', 'table'];
@@ -445,6 +447,25 @@ class Main extends Component
             ->all());
     }
 
+    public function placeholder(): View
+    {
+        $tab = request()->query('tab');
+        $open = request()->integer('open');
+
+        if ($open > 0) {
+            $this->letterId = $open;
+        }
+
+        session()->keep('correspondence_error');
+
+        return view('livewire.dashboard.correspondence.placeholder', [
+            'tab' => in_array($tab, self::TABS, true) ? $tab : 'compose',
+            'title' => __('resources/correspondence/strings.label'),
+        ])
+            ->extends('layouts.app')
+            ->section('content');
+    }
+
     public function render(): View
     {
         $presenter = $this->presenter();
@@ -545,7 +566,7 @@ class Main extends Component
     private function access(int $id): ?string
     {
         $user = $this->user();
-        $letter = Correspondence::query()->find($id);
+        $letter = Correspondence::query()->find($id, ['id', 'user_id', 'status', 'classification', 'recipients', 'parties', 'deleted_at']);
         if (!$letter || !$user) {
             return null;
         }

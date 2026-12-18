@@ -3,7 +3,6 @@
 namespace App\Livewire\Dashboard\Suggestion\Actions;
 
 use App\Livewire\Dashboard\Suggestion\Forms\SuggestionForm;
-use App\Models\Department;
 use App\Models\Review;
 use App\Models\Suggestion;
 use App\Services\Menu\StateService;
@@ -25,23 +24,12 @@ class CreateSuggestionAction
 
         $homeDept = Auth::user()?->profile?->department_id;
 
-        if (in_array($homeDept, ['MA', 'MG'], true)) {
+        if (!SuggestionAccessPolicy::canSubmit()) {
             throw ValidationException::withMessages([
-                'form.title' => __('resources/suggestion/strings.errors.ma_restricted'),
+                'form.title' => __($homeDept
+                    ? 'resources/suggestion/strings.errors.ma_restricted'
+                    : 'resources/suggestion/strings.errors.no_department'),
             ]);
-        }
-
-        if (!$homeDept) {
-            throw ValidationException::withMessages([
-                'form.title' => __('resources/suggestion/strings.errors.no_department'),
-            ]);
-        }
-
-        $validDeptCodes = Department::getCachedModels()->keys()->all();
-        foreach ($form->departments as $dept) {
-            if (!in_array($dept, $validDeptCodes, true)) {
-                throw ValidationException::withMessages(['form.departments' => 'واحد انتخابی معتبر نیست.']);
-            }
         }
 
         DB::transaction(function () use ($form) {

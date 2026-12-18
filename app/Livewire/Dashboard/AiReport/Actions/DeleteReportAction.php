@@ -15,7 +15,7 @@ class DeleteReportAction
         DB::transaction(function () use ($report, $user) {
             $fresh = AiReport::query()->whereKey($report->id)->lockForUpdate()->first();
             if (!$fresh || !AiReportAccessPolicy::canDelete($fresh, $user)) {
-                throw new RuntimeException('این عملیات مجاز نیست.');
+                throw new RuntimeException(__('resources/ai_report/strings.errors.not_allowed'));
             }
             $fresh->delete();
         });

@@ -1,4 +1,4 @@
-<div class="w-full h-full flex flex-col gap-5 md:gap-6 animate-fade" x-data="{ calView: 'grid' }" @project-calendar-refresh.window="$wire.refreshCalendar()" role="status" aria-label="در حال بارگذاری تقویم">
+<div class="w-full h-full flex flex-col gap-5 md:gap-6" x-data="{ calView: 'grid' }" @project-calendar-refresh.window="$wire.refreshCalendar()" role="status" aria-label="در حال بارگذاری تقویم">
     <div class="mx-1 rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-4 sm:p-5 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0 flex-1">
             <x-ui.loaders.skeleton.bar width="w-10" height="h-10" class="rounded-xl shrink-0"/>

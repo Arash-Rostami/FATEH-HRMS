@@ -1,6 +1,6 @@
-<x-ui.forms.card class="!p-0 gap-0 overflow-hidden h-[calc(130vh-6rem)] flex flex-col">
+<x-ui.forms.card class="!p-0 gap-0 overflow-hidden max-md:max-h-[calc(100vh-15rem)] md:h-[calc(130vh-6rem)] flex flex-col">
 
-    <div class="p-3 flex flex-col gap-3 animate-enter stagger-1 shadow-lg">
+    <div class="p-3 flex flex-col gap-3 animate-enter stagger-1">
 
         <x-ui.title
             icon="format_list_bulleted"
@@ -8,38 +8,36 @@
             count="{{ $this->suggestions->total() }}"
         />
 
-        @if($this->authDeptCode && !in_array($this->authDeptCode, ['MA', 'MG'], true))
-        <x-ui.buttons.form
-            class="w-full justify-center gap-2 hover:brightness-95 active:scale-[0.97] transition-all glow-sm"
-            icon="add"
-            wire:click="openCreate"
-        >
-            ایجاد
-        </x-ui.buttons.form>
-        @endif
+        <div class="flex items-center gap-2 md:contents">
+            @if($this->canSubmit)
+            <x-ui.buttons.form
+                class="flex-1 justify-center md:order-1 md:w-full md:flex-none"
+                icon="add"
+                wire:click="openCreate"
+            >
+                ایجاد
+            </x-ui.buttons.form>
+            @endif
 
-        <x-ui.forms.search
-            name="search"
-            model="search"
-            placeholder="جستجو با عنوان یا شناسهٔ پیشنهاد…"
-            icon="manage_search"
-            :clearable="true"
-            class="max-w-md mx-auto"
-        />
+            <x-ui.buttons.toggle
+                wire:click="setAttentionOnly({{ $this->attentionOnly ? 'false' : 'true' }})"
+                :checked="$this->attentionOnly"
+                title="فقط نیازمند اقدام من"
+                name="suggestion-attention-only"
+                class="min-w-0 flex-1 justify-between h-10 md:order-2 md:w-full md:flex-none [&>span]:min-w-0 [&>span]:truncate"
+            />
+        </div>
 
-        <x-ui.buttons.form
-            wire:click="setAttentionOnly({{ $this->attentionOnly ? 'false' : 'true' }})"
-            loading="setAttentionOnly"
-            icon="notification_important"
-            @class([
-                'w-full justify-center !text-[12px] !h-10',
-                '!bg-[var(--md-sys-color-error-container)] !text-[var(--md-sys-color-on-error-container)] !border-[var(--md-sys-color-error)]/40 border' => $this->attentionOnly,
-                '' => ! $this->attentionOnly,
-            ])
-            title="پیشنهادهای نیازمند اقدام شما"
-        >
-            فقط نیازمند اقدام من
-        </x-ui.buttons.form>
+        <div class="md:order-3">
+            <x-ui.forms.search
+                name="search"
+                model="search"
+                placeholder="جستجو با عنوان یا شناسهٔ پیشنهاد…"
+                icon="manage_search"
+                :clearable="true"
+                class="max-w-md mx-auto"
+            />
+        </div>
     </div>
 
     {{-- LIST --}}
@@ -56,43 +54,29 @@
                 wire:click="selectSuggestion({{ $item->id }})"
                 x-on:keydown.enter.prevent="$wire.selectSuggestion({{ $item->id }})"
                 x-on:keydown.space.prevent="$wire.selectSuggestion({{ $item->id }})"
-                @class([
-                    'relative overflow-hidden w-full text-right rounded-2xl border p-4 transition-all duration-300 text-left cursor-pointer',
-                    'bg-[var(--md-sys-color-surface)] border-[var(--md-sys-color-outline-variant)] hover:border-[var(--md-sys-color-primary)]/30' => $selectedId !== $item->id,
-                    'border-[var(--md-sys-color-primary)] shadow-[0_8px_24px_color-mix(in_srgb,var(--md-sys-color-primary)_18%,transparent)]' => $selectedId === $item->id,
-                    'bg-gradient-to-l from-[var(--md-sys-color-error)]/10 to-transparent border-r-3 border-r-[var(--md-sys-color-error)]' => $needsAction,
-                ])
+                class="relative overflow-hidden w-full text-start rounded-xl p-4 cursor-pointer bg-[var(--md-sys-color-surface-container-highest)]"
             >
-                <x-ui.card-bar :active="$selectedId === $item->id"/>
+                <x-ui.card-bar :active="$selectedId === $item->id || $needsAction" :tone="$needsAction && $selectedId !== $item->id ? 'error' : 'primary'"/>
 
                 @if($needsAction)
-                    <div wire:key="suggestion-action-badge" class="absolute top-1 left-2 z-10">
+                    <div wire:key="suggestion-action-badge" class="absolute top-2 left-3 z-10">
                         <x-ui.notification-badge />
                     </div>
                 @endif
 
-                @if($selectedId === $item->id)
-                    <div wire:key="suggestion-selected-rail"
-                        class="absolute right-0 top-4 bottom-4 w-0.5 rounded-r-full bg-[var(--md-sys-color-primary)] animate-expand origin-center"></div>
-                @endif
-
                 <div class="flex justify-between items-start gap-3 mb-2">
-                    <span class="text-[11px] font-mono text-[var(--md-sys-color-on-surface-variant)] dir-ltr">
-                        SN-{{ $item->created_at->format('Ymd') }}-{{ str_pad($item->id, 6, '0', STR_PAD_LEFT) }}
+                    <span class="min-w-0 truncate text-[11px] font-mono text-[var(--md-sys-color-on-surface-variant)] dir-ltr">
+                        {{ $p->serial() }}
                     </span>
 
-                    <div class="flex items-center gap-2">
+                    <div class="flex shrink-0 items-center gap-2">
                         @php([$prioBg, $prioOn, $prioIcon, $prioLabel] = $p->priorityConfig())
-                        <span class="px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 bg-[var(--md-sys-color-{{ $prioBg }})] text-[var(--md-sys-color-{{ $prioOn }})]"
+                        <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold whitespace-nowrap flex items-center gap-1 bg-[var(--md-sys-color-{{ $prioBg }})] text-[var(--md-sys-color-{{ $prioOn }})]"
                               title="اولویت: {{ $prioLabel }}">
                             <span class="material-symbols-rounded !text-[13px]">{{ $prioIcon }}</span>{{ $prioLabel }}
                         </span>
 
-                        <span
-                            class="px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 {{ $p->stageBadgeClasses() }}">
-                            <span> {{ $stage['badge_icon'] }}</span>
-                            <span>{{ $stage['label']  }}</span>
-                        </span>
+                        <x-ui.decor.status-pill :color="$stage['color']" :title="$stage['badge_icon'] . ' ' . $stage['label']"/>
                     </div>
                 </div>
 
@@ -118,11 +102,9 @@
                         </span>
 
                         @if($p->showDeptDetails($item,'deps_count') > 2)
-                            <span wire:key="suggestion-dept-overflow" title=" {{ $p->showDeptDetails($item,'all_deps') }}"
-                                  class="cursor-help shrink-0 px-2 py-0.5 rounded-lg bg-[var(--md-sys-color-primary-container)]
-                                       text-[var(--md-sys-color-on-surface-variant)] text-[10px]">
+                            <x-ui.badge wire:key="suggestion-dept-overflow" compact variant="info" title="{{ $p->showDeptDetails($item,'all_deps') }}" class="cursor-help shrink-0">
                                 {{ convertToPersian($p->showDeptDetails($item,'deps_count') - 2) }}+
-                            </span>
+                            </x-ui.badge>
                         @endif
                     </span>
                 </div>
@@ -174,13 +156,17 @@
         @endforelse
 
         <div wire:loading wire:target="search" class="p-4 flex justify-center">
-            <x-ui.loaders.spin-badge text="در حال جستجو..."/>
+            <x-ui.loaders.spin-badge text="در حال جستجو…"/>
         </div>
 
     </div>
 
     @if($this->suggestions->hasMorePages())
-        <x-ui.buttons.load-more page wire:key="suggestion-load-more" action="loadMore" />
+        @if($perPage < 100)
+            <x-ui.buttons.load-more page wire:key="suggestion-load-more" action="loadMore" />
+        @else
+            <p wire:key="suggestion-cap-hint" class="py-4 text-center text-xs text-[var(--md-sys-color-on-surface-variant)]">برای دیدن بقیهٔ پیشنهادها، جستجو را دقیق‌تر کنید</p>
+        @endif
     @endif
 
 </x-ui.forms.card>

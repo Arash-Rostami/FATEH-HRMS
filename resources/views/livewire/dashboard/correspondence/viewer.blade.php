@@ -31,7 +31,7 @@
             </x-ui.notice-card>
         </div>
     @elseif($letter && $registryOnly)
-        <div wire:key="correspondence-registry-card" class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm shadow-sm p-4 flex flex-col gap-1">
+        <div wire:key="correspondence-registry-card" class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-4 flex flex-col gap-1">
             <p class="font-bold"><bdi>{{ $row['subject'] }}</bdi></p>
             <p class="text-sm text-[var(--md-sys-color-on-surface-variant)]">
                 {{ $row['status_label'] }} · <bdi>{{ $row['type'] }}</bdi>
@@ -41,7 +41,7 @@
             <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">دبیرخانه فقط مشخصات نامه را می‌بیند، نه متن آن.</p>
         </div>
     @elseif($letter)
-        <div wire:key="correspondence-paper-wrap" x-data="letterPreviewScale()" data-size="{{ $paper['size'] ?? 'a4' }}" class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm shadow-sm p-3 md:p-5 flex justify-start overflow-hidden print:block print:p-0 print:border-0 print:shadow-none print:overflow-visible">
+        <div wire:key="correspondence-paper-wrap" x-data="letterPreviewScale()" data-size="{{ $paper['size'] ?? 'a4' }}" class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-3 md:p-5 flex justify-start overflow-hidden print:block print:p-0 print:shadow-none print:overflow-visible">
             @include('livewire.dashboard.correspondence.paper', ['letter' => $letter, 'presenter' => $presenter, 'd' => $paper])
         </div>
     @else
@@ -138,7 +138,7 @@
 
             @if($v['comment'])
                 <div wire:key="correspondence-comment" class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-3 flex flex-col gap-2">
-                    <x-ui.forms.textarea label="نظر" name="commentText" wire:model="commentText"/>
+                    <x-ui.forms.textarea label="نظر" mark name="commentText" wire:model="commentText"/>
                     <x-ui.buttons.form type="button" variant="tonal" icon="task_alt" loading="commentLetter" wire:click="commentLetter">ثبت نظر</x-ui.buttons.form>
                 </div>
             @endif
@@ -188,7 +188,7 @@
                     @if($v['manual'])
                         <div wire:key="correspondence-manual" class="flex flex-col gap-2">
                             <p class="text-sm font-bold text-[var(--md-sys-color-tertiary)]">{{ __('resources/correspondence/strings.delivery.manual') }}</p>
-                            <x-ui.forms.textarea label="ثبت تحویل یا پیگیری خارج از سامانه" name="deliveryNote" wire:model="deliveryNote"/>
+                            <x-ui.forms.textarea label="ثبت تحویل یا پیگیری خارج از سامانه" mark name="deliveryNote" wire:model="deliveryNote"/>
                             <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">برای ثبت تحویل خارج از سامانه، بنویسید نامه چه‌طور و به چه کسی تحویل شد. مثلاً «نسخهٔ کاغذی به دبیرخانهٔ شرکت تحویل شد». این توضیح در تاریخچه ثبت می‌شود.</p>
                             <x-ui.buttons.form type="button" variant="tonal" icon="local_shipping" loading="markDeliveredManually" wire:click="markDeliveredManually">ثبت</x-ui.buttons.form>
                         </div>
@@ -197,10 +197,10 @@
             @endif
 
             @if($state['canSave'] && $state['smartOn'] && $v['refineBlocks'] !== [])
-                <div wire:key="correspondence-refine" class="rounded-2xl border border-[color-mix(in_srgb,var(--ai-color)_40%,transparent)] bg-[var(--ai-bg)] p-3 flex flex-col gap-2">
-                    <x-ui.forms.textarea label="{{ __('resources/correspondence/strings.viewer.refine_prompt') }}" name="refineText" wire:model="refineText"/>
+                <div wire:key="correspondence-refine" class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-3 flex flex-col gap-2">
+                    <x-ui.forms.textarea label="{{ __('resources/correspondence/strings.viewer.refine_prompt') }}" mark name="refineText" wire:model="refineText"/>
                     <p class="text-xs text-[var(--md-sys-color-on-surface-variant)]">تغییر موردنظر را بنویسید و دکمهٔ همان بخش را بزنید؛ مثلاً «این بند کوتاه‌تر شود و مبلغ تغییر نکند». بازنویسی از سهمیهٔ هوش مصنوعی استفاده می‌کند؛ نتیجه را پیش از امضا بررسی کنید.</p>
-                    <div class="flex flex-wrap gap-2">
+                    <div class="flex flex-wrap justify-end gap-2">
                         @foreach($v['refineBlocks'] as $block)
                             <x-ui.buttons.form wire:key="correspondence-refine-{{ $block['index'] }}" type="button" variant="ai" loading="refine" wire:click="refine({{ (int) $block['index'] }}, '{{ $block['hash'] }}')">{{ __('resources/correspondence/strings.viewer.refine') }} <bdi>{{ $block['label'] }}</bdi></x-ui.buttons.form>
                         @endforeach
@@ -215,7 +215,7 @@
                 </div>
             @endif
 
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center justify-end gap-2">
                 @if($v['approve'])
                     <x-ui.buttons.form wire:key="correspondence-approve" type="button" variant="primary" icon="draw" x-on:click="openSign()">{{ $v['approve_label'] }}</x-ui.buttons.form>
                 @endif
@@ -248,13 +248,13 @@
 
             @if($v['correct'] && $correcting)
                 <div wire:key="correspondence-registration-panel" class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-3 flex flex-col gap-2">
-                    <x-ui.forms.input label="{{ __('resources/correspondence/strings.fields.subject') }}" name="correction.subject" wire:model="correction.subject"/>
+                    <x-ui.forms.input label="{{ __('resources/correspondence/strings.fields.subject') }}" mark name="correction.subject" wire:model="correction.subject"/>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <x-ui.forms.input label="شماره نامهٔ فرستنده" name="correction.their_number" dir="ltr" wire:model="correction.their_number"/>
                         <x-ui.forms.input label="تاریخ نامهٔ فرستنده" name="correction.their_date" dir="ltr" wire:model="correction.their_date"/>
                     </div>
                     <x-ui.forms.input label="فرستنده" name="correction.sender" wire:model="correction.sender"/>
-                    <div class="flex flex-wrap gap-2">
+                    <div class="flex flex-wrap justify-end gap-2">
                         <x-ui.buttons.form type="button" variant="primary" icon="task_alt" loading="correctRegistration" wire:click="correctRegistration">ثبت اصلاح</x-ui.buttons.form>
                         <x-ui.buttons.form type="button" variant="ghost" wire:click="cancelCorrection">انصراف</x-ui.buttons.form>
                     </div>
@@ -262,7 +262,7 @@
             @endif
 
             @if($v['wet'])
-                <div wire:key="correspondence-wet-steps" class="rounded-2xl bg-[var(--md-sys-color-surface)] p-3 flex flex-wrap items-center gap-2">
+                <div wire:key="correspondence-wet-steps" class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm p-3 flex flex-wrap items-center gap-2">
                     <p class="text-sm font-bold w-full">امضای دستی</p>
                     <p class="text-xs text-[var(--md-sys-color-on-surface-variant)] w-full">ابتدا نامه را چاپ کنید و «چاپ شد» را بزنید. پس از گرفتن امضا روی کاغذ، «امضای دستی ثبت شد» را بزنید.</p>
                     <x-ui.buttons.form type="button" variant="tonal" icon="{{ $v['printed'] ? 'task_alt' : 'print' }}" loading="markPrinted" wire:click="markPrinted" :disabled="$v['printed']">۱. چاپ شد</x-ui.buttons.form>
@@ -311,7 +311,7 @@
                 <div wire:key="correspondence-reject-dialog" class="contents">
                     <x-ui.modals.dialog name="correspondence-reject" title="رد نامه">
                         <div class="flex flex-col gap-3">
-                            <x-ui.forms.textarea label="دلیل رد (الزامی)" name="rejectReason" wire:model="rejectReason"/>
+                            <x-ui.forms.textarea label="دلیل رد" mark name="rejectReason" wire:model="rejectReason"/>
                             <label class="flex items-center gap-2 text-sm">
                                 <x-ui.forms.checkbox name="resumeRoute"/>
                                 حفظ امضاهای قبلی در صورت تغییر نکردن متن

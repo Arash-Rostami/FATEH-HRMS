@@ -4,6 +4,7 @@ namespace App\Services\Search\Resources;
 
 use App\Models\Suggestion;
 use App\Services\Search\Contracts\SearchResource;
+use Illuminate\Database\Eloquent\Builder;
 
 class SuggestionResource extends SearchResource
 {
@@ -18,5 +19,10 @@ class SuggestionResource extends SearchResource
     public function action($row): string
     {
         return $this->route('suggestion', $row->getKey());
+    }
+
+    protected function scope(Builder $query): void
+    {
+        $query->visibleTo(auth()->user());
     }
 }

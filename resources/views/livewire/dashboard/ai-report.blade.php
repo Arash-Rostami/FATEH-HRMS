@@ -8,7 +8,7 @@
 @endphp
 
 <div dir="rtl" x-on:confirmation-confirmed.window="{{ confirmDialogListener(['delete' => false]) }}"
-     class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade print:overflow-visible print:h-auto print:p-0">
+     class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade-page print:overflow-visible print:h-auto print:p-0">
     <div class="max-w-[88rem] mx-auto page-wrapper flex flex-col gap-4 print:gap-3">
 
         <div class="print:hidden">
@@ -16,8 +16,8 @@
             <x-slot:actions>
                 <x-ui.buttons.module-links :active="$activeTab" :tabs="[
                     ['id' => 'report', 'icon' => 'edit_note', 'label' => 'گزارش و فرم', 'condition' => $activeTab !== 'compose', 'click' => '$wire.switchTab(\'report\')'],
-                    ['id' => 'table', 'icon' => 'table_rows', 'label' => 'جدول گزارش‌ها', 'condition' => $activeTab !== 'compose', 'click' => '$wire.switchTab(\'table\')'],
-                    ['id' => 'knowledge', 'icon' => 'menu_book', 'label' => 'کتابخانه (گزارشات)', 'short' => 'کتابخانه', 'condition' => !tenantOff('knowledge'), 'route' => route('knowledge')],
+                    ['id' => 'table', 'icon' => 'history', 'label' => 'تاریخچه', 'condition' => $activeTab !== 'compose', 'click' => '$wire.switchTab(\'table\')'],
+                    ['id' => 'knowledge', 'icon' => 'menu_book', 'label' => 'کتابخانه (گزارشات)', 'condition' => !tenantOff('knowledge'), 'route' => route('knowledge')],
                 ]"/>
                 <x-ui.buttons.title-more guide="ai-report">
                 <x-slot:actions>
@@ -45,8 +45,8 @@
                     @endif
 
                     @if($report !== null && $activeTab !== 'table' && $report->status === AiReport::STATUS_READY)
-                        <x-ui.buttons.form wire:key="ai-report-print-button" type="button" variant="tonal" size="sm-icon" icon="print" title="چاپ یا ذخیرهٔ PDF؛ در پنجرهٔ چاپ «ذخیره به‌صورت PDF» را بزنید"
-                                            aria-label="چاپ یا ذخیره PDF: در پنجرهٔ چاپ، مقصد «ذخیره به‌صورت PDF» را انتخاب کنید" x-on:click="window.print()"/>
+                        <x-ui.buttons.form wire:key="ai-report-print-button" type="button" variant="tonal" size="sm-icon" icon="print" title="چاپ یا ذخیره PDF"
+                                            aria-label="چاپ یا ذخیره PDF" x-on:click="window.print()"/>
                         <x-ui.buttons.form wire:key="ai-report-copy-button" type="button" variant="tonal" size="sm-icon" icon="content_copy"
                                            title="رونوشت متن و ارقام" aria-label="رونوشت متن و ارقام" class="print:hidden"
                                            x-data="aiReportCopy" data-toast="متن و ارقام گزارش رونوشت شد."
@@ -55,7 +55,7 @@
 
                     <x-ui.buttons.form type="button" variant="tonal" size="sm-icon" icon="notifications" title="راهنمای نشانگر اعلان" aria-label="راهنمای نشانگر اعلان"
  @click="$dispatch('open-modal', { name: 'ai-report-badge-legend' })"/>
-                    <x-ui.buttons.form type="button" variant="tonal" size="sm-icon" icon="help" title="راهنمای گزارش ساز هوشمند" aria-label="راهنمای گزارش ساز هوشمند"
+                    <x-ui.buttons.form type="button" variant="tonal" size="sm-icon" icon="help" title="راهنمای گزارش‌ساز" aria-label="راهنمای گزارش‌ساز"
  @click="$dispatch('open-modal', { name: 'ai-report-legend' })"/>
                 </div>
                 </x-slot:actions>
@@ -63,6 +63,17 @@
                     <div x-on:click.stop>
                         <x-ui.modals.menu-row icon="edit_note" label="نمای فشرده" role="menuitemradio" checked="$wire.activeTab === 'compose'" click="if ($wire.activeTab !== 'compose') { $wire.activeTab = 'compose'; $wire.toggleView('compose') }"/>
                         <x-ui.modals.menu-row icon="table_rows" label="نمای کلاسیک" role="menuitemradio" checked="$wire.activeTab !== 'compose'" click="if ($wire.activeTab === 'compose') { $wire.activeTab = 'report'; $wire.toggleView('report') }"/>
+                    </div>
+                    <div wire:key="ai-report-menu-links" class="hidden" data-declutter-menu-links>
+                        @if($activeTab === 'table')
+                            <x-ui.modals.menu-row wire:key="ai-report-menu-report" icon="edit_note" label="گزارش و فرم" click="open = false; $wire.switchTab('report')"/>
+                        @endif
+                        @if($activeTab === 'report')
+                            <x-ui.modals.menu-row wire:key="ai-report-menu-table" icon="history" label="تاریخچه" click="open = false; $wire.switchTab('table')"/>
+                        @endif
+                        @if(!tenantOff('knowledge'))
+                            <x-ui.modals.menu-row wire:key="ai-report-menu-knowledge" icon="menu_book" label="کتابخانه (گزارشات)" :href="route('knowledge')" wire:navigate/>
+                        @endif
                     </div>
                     @if($report !== null)
                         <x-ui.modals.menu-row wire:key="ai-report-menu-new" icon="add" label="گزارش جدید" click="open = false; $wire.close(); $dispatch('ai-report-open')"/>
@@ -77,7 +88,7 @@
                         </div>
                     @endif
                     <x-ui.modals.menu-row icon="notifications" label="راهنمای نشانگر اعلان" click="open = false; $dispatch('open-modal', { name: 'ai-report-badge-legend' })"/>
-                    <x-ui.modals.menu-row icon="help" label="راهنمای گزارش ساز هوشمند" click="open = false; $dispatch('open-modal', { name: 'ai-report-legend' })"/>
+                    <x-ui.modals.menu-row icon="help" label="راهنمای گزارش‌ساز" click="open = false; $dispatch('open-modal', { name: 'ai-report-legend' })"/>
                 </x-slot:menu>
                 </x-ui.buttons.title-more>
             </x-slot:actions>
@@ -89,7 +100,7 @@
             :items="array_values(array_filter([BadgeLegendCatalog::get('ai-report-controller'), BadgeLegendCatalog::get('ai-report-controller:nudge')]))"
         />
 
-        <x-ui.modals.dialog name="ai-report-legend" title="راهنمای گزارش ساز هوشمند">
+        <x-ui.modals.dialog name="ai-report-legend" title="راهنمای گزارش‌ساز">
             @include('livewire.dashboard.ai-report.legend')
         </x-ui.modals.dialog>
 
@@ -154,13 +165,13 @@
                 @unless($readOnly)
                     @if($this->hasGenerating && ($report === null || $report->status !== AiReport::STATUS_GENERATING))
                         <aside wire:key="ai-report-list-polling"
-                               class="flex flex-col gap-2 lg:sticky lg:top-4 p-3 rounded-2xl bg-[var(--md-sys-color-surface)] print:hidden shadow-sm">
+                               class="max-lg:order-first flex flex-col gap-2 lg:sticky lg:top-4 p-3 rounded-2xl bg-[var(--md-sys-color-surface)] print:hidden shadow-sm">
                             @include('livewire.dashboard.ai-report.list')
                             <div wire:key="ai-report-list-poll-anchor" wire:poll.visible.{{ config('ai.report.poll_seconds') }}s="pollList" class="sticky bottom-0 h-px pointer-events-none"></div>
                         </aside>
                     @else
                         <aside wire:key="ai-report-list-idle"
-                               class="flex flex-col gap-2 lg:sticky lg:top-4 p-3 rounded-2xl bg-[var(--md-sys-color-surface)] print:hidden shadow-sm">
+                               class="max-lg:order-first flex flex-col gap-2 lg:sticky lg:top-4 p-3 rounded-2xl bg-[var(--md-sys-color-surface)] print:hidden shadow-sm">
                             @include('livewire.dashboard.ai-report.list')
                         </aside>
                     @endif
@@ -168,9 +179,67 @@
             </div>
         @endif
 
-        <div wire:key="ai-report-switch-skeleton" wire:loading.flex wire:target="{{ $switchTargets }}" class="flex-col gap-2 print:hidden" role="status" aria-label="در حال بارگذاری...">
-            <x-ui.loaders.skeleton.bar height="h-11"/>
-            <x-ui.loaders.skeleton.table-stripe :columns="4" :rows="6"/>
+        <div wire:key="ai-report-switch-skeleton" class="print:hidden">
+            <div wire:loading.flex wire:target="switchTab('table')" class="flex-col gap-3" role="status" aria-label="در حال بارگذاری تاریخچه">
+                <div class="flex flex-wrap gap-2">
+                    @for($i = 0; $i < 4; $i++)
+                        <x-ui.loaders.skeleton.bar width="w-20" height="h-9" @class(['!rounded-xl', 'max-md:hidden' => $i > 1])/>
+                    @endfor
+                </div>
+                <div class="md:hidden">
+                    <x-ui.loaders.skeleton.table-stripe :columns="2" :rows="5"/>
+                </div>
+                <div class="hidden md:block">
+                    <x-ui.loaders.skeleton.table-stripe :columns="6" :rows="6"/>
+                </div>
+            </div>
+            <div wire:loading.flex wire:target="switchTab('report')" class="flex-col gap-4" role="status" aria-label="در حال بارگذاری گزارش">
+                <x-ui.loaders.skeleton.report/>
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                    <x-ui.loaders.skeleton.bar width="w-28" height="h-9" class="!rounded-xl"/>
+                    <x-ui.loaders.skeleton.bar width="w-24" height="h-9" class="!rounded-xl max-md:hidden"/>
+                </div>
+            </div>
+            <div wire:loading.flex wire:target="switchTab('compose')" class="flex-col" role="status" aria-label="در حال بارگذاری نمای فشرده">
+                <div class="grid grid-cols-1 lg:grid-cols-[1fr_minmax(240px,300px)] gap-4 items-start">
+                    <div class="max-lg:order-2 flex flex-col gap-4">
+                        <x-ui.loaders.skeleton.report/>
+                        <div class="flex flex-wrap items-center justify-end gap-2">
+                            <x-ui.loaders.skeleton.bar width="w-28" height="h-9" class="!rounded-xl"/>
+                            <x-ui.loaders.skeleton.bar width="w-24" height="h-9" class="!rounded-xl max-md:hidden"/>
+                        </div>
+                    </div>
+                    <div class="max-lg:order-first flex flex-col gap-2 rounded-2xl bg-[var(--md-sys-color-surface)] p-3 shadow-sm">
+                        @for($i = 0; $i < 4; $i++)
+                            <x-ui.loaders.skeleton.bar width="w-full" height="h-10" @class(['!rounded-xl', 'max-md:hidden' => $i > 2])/>
+                        @endfor
+                    </div>
+                </div>
+            </div>
+            <div wire:loading.flex wire:target="toggleView" class="flex-col gap-4" role="status" aria-label="در حال بارگذاری">
+                @if($activeTab === 'compose')
+                    <x-ui.loaders.skeleton.report/>
+                    <div class="flex flex-wrap items-center justify-end gap-2">
+                        <x-ui.loaders.skeleton.bar width="w-28" height="h-9" class="!rounded-xl"/>
+                        <x-ui.loaders.skeleton.bar width="w-24" height="h-9" class="!rounded-xl max-md:hidden"/>
+                    </div>
+                @else
+                    <div class="grid grid-cols-1 lg:grid-cols-[1fr_minmax(240px,300px)] gap-4 items-start">
+                        <div class="max-lg:order-2 flex flex-col gap-4">
+                            <x-ui.loaders.skeleton.report/>
+                            <div class="flex flex-wrap items-center justify-end gap-2">
+                                <x-ui.loaders.skeleton.bar width="w-28" height="h-9" class="!rounded-xl"/>
+                                <x-ui.loaders.skeleton.bar width="w-24" height="h-9" class="!rounded-xl max-md:hidden"/>
+                            </div>
+                        </div>
+                        <div class="max-lg:order-first flex flex-col gap-2 rounded-2xl bg-[var(--md-sys-color-surface)] p-3 shadow-sm">
+                            @for($i = 0; $i < 4; $i++)
+                                <x-ui.loaders.skeleton.bar width="w-full" height="h-10" @class(['!rounded-xl', 'max-md:hidden' => $i > 2])/>
+                            @endfor
+                        </div>
+                    </div>
+                @endif
+            </div>
         </div>
     </div>
 </div>

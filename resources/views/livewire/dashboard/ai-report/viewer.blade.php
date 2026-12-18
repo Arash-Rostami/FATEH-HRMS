@@ -27,7 +27,7 @@
     @if($report === null)
         <div wire:key="ai-report-viewer-empty" class="contents">
             <x-ui.empty icon="article" fill title="گزارشی باز نیست"
-                         :description="$activeTab === 'compose' ? 'درخواست خود را در فرم بنویسید یا از فهرست کناری یک گزارش را باز کنید.' : 'درخواست خود را در فرم بنویسید یا از زبانهٔ «جدول گزارش‌ها» یک گزارش را باز کنید.'">
+                         :description="$activeTab === 'compose' ? 'درخواست خود را در فرم بنویسید یا از فهرست کناری یک گزارش را باز کنید.' : 'درخواست خود را در فرم بنویسید یا از زبانهٔ «تاریخچه» یک گزارش را باز کنید.'">
                 <div class="flex justify-center">
                     <x-ui.buttons.form type="button" variant="tonal" icon="arrow_downward"
                                        x-on:click="$dispatch('ai-report-open'); document.getElementById('ai-report-composer')?.scrollIntoView({ behavior: 'smooth' })">
@@ -71,14 +71,14 @@
                             @if(!empty($lastVersion['files']))
                                 <p wire:key="ai-report-retry-files-note" class="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">فایل‌های پیوست پس از تولید نگه داشته نمی‌شوند؛ برای تلاش دوباره، آن‌ها را دوباره پیوست کنید.</p>
                             @endif
-                            <x-ui.buttons.form type="button" icon="autorenew" wire:click="retry" loading="retry">تلاش دوباره</x-ui.buttons.form>
+                            <x-ui.buttons.form type="button" icon="autorenew" wire:click="retry" loading="retry" class="self-end">تلاش دوباره</x-ui.buttons.form>
                             <p wire:key="ai-report-retry-quota-note" class="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">این تلاش دوباره یک سهمیه مصرف می‌کند؛ سهمیهٔ تلاش ناموفق قبلی برگردانده شده است.</p>
                         </div>
                     @endif
                 @endif
                 @if($owner && $presenter->canRestore($report))
                     <div wire:key="ai-report-restore" class="mt-3 flex flex-col gap-1.5">
-                        <x-ui.buttons.form type="button" variant="tonal" icon="history" wire:click="restore" loading="restore">{{ __('resources/ai_report/strings.restore.button') }}</x-ui.buttons.form>
+                        <x-ui.buttons.form type="button" variant="tonal" icon="history" wire:click="restore" loading="restore" class="self-end">{{ __('resources/ai_report/strings.restore.button') }}</x-ui.buttons.form>
                         <p wire:key="ai-report-restore-note" class="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">{{ __('resources/ai_report/strings.restore.note') }}</p>
                     </div>
                 @endif
@@ -127,7 +127,7 @@
                     @php($original = $presenter->originalPrompt($report))
                     @if($report->forked_from === null && $original !== null && !$original['trimmed'])
                         <div wire:key="ai-report-reuse" class="contents">
-                            <x-ui.buttons.form type="button" wire:click="reuse" loading="reuse" variant="tonal" icon="edit_note" class="self-start"
+                            <x-ui.buttons.form type="button" wire:click="reuse" loading="reuse" variant="tonal" icon="edit_note" class="self-end"
                                                x-on:click="document.getElementById('ai-report-composer')?.scrollIntoView({ behavior: 'smooth' })">استفادهٔ دوباره از این درخواست</x-ui.buttons.form>
                         </div>
                     @endif
@@ -135,21 +135,18 @@
                     @if($presenter->canSave($report))
                         @if($report->saved_at === null)
                             <div wire:key="ai-report-save" class="contents">
-                                <x-ui.buttons.form wire:click="save" loading="save" variant="tonal" icon="task_alt" class="self-start">ذخیره گزارش</x-ui.buttons.form>
+                                <x-ui.buttons.form wire:click="save" loading="save" variant="tonal" icon="task_alt" class="self-end">ذخیره گزارش</x-ui.buttons.form>
                                 <p class="text-[11px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">این گزارش فعلاً پیش‌نویس است. «ذخیره گزارش» آن را ذخیره‌شده علامت می‌زند و به‌تنهایی با کسی به اشتراک نمی‌گذارد.</p>
                             </div>
                         @else
-                            <div wire:key="ai-report-saved-chip" class="flex items-center gap-1.5 self-start px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">
-                                <span class="material-symbols-rounded text-[14px]">bookmark_added</span>
-                                ذخیره‌شده
-                            </div>
+                            <x-dashboard.ai-report.state-badge wire:key="ai-report-saved-chip" class="self-start" state="saved"/>
                         @endif
                     @endif
 
                     @if($presenter->canRename($report))
                         <div wire:key="ai-report-rename" class="flex items-end gap-2">
                             <div class="flex-1 min-w-0">
-                                <x-ui.forms.input label="عنوان گزارش" name="titleDraft" wire:model="titleDraft" wire:keydown.enter="rename" icon="edit" :maxlength="(int) config('ai.report.spec.short')"/>
+                                <x-ui.forms.input label="عنوان گزارش" name="titleDraft" wire:model="titleDraft" wire:keydown.enter="rename" icon="edit" mark :maxlength="(int) config('ai.report.spec.short')"/>
                             </div>
                             <x-ui.buttons.form variant="tonal" wire:click="rename" loading="rename" class="whitespace-nowrap rounded-xl">ذخیرهٔ عنوان</x-ui.buttons.form>
                         </div>
@@ -175,10 +172,10 @@
     @endif
 
     @if($report !== null && $owner && $report->status !== AiReport::STATUS_GENERATING)
-        <div wire:key="ai-report-delete-strip" class="flex flex-wrap items-center gap-2 print:hidden">
+        <div wire:key="ai-report-delete-strip" class="flex flex-wrap items-center justify-end gap-2 print:hidden">
             <x-ui.buttons.form variant="ghost" size="sm" wire:key="ai-report-active-toggle" wire:click="toggleActive" loading="toggleActive"
                                icon="{{ $report->active ? 'visibility_off' : 'visibility' }}"
-                               title="{{ $report->active ? 'قطع دسترسی گیرندگان؛ انتقال به ' . ($activeTab === 'compose' ? '«غیرفعال» در فهرست کناری' : '«غیرفعال‌ها» در جدول') : 'بازگرداندن دسترسی شما و گیرندگان' }}">{{ $report->active ? 'غیرفعال‌کردن گزارش' : 'فعال‌سازی دوباره' }}</x-ui.buttons.form>
+                               title="{{ $report->active ? 'قطع دسترسی گیرندگان' : 'بازگرداندن دسترسی گیرندگان' }}">{{ $report->active ? 'غیرفعال‌کردن گزارش' : 'فعال‌سازی دوباره' }}</x-ui.buttons.form>
             <x-ui.buttons.form variant="danger" size="sm" icon="delete"
                                x-on:click="{{ confirmDialog('delete', 'حذف گزارش', 'این گزارش برای همیشه حذف می‌شود و گیرندگان دیگر به آن دسترسی ندارند. مطمئن هستید؟', null, 'dispatch', 'danger') }}">حذف گزارش</x-ui.buttons.form>
         </div>

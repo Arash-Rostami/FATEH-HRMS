@@ -4,18 +4,17 @@ import sidebarRailMixin from "../mixins/sidebarRail.js";
 import chatScaleMixin from "../mixins/chatScale.js";
 import clipboardMixin from "../mixins/clipboard.js";
 import pasteImageMixin from "../mixins/pasteImage.js";
-import chatBase from "../mixins/chatBase.js";
+import chatBase, { NEAR_BOTTOM_PX } from "../mixins/chatBase.js";
+import chatOutbox from "../mixins/chatOutbox.js";
+import chatSignal from "../mixins/chatSignal.js";
 import fancyboxMixin from "../mixins/fancybox.js";
 import aiEditMixin from "../mixins/aiEdit.js";
 
 const SCOPE = 'channel';
-const OPEN_POLL_CEILING_MS = 20000;
-const IDLE_POLL_CEILING_MS = 30000;
 const MAX_BODY_LENGTH = 4000;
 const UNDO_TOAST_MS = 4000;
 const SEND_LOCK_RESET_MS = 500;
 const CHIPS_FADE_MS = 3000;
-const NEAR_BOTTOM_PX = 120;
 const LOAD_OLDER_SCROLL_THRESHOLD = 80;
 const SCROLL_FAB_DISTANCE_THRESHOLD = 200;
 const MSG_VIEWPORT_ID = 'msg-viewport';
@@ -23,15 +22,12 @@ const MSG_TEXTAREA_ID = 'msg-ta';
 const TOTAL_UNREAD_ATTR = 'data-total-unread';
 const DATA_SENDER_NAME_ATTR = 'data-sender-name';
 const DATA_RF_MESSAGE_PREFIX = 'channel-message';
-const POLL_FALLBACK_EVERY = 10;
 const MENTION_LIMIT = 8;
 const TOO_LONG_MSG = 'متن پیام نباید بیشتر از ۴۰۰۰ کاراکتر باشد.';
 const AI_FAILED_MSG = 'درخواست انجام نشد. کمی بعد دوباره امتحان کنید.';
 
 const RF_ID_OFFSET = DATA_RF_MESSAGE_PREFIX.length + 1;
 const ROW_SEL = `[data-rf^="${DATA_RF_MESSAGE_PREFIX}-"]`;
-const UNREAD_SEL = `[${TOTAL_UNREAD_ATTR}]`;
-const TYPING_SEL = '[data-typing]';
 const CHANNEL_COUNT_SEL = '[data-channel-count]';
 const FLASH_CLASS = 'record-focus-flash';
 const EDITABLE_SEL = 'input, textarea, [contenteditable]';
@@ -43,7 +39,7 @@ const rowId = (row) => parseInt(row.getAttribute('data-rf').substring(RF_ID_OFFS
 const lastAt = (v, pos) => pos ? v.lastIndexOf('@', pos - 1) : -1;
 
 export default function channel() {
-    let ac, vpAc, vpRo, scrollRaf, selRaf, unreadObs, fadeTimer, digest, ticks = 0, selectSeq = 0, aiSeq = 0;
+    let ac, vpAc, vpRo, scrollRaf, selRaf, unreadObs, fadeTimer, selectSeq = 0, aiSeq = 0;
 
     return {
         ...maximizeMixin('channel'),
@@ -53,6 +49,8 @@ export default function channel() {
         ...clipboardMixin(),
         ...pasteImageMixin(),
         ...chatBase(SCOPE),
+        ...chatOutbox(SCOPE),
+        ...chatSignal(SCOPE),
         ...fancyboxMixin(),
         ...aiEditMixin(),
         channelCount: 0,
@@ -78,6 +76,9 @@ export default function channel() {
         mentionActiveIndex: 0,
 
         init() {
+            let cloning = false;
+            window.Alpine?.skipDuringClone(() => {}, () => { cloning = true; })();
+            if (cloning) return;
             ac = new AbortController();
             const { signal } = ac;
             this.initChatScale(signal);
@@ -128,6 +129,7 @@ export default function channel() {
             }, { signal });
 
             this._draftInit(signal);
+            this._obInit(signal);
 
             this.$wire.on('message-sent', (e) => {
                 this.sending = false;
@@ -210,7 +212,7 @@ export default function channel() {
 
                     if (this.newBelow > 0 && sh - st - ch < NEAR_BOTTOM_PX / 8) {
                         this.newBelow = 0;
-                        if (this.$wire.focusAnchorId == null) this.$wire.markRead(this.$wire.activeChannelId);
+                        if (this.$wire.focusAnchorId == null) this.$wire.markRead(this.$wire.activeChannelId)?.catch?.(() => {});
                     }
 
                     const up = st < lastSt;
@@ -237,6 +239,7 @@ export default function channel() {
                 prevCh = ch;
             });
             vpRo.observe(vp);
+            this._obBind();
         },
 
         // Every transition that swaps #msg-viewport's content (join/create/leave/delete/browse
@@ -299,68 +302,18 @@ export default function channel() {
             };
         },
 
-        async _pollTick(force = false) {
-            const fullSidebar = force || ++ticks % POLL_FALLBACK_EVERY === 0;
-            const open = !!this.$wire.activeChannelId && !document.hidden;
-            const roomBefore = this.$wire.activeChannelId;
-            const lastBefore = open ? this._readLastMessageMarker() : null;
-            const typingBefore = open ? this._readTypingMarker() : null;
-            let changed = false;
-            let unreadRose = false;
-
-            try {
-                const d = await this._pollDigest(force);
-                if (fullSidebar || d !== digest) {
-                    this._riseOnlyMuted();
-                    const unreadBefore = this._readUnread();
-                    await this._sidebar();
-                    this.syncChannelCount();
-                    digest = d;
-                    const unreadAfter = this._readUnread();
-                    changed = unreadAfter !== unreadBefore;
-                    unreadRose = unreadAfter > unreadBefore;
-                    if (unreadRose && document.hidden) this._ringIncoming(null);
-                }
-
-                if (open) {
-                    const vp = this._msgViewportEl;
-                    const nearBefore = !!vp && vp.scrollHeight - vp.scrollTop - vp.clientHeight < NEAR_BOTTOM_PX;
-                    const topBefore = vp?.scrollTop ?? 0;
-                    await this._refreshThread();
-                    if (roomBefore !== this.$wire.activeChannelId) return this._applyPollResult(true, OPEN_POLL_CEILING_MS);
-                    const nearBottom = nearBefore && this._msgViewportEl === vp && vp.scrollTop >= topBefore - 4;
-                    this.autoDirection(ta());
-                    const lastAfter = this._readLastMessageMarker();
-                    if (lastAfter !== lastBefore) this._dropFiles();
-                    const threadChanged = lastAfter !== lastBefore && lastBefore !== null && lastAfter !== null && lastAfter !== this._selfMarker && this._markerAdvanced(lastAfter, lastBefore);
-                    const incoming = threadChanged && !this._lastMessageIsMine();
-                    if (threadChanged) {
-                        if (nearBottom) this.$nextTick(() => this.scrollToBottom(true));
-                        else this.newBelow += this._rowsNewerThan(lastBefore);
-                    }
-                    if (incoming && nearBottom && !document.hidden && this.$wire.focusAnchorId == null) this.$wire.markRead(this.$wire.activeChannelId);
-                    if (incoming) this._ringIncoming(this.$wire.activeChannelId, lastAfter);
-                    else if (unreadRose && !threadChanged) this._ringIncoming(null);
-                    changed ||= lastAfter !== lastBefore || this._readTypingMarker() !== typingBefore;
-                }
-            } catch {}
-
-            this._applyPollResult(changed, open ? OPEN_POLL_CEILING_MS : IDLE_POLL_CEILING_MS);
+        _pulseGap(pulse, applied) {
+            if (!applied.sv || !applied.rv) return false;
+            const [pulseIds, pulseTv] = pulse.sv.split(':');
+            const [appliedIds, appliedTv] = applied.sv.split(':');
+            return (pulseIds === appliedIds && pulseTv !== appliedTv) || (pulse.room === applied.room && pulse.rv.split(':', 1)[0] !== applied.rv.split(':', 1)[0]);
         },
 
-        _sendTypingPing() { return this._isl().pingTyping(); },
-
-        _readUnread() {
-            return parseInt(document.querySelector(UNREAD_SEL)?.getAttribute(TOTAL_UNREAD_ATTR), 10) || 0;
-        },
+        _afterSidebar() { this.syncChannelCount(); },
 
         _readLastMessageMarker() {
             const rows = this._msgViewportEl?.querySelectorAll(ROW_SEL);
             return rows?.length ? rows[rows.length - 1].getAttribute('data-rf') : null;
-        },
-
-        _readTypingMarker() {
-            return document.querySelector(TYPING_SEL)?.getAttribute('data-typing') ?? null;
         },
 
         syncChannelCount() {
@@ -599,6 +552,7 @@ export default function channel() {
                         this._bindViewport(); this.scrollToUnread(); this._draftRestore();
                         this.revealRoom();
                     });
+                    this._repollNow(false);
                     return this._sidebar();
                 })
                 .then(() => {
@@ -844,7 +798,9 @@ export default function channel() {
         },
 
         async sendMessage() {
-            if (this._switching || this.sending) return;
+            if (this._switching) return;
+            if (this._obTry()) return;
+            if (this.sending) return;
 
             const body = ta()?.value?.trim() ?? '';
             if (!body && !(this.$wire.composer?.attachments?.length)) {

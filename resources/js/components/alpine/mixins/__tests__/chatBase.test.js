@@ -542,13 +542,15 @@ describe('chatBase shared poll digest', () => {
 });
 
 describe('chatBase polling lifecycle', () => {
+    const pollable = (scope) => Object.assign(chatBase(scope), { $wire: createWireMock({ activeUserId: null, activeChannelId: null }) });
+
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
 
     test.each(['contact', 'channel'])('%s: visible matching pushes wake polling and coalesce mid-poll into one follow-up', async (scope) => {
         const worker = new EventTarget();
         const controller = new AbortController();
-        const c = chatBase(scope);
+        const c = pollable(scope);
         const poll = c._pollTick = vi.fn().mockResolvedValue(undefined);
         const send = (type, target) => worker.dispatchEvent(new MessageEvent('message', { data: { type, scope: target } }));
         let hidden = false;
@@ -594,7 +596,7 @@ describe('chatBase polling lifecycle', () => {
     test.each([['contact', 0], ['channel', 1]])('%s: a push wakes polling %s after a random delay and coalesces bursts into one timer', async (scope, delayed) => {
         const worker = new EventTarget();
         const controller = new AbortController();
-        const c = chatBase(scope);
+        const c = pollable(scope);
         const poll = c._pollTick = vi.fn().mockResolvedValue(undefined);
         const random = vi.spyOn(Math, 'random').mockReturnValue(0.5);
         vi.stubGlobal('navigator', { serviceWorker: worker });
@@ -617,7 +619,7 @@ describe('chatBase polling lifecycle', () => {
     });
 
     test('startPolling schedules a timer; stopPolling clears it; a second startPolling is a no-op', () => {
-        const c = chatBase('contact');
+        const c = pollable('contact');
         expect(c._timer).toBeNull();
 
         c.startPolling();
@@ -632,7 +634,7 @@ describe('chatBase polling lifecycle', () => {
     });
 
     test('a wire:navigate click stops polling and no tick or restart happens during the page swap', async () => {
-        const c = chatBase('contact');
+        const c = pollable('contact');
         c._pollTick = vi.fn();
         c.startPolling();
         expect(c._timer).not.toBeNull();
@@ -647,7 +649,7 @@ describe('chatBase polling lifecycle', () => {
     });
 
     test('polling resumes when a started navigation fails or is aborted', () => {
-        const c = chatBase('contact');
+        const c = pollable('contact');
         c._pollTick = vi.fn();
         c.startPolling();
 
@@ -660,14 +662,14 @@ describe('chatBase polling lifecycle', () => {
     });
 
     test('resetPollInterval restores the base interval', () => {
-        const c = chatBase('contact');
+        const c = pollable('contact');
         c._pollIntervalMs = 30000;
         c.resetPollInterval();
         expect(c._pollIntervalMs).toBe(10000);
     });
 
     test('_runPollTick guards re-entrancy: a concurrent force call queues a repoll instead of running in parallel', async () => {
-        const c = chatBase('contact');
+        const c = pollable('contact');
         let resolveFirst;
         c._pollTick = vi.fn(() => new Promise((r) => { resolveFirst = r; }));
         c._repollNow = vi.fn();
@@ -689,7 +691,7 @@ describe('chatBase polling lifecycle', () => {
 
     test('_runPollTick stops a hidden tab whose bell is off, and leaves a tab without the push store alone', async () => {
         const hidden = (value) => Object.defineProperty(document, 'hidden', { configurable: true, value });
-        const c = chatBase('contact');
+        const c = pollable('contact');
         c._pollTick = vi.fn(async () => {});
         c.startPolling();
         c.$store = { push: { pollsHidden: vi.fn(() => false) } };
@@ -714,7 +716,7 @@ describe('chatBase polling lifecycle', () => {
     test('a hidden tab with live Web Push keeps only a slow five-minute safety poll', () => {
         vi.useFakeTimers();
         const hidden = (value) => Object.defineProperty(document, 'hidden', { configurable: true, value });
-        const c = chatBase('contact');
+        const c = pollable('contact');
         c._pollTick = vi.fn(async () => {});
         c.$store = { push: { live: true, pollsHidden: () => true } };
         hidden(true);
@@ -730,7 +732,7 @@ describe('chatBase polling lifecycle', () => {
     });
 
     test('_runPollTick announces every real tick as messaging-poll (the switcher badge rides it), stays silent while a tick is in flight, and tolerates a missing Livewire', async () => {
-        const c = chatBase('contact');
+        const c = pollable('contact');
         const dispatch = vi.fn();
         window.Livewire = { dispatch };
         let resolveFirst;
@@ -753,7 +755,7 @@ describe('chatBase polling lifecycle', () => {
     });
 
     test('_repollNow resets the interval and restarts the timer chain', () => {
-        const c = chatBase('contact');
+        const c = pollable('contact');
         c._runPollTick = vi.fn(() => Promise.resolve());
         c.startPolling();
         const oldTimer = c._timer;
@@ -767,14 +769,14 @@ describe('chatBase polling lifecycle', () => {
     });
 
     test('_repollNow(true) also forces an immediate tick', () => {
-        const c = chatBase('contact');
+        const c = pollable('contact');
         c._runPollTick = vi.fn(() => Promise.resolve());
         c._repollNow(true);
         expect(c._runPollTick).toHaveBeenCalledWith(true);
     });
 
     test('_repollNow is a no-op once destroyed', () => {
-        const c = chatBase('contact');
+        const c = pollable('contact');
         c._runPollTick = vi.fn(() => Promise.resolve());
         c._destroyed = true;
         c._repollNow(true);
@@ -793,7 +795,7 @@ describe('chatBase polling lifecycle', () => {
     });
 
     test('destroy stops polling and clears any pending undo timeout', () => {
-        const c = chatBase('contact');
+        const c = pollable('contact');
         c.startPolling();
         c.undoTimeout = setTimeout(() => {}, 5000);
 
@@ -907,9 +909,9 @@ describe('chatBase header declutter', () => {
         c.headerDeclutterExit = false;
 
         c.headerDeclutter = true;
-        expect(c.headerBtnClass(false)).toBe('hidden');
-        expect(c.headerBtnClass(false, 'block')).toBe('hidden');
-        expect(c.headerBtnClass(true)).toBe('hidden');
+        expect(c.headerBtnClass(false)).toBe('!hidden');
+        expect(c.headerBtnClass(false, 'block')).toBe('!hidden');
+        expect(c.headerBtnClass(true)).toBe('!hidden');
         c.headerDeclutter = false;
     });
 
@@ -1635,6 +1637,7 @@ describe('chatBase _ringIncoming while the tab is hidden (background pop-up poll
         const spy = vi.spyOn(global, 'setTimeout').mockImplementation((_fn, ms) => { delays.push(ms); return 1; });
         const rand = vi.spyOn(Math, 'random');
         const c = chatBase('contact');
+        c.$wire = createWireMock({ activeUserId: null });
         c._pollIntervalMs = 30000;
         const range = (r) => { rand.mockReturnValue(r); c._schedulePollTick(); return delays.at(-1); };
 

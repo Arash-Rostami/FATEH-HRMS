@@ -22,7 +22,7 @@
 >
     <div class="flex items-center justify-between gap-2 pb-3 border-b border-[var(--md-sys-color-outline-variant)]/40 w-full">
         <div class="flex items-center gap-2.5">
-            <div class="flex items-center justify-center w-8 h-8 shrink-0 animate-rotate-in animate-delay-3000">
+            <div class="flex items-center justify-center w-8 h-8 shrink-0">
                 <span class="inline-flex items-center justify-center text-lg leading-none select-none" role="img" aria-hidden="true">
                     {{ $config['icon'] }}
                 </span>

@@ -2,6 +2,8 @@ const PARK_TTL_MS = 2 * 60 * 1000
 const LATE_MOUNT_MS = 5000
 const KEEP_PREFIX = 'keep:'
 const DRAFT_PREFIX = 'chat-draft:'
+const OUTBOX_PREFIX = 'chat-outbox:'
+const DRAFT_TTL_MS = 24 * 60 * 60 * 1000
 const KEEP_OFF = 'keepoff'
 const KEEP_OFF_MS = 10000
 const FRESH_TOKEN_MS = 5000
@@ -252,9 +254,11 @@ function sweepKeep() {
         }
     } catch {}
     try {
-        const drafts = `${DRAFT_PREFIX}${document.documentElement.dataset.uid ?? ''}:`
+        const uid = document.documentElement.dataset.uid ?? ''
+        const drafts = `${DRAFT_PREFIX}${uid}:`
+        const outbox = `${OUTBOX_PREFIX}${uid}:`
         for (const k of Object.keys(localStorage)) {
-            if (k.startsWith(drafts)) localStorage.removeItem(k)
+            if (k.startsWith(drafts) || k.startsWith(outbox)) localStorage.removeItem(k)
         }
     } catch {}
 }
@@ -370,22 +374,74 @@ export function refreshCsrf() {
     return refreshing
 }
 
-function isLogoutClick(target) {
+function logoutButton(target) {
     for (let el = target; el?.attributes; el = el.parentElement) {
         for (const a of el.attributes) {
-            if (a.value === 'logout' && a.name.startsWith('wire:click')) return true
+            if (a.value === 'logout' && a.name.startsWith('wire:click')) return el
         }
     }
-    return false
+    return null
+}
+
+function hasUnsentChat() {
+    try {
+        const uid = document.documentElement.dataset.uid ?? ''
+        const outbox = `${OUTBOX_PREFIX}${uid}:`
+        const drafts = `${DRAFT_PREFIX}${uid}:`
+        return Object.keys(localStorage).some((k) => {
+            const isOutbox = k.startsWith(outbox)
+            if (!isOutbox && !k.startsWith(drafts)) return false
+            try {
+                const item = JSON.parse(localStorage.getItem(k))
+                if (isOutbox) return item.state !== 'sent'
+                return typeof item.body === 'string' && item.body.trim() !== '' && Date.now() - item.at <= DRAFT_TTL_MS
+            } catch {
+                return false
+            }
+        })
+    } catch {
+        return false
+    }
+}
+
+let logoutAsked = false
+let logoutTarget = null
+
+function initLogoutGuard() {
+    document.addEventListener('click', (e) => {
+        const btn = logoutButton(e.target)
+        if (!btn) return
+        if (!logoutAsked && hasUnsentChat()) {
+            e.stopImmediatePropagation()
+            e.preventDefault()
+            logoutTarget = btn
+            window.dispatchEvent(new CustomEvent('open-confirmation', {
+                detail: {
+                    title: 'پیام‌های ارسال‌نشده',
+                    message: 'پیام‌های ارسال‌نشده‌ای روی این دستگاه هست و با خروج حذف می‌شوند. خارج می‌شوید؟',
+                    method: 'logout-unsent',
+                    type: 'dispatch',
+                    tone: 'danger',
+                },
+            }))
+            return
+        }
+        logoutAsked = false
+        sweepKeep()
+    }, true)
+    window.addEventListener('confirmation-confirmed', (e) => {
+        if (e.detail?.method !== 'logout-unsent' || !logoutTarget?.isConnected) return
+        logoutAsked = true
+        logoutTarget.click()
+        logoutTarget = null
+    })
 }
 
 export default function initWorkspace() {
     initPark()
     document.addEventListener('livewire:init', initPark)
     document.addEventListener('livewire:navigating', park)
-    document.addEventListener('click', (e) => {
-        if (isLogoutClick(e.target)) sweepKeep()
-    })
+    initLogoutGuard()
     if (window.self !== window.top) initParkedHidden()
     if (document.documentElement.dataset.uid && window.self !== window.top) initKeep()
 }

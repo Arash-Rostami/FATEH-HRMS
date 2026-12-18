@@ -14,6 +14,30 @@ return new class extends Migration {
             });
         }
 
+        if (!Schema::hasColumn('messages', 'client_id')) {
+            Schema::table('messages', function (Blueprint $table) {
+                $table->string('client_id', 64)->nullable()->collation('utf8mb4_bin');
+            });
+        }
+
+        if (!Schema::hasIndex('messages', 'messages_sender_client_unique')) {
+            Schema::table('messages', function (Blueprint $table) {
+                $table->unique(['sender_id', 'client_id'], 'messages_sender_client_unique');
+            });
+        }
+
+        if (!Schema::hasColumn('channel_messages', 'client_id')) {
+            Schema::table('channel_messages', function (Blueprint $table) {
+                $table->string('client_id', 64)->nullable()->collation('utf8mb4_bin');
+            });
+        }
+
+        if (!Schema::hasIndex('channel_messages', 'channel_messages_sender_client_unique')) {
+            Schema::table('channel_messages', function (Blueprint $table) {
+                $table->unique(['sender_id', 'client_id'], 'channel_messages_sender_client_unique');
+            });
+        }
+
         if (!Schema::hasTable('message_pins')) {
             Schema::create('message_pins', function (Blueprint $table) {
                 $table->unsignedBigInteger('user_low_id');
@@ -123,6 +147,30 @@ return new class extends Migration {
         }
 
         Schema::dropIfExists('message_pins');
+
+        if (Schema::hasIndex('channel_messages', 'channel_messages_sender_client_unique')) {
+            Schema::table('channel_messages', function (Blueprint $table) {
+                $table->dropUnique('channel_messages_sender_client_unique');
+            });
+        }
+
+        if (Schema::hasColumn('channel_messages', 'client_id')) {
+            Schema::table('channel_messages', function (Blueprint $table) {
+                $table->dropColumn('client_id');
+            });
+        }
+
+        if (Schema::hasIndex('messages', 'messages_sender_client_unique')) {
+            Schema::table('messages', function (Blueprint $table) {
+                $table->dropUnique('messages_sender_client_unique');
+            });
+        }
+
+        if (Schema::hasColumn('messages', 'client_id')) {
+            Schema::table('messages', function (Blueprint $table) {
+                $table->dropColumn('client_id');
+            });
+        }
 
         if (Schema::hasColumn('messages', 'reactions')) {
             Schema::table('messages', function (Blueprint $table) {

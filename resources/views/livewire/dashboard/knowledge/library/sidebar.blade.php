@@ -1,11 +1,11 @@
 @use('App\Models\Media')
-<aside aria-label="کتابخانه" :class="{ 'hidden': mobileDetail, 'flex': !mobileDetail, 'sb-collapsed': sbCollapsed, 'animate-sidebar-slide': sbSlide }"
+<aside aria-label="رسانه‌ها" :class="{ 'hidden': mobileDetail, 'flex': !mobileDetail, 'sb-collapsed': sbCollapsed, 'animate-sidebar-slide': sbSlide }"
        class="chat-scale flex-shrink-0 flex flex-col border-l overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.2,0,0,1)] md:flex w-full md:w-[320px] lg:w-[360px] bg-[var(--md-sys-color-surface)] border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]">
     <div class="flex-shrink-0 px-4 pt-4 pb-3">
         <div class="sb-head flex items-center justify-between mb-4">
             <div class="sb-fade flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"><span class="material-symbols-rounded text-[18px]">video_library</span></div>
-                <div><h2 class="text-sm font-semibold text-[var(--md-sys-color-on-surface)]">کتابخانه</h2><p class="text-[10px] text-[var(--md-sys-color-on-surface-variant)]" x-text="number(items.length) + ' مورد'"></p></div>
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"><span class="material-symbols-rounded text-[18px] font-fill">video_library</span></div>
+                <div><h2 class="text-sm font-semibold text-[var(--md-sys-color-on-surface)]">رسانه‌ها</h2><p class="text-[10px] text-[color-mix(in_srgb,var(--md-sys-color-on-surface-variant)_60%,transparent)]" x-text="number(items.length) + ' مورد'"></p></div>
             </div>
             <div class="sb-cluster ms-auto flex items-center gap-1.5">
                 <div class="sb-fade">
@@ -14,6 +14,7 @@
                                               x-bind:aria-expanded="filtersOpen" class="!flex !w-6 !h-6 !rounded-lg"/>
                 </div>
                 @include('livewire.dashboard.messaging.sidebar-toggle', ['margin' => 'ms-0'])
+                <x-ui.modals.maximize-button size="rail" class="sb-fade md:hidden"/>
             </div>
         </div>
         <div id="media-sidebar-filters" x-show="filtersOpen" x-collapse x-cloak class="sb-fold">
@@ -26,8 +27,8 @@
             <span class="material-symbols-rounded absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-[var(--md-sys-color-on-surface-variant)] group-focus-within:text-[var(--md-sys-color-primary)] transition-colors z-10">search</span>
             <x-ui.forms.maximize-trigger class="inset-y-0 left-10"/>
             <input type="text" id="media-search" x-model="query" aria-label="جست‌وجوی رسانه" placeholder="جست‌وجو در عنوان‌ها و جلسه‌ها…" autocomplete="off" spellcheck="false"
-                   class="md3-input md3-noring peer pr-10 pl-20 h-12 leading-[48px] rounded-xl shadow-sm text-base border-0 outline-none transition-all text-[var(--md-sys-color-on-surface)] placeholder-transparent focus:placeholder-transparent">
-            <x-ui.modals.close-button close="clearSearch()" size="sm" class="absolute left-1 top-2.5" x-show="query" x-cloak />
+                   class="md3-input md3-noring peer pr-10 pl-20 h-10 leading-[40px] shadow-sm text-sm outline-none transition-all text-[var(--md-sys-color-on-surface)] placeholder-transparent focus:placeholder-transparent">
+            <x-ui.modals.close-button close="clearSearch()" size="sm" class="absolute left-1 top-1/2 -translate-y-1/2" x-show="query" x-cloak />
             <label for="media-search" class="md3-label absolute top-1/2 -translate-y-1/2 pointer-events-none peer-placeholder-shown:right-10 peer-focus:right-4 right-4 transition-all duration-200">جست‌وجو در عنوان‌ها و جلسه‌ها…</label>
             <x-ui.forms.maximize-overlay icon="search" title="جست‌وجوی رسانه" single/>
         </div>
@@ -37,7 +38,7 @@
         <div class="flex items-center gap-1.5">
             @foreach(['all' => 'همه', 'audio' => 'صوتی', 'video' => 'تصویری', 'series' => 'سری‌ها', 'continue' => 'در حال یادگیری'] as $value => $label)
                 <button type="button" role="tab" data-filter="{{ $value }}" x-on:click="setFilter($el.dataset.filter)" :aria-selected="filter === $el.dataset.filter" aria-controls="media-list"
-                        class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all duration-200 whitespace-nowrap text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] aria-selected:bg-[var(--md-sys-color-primary-container)] aria-selected:text-[var(--md-sys-color-on-primary-container)]">{{ $label }}</button>
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all duration-200 whitespace-nowrap text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] aria-selected:bg-[var(--md-sys-color-primary-container)] aria-selected:text-[var(--md-sys-color-on-primary-container)]">{{ $label }}</button>
             @endforeach
         </div>
     </div>
@@ -46,7 +47,7 @@
         <div class="flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
             <template x-for="row in recentItems" :key="row.id">
                 <button type="button" x-on:click="choose(row.id)" :title="row.title" :aria-selected="selectedId === row.id" x-text="row.title"
-                        class="max-w-40 truncate px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all duration-200 whitespace-nowrap text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] aria-selected:bg-[var(--md-sys-color-primary-container)] aria-selected:text-[var(--md-sys-color-on-primary-container)]"></button>
+                        class="max-w-40 truncate px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all duration-200 whitespace-nowrap text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] aria-selected:bg-[var(--md-sys-color-primary-container)] aria-selected:text-[var(--md-sys-color-on-primary-container)]"></button>
             </template>
         </div>
     </div>
@@ -56,7 +57,7 @@
                  x-show="ranks[$el.dataset.id] !== undefined && ranks[$el.dataset.id] < rowLimit" x-bind:style="{ order: ranks[$el.dataset.id] }"
                  x-on:click="choose($el.dataset.id)" x-on:keydown.enter.self.prevent="choose($el.dataset.id)" x-on:keydown.space.self.prevent="choose($el.dataset.id)"
                  role="option" tabindex="0" :aria-selected="selectedId === Number($el.dataset.id)" title="{{ $item['title'] }}"
-                 class="sb-row group ripple-effect relative isolate w-full shrink-0 flex items-center gap-3 px-4 py-2.5 text-right transition-all duration-200 cursor-pointer rounded-md hover:bg-[var(--md-sys-color-surface-variant)] aria-selected:bg-[color-mix(in_srgb,var(--md-sys-color-primary-container)_40%,transparent)] aria-selected:border-r-2 aria-selected:border-[var(--md-sys-color-primary)]">
+                 class="sb-row group ripple-effect relative isolate w-full shrink-0 flex items-center gap-3 px-4 py-2.5 text-right transition-all duration-200 cursor-pointer rounded-md hover:bg-[var(--md-sys-color-surface-variant)] aria-selected:bg-[color-mix(in_srgb,var(--md-sys-color-primary-container)_40%,transparent)] aria-selected:border-r-2 aria-selected:border-[var(--md-sys-color-primary)] aria-selected:rounded-r-none">
                 <x-ui.row-actions :id="$item['id']" scope="media" pin-scope="media-pin" pin-noun="رسانه" :mute="false" :for="(new Media)->forceFill(['id' => $item['id']])"/>
                 <div class="relative flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center shadow-sm ring-1 ring-[var(--md-sys-color-outline-variant)]" data-accent="{{ $item['accent'] }}" :style="accentStyle($el.dataset.accent)">
                     @if($item['cover_url'])

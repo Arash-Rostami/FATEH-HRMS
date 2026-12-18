@@ -12,6 +12,7 @@ use App\Models\Department;
 use App\Models\Review;
 use App\Models\Suggestion;
 use App\Support\SuggestionAccessPolicy;
+use App\Traits\Livewire\AnnouncesInvalidForm;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
@@ -20,6 +21,8 @@ use Livewire\Component;
 
 class Detail extends Component
 {
+    use AnnouncesInvalidForm;
+
     #[Locked]
     public int $suggestionId;
 
@@ -70,8 +73,9 @@ class Detail extends Component
     #[Computed]
     public function myReview(): ?Review
     {
-        return $this->suggestion?->reviews
-            ->firstWhere('department_id', Auth::user()?->profile?->department?->code);
+        $dept = Auth::user()?->profile?->department_id;
+
+        return $dept ? $this->suggestion?->reviews->firstWhere('department_id', $dept) : null;
     }
 
     public function render()
@@ -83,6 +87,11 @@ class Detail extends Component
         return view('livewire.dashboard.suggestion.detail', [
             'p' => new SuggestionPresenter($this->suggestion),
         ]);
+    }
+
+    protected function announceInvalidOn(): array
+    {
+        return ['submitFeedback', 'submitDecision'];
     }
 
     public function placeholder(): View
@@ -117,8 +126,8 @@ class Detail extends Component
     #[Computed]
     public function suggestion(): ?Suggestion
     {
-        return Suggestion::with(['user.profile.department', 'reviews.department', 'reviews.user'])
-            ->withReviewCounts()
-            ->find($this->suggestionId);
+        $suggestion = Suggestion::with(['user:id,name', 'reviews'])->find($this->suggestionId);
+
+        return SuggestionAccessPolicy::canView($suggestion) ? $suggestion : null;
     }
 }

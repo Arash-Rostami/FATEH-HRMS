@@ -1,5 +1,5 @@
 @php($statusChart = session('status_view_mode') === 'chart' && !tenantOff('status:chart'))
-<div class="animate-fade w-full max-w-[88rem] mx-auto flex flex-col gap-4" dir="rtl" role="status" aria-label="در حال بارگذاری وضعیت همکاران">
+<div class="w-full max-w-[88rem] mx-auto flex flex-col gap-4" dir="rtl" role="status" aria-label="در حال بارگذاری وضعیت همکاران">
     <x-ui.title icon="badge" title="وضعیت همکاران">
         <x-slot:actions>
             <div class="hidden md:flex items-center gap-2">

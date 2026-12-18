@@ -21,6 +21,7 @@ use App\Models\Message;
 use App\Models\NotifyLog;
 use App\Models\User;
 use App\Services\Messaging\PollDigestService;
+use App\Services\Messaging\TypingStore;
 use App\Services\Template\Words\Sms;
 use App\Traits\Livewire\ChatComposer;
 use App\Traits\Livewire\FocusOnRecord;
@@ -518,7 +519,7 @@ class Main extends Component
             $direction($peer, $me)->latest('id')->first(['id', 'updated_at', 'deleted_at']),
         ])->filter()->sortByDesc('id')->first();
 
-        $typingKey = "typing:dm:{$peer}:{$me}";
+        $typingKey = TypingStore::dmKey($peer, $me);
         $rvKey = Message::pairVersionKey($me, $peer);
         $cached = Cache::many([$typingKey, $rvKey]);
 
@@ -576,6 +577,7 @@ class Main extends Component
         return collect($rows)->map(fn($m) => [
                 'id' => (int)$m->id,
                 'sender_id' => (int)$m->sender_id,
+                'client_id' => $m->getAttributes()['client_id'] ?? null,
                 'body' => $m->body,
                 'attachments' => $m->attachments,
                 'reactions' => $m->reactions ?? [],
@@ -679,7 +681,7 @@ class Main extends Component
             return;
         }
 
-        Cache::put("typing:dm:" . auth()->id() . ":{$this->activeUserId}", true, now()->addSeconds(8));
+        Cache::put(TypingStore::dmKey((int) auth()->id(), $this->activeUserId), true, now()->addSeconds(8));
     }
 
     #[Computed]
@@ -689,7 +691,7 @@ class Main extends Component
             return false;
         }
 
-        return (bool) Cache::get("typing:dm:{$this->activeUserId}:" . auth()->id());
+        return (bool) Cache::get(TypingStore::dmKey($this->activeUserId, (int) auth()->id()));
     }
 
     public function send(SendMessageAction $action, ?string $body = null, mixed $room = null, ?string $rev = null, bool $quiet = false): ?int
@@ -739,7 +741,7 @@ class Main extends Component
                 }
             }
 
-            Cache::forget("typing:dm:" . auth()->id() . ":{$this->activeUserId}");
+            Cache::forget(TypingStore::dmKey((int) auth()->id(), $this->activeUserId));
             $this->composer->reset();
             $this->focusAnchorId = null;
             $this->focusOlder = 5;

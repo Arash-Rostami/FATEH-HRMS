@@ -48,8 +48,8 @@ class ReleaseRequestFormPresenter
                 Hidden::make('mime'),
                 Hidden::make('size'),
             ])
-            ->maxItems(5)
-            ->helperText(__('resources/release_request/strings.hints.attachments'))
+            ->maxItems(config('uploads.max_files.form'))
+            ->helperText(__('resources/release_request/strings.hints.attachments', ['count' => convertToPersian((string) config('uploads.max_files.form'))]))
             ->columnSpanFull();
     }
 

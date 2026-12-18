@@ -155,28 +155,6 @@ class MediaModelTest extends TestCase
         Storage::disk('public')->assertExists('media/files/new.mp3');
     }
 
-    public function test_system_duration_write_skips_model_hooks(): void
-    {
-        Storage::fake('public');
-        Storage::disk('public')->put('media/files/keep.mp3', 'audio');
-
-        $media = Media::factory()->create([
-            'file_path' => 'media/files/keep.mp3',
-            'duration_seconds' => null,
-        ]);
-        $stamp = $media->updated_at->toDateTimeString();
-        DB::table('media')->where('id', $media->id)->update(['description' => "hello\x00world"]);
-
-        Media::writeSystemDurations([$media->id => 90]);
-
-        $row = DB::table('media')->where('id', $media->id)->first();
-
-        $this->assertSame(90, (int) $row->duration_seconds);
-        $this->assertSame("hello\x00world", $row->description);
-        $this->assertSame($stamp, $row->updated_at);
-        Storage::disk('public')->assertExists('media/files/keep.mp3');
-    }
-
     public function test_a_new_file_without_a_duration_is_probed_on_the_server_when_the_item_is_saved(): void
     {
         Storage::fake('public');

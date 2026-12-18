@@ -12,6 +12,7 @@ return new class extends Migration {
             Schema::create('channel_members', function (Blueprint $table) {
                 $table->unsignedBigInteger('channel_id');
                 $table->unsignedBigInteger('user_id');
+                $table->string('role', 20)->default('member');
                 $table->unsignedBigInteger('last_read_message_id')->nullable();
                 $table->timestamp('joined_at')->useCurrent();
                 $table->timestamp('entered_at')->nullable();

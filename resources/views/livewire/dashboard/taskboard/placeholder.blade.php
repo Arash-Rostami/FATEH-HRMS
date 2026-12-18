@@ -4,13 +4,19 @@
      x-data="taskboard()"
      @keydown.escape.window="onEscape($event)"
      x-on:confirmation-confirmed.window="{{ confirmDialogListener(['deleteTask' => true, 'bulkDelete' => false]) }}"
-     class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade container-scrollbar custom-scrollbar"
+     class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto container-scrollbar custom-scrollbar"
      role="status" aria-label="در حال بارگذاری برد وظایف">
-    <div class="max-w-[88rem] mx-auto page-wrapper">
+    <div class="max-w-[88rem] shell-full mx-auto page-wrapper">
         <x-ui.title icon="dashboard" title="برد وظایف">
             <x-slot:actions>
+                @unless(tenantOff('projects'))
+                    <x-ui.loaders.skeleton.bar width="w-24" height="h-8" class="max-sm:!w-8"/>
+                @endunless
+                @unless(tenantOff('tasksheet'))
+                    <x-ui.loaders.skeleton.bar width="w-24" height="h-8" class="max-sm:!w-8"/>
+                @endunless
                 <div class="hidden md:flex items-center gap-2">
-                    <x-ui.loaders.skeleton.bar width="w-36" height="h-9" class="!rounded-xl"/>
+                    <x-ui.loaders.skeleton.bar width="w-[8.25rem]" height="h-9" class="!rounded-xl"/>
                     <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>
                     <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>
                 </div>

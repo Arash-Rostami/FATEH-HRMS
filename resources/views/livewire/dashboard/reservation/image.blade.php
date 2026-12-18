@@ -2,10 +2,8 @@
 @php($slot = $resource->metadata['time_slots'] ?? [])
 @php($outside = filled($slot['start'] ?? null) && filled($slot['end'] ?? null) && ! (ResourceType::tryFrom($activeTab)?->isFullDay() ?? true) && ($startTime < $slot['start'] || $endTime > $slot['end']))
 @php($blocked = $this->bookingBlockReason !== null || $outside)
-@php($delay = ($cardIndex ?? 0) * 0.04)
 <div wire:key="resource-{{ $resource->id }}" data-rf="resource-{{ $resource->id }}"
-     class="group bg-[var(--md-sys-color-surface)] rounded-2xl transition-all duration-500 flex flex-col overflow-hidden relative h-full animate-slide-up-fade shadow-sm"
-     style="animation-delay: {{ $delay }}s;">
+     class="group bg-[var(--md-sys-color-surface)] rounded-2xl transition-all duration-500 flex flex-col overflow-hidden relative h-full shadow-sm">
     <x-ui.card-bar/>
 
     <div x-data="{ imageError: false }"

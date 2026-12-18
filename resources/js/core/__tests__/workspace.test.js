@@ -340,6 +340,41 @@ describe('workspace — field keep', () => {
         localStorage.clear()
     })
 
+    test('logout with an unsent chat message asks first and only wipes after the confirm', () => {
+        document.documentElement.dataset.uid = '3'
+        localStorage.setItem('chat-outbox:3:abcdefgh', JSON.stringify({ state: 'queued' }))
+        document.body.innerHTML = '<button wire:click="logout">خروج</button>'
+        const asked = vi.fn()
+        const reached = vi.fn()
+        window.addEventListener('open-confirmation', asked)
+        document.querySelector('button').addEventListener('click', reached)
+        document.querySelector('button').click()
+        expect(asked).toHaveBeenCalledTimes(1)
+        expect(reached).not.toHaveBeenCalled()
+        expect(localStorage.getItem('chat-outbox:3:abcdefgh')).not.toBeNull()
+        window.dispatchEvent(new CustomEvent('confirmation-confirmed', { detail: { method: 'logout-unsent' } }))
+        expect(reached).toHaveBeenCalledTimes(1)
+        expect(localStorage.getItem('chat-outbox:3:abcdefgh')).toBeNull()
+        window.removeEventListener('open-confirmation', asked)
+        localStorage.clear()
+    })
+
+    test('logout with a fresh typed draft asks first; a blank or expired draft does not', () => {
+        document.documentElement.dataset.uid = '3'
+        document.body.innerHTML = '<button wire:click="logout">خروج</button>'
+        const asked = vi.fn()
+        window.addEventListener('open-confirmation', asked)
+        localStorage.setItem('chat-draft:3:contact:12', JSON.stringify({ body: '  ', rev: 'r', at: Date.now() }))
+        localStorage.setItem('chat-draft:3:contact:13', JSON.stringify({ body: 'old', rev: 'r', at: Date.now() - 25 * 3600 * 1000 }))
+        document.querySelector('button').click()
+        expect(asked).not.toHaveBeenCalled()
+        localStorage.setItem('chat-draft:3:contact:14', JSON.stringify({ body: 'hello', rev: 'r', at: Date.now() }))
+        document.querySelector('button').click()
+        expect(asked).toHaveBeenCalledTimes(1)
+        window.removeEventListener('open-confirmation', asked)
+        localStorage.clear()
+    })
+
     test('a composer inside [data-no-keep] is never saved by the generic keep-fields saver', () => {
         sessionStorage.removeItem('keepoff')
         document.body.innerHTML = '<footer data-room="12" data-no-keep><textarea wire:model="composer.body"></textarea></footer>'

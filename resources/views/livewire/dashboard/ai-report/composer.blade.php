@@ -20,14 +20,9 @@
         label="سهمیهٔ امروز" aria="سهمیهٔ امروز" bar-key="ai-report-quota-bar" warn-key="ai-report-quota-left"
         :used="$quota['used']" :cap="$quota['cap']" :pct="$quotaPct" :tone="$quotaTone"
         :warn="! $exhausted && $quotaPct >= 80 ? 'فقط '.convertToPersian((string) $quotaLeft).' بار دیگر امروز می‌توانید گزارش بسازید یا اصلاح کنید.' : null" />
-    <div wire:key="ai-report-rules" x-data="{ open: false }" class="print:hidden">
-        <x-ui.buttons.form variant="ghost" icon="rule" x-on:click="open = !open" x-bind:aria-expanded="open" size="sm">
-            محدودیت‌ها و نکته‌های مهم
-            <x-ui.badge class="!px-1.5 !py-0 !text-[10px]">{{ convertToPersian((string) count($rules)) }}</x-ui.badge>
-            <span class="material-symbols-rounded text-[16px] transition-transform duration-200" :class="open ? 'rotate-180' : ''">expand_more</span>
-        </x-ui.buttons.form>
-
-        <div x-show="open" x-collapse x-cloak class="mt-2 flex flex-col gap-2 rounded-xl bg-[var(--md-sys-color-surface-container-low)] p-3">
+    <x-ui.tools-panel wire:key="ai-report-rules" class="print:hidden" icon="rule" title="محدودیت‌ها و نکته‌های مهم"
+                      :hint="convertToPersian((string) count($rules)) . ' مورد'">
+        <div class="flex flex-col gap-2">
             @foreach($rules as $group => $text)
                 <div wire:key="ai-report-rule-{{ $loop->index }}" class="flex items-start gap-1.5">
                     <span class="w-16 shrink-0 text-[10px] font-bold text-[var(--md-sys-color-on-surface-variant)]">{{ $group }}</span>
@@ -35,7 +30,7 @@
                 </div>
             @endforeach
         </div>
-    </div>
+    </x-ui.tools-panel>
     <div class="flex items-center justify-between print:hidden">
         <span wire:key="ai-report-composer-title" class="text-xs font-bold text-[var(--md-sys-color-on-surface)]">{{ $refining ? 'اصلاح گزارش' : 'ساخت گزارش' }}</span>
         <x-ui.buttons.form variant="ghost" size="sm-icon" wire:key="ai-report-composer-toggle" @click="toggle()" x-bind:aria-expanded="open"
@@ -54,17 +49,17 @@
     @else
     <div wire:key="ai-report-composer-form" class="contents">
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <x-ui.forms.select label="نوع گزارش" name="form.type" wire:model="form.type" icon="category" :disabled="$sectionRefine">
+        <x-ui.forms.select label="نوع گزارش" name="form.type" wire:model="form.type" icon="category" mark :disabled="$sectionRefine">
             @foreach(config('ai.report.types') as $key => $type)
                 <option value="{{ $key }}">{{ $type['label'] }}</option>
             @endforeach
         </x-ui.forms.select>
-        <x-ui.forms.select label="میزان توضیحات گزارش" name="form.length" wire:model="form.length" icon="straighten" :disabled="$sectionRefine">
+        <x-ui.forms.select label="میزان توضیحات گزارش" name="form.length" wire:model="form.length" icon="straighten" mark :disabled="$sectionRefine">
             @foreach(config('ai.report.lengths') as $key => $length)
                 <option value="{{ $key }}">{{ $length['label'] }}</option>
             @endforeach
         </x-ui.forms.select>
-        <x-ui.forms.select label="گروه مخاطب گزارش" name="form.audience" wire:model="form.audience" icon="groups">
+        <x-ui.forms.select label="گروه مخاطب گزارش" name="form.audience" wire:model="form.audience" icon="groups" mark>
             @foreach(config('ai.report.audiences') as $key => $audience)
                 <option value="{{ $key }}">{{ $audience['label'] }}</option>
             @endforeach
@@ -105,16 +100,14 @@
     </x-ui.notice-card>
 
     @php($fileErrors = collect($errors->get('form.files*'))->flatten()->all())
-    <div wire:key="ai-report-attach-accordion" x-data="{ open: {{ count($this->form->files) || $fileErrors ? 'true' : 'false' }}, dead: false }" x-on:attach-busy="if ($event.detail.busy) open = true; else dead = false" x-on:attach-dead="open = true; dead = true" class="rounded-2xl bg-[var(--md-sys-color-surface)] w-full overflow-hidden shadow-sm">
-        <button type="button" @click="if (!dead) open = !open" :aria-expanded="open" class="w-full flex items-center justify-between gap-2 px-4 py-3 text-right hover:bg-[var(--md-sys-color-surface-variant)]/30 transition-colors">
-            <span class="flex flex-col gap-0.5">
-                <span class="flex items-center gap-2 text-sm font-bold text-[var(--md-sys-color-on-surface)]"><span class="material-symbols-rounded text-[18px] text-[var(--md-sys-color-primary)]">attach_file</span>پیوست فایل (اختیاری)@if(count($this->form->files)) <span class="text-xs font-medium text-[var(--md-sys-color-on-surface-variant)]">· {{ convertToPersian((string) count($this->form->files)) }} فایل</span>@endif</span>
-                <span class="text-xs text-[var(--md-sys-color-on-surface-variant)]">PDF، تصویر، Word، Excel، CSV، متن و Markdown</span>
-            </span>
-            <span class="material-symbols-rounded text-[18px] text-[var(--md-sys-color-on-surface-variant)] transition-transform duration-200" :class="open ? 'rotate-180' : ''">expand_more</span>
-        </button>
-        @if($fileErrors)<span wire:key="ai-report-attach-open" x-init="open = true" class="hidden"></span>@endif
-        <div x-show="open" x-collapse x-cloak style="display:none" class="flex flex-col gap-3 px-4 pb-4 pt-3 border-t border-[var(--md-sys-color-outline-variant)]/60">
+    <x-ui.tools-panel wire:key="ai-report-attach-accordion" icon="attach_file" title="پیوست فایل (اختیاری)"
+                      :hint="(count($this->form->files) ? convertToPersian((string) count($this->form->files)) . ' فایل · ' : '') . 'PDF، تصویر، Word، Excel، CSV، متن و Markdown'"
+                      :hintShort="count($this->form->files) ? convertToPersian((string) count($this->form->files)) . ' فایل' : 'PDF، تصویر، Word…'"
+                      :open="count($this->form->files) || $fileErrors"
+                      x-on:attach-busy="if ($event.detail.busy) toolsOpen = true"
+                      x-on:attach-dead="toolsOpen = true">
+        @if($fileErrors)<span wire:key="ai-report-attach-open" x-init="toolsOpen = true" class="hidden"></span>@endif
+        <div class="flex flex-col gap-3">
             <x-ui.forms.attach wire:model="form.files" input-id="ai-report-files"
                                :accept="config('ai.report.upload.mimes')"
                                :max-kb="config('ai.report.upload.per_file_kb')"
@@ -127,7 +120,7 @@
                                remove="removeUpload('form.files', '{key}')"
                                clear="$set('form.files', [])" />
         </div>
-    </div>
+    </x-ui.tools-panel>
 
     <div class="flex flex-wrap items-center justify-end gap-2">
         @if($refining)
