@@ -941,18 +941,6 @@ class Main extends Component
             ->all();
     }
 
-    private function clearOwnTyping(): void
-    {
-        if (!$this->activeChannelId) {
-            return;
-        }
-
-        $key = TypingStore::channelKey($this->activeChannelId);
-        $map = Cache::get($key, []);
-        unset($map[auth()->id()]);
-        Cache::put($key, $map, now()->addSeconds(60));
-    }
-
     public function send(SendChannelMessageAction $action, ?string $body = null, mixed $room = null, ?string $rev = null): ?int
     {
         if (!$this->activeChannelId) {
@@ -998,7 +986,6 @@ class Main extends Component
                 }
             }
 
-            $this->clearOwnTyping();
             $this->composer->reset();
             $this->editingMsg = null;
             $this->focusAnchorId = null;

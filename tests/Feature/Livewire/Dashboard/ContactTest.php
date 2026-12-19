@@ -26,6 +26,7 @@ use App\Services\Notify\Channels\SmsChannel;
 use Morilog\Jalali\Jalalian;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
+use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as HttpClientFactory;
@@ -2503,11 +2504,23 @@ class ContactTest extends TestCase
         $me = User::factory()->create(['status' => 'active']);
         $peer = User::factory()->create(['status' => 'active']);
 
-        Livewire::actingAs($me)->test(Main::class)
-            ->call('selectContact', $peer->id)
-            ->call('pingTyping')
-            ->set('composer.body', 'stopping to send this')
-            ->call('send');
+        $connection = DB::connection();
+        $connection->setTransactionManager(new class extends DatabaseTransactionsManager {
+            public function addCallback($callback)
+            {
+                $callback();
+            }
+        });
+
+        try {
+            Livewire::actingAs($me)->test(Main::class)
+                ->call('selectContact', $peer->id)
+                ->call('pingTyping')
+                ->set('composer.body', 'stopping to send this')
+                ->call('send');
+        } finally {
+            $connection->setTransactionManager(app('db.transactions'));
+        }
 
         $this->assertNull(Cache::get("typing:dm:{$me->id}:{$peer->id}"));
     }

@@ -68,7 +68,10 @@ if [ -L public/storage ]; then ok "public/storage symlink present"; else bad "pu
 
 echo "== PHP-FPM WORKERS =="
 MC=$(php-fpm$PHPV -tt 2>&1 | grep -E 'pm\.max_children' | head -1 | grep -oE '[0-9]+$')
-if [ "${MC:-0}" -ge 30 ]; then ok "pm.max_children=$MC (tuned value is 30)"; else bad "pm.max_children=${MC:-unknown}, tuned value is 30 - a platform override may be capping workers: bash scripts/fix-workers.sh"; fi
+if [ "${MC:-0}" -ge 45 ]; then ok "pm.max_children=$MC (tuned value is 45)"; else bad "pm.max_children=${MC:-unknown}, tuned value is 45 - a platform override may be capping workers: bash scripts/setup-container.sh"; fi
+if grep -q '^ServerLimit 12' /etc/apache2/conf-enabled/zz-fateh-workers.conf 2>/dev/null; then ok "apache limits applied (ServerLimit 12)"; else bad "apache limits missing - run: bash scripts/setup-container.sh"; fi
+if supervisorctl status watchdog 2>/dev/null | grep -q RUNNING; then ok "watchdog running"; else bad "watchdog not running - run: bash scripts/setup-container.sh"; fi
+if php --ri pcov 2>/dev/null | grep -q 'PCOV support => Disabled'; then ok "pcov disabled"; else bad "pcov may be enabled - run: bash scripts/setup-container.sh"; fi
 
 echo "== LIVEWIRE UPLOAD =="
 mkdir -p storage/app/livewire-tmp

@@ -69,6 +69,7 @@ class FooTest extends TestCase
 
 ### Rules
 
+- **`DB::afterCommit` never fires inside the never-committed test transaction.** To assert something a model hook does after commit (e.g. the typing clear in `HasMessageHooks`), wrap the action: `$c = DB::connection(); $c->setTransactionManager(new class extends DatabaseTransactionsManager { public function addCallback($callback) { $callback(); } }); try { ... } finally { $c->setTransactionManager(app('db.transactions')); }` (callbacks then run immediately; rollback still cleans up; never `unsetTransactionManager()`, `afterCommit` throws without a manager). See the two «clears the senders own typing» tests (2026-12-19).
 - **No `RefreshDatabase` / `DatabaseMigrations` / `DatabaseTruncation` trait.** Ever. The transaction rollback is your isolation. (Verified: none of the 30 files use any of these — the migration-path issue is the permanent reason.)
 - **The skeleton is copy-pasted, not shared.** There is no shared test trait or base class — every class extends `Tests\TestCase` directly and carries its own private `useMysql()`. Do not invent a shared base; copy the 30-line skeleton from `ChannelTest` or `TaskBoardTest`.
 - **`Queue::fake()` only if the component dispatches jobs** — see §9. `ChannelTest` and `StatusTest` assert on the queue (`ChannelTest` members/nudge, `StatusTest` `LogMissingSkillJob`); `ContactTest`, `CalendarTest` add it defensively. Don't add it reflexively; it can hide real job behavior you meant to assert.

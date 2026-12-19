@@ -1,6 +1,6 @@
 const CHANNEL_NAME = 'pulse';
 const LOCK_NAME = 'pulse-leader';
-const INTERVAL_MS = 70000;
+const intervalMs = () => (/^\/(contacts|channels)(\/|$)/.test(location.pathname) ? 150000 : 70000);
 
 function paintPresence({ on, p, f }, meta) {
     const online = new Set(on);
@@ -98,7 +98,7 @@ export default function pulse(fingerprint) {
 
         _lead() {
             this._leading = true;
-            this._schedule(Math.max(0, INTERVAL_MS - (Date.now() - this.lastAt)));
+            this._schedule(Math.max(0, intervalMs() - (Date.now() - this.lastAt)));
         },
 
         _schedule(baseMs) {
@@ -116,7 +116,7 @@ export default function pulse(fingerprint) {
             } catch {
             }
 
-            if (this._leading) this._schedule(INTERVAL_MS);
+            if (this._leading) this._schedule(intervalMs());
         },
 
         _apply({ events, fingerprint, at, presence }) {

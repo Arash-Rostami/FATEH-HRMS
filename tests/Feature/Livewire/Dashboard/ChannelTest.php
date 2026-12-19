@@ -53,6 +53,7 @@ use App\Services\Notify\Channels\SmsChannel;
 use Carbon\Carbon;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
+use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as HttpClientFactory;
@@ -3087,11 +3088,23 @@ class ChannelTest extends TestCase
         $owner = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
         $channel = Channel::create(['name' => 'TypingCh3', 'slug' => 'typing-ch3-slug', 'type' => 'open', 'owner_id' => $owner->id]);
 
-        Livewire::actingAs($owner)->test(Main::class)
-            ->call('selectChannel', $channel->id)
-            ->call('pingTyping')
-            ->set('composer.body', 'stopping to send this')
-            ->call('send');
+        $connection = DB::connection();
+        $connection->setTransactionManager(new class extends DatabaseTransactionsManager {
+            public function addCallback($callback)
+            {
+                $callback();
+            }
+        });
+
+        try {
+            Livewire::actingAs($owner)->test(Main::class)
+                ->call('selectChannel', $channel->id)
+                ->call('pingTyping')
+                ->set('composer.body', 'stopping to send this')
+                ->call('send');
+        } finally {
+            $connection->setTransactionManager(app('db.transactions'));
+        }
 
         $map = Cache::get("typing:ch:{$channel->id}", []);
         $this->assertArrayNotHasKey($owner->id, $map);

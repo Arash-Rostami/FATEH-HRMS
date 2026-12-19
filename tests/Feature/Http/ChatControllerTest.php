@@ -349,7 +349,23 @@ class ChatControllerTest extends TestCase
         $this->assertIsString($res->json('sv'));
         $this->assertIsString($res->json('rv'));
         $this->assertIsString($res->json('ty'));
+        $this->assertIsString($res->json('bv'));
         $this->assertStringContainsString('no-store', $res->headers->get('Cache-Control'));
+    }
+
+    public function test_the_contact_pulse_badge_version_moves_for_a_dm_and_for_a_message_in_one_of_my_channels(): void
+    {
+        [$me, $peer, $other] = $this->users(3);
+        $channel = $this->pulseChannelFor($other, [$me, $other]);
+
+        $first = $this->pulse($me, $peer->id)->assertOk()->json('bv');
+        Message::create(['sender_id' => $peer->id, 'recipient_id' => $me->id, 'body' => 'hi']);
+        $second = $this->pulse($me, $peer->id)->assertOk()->json('bv');
+        ChannelMessage::create(['channel_id' => $channel->id, 'sender_id' => $other->id, 'body' => 'hello']);
+        $third = $this->pulse($me, $peer->id)->assertOk()->json('bv');
+
+        $this->assertNotSame($first, $second);
+        $this->assertNotSame($second, $third);
     }
 
     public function test_a_message_between_the_pair_changes_sv_and_rv(): void

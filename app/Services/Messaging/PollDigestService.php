@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
+use function Illuminate\Support\defer;
+
 class PollDigestService
 {
     private static array $signal = [];
@@ -65,6 +67,42 @@ class PollDigestService
             Cache::put('chat-signal:down', 1, now()->addSeconds(30));
             report($e);
         }
+    }
+
+    public static function memberChannelIds(int $me, bool $fresh = false): array
+    {
+        $pluck = fn () => DB::table('channel_members')
+            ->join('channels', 'channels.id', '=', 'channel_members.channel_id')
+            ->whereNull('channels.deleted_at')
+            ->where('channel_members.user_id', $me)
+            ->pluck('channel_members.channel_id')
+            ->map(fn ($id) => (int) $id)
+            ->sort()
+            ->values()
+            ->all();
+
+        if ($fresh) {
+            $ids = $pluck();
+            Cache::put("ch:ids:{$me}", $ids, 30);
+
+            return $ids;
+        }
+
+        return Cache::remember("ch:ids:{$me}", 30, $pluck);
+    }
+
+    public static function channelBadgeVersion(int $me): string
+    {
+        if (tenantOff('channel')) {
+            return '0';
+        }
+
+        $ids = self::memberChannelIds($me);
+        $tvKeys = array_map(fn (int $id) => "ch:tv:{$id}", $ids);
+        $meKey = "ch:me:{$me}";
+        $v = self::versions([...$tvKeys, $meKey]);
+
+        return crc32(implode(',', $ids)) . ':' . crc32(implode(',', array_map(fn (string $key) => $v[$key], $tvKeys))) . ':' . $v[$meKey];
     }
 
     public static function version(string $key): string

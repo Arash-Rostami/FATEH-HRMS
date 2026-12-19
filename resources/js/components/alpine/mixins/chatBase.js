@@ -37,6 +37,8 @@ const PULSE_COALESCE_MS = 150;
 const PULSE_SEL = '[data-pulse]';
 const OPEN_POLL_CEILING_MS = 20000;
 const IDLE_POLL_CEILING_MS = 30000;
+const SOCKET_IDLE_POLL_MS = 60000;
+const BADGE_RECOUNT_MS = 60000;
 const POLL_FALLBACK_EVERY = 10;
 const PULSE_FALLBACK_EVERY = 20;
 export const NEAR_BOTTOM_PX = 120;
@@ -306,6 +308,7 @@ export default function chatBase(scope) {
         _markerAdvanced: (after, before) => idOf(after) > idOf(before),
         chars: (text) => Array.from(text || '').length,
         _pollIntervalMs: POLL_BASE_MS,
+        _badgeAt: 0,
         _pushRepollTimer: null,
         _pollBc: null,
         _pollLeader: false,
@@ -596,11 +599,16 @@ export default function chatBase(scope) {
         },
 
         async _pollDigest(force = false) {
-            const shared = !force && this._pollBc && !this._pollLeader && Date.now() - this._sharedAt < this._pollIntervalMs * SHARED_DIGEST_FACTOR;
+            const shared = !force && this._pollBc && !this._pollLeader && Date.now() - this._sharedAt < Math.max(this._pollIntervalMs, this._signalHealthy?.() ? SOCKET_IDLE_POLL_MS : 0) * SHARED_DIGEST_FACTOR;
             if (shared) return this._sharedDigest;
             const digest = await this.$wire.pollDigest();
             this._pollBc?.postMessage({ digest, key: this._pollKey() });
             return digest;
+        },
+
+        _badgeDue(pulse, force, appliedBv) {
+            if (force || !pulse || pulse.bv == null || pulse.bv !== appliedBv) return true;
+            return Date.now() - this._badgeAt >= BADGE_RECOUNT_MS;
         },
 
         _pulseActive() {
@@ -625,7 +633,7 @@ export default function chatBase(scope) {
                 const data = await response.json();
                 if (!response.ok || data?.ok !== true || data.room !== room || typeof data.sv !== 'string' || typeof data.rv !== 'string' || typeof data.ty !== 'string') throw new Error('pulse');
                 if (stale()) return false;
-                const pulse = { sv: data.sv, rv: data.rv, ty: data.ty, room };
+                const pulse = { sv: data.sv, rv: data.rv, ty: data.ty, bv: typeof data.bv === 'string' ? data.bv : null, room };
                 this._pollBc?.postMessage({ pulse, key: this._pollKey() });
                 return pulse;
             } catch {
@@ -689,6 +697,11 @@ export default function chatBase(scope) {
                 if (pulse === false) return;
                 if (pulse && !force && applied && this._pulseGap(pulse, applied)) this._signalMissed?.();
 
+                if (!document.hidden && this._badgeDue(pulse, force, applied?.bv)) {
+                    this._badgeAt = Date.now();
+                    window.Livewire?.dispatch('messaging-poll');
+                }
+
                 let d;
                 let sidebarDue;
                 let threadDue = true;
@@ -723,6 +736,7 @@ export default function chatBase(scope) {
                         sv: sideRes.status === 'rejected' ? keep('sv') : pulse.sv,
                         rv: threadFailed ? keep('rv') : pulse.rv,
                         ty: threadFailed ? keep('ty') : pulse.ty,
+                        bv: pulse.bv,
                     };
                 } else if (open) {
                     await this._refreshThread();
@@ -761,7 +775,6 @@ export default function chatBase(scope) {
                 return;
             }
             this._pollInFlight = true;
-            if (!document.hidden) window.Livewire?.dispatch('messaging-poll');
             try {
                 await this._pollTick(force);
             } finally {
@@ -897,7 +910,7 @@ export default function chatBase(scope) {
         _schedulePollTick() {
             const pulse = this._pulseActive();
             const spread = document.hidden ? POLL_JITTER_HIDDEN : pulse ? PULSE_JITTER : POLL_JITTER;
-            const base = document.hidden && this.$store?.push?.live ? SAFETY_POLL_MS : pulse ? (this._signalHealthy?.() ? PULSE_VERIFY_MS : PULSE_MS) : this._pollIntervalMs;
+            const base = document.hidden && this.$store?.push?.live ? SAFETY_POLL_MS : pulse ? (this._signalHealthy?.() ? PULSE_VERIFY_MS : PULSE_MS) : !document.hidden && this._signalHealthy?.() ? SOCKET_IDLE_POLL_MS : this._pollIntervalMs;
             const delay = base * (1 - spread / 2 + Math.random() * spread);
             clearTimeout(this._timer);
             this._timer = setTimeout(() => {

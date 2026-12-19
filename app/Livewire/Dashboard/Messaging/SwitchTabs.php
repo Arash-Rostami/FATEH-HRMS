@@ -24,7 +24,13 @@ class SwitchTabs extends Component
     #[On('messaging-poll')]
     public function refreshCounts(): void
     {
+        $before = [$this->contactsUnread, $this->channelsUnread];
+
         $this->loadCounts();
+
+        if ($before === [$this->contactsUnread, $this->channelsUnread]) {
+            $this->skipRender();
+        }
     }
 
     public function render()

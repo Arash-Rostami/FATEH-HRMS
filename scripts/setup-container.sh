@@ -37,7 +37,7 @@ listen = /run/php/php8.4-fpm.sock
 listen.owner = office-bms
 listen.group = office-bms
 pm = dynamic
-pm.max_children = 30
+pm.max_children = 45
 pm.start_servers = 10
 pm.min_spare_servers = 8
 pm.max_spare_servers = 15
@@ -65,6 +65,7 @@ max_input_time=300
 max_execution_time=120
 EOF
 cp /etc/php/$PHPV/fpm/conf.d/99-tuning.ini $APP/chabok-php.ini
+for d in fpm cli; do echo 'pcov.enabled=0' > /etc/php/$PHPV/$d/conf.d/99-pcov.ini; done
 
 cat > /etc/supervisor/conf.d/laravel-worker.conf << 'EOF'
 [program:laravel-worker]
@@ -77,6 +78,60 @@ user=office-bms
 stopwaitsecs=60
 redirect_stderr=true
 stdout_logfile=/var/www/html/storage/logs/worker.log
+EOF
+
+cat > /usr/local/bin/fateh-watchdog.sh << 'EOF'
+#!/bin/bash
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+exec </dev/null >/dev/null 2>&1
+LOG=/var/log/fateh-watchdog.log
+LOCK=/run/fateh-maint.lock
+ask() { curl -s -o /dev/null --noproxy '*' --connect-timeout 2 -m 8 "http://127.0.0.1$1"; }
+web() { ask /site.webmanifest; }
+up() { ask /up; }
+if [ "$1" = "--recover" ]; then
+  web && up && exit 76
+  timeout -k 5 20 php-fpm8.4 -t || exit 1
+  timeout -k 5 60 service php8.4-fpm restart
+  if ! web; then
+    timeout -k 5 20 apache2ctl configtest || exit 1
+    timeout -k 5 60 service apache2 restart || web || { pkill -9 -x apache2; timeout 30 service apache2 start; }
+  fi
+  exit 0
+fi
+n=0
+good=0
+sleep 60
+while sleep 30; do
+  if web && up; then
+    good=$((good + 1))
+    [ $good -ge 20 ] && n=0
+    continue
+  fi
+  good=0
+  sleep 10
+  web && up && continue
+  io=$(tr '\n' ' ' < /proc/pressure/io)
+  flock -n -E 75 -o $LOCK "$0" --recover
+  rc=$?
+  [ $rc = 75 ] || [ $rc = 76 ] && continue
+  n=$((n+1))
+  sleep 20
+  if web && up; then r=recovered; else r="STILL DOWN"; fi
+  ( echo "$(date '+%F %T') site hung, restart $n: $r. io: $io" >> $LOG ) &
+  if [ $n -ge 3 ]; then sleep 600; else sleep 70; fi
+done
+EOF
+chmod 755 /usr/local/bin/fateh-watchdog.sh
+cat > /etc/supervisor/conf.d/watchdog.conf << 'EOF'
+[program:watchdog]
+command=/usr/local/bin/fateh-watchdog.sh
+autostart=true
+autorestart=true
+user=root
+redirect_stderr=true
+stdout_logfile=/dev/null
+stdout_logfile_maxbytes=0
 EOF
 
 if grep -qs '^BROADCAST_CONNECTION=reverb' .env; then
@@ -131,16 +186,21 @@ RequestReadTimeout header=20-60,minrate=250 body=30,minrate=250
 EOF
 cat > /etc/apache2/conf-available/zz-fateh-workers.conf << 'EOF'
 <IfModule mpm_event_module>
-ServerLimit 3
-StartServers 1
+ServerLimit 12
+StartServers 2
 ThreadsPerChild 25
 MinSpareThreads 25
-MaxSpareThreads 75
-MaxRequestWorkers 75
+MaxSpareThreads 250
+MaxRequestWorkers 200
+MaxConnectionsPerChild 0
 </IfModule>
 EOF
 a2enmod -q deflate headers expires >/dev/null
 a2enconf -q servername perf zz-fateh-workers >/dev/null
+mkdir -p /var/log/apache2
+if [ -L /var/log/apache2/error.log ]; then rm -f /var/log/apache2/error.log; fi
+[ -e /var/log/apache2/error.log ] || install -m 640 -o root -g adm /dev/null /var/log/apache2/error.log
+for f in access other_vhosts_access; do ln -sfn /dev/null /var/log/apache2/$f.log; done
 
 sed -i 's/^APP_DEBUG=.*/APP_DEBUG=false/; s/^LOG_LEVEL=.*/LOG_LEVEL=warning/' .env
 
@@ -161,11 +221,16 @@ as 'php artisan optimize:clear && php artisan optimize'
 
 pgrep -x supervisord >/dev/null || service supervisor start
 pgrep -x cron >/dev/null || service cron start
-[ -f $APP/scripts/fix-workers.sh ] && bash $APP/scripts/fix-workers.sh
-php-fpm$PHPV -t && service php$PHPV-fpm restart
-apache2ctl configtest && { service apache2 restart || apache2ctl start; }
+mkdir -p /run
+exec 9>>/run/fateh-maint.lock
+flock -w 180 9 || { echo "FATAL: a restart is already running (lock /run/fateh-maint.lock), wait 2 min and run again"; exit 1; }
+if [ -f "$APP/scripts/fix-workers.sh" ]; then bash "$APP/scripts/fix-workers.sh" 9>&-; fi
+php-fpm$PHPV -t 9>&- && apache2ctl configtest 9>&- || { echo "FATAL: config test failed, nothing was restarted"; exit 1; }
+service php$PHPV-fpm restart 9>&-
+service apache2 restart 9>&- || apache2ctl start 9>&-
 sleep 2
-curl -s -o /dev/null --max-time 8 http://localhost/ || { a2disconf -q zz-fateh-workers; service apache2 restart || apache2ctl start; echo "WARN: Apache did not answer; zz-fateh-workers disabled"; }
+curl -s -o /dev/null --max-time 8 http://localhost/ || { a2disconf -q zz-fateh-workers; apache2ctl configtest 9>&- && { service apache2 restart 9>&- || apache2ctl start 9>&-; }; echo "WARN: Apache did not answer; zz-fateh-workers disabled"; }
+flock -u 9
 supervisorctl reread >/dev/null; supervisorctl update >/dev/null; supervisorctl restart all
 
 echo "=== VERIFY ==="

@@ -741,7 +741,6 @@ class Main extends Component
                 }
             }
 
-            Cache::forget(TypingStore::dmKey((int) auth()->id(), $this->activeUserId));
             $this->composer->reset();
             $this->focusAnchorId = null;
             $this->focusOlder = 5;

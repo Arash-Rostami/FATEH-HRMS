@@ -731,7 +731,29 @@ describe('chatBase polling lifecycle', () => {
         c.stopPolling();
     });
 
-    test('_runPollTick announces every real tick as messaging-poll (the switcher badge rides it), stays silent while a tick is in flight, and tolerates a missing Livewire', async () => {
+    test('_badgeDue asks for the switcher recount on forced ticks, ticks without a pulse, a changed or missing badge version, and once a minute otherwise', () => {
+        vi.useFakeTimers();
+
+        try {
+            const c = pollable('contact');
+            c._badgeAt = Date.now();
+
+            expect(c._badgeDue({ bv: 'a' }, true, 'a')).toBe(true);
+            expect(c._badgeDue(null, false, 'a')).toBe(true);
+            expect(c._badgeDue({ bv: null }, false, 'a')).toBe(true);
+            expect(c._badgeDue({}, false, undefined)).toBe(true);
+            expect(c._badgeDue({ bv: 'b' }, false, 'a')).toBe(true);
+            expect(c._badgeDue({ bv: 'a' }, false, undefined)).toBe(true);
+            expect(c._badgeDue({ bv: 'a' }, false, 'a')).toBe(false);
+
+            vi.advanceTimersByTime(60000);
+            expect(c._badgeDue({ bv: 'a' }, false, 'a')).toBe(true);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    test('_runPollTick no longer announces messaging-poll itself (the tick decides), stays silent while a tick is in flight, and tolerates a missing Livewire', async () => {
         const c = pollable('contact');
         const dispatch = vi.fn();
         window.Livewire = { dispatch };
@@ -741,8 +763,8 @@ describe('chatBase polling lifecycle', () => {
         try {
             const firstCall = c._runPollTick(false);
             await c._runPollTick(false);
-            expect(dispatch).toHaveBeenCalledOnce();
-            expect(dispatch).toHaveBeenCalledWith('messaging-poll');
+            expect(c._pollTick).toHaveBeenCalledOnce();
+            expect(dispatch).not.toHaveBeenCalled();
 
             resolveFirst();
             await firstCall;
@@ -1645,6 +1667,28 @@ describe('chatBase _ringIncoming while the tab is hidden (background pop-up poll
 
         hidden = false;
         expect([range(0), range(1)]).toEqual([27000, 33000]);
+
+        spy.mockRestore();
+        rand.mockRestore();
+    });
+
+    test('with a healthy socket and no room open the poll waits 60 s, otherwise it keeps the backed-off interval', () => {
+        const delays = [];
+        const spy = vi.spyOn(global, 'setTimeout').mockImplementation((_fn, ms) => { delays.push(ms); return 1; });
+        const rand = vi.spyOn(Math, 'random');
+        hidden = false;
+        const c = chatBase('contact');
+        c.$wire = createWireMock({ activeUserId: null });
+        c._pollIntervalMs = 10000;
+        const range = (r) => { rand.mockReturnValue(r); c._schedulePollTick(); return delays.at(-1); };
+
+        expect([range(0), range(1)]).toEqual([9000, 11000]);
+
+        c._signalHealthy = () => true;
+        expect([range(0), range(1)]).toEqual([54000, 66000]);
+
+        hidden = true;
+        expect([range(0), range(1)]).toEqual([7500, 12500]);
 
         spy.mockRestore();
         rand.mockRestore();

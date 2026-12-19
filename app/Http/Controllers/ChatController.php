@@ -14,10 +14,8 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpKernel\Exception\HttpException;
-use Throwable;
 
 class ChatController extends Controller
 {
@@ -72,14 +70,6 @@ class ChatController extends Controller
         try {
             $room = (int) $request->input('room');
             $message = app(self::SCOPES[$scope]['action'])->create((int) $user->id, $room, $body, null, [], false, (string) $request->input('cid'));
-
-            if ($message->wasRecentlyCreated) {
-                try {
-                    TypingStore::clear($scope, (int) $user->id, $room);
-                } catch (Throwable $e) {
-                    report($e);
-                }
-            }
         } catch (ModelNotFoundException) {
             return $this->fail('recipient', 'گیرنده در دسترس نیست.', 404);
         } catch (ClientIdConflictException) {
@@ -136,6 +126,7 @@ class ChatController extends Controller
             'sv' => $versions[$svKey],
             'rv' => $versions[$rvKey],
             'ty' => $versions[$tyKey] === '0' ? '0' : '1',
+            'bv' => $versions[$svKey] . ':' . PollDigestService::channelBadgeVersion($me),
             'room' => $room,
         ]);
     }
@@ -161,21 +152,10 @@ class ChatController extends Controller
         $room = (int) $room;
         $me = (int) $user->id;
 
-        $pluck = fn () => DB::table('channel_members')
-            ->join('channels', 'channels.id', '=', 'channel_members.channel_id')
-            ->whereNull('channels.deleted_at')
-            ->where('channel_members.user_id', $me)
-            ->pluck('channel_members.channel_id')
-            ->map(fn ($id) => (int) $id)
-            ->sort()
-            ->values()
-            ->all();
-
-        $ids = Cache::remember("ch:ids:{$me}", 30, $pluck);
+        $ids = PollDigestService::memberChannelIds($me);
 
         if (!in_array($room, $ids, true)) {
-            $ids = $pluck();
-            Cache::put("ch:ids:{$me}", $ids, 30);
+            $ids = PollDigestService::memberChannelIds($me, true);
 
             if (!in_array($room, $ids, true)) {
                 return $this->reply(['ok' => false, 'reason' => 'forbidden'], 403);
@@ -186,7 +166,8 @@ class ChatController extends Controller
         $rvKey = "ch:rv:{$room}";
         $meKey = "ch:me:{$me}";
         $tyKey = TypingStore::channelKey($room);
-        $cached = Cache::many([...$tvKeys, $rvKey, $meKey, $tyKey]);
+        $dmKey = "dm:sv:{$me}";
+        $cached = Cache::many([...$tvKeys, $rvKey, $meKey, $tyKey, $dmKey]);
         $version = fn (string $key): string => (string) ($cached[$key] ?? '0');
         $now = now()->timestamp;
         $typing = collect($cached[$tyKey] ?? [])
@@ -195,11 +176,14 @@ class ChatController extends Controller
             ->sort()
             ->values();
 
+        $sv = crc32(implode(',', $ids)) . ':' . crc32(implode(',', array_map($version, $tvKeys))) . ':' . $version($meKey);
+
         return $this->reply([
             'ok' => true,
-            'sv' => crc32(implode(',', $ids)) . ':' . crc32(implode(',', array_map($version, $tvKeys))) . ':' . $version($meKey),
+            'sv' => $sv,
             'rv' => $version("ch:tv:{$room}") . ':' . $version($rvKey),
             'ty' => $typing->isEmpty() ? '0' : (string) crc32($typing->implode(',')),
+            'bv' => $version($dmKey) . ':' . $sv,
             'room' => $room,
         ]);
     }
