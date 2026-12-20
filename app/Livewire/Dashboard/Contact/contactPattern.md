@@ -276,7 +276,7 @@ resources/js/components/alpine/main.js                 import + Alpine.data('con
 
 | Property | Contract |
 |---|---|
-| `MessageComposerForm $composer` | send form (body/attachments) — identical shape and gotcha to `Channel\Forms\ChannelMessageComposerForm`: attachments rule lives in `rules()` (needs `config('uploads.document')`, flat 10 MB for every type including video — email-redirect message above that), and `Main::send()`'s `catch (ValidationException)` needs `$this->setErrorBag($e->validator->errors())` or the error silently swallows into a toast only. See `Channel/channelPattern.md`'s `ChannelMessageComposerForm` entry for the full writeup. |
+| `MessageComposerForm $composer` | send form (body/attachments) — identical shape and gotcha to `Channel\Forms\ChannelMessageComposerForm`: attachments rule lives in `rules()` (needs `config('uploads.document')`, flat document-tier size (30 MB since 2026-12-20) for every type including video — email-redirect message above that), and `Main::send()`'s `catch (ValidationException)` needs `$this->setErrorBag($e->validator->errors())` or the error silently swallows into a toast only. See `Channel/channelPattern.md`'s `ChannelMessageComposerForm` entry for the full writeup. |
 | `EditMessageForm $edit` | edit form (editingBody) |
 | `#[Locked] ?int $activeUserId = null` | selected contact (the 1:1 peer); Locked = client can't set it directly, bypassing `selectContact()`'s visibility check (2026-09-12) |
 | `string $search = ''` | sidebar search |

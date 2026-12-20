@@ -202,10 +202,10 @@
                                 <x-ui.forms.textarea label="پاسخ خود را بنویسید…" name="taskReplyForm.body" wire:model.defer="taskReplyForm.body" rows="3" dir="auto"/>
 
                                 <x-ui.forms.attach wire:model="taskReplyForm.files"
-                                                   :accept="uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'opendoc')"
+                                                   :accept="uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'opendoc', 'text')"
                                                    :max-kb="config('uploads.document')"
                                                    :max-files="config('uploads.max_files.reply')"
-                                                   mimes="PDF، Word، Excel و تصویر"
+                                                   mimes="PDF، Word، Excel، تصویر و Markdown"
                                                    :files="$taskReplyForm->files"
                                                    :error="collect($errors->get('taskReplyForm.files*'))->flatten()->all()"
                                                    remove="removeReplyAttachment"

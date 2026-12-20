@@ -155,7 +155,7 @@
                    x-on:livewire-upload-finish="uploading = Math.max(0, uploading - 1)"
                    x-on:livewire-upload-error="uploading = Math.max(0, uploading - 1)"
                    x-on:livewire-upload-cancel="uploading = Math.max(0, uploading - 1)"
-                   accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.mp4,.webm,.mov"/>
+                   accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.mp4,.webm,.mov,.md,.txt"/>
 
             <div x-data="{ open: false, pos: {} }">
                 <button type="button" id="composer-tools-trigger"

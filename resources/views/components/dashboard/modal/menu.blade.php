@@ -228,7 +228,7 @@
                                 <template x-if="viewMode === 'grid'">
                                 <div class="contents">
                                 <div dir="rtl" class="overflow-hidden rounded-2xl w-full flex-1 flex flex-col" @wheel="handleWheel($event)">
-                                    <div class="flex transition-transform duration-300 ease-out will-change-transform flex-1"
+                                    <div class="flex transition-transform duration-300 ease-out flex-1"
                                          :style="`width: ${activePages.length * 100}%; transform: translateX(${activeIndex * (100 / activePages.length)}%)`">
 
                                         <template x-for="(pageItems, pIndex) in activePages" :key="pIndex">
@@ -268,7 +268,7 @@
                                                             </button>
 
                                                             <div class="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center bg-[color-mix(in_srgb,var(--md-sys-color-primary)_8%,var(--md-sys-color-surface))] border border-[color-mix(in_srgb,var(--md-sys-color-primary)_15%,transparent)] shadow-sm transition-all duration-200"
-                                                                 :class="[item.ai ? 'ai-halo !border-[color-mix(in_srgb,var(--ai-color)_25%,transparent)] ' + (item.disabled ? '' : 'group-hover:scale-110 group-hover:!bg-[var(--ai-color)] group-hover:!border-transparent group-hover:shadow-[0_4px_14px_color-mix(in_srgb,var(--ai-color)_45%,transparent)]') : '', item.ai ? '' : (item.disabled ? '' : 'group-hover:scale-110 group-hover:bg-[var(--md-sys-color-primary)] group-hover:shadow-[0_4px_14px_color-mix(in_srgb,var(--md-sys-color-primary)_35%,transparent)]'), pinEditMode ? 'animate-shiver' : '']">
+                                                                 :class="[item.ai ? 'ai-halo !border-[color-mix(in_srgb,var(--ai-color)_25%,transparent)] ' + (item.disabled ? '' : 'group-hover:!bg-[var(--ai-color)] group-hover:!border-transparent group-hover:shadow-[0_4px_14px_color-mix(in_srgb,var(--ai-color)_45%,transparent)]') : '', item.ai ? '' : (item.disabled ? '' : 'group-hover:bg-[var(--md-sys-color-primary)] group-hover:shadow-[0_4px_14px_color-mix(in_srgb,var(--md-sys-color-primary)_35%,transparent)]'), pinEditMode ? 'animate-shiver' : '']">
                                                                 <template x-if="item.ai">
                                                                     <span aria-hidden="true" :class="item.disabled ? '' : 'group-hover:text-[var(--md-sys-color-surface)]'" class="absolute top-1 left-1 z-10 material-symbols-rounded !text-[11px] text-[var(--ai-color)] transition-colors duration-200 pointer-events-none">auto_awesome</span>
                                                                 </template>

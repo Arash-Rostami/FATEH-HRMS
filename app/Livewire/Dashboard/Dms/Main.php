@@ -35,12 +35,12 @@ class Main extends Component
         'code' => 'code',
     ];
 
-    private ?array $parsedActiveFilterCache = null;
+    private const MAX_FILTERS = 20;
 
     #[Url(as: 'tab')]
     public string $activeTab = 'systematic';
     public string $search = '';
-    public string $activeFilter = 'all';
+    public array $activeFilter = [];
     public string $sort = 'updated';
     public string $sortDir = 'desc';
     public ?string $pendingFilter = null;
@@ -358,7 +358,7 @@ class Main extends Component
     {
         $this->activeTab = $this->validTab($tab);
         $this->search = "";
-        $this->activeFilter = "all";
+        $this->activeFilter = [];
         $this->pendingFilter = null;
         $this->dateBasis = 'updated';
         $this->fromYear = $this->fromMonth = $this->fromDay = $this->toYear = $this->toMonth = $this->toDay = null;
@@ -375,6 +375,17 @@ class Main extends Component
 
     public function updatedActiveFilter(): void
     {
+        $this->resetAndReload();
+    }
+
+    public function toggleFilter(string $token): void
+    {
+        $current = array_filter($this->activeFilter, 'is_string');
+
+        $this->activeFilter = in_array($token, $current, true)
+            ? array_values(array_filter($current, fn($t) => $t !== $token))
+            : array_slice([...$current, $token], 0, self::MAX_FILTERS);
+
         $this->resetAndReload();
     }
 
@@ -403,13 +414,18 @@ class Main extends Component
         return $this->applyTabFilter(DMS::visibleToUser());
     }
 
-    private function parsedActiveFilter(): array
+    private function selectedFilters(): array
     {
-        return $this->parsedActiveFilterCache ??= (function (): array {
-            $parts = explode('|', $this->activeFilter, 2);
+        $groups = [];
 
-            return [$parts[0] ?? '', $parts[1] ?? ''];
-        })();
+        foreach (array_slice($this->activeFilter, 0, self::MAX_FILTERS) as $token) {
+            if (is_string($token) && str_contains($token, '|')) {
+                [$key, $value] = explode('|', $token, 2);
+                $groups[$key][] = $value;
+            }
+        }
+
+        return $groups;
     }
 
     private function getBaseQuery(): Builder
@@ -440,17 +456,17 @@ class Main extends Component
                 });
             })
             ->when(
-                $this->activeFilter !== 'all' && $this->parsedActiveFilter()[0] === 'type',
-                function ($query) {
-                    [, $value] = $this->parsedActiveFilter();
-
-                    $query->where(fn($q) => $q
-                        ->whereJsonContains('extra->type', $value)
-                        ->orWhereJsonContains('extra->Type', $value)
-                        ->whereJsonContains('tags->type', $value, 'or')
-                        ->whereJsonContains('tags->Type', $value, 'or')
-                    );
-                }
+                $this->selectedFilters()['type'] ?? null,
+                fn($query, $values) => $query->where(function ($q) use ($values) {
+                    foreach ($values as $value) {
+                        $q->orWhere(fn($w) => $w
+                            ->whereJsonContains('extra->type', $value)
+                            ->orWhereJsonContains('extra->Type', $value)
+                            ->orWhereJsonContains('tags->type', $value)
+                            ->orWhereJsonContains('tags->Type', $value)
+                        );
+                    }
+                })
             )
             ->when($this->dateSpan(), fn($query, $span) => $query->whereBetween($span[0], [$span[1], $span[2]]))
             ->when($this->pendingFilter === 'receive', fn($query) => $query->whereNotIn('id', $this->confirmedDocs))
@@ -483,25 +499,28 @@ class Main extends Component
     {
         $query = $this->getBaseQuery();
 
-        if ($this->activeFilter === 'all' || $this->parsedActiveFilter()[0] === 'type') {
+        $tagGroups = array_diff_key($this->selectedFilters(), ['type' => true]);
+
+        if (!$tagGroups) {
             return $query->pluck('id')->all();
         }
-
-        [$key, $value] = $this->parsedActiveFilter();
-        $variants = array_unique([$key, ucfirst($key)]);
 
         $ids = [];
 
         foreach ($query->select(['id', 'tags'])->cursor() as $doc) {
-            if (self::tagMatches($doc->tags, $variants, $value)) {
-                $ids[] = $doc->id;
+            foreach ($tagGroups as $key => $values) {
+                if (!self::tagMatches($doc->tags, array_unique([$key, ucfirst($key)]), $values)) {
+                    continue 2;
+                }
             }
+
+            $ids[] = $doc->id;
         }
 
         return $ids;
     }
 
-    private static function tagMatches(?array $tags, array $variants, string $value): bool
+    private static function tagMatches(?array $tags, array $variants, array $values): bool
     {
         foreach ($variants as $variant) {
             $tagValue = $tags[$variant] ?? null;
@@ -510,8 +529,10 @@ class Main extends Component
                 continue;
             }
 
-            if (is_array($tagValue) ? in_array($value, $tagValue, true) : $tagValue === $value) {
-                return true;
+            foreach ($values as $value) {
+                if (is_array($tagValue) ? in_array($value, $tagValue, true) : $tagValue === $value) {
+                    return true;
+                }
             }
         }
 

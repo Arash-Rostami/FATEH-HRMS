@@ -20,7 +20,8 @@
     tabindex="0"
     role="button"
     aria-label="{{ $user->name }} — {{ $position }}"
-    x-on:click.stop="$dispatch('open-about-me', {{ \Illuminate\Support\Js::from($aboutPayload) }}); $wire.openAboutMe({{ $user->id }})"
+    data-about-profile="{{ json_encode($aboutPayload, JSON_INVALID_UTF8_SUBSTITUTE) }}"
+    x-on:click.stop="$dispatch('open-about-me', $el.dataset.aboutProfile)"
     x-on:keydown.enter.prevent="$el.click()"
     x-on:keydown.space.prevent="$el.click()"
     @class([

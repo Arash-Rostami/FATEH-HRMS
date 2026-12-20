@@ -1,4 +1,4 @@
-<div wire:loading.delay wire:target="togglePendingFilter,clearPendingFilter,confirmRead,incrementRead,sortBy,resetSort,switchTab,search,activeFilter,applyDateSpan,clearDateSpan,setDateBasis"
+<div wire:loading.delay wire:target="togglePendingFilter,clearPendingFilter,confirmRead,incrementRead,sortBy,resetSort,switchTab,search,activeFilter,toggleFilter,applyDateSpan,clearDateSpan,setDateBasis"
      class="absolute inset-0 z-50 flex items-center justify-center rounded-2xl bg-[var(--md-sys-color-surface)]/55 backdrop-blur-[1px]">
     <x-ui.loaders.spin-badge text="در حال به‌روزرسانی..."/>
 </div>

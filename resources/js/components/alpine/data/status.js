@@ -1,8 +1,23 @@
-const CORE_KEYS = new Set(['bio', 'movies', 'music', 'hobbies', 'food', 'sports']);
+const ABOUT_METADATA = [
+    { key: 'department', icon: 'domain' },
+    { key: 'division', icon: 'account_tree' },
+    { key: 'section', icon: 'view_module' },
+    { key: 'tenure', icon: 'schedule' },
+];
+const ABOUT_FIELDS = [
+    { key: 'movies', icon: 'movie', label: 'فیلم، سریال و تئاتر', tone: 'tertiary' },
+    { key: 'music', icon: 'headphones', label: 'موسیقی و پادکست', tone: 'secondary' },
+    { key: 'hobbies', icon: 'palette', label: 'سرگرمی‌ها و علایق', tone: 'primary', layout: 'md:col-span-2' },
+    { key: 'food', icon: 'restaurant', label: 'غذا و خوراکی', tone: 'gold' },
+    { key: 'sports', icon: 'directions_bike', label: 'ورزش و تفریح', tone: 'sage' },
+];
+const CORE_KEYS = new Set(['bio', ...ABOUT_FIELDS.map(field => field.key)]);
 const PAD = 56;
 const DRAG_THRESHOLD = 5;
 
 export default function status(view, wantsChart = false) {
+    let aboutRequest = 0;
+
     return {
         view,
         collapsed: {},
@@ -22,6 +37,7 @@ export default function status(view, wantsChart = false) {
         vBox: null,
         user: null,
         aboutMe: {},
+        aboutDetailsReady: false,
         tab: 'levels',
         structureSub: 'layout',
 
@@ -89,8 +105,62 @@ export default function status(view, wantsChart = false) {
             setTimeout(() => { this.user = null; }, 300);
         },
 
+        async openAboutMe(profile) {
+            const { user, aboutMe } = JSON.parse(profile);
+            const request = ++aboutRequest;
+            this.user = user;
+            this.aboutMe = aboutMe ?? {};
+            this.aboutDetailsReady = false;
+
+            await this.$nextTick();
+            if (request !== aboutRequest) return;
+
+            this.$wire.showAboutModal = true;
+
+            const loaded = await this.$wire.openAboutMe(user.id).catch(() => false);
+            if (request === aboutRequest) this.aboutDetailsReady = loaded === true;
+        },
+
+        get showAboutDetails() {
+            return this.aboutDetailsReady && this.user?.id === this.$wire.aboutMeUserId;
+        },
+
+        get aboutAvatars() {
+            return this.user ? [this.user] : [];
+        },
+
+        get aboutName() {
+            return this.user?.name || 'دربارهٔ همکار';
+        },
+
+        get aboutMetadata() {
+            return ABOUT_METADATA.filter(({ key }) => this.user?.[key]);
+        },
+
+        get aboutColors() {
+            const colors = this.user?.favoriteColors;
+            if (!Array.isArray(colors)) return [];
+
+            return colors.map(color => ({ color, style: { background: color } }));
+        },
+
         get extraKeys() {
             return Object.keys(this.aboutMe).filter(k => this.aboutMe[k] && !CORE_KEYS.has(k));
+        },
+
+        get aboutFields() {
+            const extras = this.extraKeys.map(key => ({ key, icon: 'edit_note', label: key.replaceAll('_', ' '), tone: 'neutral' }));
+            return [...ABOUT_FIELDS, ...extras].filter(({ key }) => this.aboutMe[key]);
+        },
+
+        get aboutEmpty() {
+            return !this.aboutMe.bio && this.aboutFields.length === 0;
+        },
+
+        aboutTone(tone) {
+            if (tone === 'gold' || tone === 'sage') return `--c:var(--tool-${tone}-color);--b:var(--tool-${tone}-bg);--f:var(--tool-${tone}-color)`;
+            if (tone === 'neutral') return '--c:var(--md-sys-color-outline-variant);--b:var(--md-sys-color-surface-variant);--f:var(--md-sys-color-on-surface-variant)';
+            return `--c:var(--md-sys-color-${tone});--b:var(--md-sys-color-${tone}-container);--f:var(--md-sys-color-on-${tone}-container)`;
         },
 
         onMouseDown(e) {

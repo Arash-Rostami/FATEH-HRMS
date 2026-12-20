@@ -118,7 +118,7 @@ class ResourceFormPresenter
                 fn(TemporaryUploadedFile $file): string => FileNamer::stored('resource', $file)
             )
             ->nullable()
-            ->helperText(__('resources/resource/strings.hints.image'))
+            ->helperText(__('resources/resource/strings.hints.image', ['mb' => uploadMb('image')]))
             ->columnSpanFull();
     }
 

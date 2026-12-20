@@ -54,10 +54,10 @@
                     <span class="block text-right text-[11px] font-bold uppercase tracking-widest text-[var(--md-sys-color-on-surface-variant)]/70 mb-2">پیوست (اختیاری)</span>
 
                     <x-ui.forms.attach wire:model="form.attachments"
-                                       :accept="uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet')"
+                                       :accept="uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'text')"
                                        :max-kb="config('uploads.document')"
                                        :max-files="config('uploads.max_files.form')"
-                                       mimes="PDF، Word، Excel و تصویر"
+                                       mimes="PDF، Word، Excel، تصویر و Markdown"
                                        :files="$form->attachments"
                                        :error="collect([...$errors->get('form.attachments*'), ...$errors->get('attachments*')])->flatten()->all()"
                                        remove="removeAttachment"

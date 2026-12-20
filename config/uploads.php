@@ -12,8 +12,8 @@
 
 return [
     'icon' => 1024,
-    'image' => 5120,
-    'document' => 10240,
+    'image' => 10240,
+    'document' => 30720,
     'video' => 97280,
     'launchpad' => 10240,
     'launchpad_total' => 51200,
@@ -29,6 +29,7 @@ return [
         'word' => 'doc,docx',
         'sheet' => 'xls,xlsx',
         'opendoc' => 'odt,ods',
+        'text' => 'md,txt',
         'archive' => 'zip,rar',
         'video' => 'mp4,webm,mov',
     ],

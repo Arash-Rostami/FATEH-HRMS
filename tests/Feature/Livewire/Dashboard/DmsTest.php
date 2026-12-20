@@ -187,7 +187,7 @@ class DmsTest extends TestCase
 
         Livewire::actingAs($reader)
             ->test(Main::class)
-            ->set('activeFilter', "type|{$typeA}")
+            ->set('activeFilter', ["type|{$typeA}"])
             ->assertHasNoErrors()
             ->assertSet('docIds', [$matching->id]);
     }
@@ -218,9 +218,53 @@ class DmsTest extends TestCase
 
         Livewire::actingAs($reader)
             ->test(Main::class)
-            ->set('activeFilter', "{$key}|{$valueA}")
+            ->set('activeFilter', ["{$key}|{$valueA}"])
             ->assertHasNoErrors()
             ->assertSet('docIds', [$matching->id]);
+    }
+
+    public function test_toggling_two_filters_of_one_group_shows_docs_of_either_and_toggling_again_removes_one(): void
+    {
+        $reader = $this->deptUser('PS', 'expert');
+        [$typeA, $typeB, $typeC] = ['نوع-' . uniqid(), 'نوع-' . uniqid(), 'نوع-' . uniqid()];
+
+        $make = fn(string $type) => DMS::factory()->create([
+            'status' => 'live', 'type' => true, 'owners' => ['ALL'], 'users' => [],
+            'extra' => ['type' => $type], 'tags' => [],
+        ]);
+        $a = $make($typeA);
+        $b = $make($typeB);
+        $make($typeC);
+
+        $component = Livewire::actingAs($reader)->test(Main::class)
+            ->call('toggleFilter', "type|{$typeA}")
+            ->call('toggleFilter', "type|{$typeB}")
+            ->assertSet('activeFilter', ["type|{$typeA}", "type|{$typeB}"]);
+
+        $this->assertEqualsCanonicalizing([$a->id, $b->id], $component->get('docIds'));
+
+        $component->call('toggleFilter', "type|{$typeA}")
+            ->assertSet('docIds', [$b->id]);
+    }
+
+    public function test_filters_from_different_groups_must_all_match(): void
+    {
+        $reader = $this->deptUser('PS', 'expert');
+        $key = 'برچسب-' . uniqid();
+        [$typeA, $typeB] = ['نوع-' . uniqid(), 'نوع-' . uniqid()];
+        [$tagA, $tagB] = ['مقدار-' . uniqid(), 'مقدار-' . uniqid()];
+
+        $make = fn(string $type, string $tag) => DMS::factory()->create([
+            'status' => 'live', 'type' => true, 'owners' => ['ALL'], 'users' => [],
+            'extra' => ['type' => $type], 'tags' => [$key => $tag],
+        ]);
+        $make($typeA, $tagA);
+        $both = $make($typeB, $tagB);
+        $make($typeB, $tagA);
+
+        Livewire::actingAs($reader)->test(Main::class)
+            ->set('activeFilter', ["type|{$typeB}", "{$key}|{$tagB}"])
+            ->assertSet('docIds', [$both->id]);
     }
 
     public function test_a_forged_active_tab_is_normalised_on_the_next_render(): void
@@ -282,10 +326,10 @@ class DmsTest extends TestCase
 
         $component = Livewire::actingAs($reader)
             ->test(Main::class)
-            ->set('activeFilter', "type|{$typeA}")
+            ->set('activeFilter', ["type|{$typeA}"])
             ->assertCount('docIds', 1);
 
-        $component->set('activeFilter', 'all')
+        $component->set('activeFilter', [])
             ->assertHasNoErrors();
 
         $this->assertGreaterThan(1, count($component->get('docIds')));
@@ -311,8 +355,8 @@ class DmsTest extends TestCase
             ->assertHasNoErrors()
             ->html();
 
-        $this->assertStringContainsString(":class=\"\$wire.activeFilter === " . Js::from('type|دستورالعمل'), $html);
-        $this->assertStringNotContainsString(":class=\"activeFilter === 'type|دستورالعمل'", $html);
+        $this->assertStringContainsString(":class=\"\$wire.activeFilter.includes(" . Js::from('type|دستورالعمل'), $html);
+        $this->assertStringNotContainsString(":class=\"activeFilter.includes('type|دستورالعمل'", $html);
     }
 
     public function test_updating_extra_files_persists_and_preserves_read_spine()
@@ -379,11 +423,11 @@ class DmsTest extends TestCase
         $itUser = $this->deptUser('IT', 'expert');
 
         Livewire::actingAs($psUser)->test(Main::class)
-            ->set('activeFilter', "type|{$t}")
+            ->set('activeFilter', ["type|{$t}"])
             ->assertSet('docIds', [$doc->id]);
 
         Livewire::actingAs($itUser)->test(Main::class)
-            ->set('activeFilter', "type|{$t}")
+            ->set('activeFilter', ["type|{$t}"])
             ->assertSet('docIds', [$doc->id]);
     }
 
@@ -398,11 +442,11 @@ class DmsTest extends TestCase
         $itUser = $this->deptUser('IT', 'expert');
 
         Livewire::actingAs($psUser)->test(Main::class)
-            ->set('activeFilter', "type|{$t}")
+            ->set('activeFilter', ["type|{$t}"])
             ->assertSet('docIds', [$doc->id]);
 
         Livewire::actingAs($itUser)->test(Main::class)
-            ->set('activeFilter', "type|{$t}")
+            ->set('activeFilter', ["type|{$t}"])
             ->assertSet('docIds', []);
     }
 
@@ -418,11 +462,11 @@ class DmsTest extends TestCase
         ]);
 
         Livewire::actingAs($owner)->test(Main::class)
-            ->set('activeFilter', "type|{$t}")
+            ->set('activeFilter', ["type|{$t}"])
             ->assertSet('docIds', [$doc->id]);
 
         Livewire::actingAs($other)->test(Main::class)
-            ->set('activeFilter', "type|{$t}")
+            ->set('activeFilter', ["type|{$t}"])
             ->assertSet('docIds', []);
     }
 
@@ -444,7 +488,7 @@ class DmsTest extends TestCase
         $reader = $this->deptUser('PS', 'expert');
 
         Livewire::actingAs($reader)->test(Main::class)
-            ->set('activeFilter', "type|{$t}")
+            ->set('activeFilter', ["type|{$t}"])
             ->assertSet('docIds', [$live->id]);
     }
 
@@ -482,9 +526,9 @@ class DmsTest extends TestCase
         $reader = $this->deptUser('PS', 'expert');
 
         Livewire::actingAs($reader)->test(Main::class)
-            ->set('activeFilter', "type|{$sysType}")
+            ->set('activeFilter', ["type|{$sysType}"])
             ->assertSet('docIds', [$sys->id])
-            ->set('activeFilter', "type|{$nonSysType}")
+            ->set('activeFilter', ["type|{$nonSysType}"])
             ->assertSet('docIds', []);
     }
 
@@ -504,9 +548,9 @@ class DmsTest extends TestCase
 
         Livewire::actingAs($reader)->test(Main::class)
             ->call('switchTab', 'non_systematic')
-            ->set('activeFilter', "type|{$nonSysType}")
+            ->set('activeFilter', ["type|{$nonSysType}"])
             ->assertSet('docIds', [$nonSys->id])
-            ->set('activeFilter', "type|{$sysType}")
+            ->set('activeFilter', ["type|{$sysType}"])
             ->assertSet('docIds', []);
     }
 
@@ -527,11 +571,11 @@ class DmsTest extends TestCase
 
         Livewire::actingAs($reader)->test(Main::class)
             ->set('search', 'zzz')
-            ->set('activeFilter', "type|{$sysType}")
+            ->set('activeFilter', ["type|{$sysType}"])
             ->call('switchTab', 'non_systematic')
             ->assertSet('activeTab', 'non_systematic')
             ->assertSet('search', '')
-            ->assertSet('activeFilter', 'all')
+            ->assertSet('activeFilter', [])
             ->assertSet('docIds', [$nonSys->id]);
     }
 
@@ -988,7 +1032,7 @@ class DmsTest extends TestCase
         ]);
 
         Livewire::actingAs($reader)->test(Main::class)
-            ->set('activeFilter', "{$key}|y")
+            ->set('activeFilter', ["{$key}|y"])
             ->assertSet('docIds', [$matching->id]);
     }
 
@@ -997,7 +1041,7 @@ class DmsTest extends TestCase
         $reader = $this->deptUser('PS', 'expert');
 
         Livewire::actingAs($reader)->test(Main::class)
-            ->set('activeFilter', 'type|' . uniqid())
+            ->set('activeFilter', ['type|' . uniqid()])
             ->assertSet('docIds', [])
             ->assertSet('hasMorePages', false)
             ->assertSeeHtml('wire:key="dms-empty-none"');

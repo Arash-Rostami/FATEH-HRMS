@@ -646,6 +646,7 @@ export default function channel() {
             this._msgViewportEl = null;
             this.showScrollFab = false;
             this.newBelow = 0;
+            this.sbBack = true;
             wire.set('mobileShowChat', false, false);
             wire.$island('messages').backToList().then(() => wire.$island('sidebar').refreshUnread());
         },

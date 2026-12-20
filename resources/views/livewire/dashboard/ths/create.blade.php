@@ -214,10 +214,10 @@
 
                     <div class="p-3">
                         <x-ui.forms.attach wire:model="ticket.files"
-                                           :accept="uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'opendoc')"
+                                           :accept="uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'opendoc', 'text')"
                                            :max-kb="config('uploads.document')"
                                            :max-files="config('uploads.max_files.reply')"
-                                           mimes="PDF، Word، Excel و تصویر"
+                                           mimes="PDF، Word، Excel، تصویر و Markdown"
                                            :files="$ticket->files"
                                            :error="collect($errors->get('ticket.files*'))->flatten()->all()"
                                            remove="removeTicketFile"

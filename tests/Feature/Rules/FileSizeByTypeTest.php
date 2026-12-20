@@ -22,8 +22,8 @@ class FileSizeByTypeTest extends TestCase
     {
         $rule = new FileSizeByType();
 
-        $this->assertFalse($this->fails($rule, UploadedFile::fake()->create('a.jpg', 5000, 'image/jpeg')));
-        $this->assertTrue($this->fails($rule, UploadedFile::fake()->create('a.jpg', 5121, 'image/jpeg')));
+        $this->assertFalse($this->fails($rule, UploadedFile::fake()->create('a.jpg', config('uploads.image') - 1, 'image/jpeg')));
+        $this->assertTrue($this->fails($rule, UploadedFile::fake()->create('a.jpg', config('uploads.image') + 1, 'image/jpeg')));
     }
 
     public function test_video_passes_under_the_video_tier_and_fails_over_it(): void
@@ -38,7 +38,7 @@ class FileSizeByTypeTest extends TestCase
     {
         $rule = new FileSizeByType();
 
-        $this->assertFalse($this->fails($rule, UploadedFile::fake()->create('a.pdf', 10000, 'application/pdf')));
-        $this->assertTrue($this->fails($rule, UploadedFile::fake()->create('a.pdf', 10241, 'application/pdf')));
+        $this->assertFalse($this->fails($rule, UploadedFile::fake()->create('a.pdf', config('uploads.document') - 1, 'application/pdf')));
+        $this->assertTrue($this->fails($rule, UploadedFile::fake()->create('a.pdf', config('uploads.document') + 1, 'application/pdf')));
     }
 }

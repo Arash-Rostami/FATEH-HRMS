@@ -16,7 +16,7 @@ class ReplyForm extends Form
     {
         return [
             'files' => 'nullable|array|max:' . config('uploads.max_files.reply'),
-            'files.*' => 'file|max:' . config('uploads.document') . '|mimes:' . uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'opendoc'),
+            'files.*' => 'file|max:' . config('uploads.document') . '|mimes:' . uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'opendoc', 'text'),
         ];
     }
 
@@ -33,7 +33,7 @@ class ReplyForm extends Form
             'files.max' => 'حداکثر ' . convertToPersian((string) config('uploads.max_files.reply')) . ' فایل می‌توانید ضمیمه کنید.',
             'files.*.file' => 'فایل ضمیمه باید معتبر باشد.',
             'files.*.max' => 'حجم فایل نباید بیشتر از ' . convertToPersian((string) intdiv((int) config('uploads.document'), 1024)) . ' مگابایت باشد.',
-            'files.*.mimes' => 'این نوع فایل پذیرفته نمی‌شود. از تصویر، PDF، سند Word یا ODT، یا فایل Excel یا ODS استفاده کنید.',
+            'files.*.mimes' => 'این نوع فایل پذیرفته نمی‌شود. از تصویر، PDF، Word یا ODT، Excel یا ODS، Markdown (md) یا txt استفاده کنید.',
         ];
     }
 }

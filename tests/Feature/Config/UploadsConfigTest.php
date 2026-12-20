@@ -59,6 +59,19 @@ class UploadsConfigTest extends TestCase
         }
     }
 
+    public function test_text_group_accepts_markdown_and_plain_text(): void
+    {
+        $this->assertSame(['md', 'txt'], $this->extensionSet(uploadMimes('text')));
+    }
+
+    public function test_upload_mb_follows_the_config_tier_in_persian_digits(): void
+    {
+        config(['uploads.document' => 30720, 'uploads.image' => 10240]);
+
+        $this->assertSame('۳۰', uploadMb('document'));
+        $this->assertSame('۱۰', uploadMb('image'));
+    }
+
     public function test_unknown_mime_group_throws(): void
     {
         $this->expectException(InvalidArgumentException::class);

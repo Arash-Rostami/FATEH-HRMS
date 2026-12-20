@@ -88,7 +88,7 @@ class OnboardingFormPresenter
                         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                     ])
                     ->columnSpanFull()
-                    ->helperText(__('resources/onboarding/strings.hints.guides_file'))
+                    ->helperText(__('resources/onboarding/strings.hints.guides_file', ['mb' => uploadMb('document')]))
                     ->maxSize(config('uploads.document'))
                     ->getUploadedFileNameForStorageUsing(
                         fn(TemporaryUploadedFile $file): string => FileNamer::stored('onboarding', $file)
@@ -172,7 +172,7 @@ class OnboardingFormPresenter
                     ->previewable()
                     ->directory('onboarding/video')
                     ->acceptedFileTypes(['video/*'])
-                    ->helperText(__('resources/onboarding/strings.hints.videos_file'))
+                    ->helperText(__('resources/onboarding/strings.hints.videos_file', ['mb' => uploadMb('video')]))
                     ->maxSize(config('uploads.video'))
                     ->getUploadedFileNameForStorageUsing(
                         fn(TemporaryUploadedFile $file): string => FileNamer::stored('onboarding', $file)

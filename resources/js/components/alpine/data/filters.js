@@ -35,7 +35,6 @@ export default (open, searchModel, activeConditionFn, clearActionFn) => ({
                     this.compact = false;
                 } else if (d > HIDE_DELTA) {
                     this.compact = true;
-                    this.showFilters = false;
                 } else if (d < SHOW_DELTA) {
                     this.compact = false;
                 }

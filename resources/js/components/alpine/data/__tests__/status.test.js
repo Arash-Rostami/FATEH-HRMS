@@ -158,6 +158,40 @@ describe('status card/dept state', () => {
             third: 'دیگری',
         };
         expect(s.extraKeys).toEqual(['custom_field', 'third']);
+        expect(s.aboutFields.map(field => field.label)).toEqual(['custom field', 'third']);
+    });
+
+    test('shows the latest About Me avatar immediately and hides details from an earlier request', async () => {
+        const s = makeStatus();
+        const responses = new Map();
+        s.$nextTick = () => Promise.resolve();
+        s.$wire = {
+            aboutMeUserId: null,
+            showAboutModal: false,
+            openAboutMe: vi.fn(id => new Promise(resolve => responses.set(id, resolve))),
+        };
+
+        const first = s.openAboutMe(JSON.stringify({ user: { id: 1, image: '/first.png' }, aboutMe: { bio: 'First' } }));
+        await Promise.resolve();
+        s.$wire.showAboutModal = false;
+        const second = s.openAboutMe(JSON.stringify({ user: { id: 2, image: '/second.png' } }));
+
+        expect(s.user.image).toBe('/second.png');
+        expect(s.aboutMe).toEqual({});
+        expect(s.$wire.showAboutModal).toBe(false);
+        await Promise.resolve();
+        expect(s.$wire.showAboutModal).toBe(true);
+
+        s.$wire.aboutMeUserId = 1;
+        responses.get(1)(true);
+        await first;
+        expect(s.aboutDetailsReady).toBe(false);
+        expect(s.showAboutDetails).toBe(false);
+
+        s.$wire.aboutMeUserId = 2;
+        responses.get(2)(true);
+        await second;
+        expect(s.showAboutDetails).toBe(true);
     });
 });
 

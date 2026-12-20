@@ -73,7 +73,7 @@ class PostFormPresenter
             ->image()
             ->imagePreviewHeight('160')
             ->columnSpanFull()
-            ->helperText(__('resources/post/strings.hints.image'));
+            ->helperText(__('resources/post/strings.hints.image', ['mb' => uploadMb('image')]));
     }
 
     public static function pinned(): Toggle

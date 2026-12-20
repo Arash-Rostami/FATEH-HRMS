@@ -4,6 +4,7 @@
     'icon' => 'person',
     'iconSize' => 'text-5xl',
     'alt' => 'profile-image',
+    'loading' => 'lazy',
     'inactive' => false,
     'size' => null,
     'online' => null,
@@ -52,18 +53,18 @@
 @endif
 @if ($image)
     <img
-        loading="lazy"
+        loading="{{ $loading }}"
         decoding="async"
         alt="{{ $alt }}"
         src="{{ $image->temporaryUrl() }}"
         {{ $attributes->merge(['class' => 'w-full h-full object-cover fade-in rounded-md' . ($inactive ? ' grayscale opacity-60' : '')]) }}
     >
-@elseif($existingImage)
+@elseif($existingImage || $attributes->has('x-bind:src'))
     <img
-        loading="lazy"
+        loading="{{ $loading }}"
         decoding="async"
         alt="{{ $alt }}"
-        src="{{ $existingImage }}"
+        @if($existingImage) src="{{ $existingImage }}" @endif
         {{ $attributes->merge(['class' => 'w-full h-full object-cover fade-in rounded-md' . ($inactive ? ' grayscale opacity-60' : '')]) }}
     >
 @else

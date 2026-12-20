@@ -315,15 +315,15 @@
             @unless($isReadOnly)
                 <div wire:key="taskboard-checklist-upload" class="contents">
                 <x-ui.forms.attach wire:model="form.attachments" x-bind:data-extra="existingAttachments.length"
-                                   :accept="uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet')"
+                                   :accept="uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'text')"
                                    :max-kb="config('uploads.document')"
                                    :max-files="config('uploads.max_files.form')"
-                                   mimes="PDF، Word، Excel و تصویر"
+                                   mimes="PDF، Word، Excel، تصویر و Markdown"
                                    :files="$form->attachments"
                                    :error="collect([...$errors->get('form.attachments*'), ...$errors->get('attachments*')])->flatten()->all()"
                                    remove="removeAttachment"
                                    clear="$set('form.attachments', [])" />
-                <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 mt-1">می‌توانید تا {{ convertToPersian((string) config('uploads.max_files.form')) }} فایل پیوست داشته باشید. فایل‌های قبلی هم در این تعداد حساب می‌شوند. حجم هر تصویر یا فایل PDF، Word و Excel حداکثر {{ convertToPersian((string) (config('uploads.document') / 1024)) }} مگابایت است. برای حذف فایل قبلی، آن را بردارید و تغییرات را ذخیره کنید.</p>
+                <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 mt-1">می‌توانید تا {{ convertToPersian((string) config('uploads.max_files.form')) }} فایل پیوست داشته باشید. فایل‌های قبلی هم در این تعداد حساب می‌شوند. حجم هر تصویر یا فایل PDF، Word، Excel و Markdown حداکثر {{ convertToPersian((string) (config('uploads.document') / 1024)) }} مگابایت است. برای حذف فایل قبلی، آن را بردارید و تغییرات را ذخیره کنید.</p>
 
                 </div>
             @endunless

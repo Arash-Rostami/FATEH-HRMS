@@ -61,7 +61,7 @@ class DmsFormPresenter
             )
             ->required()
             ->columnSpanFull()
-            ->helperText(__('resources/dms/strings.hints.file'));
+            ->helperText(__('resources/dms/strings.hints.file', ['mb' => uploadMb('document')]));
     }
 
     public static function extraFiles(): FileUpload

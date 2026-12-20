@@ -905,14 +905,14 @@ class ProfileTest extends TestCase
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
         Profile::factory()->create(['user_id' => $user->id]);
 
-        $file = UploadedFile::fake()->create('scan.pdf', 11000, 'application/pdf');
+        $file = UploadedFile::fake()->create('scan.pdf', 31000, 'application/pdf');
 
         $component = Livewire::actingAs($user)
             ->test(Documents::class)
             ->set('form.files.shenasnameh', $file)
             ->assertHasErrors(['form.files.shenasnameh']);
 
-        $this->assertStringContainsString('حجم فایل نباید بیشتر از ۱۰ مگابایت باشد.', $component->html());
+        $this->assertStringContainsString('حجم فایل نباید بیشتر از ۳۰ مگابایت باشد.', $component->html());
         $this->assertArrayNotHasKey('shenasnameh', $component->get('form.files') ?? []);
     }
 

@@ -48,7 +48,7 @@
                         </span>
                     </div>
 
-                    <h1 class="rich-colors mt-3 max-w-4xl text-xl font-black leading-tight tracking-tight text-white drop-shadow-[0_2px_18px_rgba(0,0,0,0.35)] sm:text-4xl">
+                    <h1 dir="rtl" class="rich-colors mt-3 max-w-4xl text-right text-xl font-black leading-tight tracking-tight text-white drop-shadow-[0_2px_18px_rgba(0,0,0,0.35)] sm:text-4xl">
                         {!! renderInline($selectedPost->title, 200) !!}
                     </h1>
                 </div>

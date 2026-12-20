@@ -4,7 +4,7 @@
 @endphp
 
 <div x-data="status()"
-     @open-about-me.window="user = $event.detail.user; aboutMe = $event.detail.aboutMe || {}; $wire.showAboutModal = true;">
+     x-on:open-about-me.window="openAboutMe($event.detail)">
 
     <x-ui.modals.action
         wire:model="showAboutModal"
@@ -19,28 +19,33 @@
                      style="background-image: radial-gradient(circle, var(--md-sys-color-on-primary-container) 1px, transparent 1px); background-size: 24px 24px;"></div>
 
                 <div class="relative flex min-w-0 items-center gap-3 sm:gap-4">
-                    @if($this->aboutMeUser)
-                        <div wire:key="status-about-avatar" class="shrink-0">
-                            <x-dashboard.user-avatar :user="$this->aboutMeUser" size="xl"/>
-                        </div>
-                    @endif
+                    <div class="relative shrink-0">
+                        <template x-for="selected in aboutAvatars" :key="selected.id">
+                            <x-ui.avatar size="xl" loading="eager" alt="" x-bind:src="selected.image"/>
+                        </template>
+                        @if($this->aboutMeUser)
+                            <div wire:key="status-about-avatar" x-show="showAboutDetails" x-cloak class="absolute inset-0">
+                                <x-dashboard.user-avatar :user="$this->aboutMeUser" size="xl"/>
+                            </div>
+                        @endif
+                    </div>
 
                     <div class="min-w-0 space-y-1.5">
                         <div class="flex flex-wrap items-center gap-2">
-                            <h3 class="truncate text-xl font-bold leading-tight tracking-tight" x-text="user?.name || 'دربارهٔ همکار'"></h3>
+                            <h3 class="truncate text-xl font-bold leading-tight tracking-tight" x-text="aboutName"></h3>
                         </div>
                         <div class="flex flex-wrap items-center gap-y-1 text-xs font-medium">
                             <span x-show="user?.position" class="{{ $meta }} text-sm font-semibold" x-text="user?.position"></span>
-                            <template x-for="o in [{ k: 'department', i: 'domain' }, { k: 'division', i: 'account_tree' }, { k: 'section', i: 'view_module' }, { k: 'tenure', i: 'schedule' }].filter(o => user?.[o.k])" :key="o.k">
+                            <template x-for="item in aboutMetadata" :key="item.key">
                                 <span class="{{ $meta }}">
-                                    <span class="material-symbols-rounded text-[14px] opacity-70" x-text="o.i"></span>
-                                    <span x-text="user[o.k]"></span>
+                                    <span class="material-symbols-rounded text-[14px] opacity-70" x-text="item.icon"></span>
+                                    <span x-text="user[item.key]"></span>
                                 </span>
                             </template>
-                            <span x-show="user?.favoriteColors?.length" class="{{ $meta }}">
+                            <span x-show="aboutColors.length" class="{{ $meta }}">
                                 <span class="material-symbols-rounded text-[14px] opacity-70">palette</span>
-                                <template x-for="c in user?.favoriteColors" :key="c">
-                                    <span class="h-3.5 w-3.5 rounded-full ring-1 ring-[var(--md-sys-color-on-primary-container)]/30" :style="{ background: c }" :title="c"></span>
+                                <template x-for="(item, index) in aboutColors" :key="index">
+                                    <span class="h-3.5 w-3.5 rounded-full ring-1 ring-[var(--md-sys-color-on-primary-container)]/30" :style="item.style" :title="item.color"></span>
                                 </template>
                             </span>
                         </div>
@@ -48,34 +53,17 @@
                 </div>
 
                 @if($this->aboutMeUser)
-                    <div wire:key="status-about-service-slot" class="relative w-full sm:w-auto">
+                    <div wire:key="status-about-service-slot" x-show="showAboutDetails" x-cloak class="relative w-full sm:w-auto">
                         @include('livewire.dashboard.tab.status.service-badges', ['badges' => $this->aboutMeUser->profile?->serviceBadges(), 'variant' => 'header'])
                     </div>
                 @endif
             </header>
 
-            <div class="p-4 text-[var(--md-sys-color-on-surface)] sm:p-6"
-                 x-data="{
-                    F: [
-                        { k: 'movies', i: 'movie', l: 'فیلم، سریال و تئاتر', t: 'tertiary' },
-                        { k: 'music', i: 'headphones', l: 'موسیقی و پادکست', t: 'secondary' },
-                        { k: 'hobbies', i: 'palette', l: 'سرگرمی‌ها و علایق', t: 'primary', w: true },
-                        { k: 'food', i: 'restaurant', l: 'غذا و خوراکی', t: 'gold' },
-                        { k: 'sports', i: 'directions_bike', l: 'ورزش و تفریح', t: 'sage' },
-                    ],
-                    list(extra, me) {
-                        return [...this.F, ...extra.map(k => ({ k, i: 'edit_note', l: k.replace(/_/g, ' '), t: 'neutral' }))].filter(f => me[f.k]);
-                    },
-                    tone(t) {
-                        if (t === 'gold' || t === 'sage') return `--c:var(--tool-${t}-color);--b:var(--tool-${t}-bg);--f:var(--tool-${t}-color)`;
-                        if (t === 'neutral') return '--c:var(--md-sys-color-outline-variant);--b:var(--md-sys-color-surface-variant);--f:var(--md-sys-color-on-surface-variant)';
-                        return `--c:var(--md-sys-color-${t});--b:var(--md-sys-color-${t}-container);--f:var(--md-sys-color-on-${t}-container)`;
-                    },
-                 }">
+            <div class="p-4 text-[var(--md-sys-color-on-surface)] sm:p-6">
                 <div class="flex flex-col gap-8">
 
                     @if($this->aboutMeDirectReports->isNotEmpty())
-                        <section class="space-y-4">
+                        <section wire:key="status-about-direct-reports" x-show="showAboutDetails" x-cloak class="space-y-4">
                             <div class="flex items-center gap-3">
                                 <div class="{{ $ico }}"><span class="material-symbols-rounded text-base">account_tree</span></div>
                                 <h4 class="text-sm font-bold text-[var(--md-sys-color-on-surface)]">زیرمجموعه‌ها</h4>
@@ -107,30 +95,30 @@
                         </div>
                     </section>
 
-                    <div x-show="list(extraKeys, aboutMe).length" class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        <template x-for="f in list(extraKeys, aboutMe)" :key="f.k">
-                            <article :style="tone(f.t)" :class="f.w && 'md:col-span-2'"
+                    <div x-show="aboutFields.length" class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <template x-for="field in aboutFields" :key="field.key">
+                            <article :style="aboutTone(field.tone)" :class="field.layout"
                                      class="group relative overflow-hidden rounded-2xl bg-[var(--md-sys-color-surface)] p-5 shadow-sm transition-all duration-300">
                                 <x-ui.card-bar/>
                                 <div class="flex items-start gap-4">
                                     <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--b)] text-[var(--f)] transition-transform duration-300 group-hover:scale-105">
-                                        <span class="material-symbols-rounded font-fill text-xl" x-text="f.i"></span>
+                                        <span class="material-symbols-rounded font-fill text-xl" x-text="field.icon"></span>
                                     </div>
                                     <div class="min-w-0 flex-1">
-                                        <h5 class="mb-1 text-xs font-bold text-[var(--md-sys-color-on-surface-variant)]" x-text="f.l"></h5>
-                                        <p class="break-words text-sm font-medium leading-7 text-[var(--md-sys-color-on-surface)]" x-text="aboutMe[f.k]"></p>
+                                        <h5 class="mb-1 text-xs font-bold text-[var(--md-sys-color-on-surface-variant)]" x-text="field.label"></h5>
+                                        <p class="break-words text-sm font-medium leading-7 text-[var(--md-sys-color-on-surface)]" x-text="aboutMe[field.key]"></p>
                                     </div>
                                 </div>
                             </article>
                         </template>
                     </div>
 
-                    <div x-show="!aboutMe.bio && !list(extraKeys, aboutMe).length" x-cloak>
+                    <div x-show="aboutEmpty" x-cloak>
                         <x-ui.empty icon="contact_page" title="هنوز اطلاعاتی ثبت نشده است" description="این همکار هنوز بخش «درباره من» پروفایل خود را تکمیل نکرده است."/>
                     </div>
 
                     @if($this->aboutMeSkills->isNotEmpty())
-                        <section class="space-y-4">
+                        <section wire:key="status-about-skills" x-show="showAboutDetails" x-cloak class="space-y-4">
                             <div class="flex items-center gap-3">
                                 <div class="{{ $ico }}"><span class="material-symbols-rounded text-base">workspace_premium</span></div>
                                 <h4 class="text-sm font-bold text-[var(--md-sys-color-on-surface)]">مهارت‌ها</h4>

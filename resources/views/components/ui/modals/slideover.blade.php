@@ -19,6 +19,7 @@
 
         <div
             class="fixed inset-y-0 left-0 w-full {{ $maxWidth }} bg-[var(--md-sys-color-surface)] shadow-2xl flex flex-col border-r border-[var(--md-sys-color-outline-variant)]/20"
+            dir="rtl"
             x-show="{{ $show }}"
             x-transition:enter="animate-slide-from-left"
             x-transition:leave="animate-slide-to-left"

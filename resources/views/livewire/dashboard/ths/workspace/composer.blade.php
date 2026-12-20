@@ -60,10 +60,10 @@
 
         <x-ui.forms.attach compact wire:model="replyForm.files" title="پیوست"
                            button-class="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer transition-all hover:brightness-95 active:scale-90 bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-surface-variant)] disabled:opacity-60"
-                           :accept="uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'opendoc')"
+                           :accept="uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'opendoc', 'text')"
                            :max-kb="config('uploads.document')"
                            :max-files="config('uploads.max_files.reply')"
-                           mimes="PDF، Word، Excel و تصویر"
+                           mimes="PDF، Word، Excel، تصویر و Markdown"
                            :files="$replyForm->files"
                            :error="collect($errors->get('replyForm.files*'))->flatten()->all()" />
         <x-ui.buttons.form type="submit" variant="primary" size="icon" loading="postReply" aria-label="ارسال پاسخ" title="ارسال پاسخ"

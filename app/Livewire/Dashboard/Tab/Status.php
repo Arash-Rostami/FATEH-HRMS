@@ -153,16 +153,22 @@ class Status extends Component
         LogMissingSkillJob::dispatch($term);
     }
 
-    public function openAboutMe(int $userId): void
+    public function openAboutMe(int $userId): bool
     {
-        if (!User::query()->visibleOnBoard()->whereKey($userId)->exists()) {
-            return;
+        $previousId = $this->aboutMeUserId;
+        $this->aboutMeUserId = $userId;
+
+        if ($this->aboutMeUser === null) {
+            $this->aboutMeUserId = $previousId;
+            unset($this->aboutMeUser);
+
+            return false;
         }
 
-        $this->aboutMeUserId = $userId;
         $this->showAboutModal = true;
-
         unset($this->aboutMeSkills, $this->aboutMeDirectReports);
+
+        return true;
     }
 
     public function endorse(int $skillUserId, EndorseSkillAction $action): void

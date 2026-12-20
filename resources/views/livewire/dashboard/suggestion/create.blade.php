@@ -118,7 +118,7 @@
                 <x-ui.title icon="attach_file" title="فایل ضمیمه"/>
             </div>
 
-            <x-ui.forms.attach wire:model="form.attachment" input-id="suggestion-attachment" :multiple="false" :accept="uploadMimes('pdf', 'photo', 'webp')" mimes="PDF، JPG، PNG یا WebP" :max-kb="config('uploads.document')" :files="$this->form->attachment" remove="$set('form.attachment', null)" :preview="true" :error="$errors->get('form.attachment')"/>
+            <x-ui.forms.attach wire:model="form.attachment" input-id="suggestion-attachment" :multiple="false" :accept="uploadMimes('pdf', 'photo', 'webp', 'text')" mimes="PDF، JPG، PNG، WebP یا Markdown" :max-kb="config('uploads.document')" :files="$this->form->attachment" remove="$set('form.attachment', null)" :preview="true" :error="$errors->get('form.attachment')"/>
         </x-ui.forms.card>
 
         <x-ui.forms.card class="!p-0">

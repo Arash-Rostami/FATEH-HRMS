@@ -24,6 +24,13 @@ if (!function_exists('uploadMimes')) {
     }
 }
 
+if (!function_exists('uploadMb')) {
+    function uploadMb(string $tier): string
+    {
+        return convertToPersian((string) intdiv((int) config("uploads.{$tier}"), 1024));
+    }
+}
+
 if (!function_exists('convertToPersian')) {
     function convertToPersian(mixed $value): ?string
     {

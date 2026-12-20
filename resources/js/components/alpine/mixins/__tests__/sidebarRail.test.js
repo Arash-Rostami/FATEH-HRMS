@@ -9,6 +9,10 @@ describe('sidebarRailMixin', () => {
         ['contact', 'channel', 'project'].forEach(s => localStorage.removeItem(`sb-collapsed:${s}`));
     });
 
+    test('starts without the back-slide flag so the first mobile load never slides the list in', () => {
+        expect(bind('contact').sbBack).toBe(false);
+    });
+
     test('flips the collapsed flag, persists it per scope, and drops the slide class after the animation window', () => {
         vi.useFakeTimers();
         const c = bind('contact');

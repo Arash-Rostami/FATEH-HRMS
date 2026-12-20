@@ -48,10 +48,10 @@
           x-data="projectComposer(@entangle('activityComposer.body').live, @js($this->mentionCandidates->pluck('name')))"
           x-on:attach-busy="uploading = $event.detail.busy">
         <x-ui.forms.attach wire:model="activityComposer.files"
-                           :accept="uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'opendoc')"
+                           :accept="uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'opendoc', 'text')"
                            :max-kb="config('uploads.document')"
                            :max-files="config('uploads.max_files.reply')"
-                           mimes="PDF، Word، Excel و تصویر"
+                           mimes="PDF، Word، Excel، تصویر و Markdown"
                            :files="$activityComposer->files"
                            :error="collect($errors->get('activityComposer.files*'))->flatten()->all()"
                            remove="removeActivityAttachment"

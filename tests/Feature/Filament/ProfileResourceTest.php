@@ -132,6 +132,7 @@ class ProfileResourceTest extends TestCase
         $data = $this->validCreateData();
 
         Livewire::actingAs($admin)->test(CreateProfile::class)
+            ->assertSet('data.about_me', [])
             ->fillForm($data)
             ->call('create')
             ->assertHasNoFormErrors();
@@ -145,6 +146,9 @@ class ProfileResourceTest extends TestCase
             'degree' => 'graduate',
             'position' => 'employee',
         ]);
+
+        $profile = Profile::where('user_id', $data['user_id'])->firstOrFail();
+        $this->assertSame([], $profile->about_me ?? []);
     }
 
     public function test_create_profile_persists_catalog_favorite_colors()

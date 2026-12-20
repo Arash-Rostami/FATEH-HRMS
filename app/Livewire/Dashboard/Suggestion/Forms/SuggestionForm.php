@@ -44,7 +44,7 @@ class SuggestionForm extends Form
     protected function rules(): array
     {
         return [
-            'attachment' => 'nullable|file|mimes:' . uploadMimes('pdf', 'photo', 'webp') . '|max:' . config('uploads.document'),
+            'attachment' => 'nullable|file|mimes:' . uploadMimes('pdf', 'photo', 'webp', 'text') . '|max:' . config('uploads.document'),
             'departments.*' => ['string', 'distinct', Rule::in(Department::getCachedModels()->keys()->all())],
             'purpose.*' => ['string', 'distinct', Rule::in(array_keys(Suggestion::PURPOSES))],
             'rule.*' => ['string', 'distinct', Rule::in(array_keys(Suggestion::RULES))],
@@ -119,7 +119,7 @@ class SuggestionForm extends Form
             'priority.required' => 'انتخاب اولویت الزامی است.',
             'priority.in' => 'اولویت انتخابی معتبر نیست.',
             'attachment.file' => 'فایل انتخاب شده معتبر نیست.',
-            'attachment.mimes' => 'فقط PDF یا تصویر PNG، JPG، JPEG و WEBP انتخاب کنید.',
+            'attachment.mimes' => 'فقط PDF، تصویر PNG، JPG، JPEG و WEBP، یا فایل Markdown (md) انتخاب کنید.',
             'attachment.max' => 'حجم فایل باید حداکثر ' . convertToPersian((string) (config('uploads.document') / 1024)) . ' مگابایت باشد.',
             'feedbackTeam.in' => 'نظر واحد خود را از گزینه‌های فرم انتخاب کنید.',
             'feedback.*.in' => 'نظر هر واحد را از گزینه‌های فرم انتخاب کنید.',

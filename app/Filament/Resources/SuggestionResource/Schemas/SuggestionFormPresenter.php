@@ -36,7 +36,7 @@ class SuggestionFormPresenter
             ->getUploadedFileNameForStorageUsing(
                 fn(TemporaryUploadedFile $file): string => FileNamer::stored('suggestion', $file)
             )
-            ->helperText(__('resources/suggestion/strings.hints.attachment'))
+            ->helperText(__('resources/suggestion/strings.hints.attachment', ['mb' => uploadMb('document')]))
             ->columnSpanFull();
     }
 

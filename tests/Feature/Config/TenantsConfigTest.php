@@ -197,7 +197,7 @@ class TenantsConfigTest extends TestCase
             foreach (array_keys($tenant['modules'] ?? []) as $key) {
                 [$id, $view] = array_pad(explode(':', $key, 2), 2, null);
 
-                $unregistered = in_array($key, ['calculator', 'radio', 'stopwatch', 'password-reset', 'service-badges', 'auth:sibling', 'launchpad:sso', 'header-scene', 'contact:socket', 'channel:socket'], true);
+                $unregistered = in_array($key, ['calculator', 'radio', 'stopwatch', 'password-reset', 'service-badges', 'auth:sibling', 'launchpad:sso', 'header-scene', 'contact:socket', 'channel:socket', 'mcp'], true);
 
                 $this->assertTrue($modules->has($id) || $unregistered, "tenant '{$slug}' key '{$key}' is not a module id");
 

@@ -938,8 +938,8 @@
                 "fa": "برای مدارک اصلی پرسنلی، مانند کارت ملی، شناسنامه و مدرک تحصیلی، جای جداگانه‌ای برای بارگذاری فایل وجود دارد."
             },
             {
-                "en": "File validation engine (PDF, JPG, PNG up to 5MB) providing localized error messages, framed by a prominent compliance instructions banner.",
-                "fa": "اعتبارسنجی خودکار فرمت‌ها (PDF، JPG، PNG تا سقف ۵ مگابایت) با پیام‌های خطای فارسی و بنر راهنمای الزامات بارگذاری."
+                "en": "File validation engine (PDF, JPG, PNG) providing localized error messages, framed by a prominent compliance instructions banner.",
+                "fa": "اعتبارسنجی خودکار فرمت‌ها (PDF، JPG، PNG) با پیام‌های خطای فارسی و بنر راهنمای الزامات بارگذاری."
             },
             {
                 "en": "Supplementary document modal featuring client-side rendering and preemptive size checks, routing uploaded assets to secure browser tabs.",

@@ -42,8 +42,8 @@
                                bg-[var(--md-sys-color-primary)] flex items-center justify-center
                                shadow-sm hover:scale-110 transition-transform z-20"
                         title="درباره من"
-                        wire:click="openAboutMe({{ $user->id }})"
-                        x-on:click.stop="$dispatch('open-about-me', {{ \Illuminate\Support\Js::from($aboutPayload) }})">
+                        data-about-profile="{{ json_encode($aboutPayload, JSON_INVALID_UTF8_SUBSTITUTE) }}"
+                        x-on:click.stop="$dispatch('open-about-me', $el.dataset.aboutProfile)">
                         <span class="material-symbols-rounded text-white dark:text-[var(--md-sys-color-on-primary)] leading-none text-[12px]">auto_stories</span>
                     </button>
                 @endif

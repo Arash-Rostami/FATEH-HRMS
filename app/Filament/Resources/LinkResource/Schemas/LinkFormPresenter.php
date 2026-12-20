@@ -116,7 +116,7 @@ class LinkFormPresenter
             ->image()
             ->imagePreviewHeight('120')
             ->required()
-            ->helperText(__('resources/link/strings.hints.image'));
+            ->helperText(__('resources/link/strings.hints.image', ['mb' => uploadMb('image')]));
     }
 
     public static function imageDescription(): Textarea

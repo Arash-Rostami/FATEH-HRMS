@@ -15,6 +15,7 @@ export default function sidebarRailMixin(scope) {
     return {
         sbCollapsed: read(),
         sbSlide: false,
+        sbBack: false,
 
         toggleSidebar() {
             this.sbCollapsed = !this.sbCollapsed;

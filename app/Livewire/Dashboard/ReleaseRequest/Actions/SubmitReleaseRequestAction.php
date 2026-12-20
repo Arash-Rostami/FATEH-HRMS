@@ -83,7 +83,7 @@ class SubmitReleaseRequestAction
     {
         Validator::make(['attachments' => $form->attachments], [
             'attachments'   => 'array|max:' . config('uploads.max_files.form'),
-            'attachments.*' => 'file|max:' . config('uploads.document') . '|mimes:' . uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet'),
+            'attachments.*' => 'file|max:' . config('uploads.document') . '|mimes:' . uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'text'),
         ], [
             'attachments.max'     => __('resources/release_request/strings.validation.attachments.max_items', ['count' => convertToPersian((string) config('uploads.max_files.form'))]),
             'attachments.*.max'   => __('resources/release_request/strings.validation.attachments.max_size', ['mb' => convertToPersian((string) (config('uploads.document') / 1024))]),

@@ -44,6 +44,7 @@ class ProfileFormPresenter
 
         return Repeater::make('about_me')
             ->label(__('resources/profile/strings.form.about_me'))
+            ->defaultItems(0)
             ->schema([
                 TextInput::make('key')
                     ->label('کلید')
@@ -143,7 +144,7 @@ class ProfileFormPresenter
             ->reorderable(false)
             ->collapsed()
             ->columnSpanFull()
-            ->helperText(__('resources/profile/strings.hints.attachments'))
+            ->helperText(__('resources/profile/strings.hints.attachments', ['mb' => uploadMb('document')]))
             ->dehydrateStateUsing(fn(?array $state): array => array_values(array_filter(
                 $state ?? [],
                 fn(array $item): bool => filled($item['key'] ?? null) ||
@@ -436,7 +437,7 @@ class ProfileFormPresenter
             ->imagePreviewHeight('120')
             ->maxSize(config('uploads.image'))
             ->columnSpanFull()
-            ->helperText(__('resources/profile/strings.hints.image'));
+            ->helperText(__('resources/profile/strings.hints.image', ['mb' => uploadMb('image')]));
     }
 
     public static function insurance(): TextInput

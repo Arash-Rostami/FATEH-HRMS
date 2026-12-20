@@ -10,7 +10,7 @@
     'flex' => !$mobileShowChat,
     'md:flex w-full md:w-[320px] lg:w-[360px]',
     'bg-[var(--md-sys-color-surface)] border-l border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]'
-]) x-bind:class="{ 'hidden': $wire.mobileShowChat, 'flex': !$wire.mobileShowChat, 'animate-slide-from-left': !$wire.mobileShowChat && window.innerWidth < 768, 'sb-collapsed': sbCollapsed, 'animate-sidebar-slide': sbSlide }"
+]) x-bind:class="{ 'hidden': $wire.mobileShowChat, 'flex': !$wire.mobileShowChat, 'animate-slide-from-left': sbBack && !$wire.mobileShowChat && window.innerWidth < 768, 'sb-collapsed': sbCollapsed, 'animate-sidebar-slide': sbSlide }"
    aria-label="فهرست گروه‌ها" data-channel-count="{{ count($this->allChannelIds) }}" data-total-unread="{{ $totalUnread }}" data-newest-unread="{{ (int) $this->unreadMark->newest }}">
 
     <div class="flex-shrink-0 px-4 pt-4 pb-3">

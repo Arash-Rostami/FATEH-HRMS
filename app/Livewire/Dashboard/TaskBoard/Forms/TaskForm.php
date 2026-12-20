@@ -125,7 +125,7 @@ class TaskForm extends Form
                     }
                 },
             ],
-            'attachments.*' => 'file|max:' . config('uploads.document') . '|mimes:' . uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet'),
+            'attachments.*' => 'file|max:' . config('uploads.document') . '|mimes:' . uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'text'),
         ], [
             'attachments.*.max' => __('resources/task/strings.validation.attachments.max_size', ['mb' => convertToPersian((string) (config('uploads.document') / 1024))]),
             'attachments.*.mimes' => __('resources/task/strings.validation.attachments.mime_types'),

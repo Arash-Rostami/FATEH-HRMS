@@ -380,6 +380,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             this._msgViewportEl = null;
             this.showScrollFab = false;
             this.newBelow = 0;
+            this.sbBack = true;
             wire.set('mobileShowChat', false, false);
             wire.$island('messages').backToList().then(() => wire.$island('sidebar').refreshUnread());
         },

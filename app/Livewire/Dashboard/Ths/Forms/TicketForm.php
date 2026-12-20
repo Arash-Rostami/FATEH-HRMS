@@ -47,7 +47,7 @@ class TicketForm extends Form
         return [
             ...static::optionRules($this->targetDepartment, $this->requestType),
             'files' => 'nullable|array|max:' . config('uploads.max_files.reply'),
-            'files.*' => 'file|max:' . config('uploads.document') . '|mimes:' . uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'opendoc'),
+            'files.*' => 'file|max:' . config('uploads.document') . '|mimes:' . uploadMimes('photo', 'gif', 'legacy', 'webp', 'pdf', 'word', 'sheet', 'opendoc', 'text'),
         ];
     }
 
@@ -68,7 +68,7 @@ class TicketForm extends Form
             'files.max' => 'می‌توانید حداکثر ' . convertToPersian(config('uploads.max_files.reply')) . ' فایل پیوست کنید.',
             'files.*.file' => 'فایل پیوست خوانده نشد. دوباره آن را انتخاب کنید.',
             'files.*.max' => 'حجم فایل نباید بیشتر از ' . convertToPersian((string) intdiv((int) config('uploads.document'), 1024)) . ' مگابایت باشد.',
-            'files.*.mimes' => 'این نوع فایل پذیرفته نمی‌شود. تصویر، PDF، سند Word یا ODT، و فایل Excel یا ODS مجاز است.',
+            'files.*.mimes' => 'این نوع فایل پذیرفته نمی‌شود. تصویر، PDF، سند Word یا ODT، فایل Excel یا ODS، و فایل Markdown (md) یا متنی (txt) مجاز است.',
         ];
     }
 

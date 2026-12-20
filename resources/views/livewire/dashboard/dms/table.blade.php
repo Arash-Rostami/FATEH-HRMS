@@ -113,7 +113,7 @@
                                                 @foreach((array) $tagVal as $tag)
                                                     <button type="button"
                                                             title="نمایش برچسب‌های مشابه"
-                                                            wire:click="$set('activeFilter', @js(strtolower($key) . '|' . $tag))"
+                                                            wire:click="$set('activeFilter', [@js(strtolower($key) . '|' . $tag)])"
                                                             class="inline-flex w-max cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] transition-opacity hover:opacity-80 bg-[var(--md-sys-color-surface-container-highest)]">
                                                         <span class="material-symbols-rounded !text-[12px]">tag</span>
                                                         {{ $tag }}

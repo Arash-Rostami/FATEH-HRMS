@@ -60,6 +60,10 @@
             <p class="text-[11.5px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">برای ساخت یادآوری، نشانگر را روی ردیف سند ببرید و زنگ سمت چپ را بزنید. اگر سند یادآوری داشته باشد، زنگ همیشه دیده می‌شود و همان یادآوری را برای ویرایش باز می‌کند.</p>
         </div>
         <div class="flex items-start gap-2 px-1">
+            <span class="material-symbols-rounded text-[15px] mt-0.5 text-[var(--md-sys-color-on-surface-variant)] opacity-70">filter_alt</span>
+            <p class="text-[11.5px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">می‌توانید چند فیلتر را با هم انتخاب کنید. فیلترهای یک گروه، اسناد هر کدام را نشان می‌دهند و فیلترهای گروه‌های مختلف باید با هم برقرار باشند. برای برداشتن یک فیلتر، دوباره روی آن بزنید.</p>
+        </div>
+        <div class="flex items-start gap-2 px-1">
             <span class="material-symbols-rounded text-[15px] mt-0.5 text-[var(--md-sys-color-on-surface-variant)] opacity-70">event</span>
             <p class="text-[11.5px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">بازهٔ تاریخ را انتخاب کنید. برای دیدن اسناد بیشتر در همان بازه، «نمایش بیشتر» را بزنید.</p>
         </div>

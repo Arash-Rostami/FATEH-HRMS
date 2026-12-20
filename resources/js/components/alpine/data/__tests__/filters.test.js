@@ -109,7 +109,7 @@ describe('filters escape', () => {
 });
 
 describe('filters.init — scroll-driven compact/hide behavior', () => {
-    test('scrolling down past HIDE_DELTA (while already below the top) hides the filters and marks compact', async () => {
+    test('scrolling down past HIDE_DELTA (while already below the top) marks compact and leaves the filters open', async () => {
         setScrollY(100);
         const f = filters(true, 'search', null, null);
         f.$watch = vi.fn();
@@ -120,7 +120,7 @@ describe('filters.init — scroll-driven compact/hide behavior', () => {
         await new Promise((r) => setTimeout(r, 0));
 
         expect(f.compact).toBe(true);
-        expect(f.showFilters).toBe(false);
+        expect(f.showFilters).toBe(true);
         f.destroy();
     });
 

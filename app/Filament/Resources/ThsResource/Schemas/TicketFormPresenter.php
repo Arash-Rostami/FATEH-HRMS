@@ -94,7 +94,7 @@ class TicketFormPresenter
                     ->downloadable(),
             ])
             ->maxItems(config('uploads.max_files.reply'))
-            ->helperText(__('resources/ths/strings.hints.assignee_files'))
+            ->helperText(__('resources/ths/strings.hints.assignee_files', ['mb' => uploadMb('document')]))
             ->columnSpanFull();
     }
 
@@ -239,7 +239,7 @@ class TicketFormPresenter
             ])
             ->maxItems(config('uploads.max_files.reply'))
             ->disabledOn('edit')
-            ->helperText(__('resources/ths/strings.hints.requester_files'))
+            ->helperText(__('resources/ths/strings.hints.requester_files', ['mb' => uploadMb('document')]))
             ->columnSpanFull();
     }
 
