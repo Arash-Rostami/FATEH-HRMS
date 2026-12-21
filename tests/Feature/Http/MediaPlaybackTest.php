@@ -407,7 +407,10 @@ class MediaPlaybackTest extends TestCase
 
     public function test_a_first_play_flushes_the_menu_state_only_while_the_badge_is_lit(): void
     {
-        $stamp = fn (bool $lit) => Cache::put('menu_state:v'.StateService::version().':u'.$this->viewer->id, ['map' => ['media-controller' => $lit], 'revs' => []], 60);
+        $stamp = function (bool $lit) {
+            Cache::forever('menu_state:ugen:'.$this->viewer->id, 'play');
+            Cache::put('menu_state:v'.StateService::version().':gplay:u'.$this->viewer->id, ['map' => ['media-controller' => $lit], 'revs' => []], 60);
+        };
         $reset = function () {
             KnowledgeProgress::where('user_id', $this->viewer->id)->delete();
             DB::table('media')->where('id', $this->episode->id)->update(['duration_seconds' => null]);

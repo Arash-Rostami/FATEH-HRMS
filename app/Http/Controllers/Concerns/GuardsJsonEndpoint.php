@@ -18,7 +18,7 @@ trait GuardsJsonEndpoint
         $sessionToken = $request->hasSession() ? (string) $request->session()->token() : '';
 
         if ($token === '' || $sessionToken === '' || !hash_equals($sessionToken, $token)) {
-            return response()->json(['message' => 'نشست منقضی شده است.'], 419);
+            return response()->json(['message' => 'اعتبار ورود شما به پایان رسیده است.'], 419);
         }
 
         return null;

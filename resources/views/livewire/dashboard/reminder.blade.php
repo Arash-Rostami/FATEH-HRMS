@@ -6,6 +6,7 @@
         </div>
     @elseif($variant === 'corner')
         <button type="button" wire:click="open"
+                @unless($this->hasActiveReminder) data-tool-hide @endunless
                 aria-label="یادآوری‌ها"
                 @class([
                     'relative z-20 flex h-6 w-6 items-center justify-center rounded-lg transition-all duration-200 active:scale-95',
@@ -19,6 +20,7 @@
         </button>
     @elseif($variant === 'inline')
         <button type="button" wire:click="open"
+                @unless($this->hasActiveReminder) data-tool-hide @endunless
                 aria-label="یادآوری‌ها"
                 @class([
                     'relative w-6 h-6 p-0 rounded-lg flex items-center justify-center transition-all duration-200 active:scale-95',

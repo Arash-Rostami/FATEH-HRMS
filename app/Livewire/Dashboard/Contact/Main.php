@@ -643,6 +643,12 @@ class Main extends Component
         return $action->execute($editingId, (int) auth()->id(), $text, $this->editTimeLimit);
     }
 
+    #[Renderless]
+    public function aiEditQuota(): array
+    {
+        return messagingAiQuota('contact');
+    }
+
     public function selectContact(int $userId): void
     {
         if (!User::getCachedAllOptions()->has($userId)) return;

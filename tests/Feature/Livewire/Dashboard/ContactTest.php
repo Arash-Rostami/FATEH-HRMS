@@ -5,6 +5,7 @@ namespace Tests\Feature\Livewire\Dashboard;
 use App\Enums\PresenceStatus;
 use App\Jobs\ReconcileNudgeJob;
 use App\Livewire\Dashboard\Channel\Presentation\ChannelPresenter;
+use App\Livewire\Dashboard\Contact\Actions\EnhanceMessageAction;
 use App\Livewire\Dashboard\Contact\Actions\FetchContactsAction;
 use App\Livewire\Dashboard\Contact\Actions\ForceDeleteMessageAction;
 use App\Livewire\Dashboard\Contact\Actions\MarkMessagesAsReadAction;
@@ -69,13 +70,12 @@ class ContactTest extends TestCase
             ->assertDispatched('message-forwarded')
             ->assertSet('activeUserId', $peer->id)
             ->assertSet('composer.body', 'Unfinished reply')
-            ->assertSee('مشاهدهٔ گفتگو')
-            ->assertDontSee('رفتن به گفتگو');
+            ->assertDontSee('مشاهدهٔ گفتگو');
 
         $forwarded = Message::where('sender_id', $me->id)->where('recipient_id', $target->id)->sole();
         $this->assertSame("Please review\n\n" . ForwardMessageAction::HEADING . "\n\nForward this request", $forwarded->body);
         $this->assertNull($forwarded->read_at);
-        $component->assertSet('forwardResultUrl', route('contact', ['open' => $target->id, 'focus_msg' => $forwarded->id]));
+        $component->assertSet('isForwardOpen', false)->assertDispatched('toast');
 
         $component->call('forwardMessage');
         $this->assertSame(1, Message::where('sender_id', $me->id)->where('recipient_id', $target->id)->count());
@@ -1178,6 +1178,57 @@ class ContactTest extends TestCase
         $this->assertSame('b.jpg', $attachments[0]->getClientOriginalName());
     }
 
+    public function test_contact_clear_attachments_empties_the_staged_list_and_shows_the_button_only_above_three(): void
+    {
+        $me = User::factory()->create(['status' => 'active']);
+        $contact = User::factory()->create(['status' => 'active']);
+        $files = [];
+        foreach (['a', 'b', 'c', 'd'] as $n) {
+            $files[] = UploadedFile::fake()->image("$n.jpg");
+        }
+
+        $incoming = Message::create(['sender_id' => $contact->id, 'recipient_id' => $me->id, 'body' => 'Original message']);
+        $draft = str_repeat('a', 2001);
+
+        $component = Livewire::actingAs($me)
+            ->test(Main::class)
+            ->call('selectContact', $contact->id);
+
+        $renderComposer = fn () => implode('', $component->update(calls: [[
+            'method' => 'syncAttachments',
+            'params' => [],
+            'path' => '',
+            'metadata' => ['island' => ['name' => 'messages', 'mode' => 'morph']],
+        ]])->effects['islandFragments'] ?? []);
+
+        $component->set('composer.attachments', array_slice($files, 0, 3));
+        $this->assertCount(3, $component->get('composer.attachments'));
+        $this->assertFalse(str_contains($renderComposer(), 'wire:click="clearAttachments"'));
+
+        $component->set('composer.attachments', [$files[3]]);
+        $this->assertCount(4, $component->get('composer.attachments'));
+        $this->assertTrue(str_contains($renderComposer(), 'wire:click="clearAttachments"'));
+
+        $component->call('replyTo', $incoming->id)
+            ->set('composer.body', $draft)
+            ->set('composer.attachments', [
+                UploadedFile::fake()->image('e.jpg'),
+                UploadedFile::fake()->image('oversize.jpg')->size((int) config('uploads.document') + 1),
+            ])
+            ->call('send')
+            ->assertHasErrors(['composer.body', 'composer.attachments', 'composer.attachments.5'])
+            ->call('removeAttachment', 5)
+            ->assertHasErrors(['composer.attachments.5'])
+            ->call('clearAttachments');
+
+        $this->assertSame([], $component->instance()->composer->attachments);
+        $component->assertSet('composer.body', $draft)
+            ->assertSet('composer.replyToId', $incoming->id)
+            ->assertHasErrors(['composer.body'])
+            ->assertHasNoErrors(['composer.attachments', 'composer.attachments.5']);
+        $this->assertFalse(str_contains($renderComposer(), 'wire:click="clearAttachments"'));
+    }
+
     public function test_contact_download_attachment_rejects_non_participant(): void
     {
         $me = User::factory()->create(['status' => 'active']);
@@ -1787,6 +1838,16 @@ class ContactTest extends TestCase
             '/<footer wire:key="composer-active" data-room="\{\{ \$this->activeUserId \}\}" .*data-no-keep /',
             $source
         );
+    }
+
+    public function test_contact_composer_shows_the_upload_row_and_never_disables_the_attach_control(): void
+    {
+        $source = file_get_contents(resource_path('views/livewire/dashboard/contact/composer.blade.php'));
+
+        $this->assertStringContainsString("@include('livewire.dashboard.messaging.upload-progress')", $source);
+        $this->assertStringContainsString('x-on:livewire-upload-progress="uploadPct = $event.detail.progress"', $source);
+        $this->assertSame(1, substr_count($source, 'uploading > 0'));
+        $this->assertStringContainsString('wire:click="clearAttachments" x-bind:disabled="uploading > 0"', $source);
     }
 
     public function test_contact_message_search_results_empty_when_no_active_contact(): void
@@ -2761,6 +2822,34 @@ class ContactTest extends TestCase
             ->assertReturned(fn(array $data) => $data['answer'] === 'سلام، امیدوارم حالتون خوب باشه' && $data['error'] === null && str_contains((string) $data['meter'], 'سهمیهٔ امروز'));
 
         $this->assertSame(1, Message::quotaUsed($me->id));
+    }
+
+    public function test_enhance_draft_rewrites_an_unsent_text_and_charges_the_same_daily_quota(): void
+    {
+        $me = $this->aiUser();
+        Http::fake(['*' => Http::response($this->aiReply('سلام، امیدوارم حالتون خوب باشه'))]);
+
+        $this->actingAs($me);
+        $data = app(EnhanceMessageAction::class)->draft($me->id, 'salam khoobi');
+
+        $this->assertSame('سلام، امیدوارم حالتون خوب باشه', $data['answer']);
+        $this->assertNull($data['error']);
+        $this->assertSame(1, Message::quotaUsed($me->id));
+        $this->assertSame(0, Message::where('sender_id', $me->id)->count());
+    }
+
+    public function test_enhance_draft_rejects_empty_text_before_any_charge(): void
+    {
+        $me = $this->aiUser();
+        Http::fake();
+
+        $this->actingAs($me);
+        $data = app(EnhanceMessageAction::class)->draft($me->id, '   ');
+
+        $this->assertSame('question', $data['error']);
+        $this->assertSame('', $data['answer']);
+        Http::assertNothingSent();
+        $this->assertSame(0, Message::quotaUsed($me->id));
     }
 
     public function test_enhance_edit_keeps_latin_digits_and_urls_exactly_as_written(): void

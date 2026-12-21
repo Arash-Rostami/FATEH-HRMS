@@ -9,11 +9,11 @@
      x-transition:enter="animate-slide-fade-from-left"
      x-transition:leave="animate-slide-fade-to-left"
      x-on:click.outside="if (!$event.target.closest('.fancybox__dialog, .fancybox__container')) showInfo = false"
-     class="absolute inset-y-0 left-0 z-30 flex w-72 md:w-80 flex-col overflow-hidden rounded-xl border-r border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_50%,transparent)] bg-[var(--md-sys-color-primary-container)] shadow-[0_16px_48px_color-mix(in_srgb,var(--md-sys-color-shadow)_24%,transparent)]"
+     class="absolute inset-y-0 left-0 z-30 flex w-72 md:w-80 flex-col overflow-hidden rounded-xl border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)] bg-[var(--md-sys-color-surface)] shadow-[0_16px_48px_color-mix(in_srgb,var(--md-sys-color-shadow)_24%,transparent)]"
      role="dialog"
      aria-label="اطلاعات همکار">
 
-    <div class="flex flex-shrink-0 flex-col gap-3 border-b border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-low)_60%,transparent)] px-4 pt-3.5 pb-3">
+    <div class="flex flex-shrink-0 flex-col gap-3 px-4 pt-3.5 pb-3">
         <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
                 <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
@@ -39,8 +39,8 @@
     </div>
 
     <div x-show="!filesOpen" class="flex flex-1 min-h-0 flex-col gap-3 p-4 overflow-y-auto contact-scrollbar">
-        <div class="flex flex-col items-center gap-2.5 rounded-2xl bg-[var(--md-sys-color-surface)] p-4 text-center shadow-sm">
-            <div class="flex rounded-[28%] shadow-md ring-2 ring-[color-mix(in_srgb,var(--md-sys-color-primary)_20%,transparent)]">
+        <div class="flex flex-col items-center gap-2.5 px-2 pt-2 pb-3 text-center">
+            <div class="flex">
                 <x-dashboard.user-avatar :user="$contact" size="xl"/>
             </div>
             <div class="min-w-0 max-w-full">
@@ -51,12 +51,11 @@
             </div>
         </div>
 
-        <div class="space-y-2">
+        <div class="shrink-0 overflow-hidden rounded-xl bg-[var(--md-sys-color-surface-container-highest)]">
             @if($department)
-                <div class="flex items-center gap-3 rounded-xl px-3 py-2.5 bg-[var(--md-sys-color-surface-container-highest)]">
-                    <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
-                        <span class="material-symbols-rounded text-base" aria-hidden="true">apartment</span>
-                    </div>
+                <div wire:key="contact-info-department"
+                     @class(['flex items-center gap-3 px-3.5 py-2.5', 'border-b border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_25%,transparent)]' => $contact->email || $profile?->cellphone])>
+                    <span class="material-symbols-rounded text-[18px] text-[var(--md-sys-color-primary)]" aria-hidden="true">apartment</span>
                     <div class="min-w-0 flex-1">
                         <p class="text-[10px] text-[var(--md-sys-color-on-surface-variant)]">واحد سازمانی</p>
                         <p class="truncate text-xs font-bold text-[var(--md-sys-color-on-surface)]" title="{{ $department->tooltipLabel() }}">
@@ -67,10 +66,9 @@
             @endif
 
             @if($contact->email)
-                <div class="flex items-center gap-3 rounded-xl px-3 py-2.5 bg-[var(--md-sys-color-surface-container-highest)]">
-                    <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
-                        <span class="material-symbols-rounded text-base" aria-hidden="true">email</span>
-                    </div>
+                <div wire:key="contact-info-email"
+                     @class(['flex items-center gap-3 px-3.5 py-2.5', 'border-b border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_25%,transparent)]' => (bool) $profile?->cellphone])>
+                    <span class="material-symbols-rounded text-[18px] text-[var(--md-sys-color-primary)]" aria-hidden="true">email</span>
                     <div class="min-w-0 flex-1">
                         <p class="text-[10px] text-[var(--md-sys-color-on-surface-variant)]">ایمیل</p>
                         <p class="truncate text-xs font-bold text-[var(--md-sys-color-on-surface)]" dir="ltr" title="{{ $contact->email }}">
@@ -81,15 +79,23 @@
             @endif
 
             @if($profile?->cellphone)
-                <div class="flex items-center gap-3 rounded-xl px-3 py-2.5 bg-[var(--md-sys-color-surface-container-highest)]">
-                    <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
-                        <span class="material-symbols-rounded text-base" aria-hidden="true">phone</span>
-                    </div>
+                <div wire:key="contact-info-phone" class="flex items-center gap-3 px-3.5 py-2.5">
+                    <span class="material-symbols-rounded text-[18px] text-[var(--md-sys-color-primary)]" aria-hidden="true">phone</span>
                     <div class="min-w-0 flex-1">
                         <p class="text-[10px] text-[var(--md-sys-color-on-surface-variant)]">تلفن</p>
                         <p class="truncate text-xs font-bold text-[var(--md-sys-color-on-surface)]" dir="ltr">
                             {{ $profile->cellphone }}
                         </p>
+                    </div>
+                </div>
+            @endif
+
+            @if(contactAiOn())
+                <div wire:key="contact-info-ai-quota" class="flex items-center gap-3 px-3.5 py-2.5 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_25%,transparent)]">
+                    <span class="material-symbols-rounded text-[18px] text-[var(--ai-text)]" aria-hidden="true">auto_awesome</span>
+                    <div class="flex min-w-0 flex-1 items-center justify-between gap-2">
+                        <p class="shrink-0 text-[10px] text-[var(--md-sys-color-on-surface-variant)]">توکن هوش مصنوعی</p>
+                        <div wire:ignore x-init="$watch('showInfo', (v) => v && loadAiQuota())" x-html="aiQuota" class="shrink-0"></div>
                     </div>
                 </div>
             @endif

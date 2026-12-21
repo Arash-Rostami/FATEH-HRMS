@@ -1,9 +1,12 @@
 <?php
 
 use App\Enums\PresenceStatus;
+use App\Models\ChannelMessage;
+use App\Models\Message;
 use App\Models\Permission;
 use App\Services\Ai\AiClient;
 use App\Services\GreetingService;
+use App\Services\Messaging\MessageEnhancer;
 use App\Services\Template\Words\Quotes;
 use App\Services\Reservation\ValidationService;
 use App\Services\TenantService;
@@ -704,6 +707,23 @@ if (!function_exists('contactAiOn')) {
     function contactAiOn(): bool
     {
         return !tenantOff('contact:ai') && AiClient::isConfigured() && filled(config('ai.messaging.rules'));
+    }
+}
+
+if (!function_exists('messagingAiQuota')) {
+    function messagingAiQuota(string $scope): array
+    {
+        if (!($scope === 'channel' ? channelAiOn() : contactAiOn())) {
+            return ['meter' => '', 'out' => true];
+        }
+
+        $model = $scope === 'channel' ? ChannelMessage::class : Message::class;
+        $userId = (int) auth()->id();
+
+        return [
+            'meter' => app(MessageEnhancer::class)->meter($model, $userId),
+            'out' => $model::quotaUsed($userId) >= $model::quotaCap(),
+        ];
     }
 }
 

@@ -5,7 +5,6 @@ namespace App\Traits\Livewire;
 use App\Livewire\Dashboard\Messaging\Actions\ForwardMessageAction;
 use App\Models\Channel;
 use App\Models\ChannelMessage;
-use App\Models\Message;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Validation\ValidationException;
@@ -28,15 +27,13 @@ trait ForwardsMessages
     public array $forwardPreview = [];
     #[Locked]
     public int $forwardLimit = 30;
-    #[Locked]
-    public ?string $forwardResultUrl = null;
 
     abstract protected function forwardSourceType(): string;
 
     public function openForward(int $messageId, ForwardMessageAction $action): void
     {
         $source = $action->source($this->forwardSourceType(), $messageId);
-        $this->reset('forwardDestinationType', 'forwardDestinationId', 'forwardSearch', 'forwardNote', 'forwardLimit', 'forwardResultUrl');
+        $this->reset('forwardDestinationType', 'forwardDestinationId', 'forwardSearch', 'forwardNote', 'forwardLimit');
         $this->resetValidation(['forwardDestinationId', 'forwardNote', 'forwardMessage']);
         $this->forwardSourceId = $messageId;
         $this->forwardPreview = [
@@ -74,7 +71,7 @@ trait ForwardsMessages
     #[Computed]
     public function forwardCandidates(): array
     {
-        if (!$this->isForwardOpen || $this->forwardResultUrl) return [];
+        if (!$this->isForwardOpen) return [];
 
         $userId = (int) auth()->id();
         $query = $this->forwardDestinationType === 'contact'
@@ -89,7 +86,7 @@ trait ForwardsMessages
 
     public function forwardMessage(ForwardMessageAction $action): void
     {
-        if (!$this->isForwardOpen || !$this->forwardSourceId || $this->forwardResultUrl) return;
+        if (!$this->isForwardOpen || !$this->forwardSourceId) return;
 
         $this->resetValidation(['forwardDestinationId', 'forwardNote', 'forwardMessage']);
         $this->validate([
@@ -102,11 +99,9 @@ trait ForwardsMessages
         ]);
 
         try {
-            $message = $action->execute($this->forwardSourceType(), $this->forwardSourceId, $this->forwardDestinationType, $this->forwardDestinationId, $this->forwardNote);
-            $this->forwardResultUrl = route($message instanceof Message ? 'contact' : 'channels', [
-                'open' => $this->forwardDestinationId,
-                'focus_msg' => $message->id,
-            ]);
+            $action->execute($this->forwardSourceType(), $this->forwardSourceId, $this->forwardDestinationType, $this->forwardDestinationId, $this->forwardNote);
+            $this->isForwardOpen = false;
+            $this->dispatch('toast', message: 'پیام بازارسال شد.', type: 'success');
             $this->dispatch('message-forwarded')->self();
         } catch (ValidationException $e) {
             $this->setErrorBag($e->validator->errors());

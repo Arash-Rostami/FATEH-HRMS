@@ -162,6 +162,27 @@ describe('focus declutter single source', () => {
     })
 })
 
+describe('focus.hideTools', () => {
+    test('is true when either declutter or focus is on, false only when both are off', () => {
+        const s = freshStore()
+        expect(s.hideTools).toBe(false)
+
+        s.declutter = true
+        expect(s.hideTools).toBe(true)
+
+        s.declutter = false
+        s.active = true
+        expect(s.hideTools).toBe(true)
+
+        s.declutter = true
+        expect(s.hideTools).toBe(true)
+
+        s.declutter = false
+        s.active = false
+        expect(s.hideTools).toBe(false)
+    })
+})
+
 describe('focus.init', () => {
     test('mirrors active onto html.focus-on and the title prefix, and restores both when off', () => {
         let def = null

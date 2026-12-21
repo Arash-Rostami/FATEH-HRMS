@@ -43,9 +43,10 @@
                     </span>
                 @endif
                 @include('livewire.dashboard.messaging.sidebar-toggle', ['margin' => 'ms-0'])
-                <x-ui.modals.maximize-button size="rail" class="sb-fade md:hidden"/>
+                <x-ui.modals.maximize-button size="rail" class="sb-fade md:hidden" x-cloak alpineClass="$store.focus.hideTools ? '!hidden' : ''"/>
                 @if(count($channelList))
                     <button type="button"
+                            x-show="!$store.focus.hideTools" x-cloak
                             x-on:click="$store.sound.toggleAll('channel')"
                             :aria-pressed="$store.sound.isAllMuted('channel')"
                             :aria-label="$store.sound.isAllMuted('channel') ? 'روشن کردن صدای همهٔ گروه‌ها' : 'بی‌صدا کردن همهٔ گروه‌ها'"
@@ -55,7 +56,7 @@
                         <span class="material-symbols-rounded text-[14px]" x-text="$store.sound.isAllMuted('channel') ? 'volume_off' : 'volume_up'"></span>
                     </button>
                 @endif
-                <button type="button" x-show="$store.push.supported" x-cloak
+                <button type="button" x-show="$store.push.supported && !$store.focus.hideTools" x-cloak
                         x-on:click="$store.push.toggle('channel')"
                         :aria-pressed="$store.push.isEnabled('channel')"
                         :aria-label="$store.push.isEnabled('channel') ? 'غیرفعال کردن اعلان مرورگر' : 'فعال کردن اعلان مرورگر'"
@@ -79,7 +80,7 @@
     <div class="sb-fold flex-shrink-0 px-4 pt-2.5 pb-2 flex items-center gap-1.5">
         <div role="tablist" aria-label="فیلتر گروه‌ها" class="flex items-center gap-1.5">
             @foreach([['all','همه'],['unread','خوانده‌نشده']] as $f)
-                <button wire:click="setFilter('{{ $f[0] }}')" role="tab"
+                <button wire:click="setFilter('{{ $f[0] }}')" wire:loading.attr="disabled" wire:target="selectChannel,setFilter" role="tab"
                         aria-selected="{{ $filter === $f[0] ? 'true' : 'false' }}"
                         aria-controls="channel-list"
                     @class([ 'px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all duration-200',

@@ -275,6 +275,8 @@
                                             <div class="flex items-center gap-0.5 mt-1.5 -mb-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150">
                                                 @php($pinned = '$store.pinned.isPinned(' . (int) $entry['id'] . ", 'activity')")
                                                 <x-ui.buttons.form variant="tonal" size="sm-icon" icon="bookmark"
+                                                        x-show="!$store.focus.hideTools"
+                                                        x-cloak
                                                         @click="$store.pinned.togglePin({{ (int) $entry['id'] }}, 'activity')"
                                                         x-bind:class="{{ $pinned }} ? '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' : ''"
                                                         x-bind:aria-pressed="{{ $pinned }} ? 'true' : 'false'"
@@ -282,9 +284,13 @@
                                                         x-bind:title="{{ $pinned }} ? 'برداشتن نشان' : 'نشان کردن'"/>
 
                                                 <x-ui.buttons.form variant="tonal" size="sm-icon" icon="content_copy" title="کپی متن" aria-label="کپی متن"
+                                                        x-show="!$store.focus.hideTools"
+                                                        x-cloak
                                                         @click="copyText({{ Js::from(strip_tags($entry['body_html'] ?? '')) }}, 'متن نظر کپی شد')"/>
 
                                                 <x-ui.buttons.form variant="tonal" size="sm-icon" icon="link" title="کپی لینک" aria-label="کپی لینک"
+                                                        x-show="!$store.focus.hideTools"
+                                                        x-cloak
                                                         @click="copyText({{ Js::from(route('projects', ['open' => $activeProjectId, 'tab' => 'activity', 'focus_entry' => $entry['id']])) }}, 'لینک نظر کپی شد')"/>
 
                                                 @if($entry['can_modify'])

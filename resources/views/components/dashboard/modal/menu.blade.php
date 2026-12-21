@@ -1,21 +1,7 @@
-<template x-teleport="body">
-    <div x-show="menuOpen" x-cloak
-         x-layer="menuOpen" x-layer-close="closeMenu()"
-         x-transition:enter="animate-slide-down"
-         x-transition:leave="animate-slide-down-out"
-         @click.self="closeMenu"
-         @keydown.window="handleGlobalKeydown($event)"
-         class="dialog-fx fixed inset-0 z-[100] flex items-start justify-center pt-2 px-2 pb-2 sm:items-center sm:p-6 bg-[var(--md-sys-color-primary)]/60 max-lg:!hidden"
-         role="dialog"
-         aria-modal="true"
-         aria-labelledby="main-menu-title">
+@props(['body' => false])
 
-            <div class="dialog-card w-full h-[85dvh] sm:h-[680px] sm:max-h-[88vh] sm:w-[920px] sm:max-w-[95%] bg-[var(--md-sys-color-surface)] rounded-3xl modal-lift overflow-hidden flex flex-col"
-                 @click.stop
-                 @touchstart="touchStartX = $event.changedTouches[0].screenX; touchStartY = $event.changedTouches[0].screenY"
-                 @touchend="touchEndX = $event.changedTouches[0].screenX; touchEndY = $event.changedTouches[0].screenY; handleSwipe()">
-
-                <div dir="rtl" class="flex flex-col h-full min-h-0">
+@if($body)
+<div dir="rtl" class="flex flex-col h-full min-h-0">
 
                     <div class="px-4 sm:px-6 py-2 sm:py-5 bg-gradient-to-l from-[var(--md-sys-color-primary)] to-[color-mix(in_srgb,var(--md-sys-color-primary)_85%,transparent)] text-[var(--md-sys-color-on-primary)] border-b border-[color-mix(in_srgb,var(--md-sys-color-on-primary)_15%,transparent)] shrink-0 flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
@@ -278,7 +264,7 @@
                                                                 <span class="relative material-symbols-rounded text-[20px] sm:text-[22px] text-[var(--md-sys-color-primary)] transition-colors duration-200"
                                                                       :class="[item.aiIcon || item.disabled ? '' : 'group-hover:text-[var(--md-sys-color-on-primary)]', item.aiIcon ? '!text-[var(--ai-color)]' : '', item.ai && !item.disabled ? 'group-hover:!text-[var(--md-sys-color-surface)]' : '']"
                                                                       x-text="item.icon"></span>
-                                                                <template x-if="$store.menuBadges.on(item.id, @js($menuState)[item.id], @js($menuRevs)[item.id])">
+                                                                <template x-if="item.hasNotification">
                                                                     <x-ui.notification-badge />
                                                                 </template>
                                                                 <template x-if="item.disabled">
@@ -445,6 +431,26 @@
                     </div>
 
                 </div>
+@else
+<template x-teleport="body">
+    <div x-show="menuOpen" x-cloak
+         x-layer="menuOpen" x-layer-close="closeMenu()"
+         x-transition:enter="animate-slide-down"
+         x-transition:leave="animate-slide-down-out"
+         @click.self="closeMenu"
+         @keydown.window="handleGlobalKeydown($event)"
+         class="dialog-fx fixed inset-0 z-[100] flex items-start justify-center pt-2 px-2 pb-2 sm:items-center sm:p-6 bg-[var(--md-sys-color-primary)]/60 max-lg:!hidden"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="main-menu-title">
+
+            <div class="dialog-card w-full h-[85dvh] sm:h-[680px] sm:max-h-[88vh] sm:w-[920px] sm:max-w-[95%] bg-[var(--md-sys-color-surface)] rounded-3xl modal-lift overflow-hidden flex flex-col"
+                 @click.stop
+                 @touchstart="touchStartX = $event.changedTouches[0].screenX; touchStartY = $event.changedTouches[0].screenY"
+                 @touchend="touchEndX = $event.changedTouches[0].screenX; touchEndY = $event.changedTouches[0].screenY; handleSwipe()">
+
+                <x-dashboard.lazy.body name="menu" fill title="بارگذاری منو انجام نشد"/>
             </div>
         </div>
 </template>
+@endif

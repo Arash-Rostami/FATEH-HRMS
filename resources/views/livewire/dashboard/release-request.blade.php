@@ -17,7 +17,8 @@
         cancel-text="انصراف"
         :readonly="$activeTab === 'history'"
     >
-        <div class="modal-inner-card !w-full !max-w-none !p-5 md:!p-6 space-y-5" dir="rtl">
+        @if($show)
+        <div wire:key="release-request-modal-body" class="modal-inner-card !w-full !max-w-none !p-5 md:!p-6 space-y-5" dir="rtl">
 
             <div class="flex items-center justify-between gap-2"
                  x-data="{ uploading: false }"
@@ -233,10 +234,15 @@
             @endif
 
         </div>
+        @endif
     </x-ui.modals.action>
 
-    <x-ui.modals.dialog name="release-request-legend" title="راهنمای درخواست‌ها">
-        @include('livewire.dashboard.release-request.legend')
-    </x-ui.modals.dialog>
+    @if($show)
+        <div wire:key="release-request-legend-dialog" class="contents">
+            <x-ui.modals.dialog name="release-request-legend" title="راهنمای درخواست‌ها">
+                @include('livewire.dashboard.release-request.legend')
+            </x-ui.modals.dialog>
+        </div>
+    @endif
 
 </div>

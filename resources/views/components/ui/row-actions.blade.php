@@ -12,6 +12,7 @@
      :style="{ 'background-color': $store.tagged.tagBg(@js($id), @js($scope)) }"></div>
 <div class="sb-fade absolute top-1.5 end-1.5 z-10 flex items-center gap-1 pointer-events-none">
     <button type="button"
+            x-show="!$store.focus.hideTools" x-cloak
             x-on:click.stop="$store.pinned.togglePin(@js($id), @js($pinScope))"
             x-on:keydown.enter.stop
             x-on:keydown.space.stop
@@ -29,6 +30,7 @@
 
     @if($mute)
     <button type="button"
+            x-show="!$store.focus.hideTools" x-cloak
             x-on:click.stop="$store.sound.toggleMute(@js($id), @js($scope))"
             x-on:keydown.enter.stop
             x-on:keydown.space.stop
@@ -45,6 +47,7 @@
     @endif
 
     <button type="button"
+            x-show="!$store.focus.hideTools" x-cloak
             x-on:click.stop="tagOpen = !tagOpen"
             x-on:keydown.enter.stop
             x-on:keydown.space.stop
@@ -67,7 +70,7 @@
     @endif
 </div>
 
-<div x-show="tagOpen" x-cloak
+<div x-show="tagOpen && !$store.focus.hideTools" x-cloak
      x-on:click.outside="tagOpen = false"
      x-on:keydown.escape.window="tagOpen = false"
      class="absolute top-1.5 end-1.5 z-20 flex items-center gap-1 p-1 rounded-lg bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_40%,transparent)] shadow-lg">

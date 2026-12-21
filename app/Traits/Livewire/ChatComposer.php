@@ -27,6 +27,12 @@ trait ChatComposer
         $this->composer->attachments = array_values($attachments);
     }
 
+    public function clearAttachments(): void
+    {
+        $this->resetErrorBag(['composer.attachments', 'composer.attachments.*']);
+        $this->composer->attachments = [];
+    }
+
     #[Computed]
     public function groupedMessages(): array
     {

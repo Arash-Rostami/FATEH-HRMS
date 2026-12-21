@@ -31,13 +31,6 @@
 
                     <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-on-surface-variant)]">edit_note</span>
                     <span class="text-[11.5px] font-medium text-[var(--md-sys-color-on-surface-variant)] tracking-wide">نظر خود را بنویسید</span>
-
-                    @if(feedAiOn())
-                        <x-ui.buttons.form wire:key="feed-ai-suggest" variant="ai" size="sm"
-                                           class="ms-auto" loading="suggestReply({{ $feed?->id ?? 'null' }})"
-                                           wire:click="suggestReply({{ $feed?->id ?? 'null' }})"
-                                           title="پیشنهاد نظر؛ متن محرمانه وارد نکنید" aria-label="پیشنهاد هوشمند برای نظر">پیشنهاد</x-ui.buttons.form>
-                    @endif
                 </div>
 
                 {{-- Row 2: Textarea + Send --}}
@@ -46,18 +39,25 @@
                         <textarea
                             x-ref="commentInput"
                             wire:model="newComments.{{ $feed?->id ?? 'null' }}"
+                            @if(feedAiOn()) wire:loading.attr="readonly" wire:target="suggestReply({{ $feed?->id ?? 'null' }})" @endif
                             @keydown.enter.prevent="onEnter($event)"
                             @input="autoGrow($el)"
                             placeholder="نظر خود را بنویسید…"
                             rows="1"
-                            class="w-full bg-transparent border-none outline-none resize-none pl-8 pr-3 py-2.5 text-base md:text-[13px] leading-relaxed text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--md-sys-color-on-surface-variant)]/50 overflow-hidden"
+                            class="w-full bg-transparent border-none outline-none resize-none pl-8 {{ feedAiOn() ? 'pr-9' : 'pr-3' }} py-2.5 text-base md:text-[13px] leading-relaxed text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--md-sys-color-on-surface-variant)]/50 overflow-hidden"
                         ></textarea>
 
                         @if(feedAiOn())
+                            <x-ui.buttons.ai-corner wire:key="feed-ai-suggest" place="free" show="true" busy="false"
+                                                    class="top-1.5 start-1.5 z-10"
+                                                    loading="suggestReply({{ $feed?->id ?? 'null' }})"
+                                                    wire:click="suggestReply({{ $feed?->id ?? 'null' }})"
+                                                    x-bind:disabled="fullscreen"
+                                                    title="پیشنهاد نظر؛ متن محرمانه وارد نکنید" label="پیشنهاد هوشمند برای نظر"/>
                             <x-ui.loaders.ai-shimmer wire:loading wire:target="suggestReply({{ $feed?->id ?? 'null' }})" class="rounded-xl"/>
                         @endif
 
-                        <x-ui.forms.maximize-trigger class="top-2.5 left-0"/>
+                        <x-ui.forms.maximize-trigger class="top-2.5 left-0" wire:loading.attr="disabled" wire:target="suggestReply({{ $feed?->id ?? 'null' }})"/>
                         <x-ui.forms.maximize-overlay title="نظر شما" submit="onEnter({ shiftKey: false }); fullscreen = false"/>
                     </div>
 
@@ -67,7 +67,7 @@
                         type="button"
                         wire:click="addComment({{ $feed?->id ?? 'null' }})"
                         wire:loading.attr="disabled"
-                        wire:target="addComment"
+                        wire:target="addComment{{ feedAiOn() ? ', suggestReply(' . ($feed?->id ?? 'null') . ')' : '' }}"
                         title="ارسال نظر"
                         class="shrink-0 mx-2 mb-2 flex h-10 w-10 md:h-8 md:w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] hover:brightness-110 active:scale-90 transition-all duration-150 rotate-180"
                     >
@@ -196,11 +196,11 @@
                                 </button>
 
                                 @if(feedAiOn() && !$meta['isOwner'])
-                                    <x-ui.buttons.form wire:key="feed-ai-reply" variant="ai" size="sm"
-                                                       loading="suggestReply({{ $feed?->id ?? 'null' }}, {{ $comment->id }})"
-                                                       wire:click="suggestReply({{ $feed?->id ?? 'null' }}, {{ $comment->id }})"
-                                                       x-on:click="openReply({{ $comment->id }})"
-                                                       title="پیشنهاد پاسخ؛ متن محرمانه وارد نکنید" aria-label="پیشنهاد هوشمند برای پاسخ">پیشنهاد</x-ui.buttons.form>
+                                    <x-ui.buttons.ai-corner wire:key="feed-ai-reply" place="inline" show="true" busy="false"
+                                                            loading="suggestReply({{ $feed?->id ?? 'null' }}, {{ $comment->id }})"
+                                                            wire:click="suggestReply({{ $feed?->id ?? 'null' }}, {{ $comment->id }})"
+                                                            x-on:click="openReply({{ $comment->id }})"
+                                                            title="پیشنهاد پاسخ؛ متن محرمانه وارد نکنید" label="پیشنهاد هوشمند برای پاسخ"/>
                                 @endif
 
                                 @if($meta['isOwner'])
@@ -235,6 +235,7 @@
                                     rows="1"
                                     data-reply-input="{{ $comment?->id ?? 'null' }}"
                                     wire:model="replyComments.{{ $comment?->id ?? 'null' }}"
+                                    @if(feedAiOn()) wire:loading.attr="readonly" wire:target="suggestReply({{ $feed?->id ?? 'null' }}, {{ $comment?->id ?? 'null' }})" @endif
                                     @keydown.enter="onReplyEnter($event, {{ $feed?->id ?? 'null' }}, {{ $comment?->id ?? 'null' }})"
                                     x-effect="growOn($wire.get('replyComments.{{ $comment?->id ?? 'null' }}'), $el)"
                                     placeholder="پاسخ به {{ superClean($meta['user']?->name ?? 'کاربر') }}..."

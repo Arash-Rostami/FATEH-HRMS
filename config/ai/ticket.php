@@ -2,13 +2,15 @@
 
 return [
     'daily_cap' => (require __DIR__ . '/../ai.php')['gateway']['daily_cap'],
+    'model' => (require __DIR__ . '/../ai.php')['gateway']['fast_model'],
+    'extra' => ['chat_template_kwargs' => ['enable_thinking' => false]],
     'timeout' => 45,
     'connect_timeout' => 10,
     'down_for' => 30,
-    'max_output' => 2048,
+    'max_output' => 8192,
     'cooldown' => 3,
     'input_max' => 1500,
-    'no_refund' => ['blocked'],
+    'no_refund' => ['blocked', 'empty', 'too_large'],
     'subject_max' => 255,
     'description_max' => 5000,
     'rules' => <<<'RULES'

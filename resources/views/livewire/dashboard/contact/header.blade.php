@@ -146,19 +146,18 @@
     <div class="flex flex-shrink-0 items-center gap-1">
         @component('livewire.dashboard.messaging.header-actions', ['closeLabel' => 'بازگشت (بستن گفتگو)'])
             @slot('sound')
-                <button type="button"
+                <x-ui.buttons.form variant="tonal" size="sm-icon" class="max-md:!hidden"
                         x-on:click="$store.sound.toggleMute({{ $contactIdJs }}, 'contact')"
-                        :aria-pressed="$store.sound.isMuted({{ $contactIdJs }}, 'contact')"
-                        :aria-label="$store.sound.isMuted({{ $contactIdJs }}, 'contact') ? 'باصدا کردن' : 'بی‌صدا کردن'"
-                        :title="$store.sound.isMuted({{ $contactIdJs }}, 'contact') ? 'باصدا کردن' : 'بی‌صدا کردن'"
-                        class="h-8 w-8 items-center justify-center rounded-lg transition-all duration-150 active:scale-95"
-                        :class="[$store.sound.isMuted({{ $contactIdJs }}, 'contact')
-                            ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-sm'
-                            : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] hover:text-[var(--md-sys-color-on-surface)]',
+                        x-bind:aria-pressed="$store.sound.isMuted({{ $contactIdJs }}, 'contact')"
+                        x-bind:aria-label="$store.sound.isMuted({{ $contactIdJs }}, 'contact') ? 'باصدا کردن' : 'بی‌صدا کردن'"
+                        x-bind:title="$store.sound.isMuted({{ $contactIdJs }}, 'contact') ? 'باصدا کردن' : 'بی‌صدا کردن'"
+                        x-bind:class="[$store.sound.isMuted({{ $contactIdJs }}, 'contact')
+                            ? '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]'
+                            : '!bg-[var(--md-sys-color-surface-variant)] hover:!bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] hover:!text-[var(--md-sys-color-primary)] hover:!translate-y-0',
                             headerBtnClass(false)]">
                     <span class="material-symbols-rounded text-[18px] leading-none"
                           x-text="$store.sound.isMuted({{ $contactIdJs }}, 'contact') ? 'volume_off' : 'volume_up'"></span>
-                </button>
+                </x-ui.buttons.form>
             @endslot
 
             @slot('overflow')

@@ -8,8 +8,10 @@ use App\Models\ChannelMessage;
 use App\Models\Message;
 use App\Models\User;
 use Illuminate\Database\DatabaseTransactionsManager;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -91,6 +93,42 @@ class ChatControllerTest extends TestCase
     public function test_a_guest_is_rejected_on_send(): void
     {
         $this->postJson(route('chat.send'), ['room' => 1, 'body' => 'x', 'cid' => 'cid-aaaa-0001'])->assertUnauthorized();
+    }
+
+    public function test_rewrite_endpoint_guards_session_token_identity_and_shape_before_any_ai_work(): void
+    {
+        [$me] = $this->pair();
+        $body = ['_token' => 'tok', 'uid' => (string) $me->id, 'scope' => 'contact', 'room' => 0, 'text' => 'salam'];
+        $post = fn (array $over = []) => $this->actingAs($me)->withSession(['_token' => 'tok'])->postJson(route('chat.rewrite'), array_replace($body, $over));
+
+        $this->postJson(route('chat.rewrite'), $body)->assertUnauthorized();
+        $post(['_token' => 'bad'])->assertStatus(419);
+        $post(['uid' => '0'])->assertStatus(409)->assertJsonPath('reason', 'identity');
+        $post(['scope' => 'other'])->assertStatus(422);
+        $post(['scope' => 'channel', 'room' => 0])->assertStatus(422);
+        $post(['text' => ['x']])->assertStatus(422);
+    }
+
+    public function test_rewrite_endpoint_returns_the_ai_text_json_and_charges_the_quota_once(): void
+    {
+        [$me] = $this->pair();
+        config(['ai.gateway.key' => 'test-key', 'ai.gateway.url' => 'https://gateway.test/v1', 'ai.gateway.model' => 'Gemini-3-Flash-Preview', 'app.off' => []]);
+        Http::swap(new HttpFactory);
+        Http::fake(['*' => Http::response([
+            'choices' => [['finish_reason' => 'stop', 'message' => ['content' => json_encode(['answer' => 'سلام، حالتان خوب است؟'], JSON_UNESCAPED_UNICODE)]]],
+            'usage' => ['total_tokens' => 42],
+        ])]);
+        Cache::forget(Message::quotaKey($me->id));
+        $this->beforeApplicationDestroyed(fn () => Cache::forget(Message::quotaKey($me->id)));
+
+        $this->actingAs($me)->withSession(['_token' => 'tok'])
+            ->postJson(route('chat.rewrite'), ['_token' => 'tok', 'uid' => (string) $me->id, 'scope' => 'contact', 'room' => 0, 'text' => 'salam khoobi'])
+            ->assertOk()
+            ->assertHeader('Cache-Control')
+            ->assertJsonPath('answer', 'سلام، حالتان خوب است؟')
+            ->assertJsonPath('error', null);
+
+        $this->assertSame(1, Message::quotaUsed($me->id));
     }
 
     public function test_a_uid_mismatch_is_a_409_identity(): void

@@ -72,6 +72,7 @@ class MessageEnhancerTest extends TestCase
         $this->assertStringContainsString('سهمیهٔ امروز', $result['meter']);
         $this->assertSame(1, ChannelMessage::quotaUsed(self::USER));
         $this->assertSame(0, Message::quotaUsed(self::USER));
+        $this->assertFalse($result['out']);
         Http::assertSent(fn ($request) => $request['response_format']['json_schema']['name'] === 'channel'
             && $request['messages'][0]['content'] === config('ai.messaging.rules')
             && str_contains($request['messages'][1]['content'], 'salam khoobi'));
@@ -156,6 +157,7 @@ class MessageEnhancerTest extends TestCase
         $this->assertSame('quota', $result['error']);
         $this->assertTrue($result['soft']);
         $this->assertSame(config('ai.channel.enhance.errors.quota'), $result['message']);
+        $this->assertTrue($result['out']);
         $this->assertSame(ChannelMessage::quotaCap(), ChannelMessage::quotaUsed(self::USER));
         Http::assertNothingSent();
     }

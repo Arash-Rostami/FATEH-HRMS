@@ -2,9 +2,9 @@
 
 namespace App\Services\Menu\Indicators;
 
-use App\Models\Profile;
 use App\Services\Menu\Contracts\MenuBadge;
 use App\Services\Menu\StateService;
+use App\Services\OrgFacts;
 
 class SpecialDays implements MenuBadge
 {
@@ -29,14 +29,6 @@ class SpecialDays implements MenuBadge
             return false;
         }
 
-        $now = now();
-
-        return Profile::query()
-            ->current()
-            ->where(function ($q) use ($now) {
-                $q->where(fn($q1) => $q1->whereMonth('birthdate', $now->month)->whereDay('birthdate', $now->day))
-                    ->orWhere(fn($q2) => $q2->whereMonth('start_date', $now->month)->whereDay('start_date', $now->day));
-            })
-            ->exists();
+        return OrgFacts::hasSpecialDays();
     }
 }

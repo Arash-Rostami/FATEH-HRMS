@@ -55,7 +55,8 @@ Schedule::command('exports:prune-old')
 Schedule::command('presence:reset-stale')
     ->daily()
     ->at('04:05')
-    ->withoutOverlapping();
+    ->withoutOverlapping()
+    ->runInBackground();
 
 Schedule::command('storage:prune-tmp')
     ->daily()

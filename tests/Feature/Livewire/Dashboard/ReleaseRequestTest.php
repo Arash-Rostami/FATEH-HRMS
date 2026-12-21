@@ -109,7 +109,7 @@ class ReleaseRequestTest extends TestCase
     {
         $user = User::factory()->create(['status' => 'active', 'presence' => 'remote']);
 
-        Livewire::actingAs($user)->test(Main::class)
+        Livewire::actingAs($user)->test(Main::class)->set('show', true)
             ->assertSee('پشتیبانی نرم‌افزار')
             ->assertSee('پیشنهاد ماژول')
             ->assertSee('گزارش باگ')
@@ -244,7 +244,7 @@ class ReleaseRequestTest extends TestCase
             'title'   => 'درخواست کاربر دیگر مخفی',
         ]);
 
-        Livewire::actingAs($owner)->test(Main::class)
+        Livewire::actingAs($owner)->test(Main::class)->set('show', true)
             ->call('switchTab', 'history')
             ->assertSet('activeTab', 'history')
             ->assertSee('درخواست اختصاصی کاربر مالک')
@@ -256,7 +256,7 @@ class ReleaseRequestTest extends TestCase
         $user = User::factory()->create(['status' => 'active', 'presence' => 'remote']);
         ReleaseRequest::factory()->create(['user_id' => $user->id, 'title' => 'zz عنوان اسکلت', 'type' => ReleaseRequestType::Bug->value]);
 
-        $html = Livewire::actingAs($user)->test(Main::class)
+        $html = Livewire::actingAs($user)->test(Main::class)->set('show', true)
             ->call('switchTab', 'history')
             ->assertSee('zz عنوان اسکلت')
             ->assertSeeHtml('wire:key="release-request-skeleton"')
@@ -286,7 +286,7 @@ class ReleaseRequestTest extends TestCase
 
         ReleaseRequest::factory()->count(7)->create(['user_id' => $user->id]);
 
-        Livewire::actingAs($user)->test(Main::class)
+        Livewire::actingAs($user)->test(Main::class)->set('show', true)
             ->call('switchTab', 'history')
             ->assertSet('perPage', 5)
             ->assertSee('$wire.loadMore()', false)
@@ -457,7 +457,7 @@ class ReleaseRequestTest extends TestCase
     {
         $user = User::factory()->create(['status' => 'active', 'presence' => 'remote']);
 
-        Livewire::actingAs($user)->test(Main::class)
+        Livewire::actingAs($user)->test(Main::class)->set('show', true)
             ->call('switchTab', 'history')
             ->assertSet('activeTab', 'history')
             ->assertSee('درخواستی ثبت نشده')
@@ -496,7 +496,7 @@ class ReleaseRequestTest extends TestCase
         ReleaseRequest::factory()->create(['user_id' => $user->id, 'title' => 'پیشنهاد گزارش ماهانه', 'body' => 'متن آزمون ب', 'type' => ReleaseRequestType::Recommendation->value, 'status' => ReleaseRequestStatus::Resolved->value]);
         ReleaseRequest::factory()->create(['user_id' => $other->id, 'title' => 'گزارش خطای دیگران', 'body' => 'متن آزمون ج', 'type' => ReleaseRequestType::Bug->value]);
 
-        $component = Livewire::actingAs($user)->test(Main::class)->call('switchTab', 'history');
+        $component = Livewire::actingAs($user)->test(Main::class)->set('show', true)->call('switchTab', 'history');
 
         $component->set('search', 'گزارش خطا')
             ->assertSee('گزارش خطای فاکتور')
@@ -579,7 +579,7 @@ class ReleaseRequestTest extends TestCase
         $user = User::factory()->create(['status' => 'active', 'presence' => 'remote']);
         ReleaseRequest::factory()->count(101)->create(['user_id' => $user->id]);
 
-        Livewire::actingAs($user)->test(Main::class)
+        Livewire::actingAs($user)->test(Main::class)->set('show', true)
             ->call('switchTab', 'history')
             ->assertSee('wire:key="release-request-load-more"', false)
             ->set('perPage', 100)
@@ -591,7 +591,7 @@ class ReleaseRequestTest extends TestCase
     {
         $user = User::factory()->create(['status' => 'active', 'presence' => 'remote']);
 
-        Livewire::actingAs($user)->test(Main::class)
+        Livewire::actingAs($user)->test(Main::class)->set('show', true)
             ->assertSee('wire:key="release-request-modal-confirm"', false)
             ->call('switchTab', 'history')
             ->assertDontSee('wire:key="release-request-modal-confirm"', false);
@@ -708,7 +708,7 @@ class ReleaseRequestTest extends TestCase
             'response' => 'خارج از ضوابط',
         ]);
 
-        Livewire::actingAs($user)->test(Main::class)
+        Livewire::actingAs($user)->test(Main::class)->set('show', true)
             ->call('switchTab', 'history')
             ->assertSee('درخواست رد شده تست')
             ->assertSee('خارج از ضوابط')
@@ -725,7 +725,7 @@ class ReleaseRequestTest extends TestCase
             'response' => 'انجام شد، متشکریم',
         ]);
 
-        Livewire::actingAs($user)->test(Main::class)
+        Livewire::actingAs($user)->test(Main::class)->set('show', true)
             ->call('switchTab', 'history')
             ->assertSee('درخواست حل‌شده تست')
             ->assertSee('انجام شد، متشکریم');
@@ -741,7 +741,7 @@ class ReleaseRequestTest extends TestCase
             'response' => null,
         ]);
 
-        Livewire::actingAs($user)->test(Main::class)
+        Livewire::actingAs($user)->test(Main::class)->set('show', true)
             ->call('switchTab', 'history')
             ->assertSee('درخواست باز تست')
             ->assertDontSee('data-response-box', false);
@@ -758,7 +758,7 @@ class ReleaseRequestTest extends TestCase
             ],
         ]);
 
-        Livewire::actingAs($user)->test(Main::class)
+        Livewire::actingAs($user)->test(Main::class)->set('show', true)
             ->call('switchTab', 'history')
             ->assertSee('درخواست با پیوست موجود')
             ->assertSee('seed.jpg')

@@ -9,6 +9,10 @@ export default function focusStore(Alpine) {
         until: null,
         _timerId: null,
 
+        get hideTools() {
+            return this.declutter || this.active;
+        },
+
         init() {
             const root = document.documentElement;
             const sync = () => {

@@ -4,7 +4,6 @@ namespace App\Livewire\Dashboard\Tab\Presentation;
 
 use App\Enums\PresenceStatus;
 use App\Livewire\Dashboard\Messaging\Actions\FetchMessagingUnreadAction;
-use App\Models\ChannelMessage;
 use App\Models\Department;
 use App\Models\DMS;
 use App\Models\Event;
@@ -15,6 +14,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Services\Cache\ModelCacheVersion;
 use App\Services\Menu\StateService;
+use App\Services\Messaging\PollDigestService;
 use App\Support\LaunchpadAccessPolicy;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -32,10 +32,11 @@ class TabPresenter
     {
         return implode('.', [
             StateService::version(),
-            ModelCacheVersion::version(ChannelMessage::class),
             ModelCacheVersion::version(Reminder::class),
             ModelCacheVersion::version(Event::class),
             ModelCacheVersion::version("channel-read:{$userId}"),
+            PollDigestService::version("dm:sv:{$userId}"),
+            PollDigestService::channelBadgeVersion($userId),
         ]);
     }
 

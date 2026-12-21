@@ -8,6 +8,7 @@ use App\Livewire\Dashboard\Pulse;
 use App\Models\Reminder;
 use App\Models\User;
 use App\Services\Menu\PulseService;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -18,12 +19,14 @@ class PulseTest extends TestCase
     {
         parent::setUp();
         $this->useMysql();
+        Cache::forget('presence-online-stamp');
         DB::beginTransaction();
     }
 
     protected function tearDown(): void
     {
         DB::rollBack();
+        Cache::forget('presence-online-stamp');
         parent::tearDown();
     }
 
@@ -93,10 +96,12 @@ class PulseTest extends TestCase
         $known = PulseService::fingerprint($user);
 
         $user->touchLastSeen();
+        Cache::forget('presence-online-stamp');
         $component->call('pulse', $known)->assertReturned(fn (array $r) => in_array('presence-changed', $r['events'], true));
 
         $known = PulseService::fingerprint($user);
         $user->touchLastSeen();
+        Cache::forget('presence-online-stamp');
         $component->call('pulse', $known)->assertReturned(fn (array $r) => !in_array('presence-changed', $r['events'], true));
 
         $user->update(['presence' => PresenceStatus::Remote]);
@@ -115,6 +120,7 @@ class PulseTest extends TestCase
         $guest->touchLastSeen();
         $inactive->touchLastSeen();
         $guest->update(['presence' => PresenceStatus::Remote]);
+        Cache::forget('presence-online-stamp');
         $stamp = PulseService::fingerprint($viewer)['presence'];
         $map = PulseService::presenceMap($stamp . '|' . uniqid('zz'));
 

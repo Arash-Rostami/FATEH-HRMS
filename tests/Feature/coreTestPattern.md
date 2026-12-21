@@ -274,7 +274,7 @@ Standing rule for triage: classify EVERY failure into one of these categories (o
 | `Services/HrAnalyticsServiceTest::test_hr_b_other_slice_branch_unreachable_due_to_enum_constraint` | unconditional; `profiles.degree` is NOT NULL enum | schema-impossible | delete it |
 | `Services/PersolTeamServiceTest::test_ma_viewer_with_a_gender_outside_female_male_applies_no_extra_position_filter` | unconditional; `profiles.gender` enum NOT NULL | schema-impossible | delete it |
 | `Support/TicketAccessPolicyTest::test_head_check_returns_false_when_no_target_department_resolves` | unconditional; dev DB seeds PS users so `defaultTargetDepartment()` never returns null | data-dependent | no (needs master-data mutation) |
-| `Services/EventSyncServiceTest` ×2 (purge cascade) | FK guard, §12.8 | dev-DB drift | un-skips itself on a migrated DB |
+| `Services/Reservation/EventSyncServiceTest` + `Services/ProjectTask/EventSyncServiceTest` (purge cascade, same class name in two namespaces — the Reservation twin moved into its mirrored folder 2026-12-21) | FK guard, §12.8 | dev-DB drift | un-skips itself on a migrated DB |
 | `Livewire/Dashboard/ProjectTest::test_project_force_deletion_cascades_workflow_instances_...` | FK guard, §12.8 | dev-DB drift | un-skips itself on a migrated DB |
 
 Other `markTestSkipped` calls exist but are conditional and do not fire on the current dev DB (`HttpRoutesTest` dashboard-500 guards, `TicketModelTest`/`TicketInsightsServiceTest` "no default target department", `FilamentIconOptionsTest` missing heroicon asset). §8's "9 skips" figure is historical; this section is the current list.

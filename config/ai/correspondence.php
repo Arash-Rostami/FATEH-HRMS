@@ -6,7 +6,7 @@
  * Type labels live in lang/fa/resources/correspondence/strings.php (types.*). stale_draft_days sweeps must skip rows with is_template = true.
  * spec_bytes is raw UTF-8 bytes of the JSON spec; keep it at least 2x body_bytes.
  * link_ttl_days: null = links never expire. allowed_final_signer_roles per type: empty = off.
- * model: Smart mode model id from env AI_CORRESPONDENCE_MODEL; null = the gateway model (AiClient::setting falls back).
+ * model: none here; letters use the accuracy master (gateway model, env AI_MODEL_ACCURACY).
  * prompt.*: Smart mode prompt text, per language (fa|en); the job only fills the DATA blocks.
  * fonts: the ONE registry of letterhead/editor fonts (see resources/assets/fonts/FONTS.md). Key = CSS family name = mPDF key (letters, digits, spaces, hyphens only);
  * script fa|latin; files per face R|B|I|BI => formats woff2|woff|ttf relative to resources/assets/fonts (empty = system font, nothing to load);
@@ -18,7 +18,6 @@
 return [
     'daily_cap' => (require __DIR__ . '/../ai.php')['gateway']['daily_cap'],
     'cooldown' => 3,
-    'model' => env('AI_CORRESPONDENCE_MODEL'),
     'timeout' => 45,
     'connect_timeout' => 10,
     'max_output' => 16384,

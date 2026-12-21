@@ -33,12 +33,14 @@ use App\Http\Controllers\LaunchpadGoController;
 use App\Http\Controllers\MediaNoteController;
 use App\Http\Controllers\MediaProgressController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\ChatRewriteController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Middleware\UpdateLastSeen;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Http\Request;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use App\Http\Controllers\ProjectPulseController;
@@ -115,6 +117,7 @@ Route::middleware(['guest', 'tenant.on:password-reset'])->group(function () {
 Route::middleware(['auth'])->group(function () {
     Route::get('/email/verify', VerifyNotice::class)->name('verification.notice');
     Route::get('/toggle-calendar', ToggleCalendarController::class);
+    Route::get('/lazy/{name}', fn (string $name) => Blade::render('<x-dashboard.modal.'.$name.' body/>'))->where('name', 'release|menu')->withoutMiddleware(UpdateLastSeen::class)->name('lazy');
     Route::get('/dashboard', Tabs::class)->name('dashboard');
     Route::get('/profile', Profile::class)->name('profile');
     Route::get('/tasks', TaskBoard::class)->name('tasks');
@@ -127,7 +130,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/launchpad/{launchpad}/go', LaunchpadGoController::class)->middleware('throttle:30,1')->where('launchpad', '[1-9][0-9]{0,9}')->name('launchpad.go');
     Route::post('/push/subscription', PushSubscriptionController::class)->middleware('throttle:20,1')->name('push.subscription');
     Route::post('/chat/send', [ChatController::class, 'send'])->middleware('throttle:chat-send')->withoutMiddleware(UpdateLastSeen::class)->name('chat.send');
-    Route::get('/chat/pulse', [ChatController::class, 'pulse'])->middleware('throttle:chat-pulse')->withoutMiddleware(UpdateLastSeen::class)->name('chat.pulse');
+    Route::post('/chat/rewrite', ChatRewriteController::class)->middleware('throttle:chat-rewrite')->withoutMiddleware(UpdateLastSeen::class)->name('chat.rewrite');
+    Route::get('/chat/pulse',[ChatController::class, 'pulse'])->middleware('throttle:chat-pulse')->withoutMiddleware(UpdateLastSeen::class)->name('chat.pulse');
     Route::get('/ai-report', AiReport::class)->name('ai-report');
     Route::get('/ai-report/shared/{report}', AiReport::class)->middleware('signed')->name('ai-report.shared');
     Route::get('/correspondence', Correspondence::class)->name('correspondence');

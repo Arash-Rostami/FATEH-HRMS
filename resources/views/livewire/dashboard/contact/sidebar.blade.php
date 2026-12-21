@@ -37,9 +37,10 @@
                     </span>
                 @endif
                 @include('livewire.dashboard.messaging.sidebar-toggle', ['margin' => 'ms-0'])
-                <x-ui.modals.maximize-button size="rail" class="sb-fade md:hidden"/>
+                <x-ui.modals.maximize-button size="rail" class="sb-fade md:hidden" x-cloak alpineClass="$store.focus.hideTools ? '!hidden' : ''"/>
                 @if(count($contactList))
                     <button type="button"
+                            x-show="!$store.focus.hideTools" x-cloak
                             x-on:click="$store.sound.toggleAll('contact')"
                             :aria-pressed="$store.sound.isAllMuted('contact')"
                             :aria-label="$store.sound.isAllMuted('contact') ? 'روشن کردن صدای همهٔ گفت‌وگوها' : 'بی‌صدا کردن همهٔ گفت‌وگوها'"
@@ -50,7 +51,7 @@
                               x-text="$store.sound.isAllMuted('contact') ? 'volume_off' : 'volume_up'"></span>
                     </button>
                 @endif
-                <button type="button" x-show="$store.push.supported" x-cloak
+                <button type="button" x-show="$store.push.supported && !$store.focus.hideTools" x-cloak
                         x-on:click="$store.push.toggle('contact')"
                         :aria-pressed="$store.push.isEnabled('contact')"
                         :aria-label="$store.push.isEnabled('contact') ? 'غیرفعال کردن اعلان مرورگر' : 'فعال کردن اعلان مرورگر'"
@@ -76,7 +77,7 @@
     {{-- Filters --}}
     <div class="sb-fold flex-shrink-0 px-4 pt-2.5 pb-2 flex items-center gap-1.5" role="tablist" aria-label="فیلتر مخاطبین">
         @foreach([['all','همه'],['unread','خوانده‌نشده'],['online','آنلاین'],['archived','آرشیو']] as $f)
-            <button wire:click="setFilter('{{ $f[0] }}')" role="tab"
+            <button wire:click="setFilter('{{ $f[0] }}')" wire:loading.attr="disabled" wire:target="selectContact,setFilter" role="tab"
                     aria-controls="contact-list"
                     aria-selected="{{ $filter === $f[0] ? 'true' : 'false' }}"
                 @class([ 'px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all duration-200',

@@ -6,17 +6,9 @@
     confirm-text="بازارسال"
     cancel-text="انصراف"
     content-class="modal-docked"
-    :readonly="(bool) $forwardResultUrl"
 >
     <div class="modal-inner-card !w-full !max-w-none !p-5 md:!p-6 space-y-4" dir="rtl">
         @if($isForwardOpen)
-            @if($forwardResultUrl)
-                <div wire:key="forward-success" class="space-y-4 text-center" role="status">
-                    <span class="material-symbols-rounded text-4xl text-[var(--md-sys-color-success)]">check_circle</span>
-                    <p class="text-sm font-bold text-[var(--md-sys-color-on-surface)]">پیام بازارسال شد.</p>
-                    <x-ui.buttons.form variant="tonal" icon="forum" wire:navigate :href="$forwardResultUrl">مشاهدهٔ گفتگو</x-ui.buttons.form>
-                </div>
-            @else
                 <div wire:key="forward-form" class="space-y-4">
                     <div class="rounded-xl p-3 bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface)]">
                         <p class="flex items-center gap-1.5 text-xs font-bold mb-2 text-[var(--md-sys-color-on-surface-variant)]">
@@ -69,7 +61,6 @@
                         <p wire:key="forward-message-error" class="flex items-center gap-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in" role="alert"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p>
                     @enderror
                 </div>
-            @endif
         @endif
     </div>
 </x-ui.modals.action>

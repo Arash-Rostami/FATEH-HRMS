@@ -20,8 +20,7 @@ class UpdateLastSeen
 
             $cacheKey = 'last_seen:' . $user->id;
 
-            if (!Cache::has($cacheKey)) {
-                $user->touchLastSeen();
+            if (!Cache::has($cacheKey) && $user->touchLastSeen()) {
                 Cache::put($cacheKey, true, now()->addMinutes(User::TOUCH_MINUTES));
             }
         }

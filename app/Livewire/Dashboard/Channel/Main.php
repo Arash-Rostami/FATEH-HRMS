@@ -1320,6 +1320,12 @@ class Main extends Component
         return $action->execute($editingId, (int) auth()->id(), $text, $this->editTimeLimit);
     }
 
+    #[Renderless]
+    public function aiEditQuota(): array
+    {
+        return messagingAiQuota('channel');
+    }
+
     public function downloadAttachment(int $messageId, int $index): ?Response
     {
         return app(DownloadChannelAttachmentAction::class)->execute(

@@ -324,7 +324,7 @@
 
                     @case('fav')
                         @if($a['show'])
-                            <button type="button" wire:key="taskboard-card-fav-btn" x-on:click="toggleFavorite({{ $taskId }})"
+                            <button type="button" wire:key="taskboard-card-fav-btn" x-show="!$store.focus.hideTools" x-cloak x-on:click="toggleFavorite({{ $taskId }})"
                                     :class="isFavorite({{ $taskId }}) ? '!opacity-100' : '{{ $hov }}'"
                                     class="{{ $btn }} {{ $btnTone['pri'] }}" title="سنجاق" aria-label="سنجاق">
                                 <span class="material-symbols-rounded !text-[14px] !scale-100" :class="isFavorite({{ $taskId }}) ? 'font-fill' : ''">push_pin</span>
@@ -333,7 +333,7 @@
                         @break
 
                     @case('copy')
-                        <x-ui.buttons.copy wire:key="taskboard-card-copy-btn" :text="route('tasks', ['open' => $taskId])" message="لینک وظیفه کپی شد"
+                        <x-ui.buttons.copy wire:key="taskboard-card-copy-btn" :text="route('tasks', ['open' => $taskId])" message="لینک وظیفه کپی شد" x-show="!$store.focus.hideTools" x-cloak
                                            class="{{ $hov }} !w-6 !h-6 !p-0 !rounded-lg [&_span]:!text-[14px] [&_span]:!scale-100 transition-all duration-200"/>
                         @break
 

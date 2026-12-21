@@ -436,10 +436,14 @@ describe('contact() reply/edit/delete state', () => {
         const c = contact();
         c.$wire = createWireMock();
         c.editingMsg = { id: 4, body: 'x' };
+        c.aiEditNote = 'x';
+        c.aiEditMeter = '<i></i>';
 
         c.cancelEdit();
 
         expect(c.editingMsg).toBeNull();
+        expect(c.aiEditNote).toBe('');
+        expect(c.aiEditMeter).toBe('');
         expect(c.$wire.cancelEdit).toHaveBeenCalledOnce();
     });
 

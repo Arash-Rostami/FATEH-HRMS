@@ -124,6 +124,8 @@
                 <button
                     type="button"
                     x-on:click.stop="tagOpen = !tagOpen"
+                    x-show="!$store.focus.hideTools"
+                    x-cloak
                     :class="$store.tagged.isTagged(@js($ticket->id), @js('ths')) ? '!opacity-100' : 'row-reveal'"
                     class="w-6 h-6 p-0 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-[var(--md-sys-color-on-surface)] transition-all duration-200 active:scale-95 flex items-center justify-center"
                     title="رنگ‌آمیزی تیکت"
@@ -135,7 +137,7 @@
                     >palette</span>
                 </button>
                 <div
-                    x-show="tagOpen"
+                    x-show="tagOpen && !$store.focus.hideTools"
                     x-cloak
                     x-transition
                     style="display: none;"

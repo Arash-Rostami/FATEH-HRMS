@@ -32,16 +32,16 @@ App\Services\Menu\
 ├── Contracts\MenuBadge.php         the indicator contract (badge side)
 ├── Contracts\MenuNudge.php         the nudge contract (nudge side)
 ├── Indicators\
-│   ├── ActiveAds.php               key=ads-controller        isActive = Ad::active()->exists()
-│   ├── PendingSuggestions.php      key=suggestion-controller isActive = Suggestion::attentionRequired()->exists()
+│   ├── ActiveAds.php               key=ads-controller        isActive = OrgFacts::activeAds() (shared Tier V slot)
+│   ├── PendingSuggestions.php      key=suggestion-controller isActive = Suggestion::cachedAttention($user) (per-user Tier T slot)
 │   ├── SharedEvents.php            key=shared-events         isActive = !StateService::viewedToday('calendar') && (EventShare::hasImminentFor($u) || Event::hasImminentSharedFor($u))
 │   ├── UnreadPosts.php             key=posts-controller      isActive = Post::hasReachableUnreadFor($u)
 │   ├── UnreadFeeds.php             key=feeds                 isActive = auth()->user() !== null && Feed::hasUnreadFor($user->id)   (per-user, via HasNudgeTracking)
 │   ├── UnseenAiReports.php         key=ai-report-controller  isActive = AiReport::unseenBy($u)->exists()   (saved + ready + active report shared with the user and not in `seen_by`; cleared by `markSeenBy` when a recipient opens it; `StateService::flush()` on open and on share/unshare; the paired per-report bell is `AiReportNudge`)
 │   ├── UnseenLaunchpads.php        key=launchpad-controller  isActive = Launchpad::unseenBy($u)->exists()   (live launchpad shared with the user, never the owner, not yet in `seen_by`; cleared by `markSeenBy` on open, unlit by deactivation/expiry/unshare/delete because `scopeUnseenBy` rides `scopeLive` + audience; flushed by `HasLaunchpadHooks` and after `markSeenBy`; badge-only, no nudge)
-│   ├── UnseenMedia.php             key=media-controller  isActive = Media::newFor($u)->exists()   (library-visible parent released within `media.new_days` (30), never the owner, with something playable and no progress row for the viewer on it or any episode; an episode never qualifies; nothing is written when the page opens, `Media` uses `HasMenuState` (create/update/delete refresh the badge like Post and Feed), and a first play refreshes `StateService` only when `StateService::lit()` (a read-only peek at the viewer's cached map) says the dot is lit; expired/inactive stay quiet; badge-only, no nudge, no toast, no mail, 2026-11-21)
+│   ├── UnseenMedia.php             key=media-controller  isActive = Media::newFor($u)->exists()   (library-visible parent released within `media.new_days` (30), never the owner, with something playable and no progress row for the viewer on it or any episode; an episode never qualifies; nothing is written when the page opens, `Media` uses `HasMenuState` (create/update/delete refresh the badge like Post and Feed), and a first play refreshes `StateService` only when `StateService::lit()` (a read-only peek at the viewer's generation-keyed map, the same slot `state()` writes; a missing generation reads as lit and is never minted) says the dot is lit; expired/inactive stay quiet; badge-only, no nudge, no toast, no mail, 2026-11-21)
 │   ├── UnreadMessages.php          key=contacts-controller   isActive = auth()->user() !== null && Message::hasUnreadFor($user->id)   (hasUnreadFor/totalUnreadFor scoped to senders passing User::visibleOnBoard() as of 2026-09-04 — an unread message from a deactivated/guest sender, invisible in the Contact sidebar and thus unreachable to mark read, no longer lights this dot or the messaging-tab pill forever; see contactPattern.md §2)
-│   ├── SpecialDays.php             key=special-days          isActive = !StateService::viewedToday('calendar') && Profile::current() whereMonth/whereDay(birthdate|start_date) = today
+│   ├── SpecialDays.php             key=special-days          isActive = !StateService::viewedToday('calendar') && OrgFacts::hasSpecialDays() (roster-based, 2026-12-21)
 │   ├── TasksTodo.php               key=tasks-controller      isActive = auth()->user() !== null && Task::getTodoCount($user->id) > 0   (per-user)
 │   ├── EnergyTestBadge.php         key=energy-controller     isActive = $user !== null && EnergyTest::canSubmit($user->id)
 │   ├── ThsBadge.php                key=ths-controller        isActive = auth()->user() !== null && Ticket::hasUnclosedActionFor($user->id)
@@ -113,15 +113,15 @@ all structurally identical (no per-user method, no sub-interface).
 | Indicator | `getKey()` | `isActive()` |
 |---|---|---|
 | `TasksPendingApproval` | `tasks-pending-approval` (bell-only — no `BadgeLegendCatalog` entry, deliberately: it is the project owner's lever, not ambient chrome) | `auth()->user() !== null` and the user owns a project with `settings->requires_approval` that has a done task with `approved_at IS NULL` (the `isPendingApproval()` shape, batched as one existence query through `Task::pendingApprovalOf($userId)`, the same scope the TaskBoard «امروز» popover lists from — see `taskboardPattern.md` §19.2) |
-| `ActiveAds` | `ads-controller` | `Ad::active()->exists()` |
-| `PendingSuggestions` | `suggestion-controller` | `Suggestion::attentionRequired()->exists()` |
+| `ActiveAds` | `ads-controller` | `OrgFacts::activeAds()` (shared Tier V slot, 2026-12-21 — see orgPattern.md) |
+| `PendingSuggestions` | `suggestion-controller` | `Suggestion::cachedAttention($user)['active']` (per-user Tier T slot, 2026-12-21 — viewer-scoped, never org-global) |
 | `SharedEvents` | `shared-events` | `auth()->user() !== null && (EventShare::hasImminentFor($user) \|\| Event::hasImminentSharedFor($user))` |
 | `UnreadPosts` | `posts-controller` | `Post::hasUnreadFor($user)` (via `HasNudgeTracking`) |
 | `UnreadFeeds` | `feeds` | `auth()->user() !== null && Feed::hasUnreadFor($user->id)` (via `HasNudgeTracking`) |
 | `UnreadMessages` | `contacts-controller` | `auth()->user() !== null && Message::hasUnreadFor($user->id)` |
 | `UnseenAiReports` | `ai-report-controller` | `auth()->user() !== null && AiReport::unseenBy($user->id)->exists()` (a saved + ready + active report shared with the user and not in `seen_by`; legend rows `ai-report-controller` + `:nudge` in `BadgeLegendCatalog` (`compliance` group, `ai-report` subgroup)) |
 | `UnseenLaunchpads` | `launchpad-controller` | `auth()->user() !== null && Launchpad::unseenBy($user->id)->exists()` (a live launchpad shared with the user, never the owner, not yet in `seen_by`; legend row `launchpad-controller` in `BadgeLegendCatalog` (`compliance` group, `launchpad` subgroup); badge-only, no nudge — see `app/Livewire/Dashboard/Launchpad/launchpadPattern.md`) |
-| `SpecialDays` | `special-days` | `!StateService::viewedToday('calendar') && Profile::current() whereMonth/whereDay(birthdate\|start_date)=today` |
+| `SpecialDays` | `special-days` | `!StateService::viewedToday('calendar') && OrgFacts::hasSpecialDays()` (roster-based, 2026-12-21 — see orgPattern.md) |
 | `TasksTodo` | `tasks-controller` | `auth()->user() !== null && Task::getTodoCount($user->id) > 0` |
 | `EnergyTestBadge` | `energy-controller` | `$user !== null && EnergyTest::canSubmit($user->id)` |
 | `AgentBadge` | `profile-controller` | `$user !== null && $user->expiringMcpTokenCount() > 0` (a live MCP token with 6 days or fewer left; see the per-indicator section) |
@@ -135,10 +135,12 @@ all structurally identical (no per-user method, no sub-interface).
 `UnseenAiReports`, `UnseenLaunchpads`, `EnergyTestBadge`, `ThsBadge`, `DmsBadge` read the logged-in
 user **explicitly** inside `isActive()`.
 `PendingSuggestions`
-calls `Suggestion::attentionRequired()->exists()` with no `$user` argument — but
-`scopeAttentionRequired()` (`HasSuggestionAlert::scopeAttentionRequired`) defaults `$user ??= auth()->user()`
-internally, so it is **also per-user**, not global. Only `ActiveAds` (`Ad::active()->exists()`) and
-the date-branch of `SpecialDays` are genuinely global, no-user existence checks. Per-user indicators
+reads `Suggestion::cachedAttention($user)` (per-user Tier T slot, 2026-12-21) — the underlying
+`scopeAttentionRequired()` (`HasSuggestionAlert::scopeAttentionRequired`) resolves
+`$user ??= auth()->user()` internally, so it is **per-user, never org-global**. The global no-user
+checks behind `ActiveAds`
+(`OrgFacts::activeAds()`) and `SpecialDays` (`OrgFacts::hasSpecialDays()`) are genuinely org-global —
+computed once in a shared slot (orgPattern.md, 2026-12-21). Per-user indicators
 work because `StateService::get()` caches per user (`menu_state:v{ver}:u{id}`) and runs `isActive()`
 inside that per-user closure, so `auth()->user()` is available.
 
@@ -222,15 +224,13 @@ private function state(): array {
 }
 ```
 
-One cache entry per user and version holds `['map' => bool map, 'revs' => per-row revision map]`; `lit()` peeks `['map']`. An old flat bool-map entry (no `map`/`revs` keys) is forgotten and recomputed once on read, so the deploy needs no menu-cache clear.
+One cache entry per user, org version and user generation holds `['map' => bool map, 'revs' => per-row revision map]`; `lit()` peeks `['map']` on that same key and does not mint a generation. An old flat bool-map entry (no `map`/`revs` keys) is forgotten and recomputed once on read, so the deploy needs no menu-cache clear.
 
 - **Versioned cache.** `flush()` does exactly one thing: `Cache::forever(VERSION_KEY,
   now()->getPreciseTimestamp())` — a **global cache-version bump only**. No per-user purge, no row
   wipe. Every user's next `get()` builds a new cache key, so the old entry expires; the closure
   re-runs and recomputes every indicator fresh.
-- **The bool map is the menu dot's first-paint source.** `menu.blade.php` / `menu/item.blade.php` read
-  `$store.menuBadges.on(item.id, @js($menuState)[item.id])` — the cached bool until the client store
-  overrides it. `contact.js::syncPushNotify` (observing the sidebar's `data-total-unread`) calls
+- **The bool map is the menu dot's first-paint source.** The desktop menu body (`menu.blade.php` / `menu/item.blade.php`) and the phone sheet read `item.hasNotification`. That getter calls `$store.menuBadges.on` with the navbar's current `menuState`/`menuRevs`, so a saved menu body does not freeze the dots. `contact.js::syncPushNotify` (observing the sidebar's `data-total-unread`) calls
   `$store.menuBadges.set('contacts-controller', total > 0)` after the first read, so reading messages
   clears the dot with no reload; `menu.js` `hasNotification` (pagination dots) reads the same store.
   Not dismissable server-side (it reflects live status); a tap-to-clear on the client lasts only until the server boolean or that row's rev differs.
@@ -304,6 +304,50 @@ calls `flush()` explicitly afterward — no double-fire. Both `EventShare` and `
 in `DB::afterCommit()`. `flush()` does **not** purge rows; it only forces the next `get()` to
 recompute.
 
+**Targeted refresh (2026-12-21, the DM-herd fix; hardened 2026-12-22 after the Astra review):**
+`Message` — the one high-churn `HasMenuState` model — no longer calls the global `flush()` on
+write. It implements `stateParticipants($event)` (`created` returns the current ids only; any
+other event also returns the raw originals, or `[]` when those originals — or either current
+attribute — were not loaded, which the trait treats as "cannot establish participants"); the
+trait snapshots, filters to positive ints and
+dedupes the ids at EVENT time (not after commit), and after commit calls
+`StateService::refreshForSafely()` per participant (the report itself is guarded — a broken log sink cannot
+fail the request or skip the other participant). `refreshFor()` writes a
+per-user GENERATION (`menu_state:ugen:{id}` = one unconditional `Cache::forever` put of a fresh
+128-bit random token; the READER also mints one when the key reads missing — an evicted generation
+opens a FRESH namespace instead of resurrecting the `g0` payload, so evictable `forever` stores
+cannot serve stale state; a failed generation write throws `RuntimeException`, which the write path
+swallows into `report()`; readers compare token identity, never order — no counter, no increment,
+no initialization race on ANY driver; accepted drift: a reader mint racing a concurrent refresh can
+overwrite the refresh's token with its own fresh one — both tokens are new and unused, so the
+outcome is one extra recompute, never a stale read) baked into that user's state key
+(`menu_state:v{version}:g{gen}:u{id}`); the marker key has no TTL and production Redis runs
+`volatile-lru`, so it is never evicted. Only that user's key is
+orphaned — the same "invalidation changes the key" race-proof semantics as the org version, at
+per-user scale: a concurrent in-flight recompute that captured the old generation can never write
+stale state over the fresh key (a plain `forget` could — Astra-found, 2026-12-22). An empty
+participant set falls back to the global `flush()`; DM recipient reassignment does not exist
+(immutable after create) — the pre-edit coverage is defensive only. Gated by
+`config('menu.targeted_state_flush')` (fixed `true` in `config/menu.php`, not an env value; a stale
+`config:cache` reads null → falsy → old behavior, the safe direction) — switch it off and every
+write returns to the old global `flush()` (operator note: the Home stamp stays personal in BOTH
+switch positions — flipping it off does NOT bring back "anyone's channel message wakes every
+Home"; the org-global ChannelMessage stamp part is gone unconditionally); with the switch on the per-user state cache TTL drops
+from 2 h to 10 min (self-heal backstop if a participant is ever missed — TTL is eviction policy,
+never the invalidation mechanism). Undo-restore needs no extra wiring: `SoftDeletes::restore()`
+goes through `save()`, so the `updated` event already fires (the `restored` registrations are
+redundant duplicates, harmless). Force-delete likewise: `SoftDeletes::forceDelete()` calls
+`delete()`, which always fires `deleted` (Model.php) — the `deleted` listeners (participant
+refresh, `dm:sv`/`ch:tv` digest bumps) cover it before `forceDeleted` adds its redundant duplicate.
+`ChannelMessage` never had `HasMenuState` (it only bumps `ch:tv`
+and the sync ChannelMessage version) — the channel-side herd lived in the Home stamp, see the
+Pulse section. The read path is targeted too (2026-12-22): `MarkMessagesAsReadAction` refreshes
+only the reader via `refreshForSafely($viewerId)` under the switch, and that after-commit
+callback itself reports a failure instead of failing the already-saved read (a mass `update()` fires no model
+event, so the hook could not cover it — the action carries its own site); the per-user state cache
+TTL is a fixed 10 in `config/menu.php` (`state_backstop_minutes`; a non-positive value still falls back to 10, never a zero TTL) — and with every write and read path now targeted, idle expiry is the only remaining
+rebuild source, so raise the backstop after the first week shows no reported refresh failures.
+
 ### Where the dot renders (surfaces)
 
 `$menuState` (the `get()` bool map) is injected by **one** `View::composer` array in
@@ -319,7 +363,7 @@ it as `menuRevs` and `menuRevs[id]` is the third argument of `$store.menuBadges.
 client-side override is dropped when either the dot's boolean or that row's rev changed (a live-cleared
 dot cannot stick over a fresh server state). Rows without an entry flip on the boolean only.
 
-- **Menu modal** — dot per item via `@js($menuState)[item.id]`; item ids come from the static
+- **Menu modal** — dot per item via `item.hasNotification` (the navbar's current `menuState`/`menuRevs`, not a snapshot baked into the saved menu body); item ids come from the static
   `resources/js/components/alpine/data/menu.js` array (`*-controller` style). `ads-controller`,
   `suggestion-controller`, `tasks-controller`, `ths-controller`, `dms-controller`, `contacts-controller`,
   `energy-controller` have matching item ids (`menu.js` lines for `contacts-controller`/`energy-controller`
@@ -737,13 +781,37 @@ a hand-written `booted()` closure:
 public static function bootHasMenuState(): void
 {
     $events = defined('static::MENU_STATE_EVENTS') ? static::MENU_STATE_EVENTS : ['created', 'updated', 'deleted'];
-    $flush = fn() => DB::afterCommit(fn() => StateService::flush());
-    foreach ($events as $event) { static::{$event}($flush); }
+    foreach ($events as $event) {
+        static::{$event}(static function (self $model) use ($event): void {
+            $ids = null;
+            if (config('menu.targeted_state_flush') && method_exists($model, 'stateParticipants')) {
+                $ids = array_values(array_unique(array_filter(
+                    array_map('intval', $model->stateParticipants($event)),
+                    static fn (int $id): bool => $id > 0,
+                )));
+            }
+            DB::afterCommit(static function () use ($ids): void {
+                try {
+                    if ($ids === null || $ids === []) { StateService::flush(); return; }
+                    foreach ($ids as $id) { StateService::refreshForSafely($id); }
+                } catch (Throwable $e) { static::reportSafely($e); }
+            });
+        });
+    }
 }
 ```
 
 - Default `['created','updated','deleted']` — used by `Ad`, `Post`, `Suggestion`, `Feed`, `Profile`,
   `DMS`, `Read`, `EnergyTest`.
+- **Participant override (2026-12-21, hardened 2026-12-22):** a model that defines
+  `stateParticipants($event)` (only `Message` — `created` returns the current ids only;
+  any other event also returns the raw originals, or `[]` when those originals were not loaded,
+  which falls back to the global flush) has its participant ids snapshotted, filtered and deduped at event
+  time; after commit each participant's `menu_state:ugen:{id}` generation is bumped in its own
+  isolated try/`report()` (orphaning only that user's key) instead of the
+  global bump, gated by `config('menu.targeted_state_flush')` (default on; with it on, the
+  per-user state cache TTL drops from 2 h to 10 min as the missed-participant backstop). An empty
+  id set falls back to the global `flush()`; invalidation errors are reported, never raised.
 - **Opt-out const** `MENU_STATE_EVENTS` narrows the set:
   - `Event` → `['updated','deleted']` — a brand-new event has no shares, so `created` would fire a
     global version bump on every personal/private unshared event creation (thundering-herd).
@@ -845,20 +913,18 @@ condition is not a superset of nudge condition).
 ### `SpecialDays` — birthday/anniversary badge (badge-only, per-day)
 
 Lights **only on the exact day** someone has a birthday (`Profile.birthdate`) or work anniversary
-(`Profile.start_date`), analogous to `SharedEvents`' 24h window but scoped to the day. The
-underlying existence check is global/stateless (same shape as `ActiveAds`); the leading
-`viewedToday('calendar')` gate is the only per-user layer (see above). The two date groups are
-wrapped in one outer `where(function …)` so the `employment_status` filter ANDs the whole OR group
-(a top-level `orWhere` would let the `start_date` branch escape the terminated filter). Uses Gregorian
-`now()->month/day` (dates are stored Gregorian; Jalali is display-only). The filter must read
-`employment_status` (enum `probational/working/terminated`), NOT `employment_type` (enum
-`fulltime/parttime/contract`) — `employment_type != 'terminated'` is a tautology; the
-filter is now `Profile::scopeCurrent()` (not terminated AND `User::visibleOnBoard()`), the one "current staff" rule shared with
-`Profile::cachedWithDates()` (calendar grid, month/year dots, day list).
+(`Profile.start_date`), analogous to `SharedEvents`' 24h window but scoped to the day. The underlying
+existence check is roster-based (2026-12-21): `OrgFacts::hasSpecialDays()` — pure PHP over
+`Profile::cachedWithDates()` (the same warm Tier V roster the calendar grid reads; no existence query
+of its own — see orgPattern.md); the leading `viewedToday('calendar')` gate is the only per-user
+layer (see above). `Profile::scopeCurrent()` (not terminated AND `User::visibleOnBoard()`) remains the
+one "current staff" rule behind the roster. Dates compare in PHP via `HasOccasions::isBirthdayToday()`
+/ `isAnniversaryToday()` (Gregorian; Jalali is display-only).
 Excludes terminated employees, deactivated accounts and guests; includes the auth user's own day (redundant with the `occasion` modal
 — a separate per-user confetti popup driven by `isSpecialDay()` + its own 8h cache key, no shared
-state). **Leap-year Feb 29** — `whereMonth/whereDay(2,29)` matches only leap years; the calendar grid
-behaves identically, so dot and grid stay in sync. No remap. **Invalidation** — `Profile` uses
+state). **Leap-year Feb 29** — the roster is the same Carbon-based logic the calendar grid uses, so
+dot and grid stay in sync by construction (the old `whereMonth/whereDay(2,29)` leap-only SQL is
+gone). **Invalidation** — `Profile` uses
 `HasMenuState` (default all three); the day boundary fires no event, so the dot lags ≤~2h into/after
 the day (accepted drift). Title/body occasion-agnostic («مناسبت امروز» / «امروز تولد یا سالگرد یکی
 از همکاران است؛ برای مشاهده به تقویم مراجعه کنید.») — an aggregate badge cannot list per-person
@@ -1487,9 +1553,9 @@ sees the user's visible edges change. `render()` just returns the view.
 
 ### Pulse — one fingerprint poll for the bell, edges, reminder dot, event timer and home badges (2026-10-25; home badges 2026-10-28)
 
-`App\Livewire\Dashboard\Pulse` (mounted in `layouts/app.blade.php` right before the bell; inline `render()`, no blade file) is the user panel's ONLY recurring background poll for these five surfaces, and it is driven from the browser, not by `wire:poll`: its root `<div x-data="pulse(@js($fingerprint))">` is the Alpine component `data/pulse.js`. **Leader-tab election (client side, same Web Locks + `BroadcastChannel` idea as the Project pulse):** only the visible tab that holds the `pulse-leader` lock polls (a `setTimeout` chain, 70 s ±10 % jitter, first tick immediate when the last check is older than the interval); a hidden tab steps down and releases the lock so a visible tab takes over; with every tab hidden nobody polls; the leader broadcasts each result and followers adopt the fingerprint, dispatching the events at once if visible or queueing them (deduplicated) until the tab is shown. Without `navigator.locks` every visible tab leads on its own. A different browser or device has its own leader. `mount()` computes the starting fingerprint (one query per page load) and the component is stateless afterwards: `pulse(array $known)` always `skipRender()`s, runs `App\Services\Menu\PulseService::fingerprint()` and returns `['events' => …, 'fingerprint' => …]` (the browser passes back the last fingerprint; a tampered `$known` can only cause extra refresh events, since the comparison is strict per part). The fingerprint is — ONE query of four scalar subqueries: the bell's unread set (nudge `COUNT`, total `COUNT`, `MAX(created_at)`, `MAX(updated_at)`), the user's visible edges, the user's active reminders whose due time has passed, and the first due event reminder (`Event::scopeReminderDueFor`, shared with `Event::nextReminderFor`) — plus a fifth part `homeStats` read from cache (no extra SQL on a Redis store; on the `database` driver it costs five tiny `cache`-table SELECTs): `TabPresenter::statStamp($userId)`, a dot-joined 5-value stamp (`StateService::version()`, `ModelCacheVersion::version(ChannelMessage::class)`, `ModelCacheVersion::version(Reminder::class)`, `ModelCacheVersion::version(Event::class)`, `ModelCacheVersion::version("channel-read:{$userId}")` — the read part is per-reader so one user's mark-read flips only their own stamp; the model parts stay global, the accepted busy-org bound). `PulseService::changedEvents()` compares it with the last fingerprint and returns only the matching events, which the browser dispatches with `Livewire.dispatch`: `databaseNotificationsSent` (bell), `edges-changed` (`Edge::load`), `reminder-changed` (`Reminder\Main`), `event-reminder-changed` (`EventReminder::refresh`, whose keyed `event-reminder-{id}` div re-inits `x-init` and dispatches `event-reminder-armed` so `stopwatch.js` arms live; the stopwatch's own guards — no re-arm while running, dismissed id — prevent a double ring), `home-stats-changed` (`Tab\Home`'s `#[On]`-listeners `refreshStats()` → `TabPresenter::forgetStats()`; the following re-render recomputes the six badge tiles under the flipped `home_stats_{uid}:{stamp}` cache key — the 60 s TTL is a pure time-drift backstop, invalidation is the stamp flip). Time-based transitions (midnight, a snooze ending, an event window opening) self-resolve because `now()` lives inside the subqueries' WHEREs — there is no version key, no bump site and no fallback tick to maintain, and sweeps/jobs/raw SQL/admin writes are covered by construction. Covered home-badge freshness sources map onto the stamp parts: Task/Ticket/DMS/Message etc. rides `StateService::version()` (the `HasMenuState` `afterCommit` flush), channel messages ride the synchronous ChannelMessage version, reminder writes ride the Reminder version, event writes ride the Event version (Event's `MENU_STATE_EVENTS` deliberately excludes `created`, so creating an event never flushes menu_state — the synchronous Event version part, not the flush, is what covers the events-this-week tile on create), and `channel-read:{userId}` is an off-label `ModelCacheVersion` string key (not a model class) bumped by hand in `MarkChannelReadAction`'s existing `$changed` gate — marking a channel read is a raw pivot `update()` that fires no Eloquent event, and a no-op re-open (zero pivot rows touched) bumps nothing. Known uncovered gaps — a channel soft-delete or membership change, a user-visibility (audience) change — flip no stamp part and self-heal via the 60 s TTL backstop on the next interaction. Known micro-race, accepted with no cheap fix: the ChannelMessage/Reminder/Event version bumps fire synchronously INSIDE the writer's transaction (before commit), so a pulse tick landing in that sub-second window can cache pre-commit counts for one 60 s TTL window; it self-heals. The menu badges (`StateService`) are still NOT in the fingerprint and stay page-load-only — only the home badge tiles joined the fingerprint (2026-10-28); the DMS aggregate title in the bell lags until the next notification change. Delay for an idle visible tab is 0–77 s; hidden tabs do not poll and catch up when shown. **Nudge/edge sound (2026-11-03):** `pulse.js::_apply` rings `$store.sound.playNotification()` (`notification.mp3` from `data-notification-sound` on the Pulse root div — deliberately NOT chat's `incoming.mp3`; silent on a mounted channel/contact page, when the profile-settings «صدای اعلان‌ها» switch is off, under `globalHush` or in a hidden tab) when the leading COUNT of the `notifications` or `edges` fingerprint part GROWS on a visible tab (the `notifications` stamp now LEADS with the count of unread NUDGE rows — `data->menu_key LIKE '%nudge'`, the same suffix convention as `PruneStaleNudges` — followed by the old total COUNT/MAX/MAX, so badge-sync and tasksheet-share bell notifications still refresh the bell but never ring; the store also enforces a 15 s cooldown between rings) — dismiss/read never rings, a one-in-one-out swap (count unchanged) stays silent, and each visible tab (leader or follower) rings for its own copy. Tests: `PulseTest` (component), `MenuServiceTest` (fingerprint/diff), `HomeTest` (stale-serve-then-flip recompute + stat-stamp tripwires) and `data/__tests__/pulse.test.js` (election, fan-out). Test-harness caveat: the suite wraps every test in a never-committing `DB::beginTransaction()`, so `DB::afterCommit` flushes never fire in tests — `HomeTest` therefore asserts the stamp two tiers: synchronous bumps (ChannelMessage/Reminder writes flip it; Comment/Reaction/User writes and idle reads don't) and direct signal calls (`StateService::flush()`, `ModelCacheVersion::bump("channel-read:{$user->id}")`).
+`App\Livewire\Dashboard\Pulse` (mounted in `layouts/app.blade.php` right before the bell; inline `render()`, no blade file) is the user panel's ONLY recurring background poll for these five surfaces, and it is driven from the browser, not by `wire:poll`: its root `<div x-data="pulse(@js($fingerprint))">` is the Alpine component `data/pulse.js`. **Leader-tab election (client side, same Web Locks + `BroadcastChannel` idea as the Project pulse):** only the visible tab that holds the `pulse-leader` lock polls (a `setTimeout` chain, 70 s ±10 % jitter, first tick immediate when the last check is older than the interval); a hidden tab steps down and releases the lock so a visible tab takes over; with every tab hidden nobody polls; the leader broadcasts each result and followers adopt the fingerprint, dispatching the events at once if visible or queueing them (deduplicated) until the tab is shown. Without `navigator.locks` every visible tab leads on its own. A different browser or device has its own leader. `mount()` computes the starting fingerprint (one query per page load) and the component is stateless afterwards: `pulse(array $known)` always `skipRender()`s, runs `App\Services\Menu\PulseService::fingerprint()` and returns `['events' => …, 'fingerprint' => …]` (the browser passes back the last fingerprint; a tampered `$known` can only cause extra refresh events, since the comparison is strict per part). The fingerprint is — ONE query of four scalar subqueries: the bell's unread set (nudge `COUNT`, total `COUNT`, `MAX(created_at)`, `MAX(updated_at)`), the user's visible edges, the user's active reminders whose due time has passed, and the first due event reminder (`Event::scopeReminderDueFor`, shared with `Event::nextReminderFor`) — plus a fifth part `homeStats` read from cache (no extra SQL on a Redis store; on the `database` driver it costs a handful of tiny `cache`-table SELECTs): `TabPresenter::statStamp($userId)`, a dot-joined stamp (`StateService::version()`, `ModelCacheVersion::version(Reminder::class)`, `ModelCacheVersion::version(Event::class)`, `ModelCacheVersion::version("channel-read:{$userId}")`, `PollDigestService::version("dm:sv:{$userId}")`, `PollDigestService::channelBadgeVersion($userId)` — 2026-12-21: the org-global `ModelCacheVersion::version(ChannelMessage::class)` part is GONE; the messaging freshness is per-user now, through the same keys the chat send path already bumps after commit (`HasMessageHooks` bumps `dm:sv:{sender}` and `dm:sv:{recipient}`, `HasChannelMessageHooks` bumps `ch:tv:{channel}` which the member digest folds), so anyone's message wakes only the participants' Home stamp, never the whole org; the other parts stay as they were — read/participant parts are per-user, task/ticket/DMS/badge rides the org-global `StateService::version()` whose flip frequency collapsed once DM writes stopped flushing it, the accepted busy-org bound). `PulseService::changedEvents()` compares it with the last fingerprint and returns only the matching events, which the browser dispatches with `Livewire.dispatch`: `databaseNotificationsSent` (bell), `edges-changed` (`Edge::load`), `reminder-changed` (`Reminder\Main`), `event-reminder-changed` (`EventReminder::refresh`, whose keyed `event-reminder-{id}` div re-inits `x-init` and dispatches `event-reminder-armed` so `stopwatch.js` arms live; the stopwatch's own guards — no re-arm while running, dismissed id — prevent a double ring), `home-stats-changed` (`Tab\Home`'s `#[On]`-listeners `refreshStats()` → `TabPresenter::forgetStats()`; the following re-render recomputes the six badge tiles under the flipped `home_stats_{uid}:{stamp}` cache key — the 60 s TTL is a pure time-drift backstop, invalidation is the stamp flip). Time-based transitions (midnight, a snooze ending, an event window opening) self-resolve because `now()` lives inside the subqueries' WHEREs — there is no version key, no bump site and no fallback tick to maintain, and sweeps/jobs/raw SQL/admin writes are covered by construction. Covered home-badge freshness sources map onto the stamp parts: Task/Ticket/DMS etc. rides `StateService::version()` (the `HasMenuState` `afterCommit` flush; DM writes NO LONGER bump it — they refresh only their two participants, see "Who calls `flush()`"), DMs to me ride my `dm:sv:{me}` key, channel messages ride my member digest (`channelBadgeVersion`), reminder writes ride the Reminder version, event writes ride the Event version (Event's `MENU_STATE_EVENTS` deliberately excludes `created`, so creating an event never flushes menu_state — the synchronous Event version part, not the flush, is what covers the events-this-week tile on create), and `channel-read:{userId}` is an off-label `ModelCacheVersion` string key (not a model class) bumped by hand in `MarkChannelReadAction`'s existing `$changed` gate — marking a channel read is a raw pivot `update()` that fires no Eloquent event, and a no-op re-open (zero pivot rows touched) bumps nothing. Known uncovered gaps — a channel soft-delete or membership change, a user-visibility (audience) change — flip no stamp part and self-heal via the 60 s TTL backstop on the next interaction. Known micro-race, accepted with no cheap fix: the ChannelMessage/Reminder/Event version bumps fire synchronously INSIDE the writer's transaction (before commit), so a pulse tick landing in that sub-second window can cache pre-commit counts for one 60 s TTL window; it self-heals. The menu badges (`StateService`) are still NOT in the fingerprint and stay page-load-only — only the home badge tiles joined the fingerprint (2026-10-28); the DMS aggregate title in the bell lags until the next notification change. Delay for an idle visible tab is 0–77 s; hidden tabs do not poll and catch up when shown. **Nudge/edge sound (2026-11-03):** `pulse.js::_apply` rings `$store.sound.playNotification()` (`notification.mp3` from `data-notification-sound` on the Pulse root div — deliberately NOT chat's `incoming.mp3`; silent on a mounted channel/contact page, when the profile-settings «صدای اعلان‌ها» switch is off, under `globalHush` or in a hidden tab) when the leading COUNT of the `notifications` or `edges` fingerprint part GROWS on a visible tab (the `notifications` stamp now LEADS with the count of unread NUDGE rows — `data->menu_key LIKE '%nudge'`, the same suffix convention as `PruneStaleNudges` — followed by the old total COUNT/MAX/MAX, so badge-sync and tasksheet-share bell notifications still refresh the bell but never ring; the store also enforces a 15 s cooldown between rings) — dismiss/read never rings, a one-in-one-out swap (count unchanged) stays silent, and each visible tab (leader or follower) rings for its own copy. Tests: `PulseTest` (component), `MenuServiceTest` (fingerprint/diff), `HomeTest` (stale-serve-then-flip recompute + stat-stamp tripwires) and `data/__tests__/pulse.test.js` (election, fan-out). Test-harness caveat: the suite wraps every test in a never-committing `DB::beginTransaction()`, so `DB::afterCommit` flushes never fire in tests — `HomeTest` therefore asserts the stamp two tiers: synchronous bumps (Reminder writes flip it; Comment/Reaction/User writes and idle reads don't — a bare ChannelMessage write flips NOTHING since the org-global part left the stamp, the test's channel flip comes from its direct `PollDigestService::bump("ch:tv:…")` call) and direct signal calls (`StateService::flush()`, `ModelCacheVersion::bump("channel-read:{$user->id}")`, `StateService::refreshFor()` in `MenuServiceTest`'s participant proof).
 
-**Presence part (2026-11-11).** A sixth fingerprint part, `presence` → `presence-changed`, makes online/offline dots and presence status (onsite/remote/busy…) live app-wide with no new poll. Online/offline is a scalar subquery inside the existing single query (`User::visibleOnBoard()->online()` — active non-guest users only, the same roster as the board; `presenceMap()` and Home's `TabPresenter::rankedOnlineUsers()` use the same scope — `COUNT` + `SUM(id)` + `BIT_XOR(id)`, on the indexed `last_seen`; the 10-minute expiry self-resolves because `now()` sits in the WHERE). Presence is manual, so it rides an off-label version key `User::PRESENCE_VERSION_KEY`, bumped by the `HasUserHooks` saved hook when `presence`/`focus_until` change (and by `presence:reset-stale`); `touchLastSeen()` is `saveQuietly` and never bumps it. **Browser-side paint, no re-render.** When the part flips, `Pulse::pulse()` adds a `presence` payload `{on:[ids], p:{id:status}, f:{id:focusLabel}}` to its return (`PulseService::presenceMap($stamp)`, one `Cache::remember('presence-map:'.md5($stamp), 60)` shared by every tab — the key is the stamp itself, so it self-invalidates; `p` lists only non-onsite users, `f` only focusing users). `pulse.js::_flush` (visible tab only, last payload wins, followers get it through the existing `BroadcastChannel` message) calls `paintPresence()`: one `querySelectorAll('[data-u]')`, then per avatar toggles `data-on` on the `[data-dot]` and rewrites the `.presence-badge` (`data-presence`, `--pb`, glyph, title) only when it differs — typically 1–5 writes. Icon/tip per status come from `PulseService::presenceMeta()` rendered once as `data-presence-meta` on the Pulse root, so JS holds no enum copy. Markup contract: `<x-ui.avatar :uid>` emits `data-u` on its wrapper (`user-avatar` passes `$user->id`, so Home's stack, Status and every model-aware avatar are covered; array callers pass `:uid` — Contact sidebar, Project/Channel member popovers, `avatar-stack` via `item['id']`, Project Activity entries via `user_id`, Feeds magazine author via `$feed->user?->id`; the Status «درباره من» modal header paints the payload avatar first (a keyed `x-for` of `<x-ui.avatar size="xl" loading="eager" x-bind:src>` — instant, no dot) with `<x-dashboard.user-avatar size="xl">` fed by `Tab\Status::aboutMeUser` overlaying it once the Livewire details land — `aboutPayload` no longer carries `is_online`); `<x-ui.presence-dot>` carries `data-dot` + `data-on` and draws online via `data-[on]:` variants; the badge bounce is `data-[presence=angry]:animate-bounce`. A later server render simply overwrites the painted state. Re-render listeners that remain (membership, not looks): `Tab\Status` (card classes/filters derive from presence) and `Tab\Home` (`TabPresenter::forgetTeamPulse()`, guarded by a 5 s `Cache::add` so many tabs do not each drop the shared `home_team_pulse` cache). Not painted (stay stale until next render): last-seen text in the offline tooltip (becomes plain «آفلاین»), presence label text/tags, online counts, avatars without `:uid` (chat-message sender avatars in Contact/Channel/Project TeamChat — deliberately left to each chat's own poll — and Ths, which draws no dots). Accepted limits: the `COUNT|SUM(id)|BIT_XOR(id)` stamp can in theory collide (the 60 s cache TTL bounds it); `focus_until` expiring by time is not a bump source; the map exposes id→state org-wide (ids only).
+**Presence part (2026-11-11).** A sixth fingerprint part, `presence` → `presence-changed`, makes online/offline dots and presence status (onsite/remote/busy…) live app-wide with no new poll. Online/offline is a shared 70-second TTL stamp (`PulseService::onlineStamp()`, `Cache::remember('presence-online-stamp', 70)` — computed once for the whole org by the first heartbeat after expiry, not once per user per ask; `User::visibleOnBoard()->online()` — active non-guest users only, the same roster as the board; `presenceMap()` and Home's `TabPresenter::rankedOnlineUsers()` use the same scope — `COUNT` + `SUM(id)` + `BIT_XOR(id)`, on the indexed `last_seen`; the 10-minute expiry self-resolves because `now()` sits in the WHERE at recompute time, so an online/offline flip reaches other users' dots at most ~70 s late, accepted 2026-12-21; tests that assert a flip must `Cache::forget('presence-online-stamp')` first — the cache is not transactional). Presence is manual, so it rides an off-label version key `User::PRESENCE_VERSION_KEY`, bumped by the `HasUserHooks` saved hook when `presence`/`focus_until` change (and by `presence:reset-stale`); `touchLastSeen()` is `saveQuietly` and never bumps it. **Browser-side paint, no re-render.** When the part flips, `Pulse::pulse()` adds a `presence` payload `{on:[ids], p:{id:status}, f:{id:focusLabel}}` to its return (`PulseService::presenceMap($stamp)`, one `Cache::remember('presence-map:'.md5($stamp), 60)` shared by every tab — the key is the stamp itself, so it self-invalidates; `p` lists only non-onsite users, `f` only focusing users). `pulse.js::_flush` (visible tab only, last payload wins, followers get it through the existing `BroadcastChannel` message) calls `paintPresence()`: one `querySelectorAll('[data-u]')`, then per avatar toggles `data-on` on the `[data-dot]` and rewrites the `.presence-badge` (`data-presence`, `--pb`, glyph, title) only when it differs — typically 1–5 writes. Icon/tip per status come from `PulseService::presenceMeta()` rendered once as `data-presence-meta` on the Pulse root, so JS holds no enum copy. Markup contract: `<x-ui.avatar :uid>` emits `data-u` on its wrapper (`user-avatar` passes `$user->id`, so Home's stack, Status and every model-aware avatar are covered; array callers pass `:uid` — Contact sidebar, Project/Channel member popovers, `avatar-stack` via `item['id']`, Project Activity entries via `user_id`, Feeds magazine author via `$feed->user?->id`; the Status «درباره من» modal header paints the payload avatar first (a keyed `x-for` of `<x-ui.avatar size="xl" loading="eager" x-bind:src>` — instant, no dot) with `<x-dashboard.user-avatar size="xl">` fed by `Tab\Status::aboutMeUser` overlaying it once the Livewire details land — `aboutPayload` no longer carries `is_online`); `<x-ui.presence-dot>` carries `data-dot` + `data-on` and draws online via `data-[on]:` variants; the badge bounce is `data-[presence=angry]:animate-bounce`. A later server render simply overwrites the painted state. Re-render listeners that remain (membership, not looks): `Tab\Status` (card classes/filters derive from presence) and `Tab\Home` (`TabPresenter::forgetTeamPulse()`, guarded by a 5 s `Cache::add` so many tabs do not each drop the shared `home_team_pulse` cache). Not painted (stay stale until next render): last-seen text in the offline tooltip (becomes plain «آفلاین»), presence label text/tags, online counts, avatars without `:uid` (chat-message sender avatars in Contact/Channel/Project TeamChat — deliberately left to each chat's own poll — and Ths, which draws no dots). Accepted limits: the `COUNT|SUM(id)|BIT_XOR(id)` stamp can in theory collide (the 60 s cache TTL bounds it); `focus_until` expiring by time is not a bump source; the map exposes id→state org-wide (ids only).
 
 ### Local vs global — `localRoute()` (the per-toast scope switch)
 

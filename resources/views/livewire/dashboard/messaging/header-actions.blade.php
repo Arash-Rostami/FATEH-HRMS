@@ -1,20 +1,16 @@
-<button type="button" x-on:click="openMessageSearch()" aria-label="جستجوی پیام" title="جستجوی پیام"
-        class="h-8 w-8 items-center justify-center rounded-lg transition-all duration-200 ease-out active:scale-95"
-        :class="[headerBtnClass(false), searchMessages ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)]' : 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] hover:text-[var(--md-sys-color-primary)]']">
-    <span class="material-symbols-rounded text-base">search</span>
-</button>
+@php($grey = '!bg-[var(--md-sys-color-surface-variant)] hover:!bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] hover:!text-[var(--md-sys-color-primary)] hover:!translate-y-0')
 
-<button type="button" x-on:click="toggleFilterPanel()" aria-label="فیلتر نوع محتوا" title="فیلتر نوع محتوا"
-        class="h-8 w-8 items-center justify-center rounded-lg transition-all duration-200 ease-out active:scale-95"
-        :class="[headerBtnClass(false), typeFilterOpen ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)]' : 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] hover:text-[var(--md-sys-color-primary)]']">
-    <span class="material-symbols-rounded text-base" :class="!typeFilterOpen && typeFilter ? 'text-[var(--md-sys-color-primary)]' : ''">filter_alt</span>
-</button>
+<x-ui.buttons.form variant="tonal" size="sm-icon" icon="search" x-on:click="openMessageSearch()" aria-label="جستجوی پیام" title="جستجوی پیام"
+        class="max-md:!hidden"
+        x-bind:class="[headerBtnClass(false), searchMessages ? '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' : '{{ $grey }}']"/>
 
-<button type="button" x-on:click="toggleBookmarks()" aria-label="پیام‌های نشان‌شده" title="پیام‌های نشان‌شده"
-        class="h-8 w-8 items-center justify-center rounded-lg transition-all duration-200 ease-out active:scale-95"
-        :class="[headerBtnClass(false), bookmarksOpen ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)]' : 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] hover:text-[var(--md-sys-color-primary)]']">
-    <span class="material-symbols-rounded text-base" :class="bookmarksOpen ? 'font-fill' : ''">bookmarks</span>
-</button>
+<x-ui.buttons.form variant="tonal" size="sm-icon" icon="filter_alt" x-on:click="toggleFilterPanel()" aria-label="فیلتر نوع محتوا" title="فیلتر نوع محتوا"
+        class="max-md:!hidden"
+        x-bind:class="[headerBtnClass(false), typeFilterOpen ? '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' : (typeFilter ? '{{ $grey }} !text-[var(--md-sys-color-primary)]' : '{{ $grey }}')]"/>
+
+<x-ui.buttons.form variant="tonal" size="sm-icon" icon="bookmarks" x-on:click="toggleBookmarks()" aria-label="پیام‌های نشان‌شده" title="پیام‌های نشان‌شده"
+        class="max-md:!hidden"
+        x-bind:class="[headerBtnClass(false), bookmarksOpen ? '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' : '{{ $grey }}']"/>
 
 <span class="h-4 w-px self-center mx-1 bg-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_100%,transparent)]" :class="headerBtnClass(false, 'block')" aria-hidden="true"></span>
 
@@ -26,37 +22,29 @@
 
 <span class="h-4 w-px self-center mx-1 bg-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_100%,transparent)]" :class="headerBtnClass(false, 'block')" aria-hidden="true"></span>
 
-<button type="button" x-on:click="showInfo = !showInfo" aria-label="اطلاعات بیشتر" title="اطلاعات بیشتر"
-        class="h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] hover:text-[var(--md-sys-color-primary)] active:scale-95"
-        :class="headerBtnClass(false)">
-    <span class="material-symbols-rounded text-base">info</span>
-</button>
+<x-ui.buttons.form variant="tonal" size="sm-icon" icon="info" x-on:click="showInfo = !showInfo" aria-label="اطلاعات بیشتر" title="اطلاعات بیشتر"
+        class="max-md:!hidden {{ $grey }}" x-bind:class="headerBtnClass(false)"/>
 
-<button type="button" x-on:click="backToList()" aria-label="{{ $closeLabel ?? 'بازگشت' }}" title="{{ $closeLabel ?? 'بازگشت' }}"
-        class="h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] active:scale-95"
-        :class="headerBtnClass(false)">
-    <span class="material-symbols-rounded text-base">arrow_forward</span>
-</button>
+<x-ui.buttons.form variant="tonal" size="sm-icon" icon="arrow_forward" x-on:click="backToList()" aria-label="{{ $closeLabel ?? 'بازگشت' }}" title="{{ $closeLabel ?? 'بازگشت' }}"
+        class="max-md:!hidden {{ $grey }}" x-bind:class="headerBtnClass(false)"/>
 
 <x-ui.modals.maximize-button alpine-class="headerBtnClass(false)"/>
 
-<button type="button" x-on:click="toggleHeaderDeclutter()" :aria-pressed="headerDeclutter"
-        :aria-label="headerDeclutter ? 'نمایش سربرگ' : 'خلوت‌سازی'"
-        :title="headerDeclutter ? 'نمایش سربرگ' : 'پنهان‌کردن سربرگ'"
-        class="hidden md:flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] hover:text-[var(--md-sys-color-primary)] active:scale-95"
-        :class="{ 'mx-auto opacity-0': headerDeclutter }">
-    <span class="material-symbols-rounded text-base rotate-90" x-text="headerDeclutter ? 'unfold_more' : 'unfold_less'"></span>
-</button>
+<x-ui.buttons.form variant="tonal" size="sm-icon" x-on:click="toggleHeaderDeclutter()" x-bind:aria-pressed="headerDeclutter"
+        x-bind:aria-label="headerDeclutter ? 'نمایش سربرگ' : 'خلوت‌سازی'"
+        x-bind:title="headerDeclutter ? 'نمایش سربرگ' : 'پنهان‌کردن سربرگ'"
+        class="max-md:!hidden {{ $grey }}"
+        x-bind:class="{ 'mx-auto opacity-0': headerDeclutter }">
+    <span class="material-symbols-rounded text-[18px] leading-none rotate-90" x-text="headerDeclutter ? 'unfold_more' : 'unfold_less'"></span>
+</x-ui.buttons.form>
 <div class="hidden min-[480px]:block md:hidden">
     <x-ui.modals.maximize-button/>
 </div>
 <div x-data="{ open: false, pos: {} }">
-    <button type="button" id="chat-header-tools-trigger"
+    <x-ui.buttons.form variant="tonal" size="sm-icon" icon="apps" id="chat-header-tools-trigger"
             x-on:click="pos = $el.getBoundingClientRect().toJSON(); open = !open"
             aria-label="ابزارهای بیشتر" title="ابزارهای بیشتر"
-            class="md:hidden flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out active:scale-95">
-        <span class="material-symbols-rounded text-base">apps</span>
-    </button>
+            class="md:!hidden {{ $grey }}"/>
     <template x-teleport="body">
         <div x-show="open" x-cloak dir="rtl"
              x-on:click.away="if (!document.getElementById('chat-header-tools-trigger')?.contains($event.target)) open = false"

@@ -104,13 +104,18 @@
                                           wire:model="ticket.subject" icon="label" mark>
                             @if($aiOn)
                                 <x-slot:actions>
-                                    <x-ui.forms.ai-trigger class="inset-y-0 left-0 -ml-3"
-                                                           :tip="$aiTip()"
-                                                           :need="$aiNeedArea"
-                                                           :long="$aiLong"
-                                                           :short="$aiShort"
-                                                           :limit-subject="$aiLimitSubject"
-                                                           :limit-description="$aiLimitDescription"/>
+                                    <x-ui.buttons.ai-corner wire:key="ths-create-ai-subject" place="free" class="inset-y-0 left-0 -ml-3 aria-disabled:opacity-50 aria-disabled:cursor-not-allowed"
+                                                            show="true" busy="false" label="پیشنهاد هوشمند"
+                                                            :title="$aiTip()"
+                                                            x-bind:title="$wire.ticket.requestArea === '' ? $el.dataset.aiNeed : (aiOverLimit($el) ? $el.dataset.aiShort : $el.dataset.aiTip)"
+                                                            x-on:click="aiRun($el.dataset.aiNeed, $el)"
+                                                            x-bind:aria-disabled="aiBlocked()"
+                                                            :data-ai-need="$aiNeedArea"
+                                                            :data-ai-tip="$aiTip()"
+                                                            :data-ai-long="$aiLong"
+                                                            :data-ai-short="$aiShort"
+                                                            :data-ai-limit-subject="$aiLimitSubject"
+                                                            :data-ai-limit-description="$aiLimitDescription"/>
                                 </x-slot:actions>
                             @endif
                         </x-ui.forms.input>
@@ -128,13 +133,18 @@
                                                  wire:model="ticket.description" icon="description" rows="5" :maximizable="true" mark>
                                 @if($aiOn)
                                     <x-slot:actions>
-                                        <x-ui.forms.ai-trigger class="bottom-2 left-0 -ml-3"
-                                                               :tip="$aiTip()"
-                                                               :need="$aiNeedArea"
-                                                               :long="$aiLong"
-                                                               :short="$aiShort"
-                                                               :limit-subject="$aiLimitSubject"
-                                                               :limit-description="$aiLimitDescription"/>
+                                        <x-ui.buttons.ai-corner wire:key="ths-create-ai-description" place="free" class="bottom-2 left-0 -ml-3 aria-disabled:opacity-50 aria-disabled:cursor-not-allowed"
+                                                                show="true" busy="false" label="پیشنهاد هوشمند"
+                                                                :title="$aiTip()"
+                                                                x-bind:title="$wire.ticket.requestArea === '' ? $el.dataset.aiNeed : (aiOverLimit($el) ? $el.dataset.aiShort : $el.dataset.aiTip)"
+                                                                x-on:click="aiRun($el.dataset.aiNeed, $el)"
+                                                                x-bind:aria-disabled="aiBlocked()"
+                                                                :data-ai-need="$aiNeedArea"
+                                                                :data-ai-tip="$aiTip()"
+                                                                :data-ai-long="$aiLong"
+                                                                :data-ai-short="$aiShort"
+                                                                :data-ai-limit-subject="$aiLimitSubject"
+                                                                :data-ai-limit-description="$aiLimitDescription"/>
                                     </x-slot:actions>
                                 @endif
                             </x-ui.forms.textarea>

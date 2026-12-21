@@ -70,7 +70,7 @@ A `Cache::lock()`-guarded per-user dedupe-keyed map (7-day TTL, key `skill_notic
 
 ## Registered in `config/modules.php` (id `skills`)
 
-The module registry that drives the admin `ModulesGuideWidget` and the user-panel release-notes modal (`resources/views/components/dashboard/modal/release.blade.php`, which also renders `$allModules->count()`) needed its own entry — `config('modules')` has no auto-discovery like `Permission::availableModules()`. Adding a module here always means three edits kept in sync: the `config/modules.php` array entry itself, `ModulesGuideWidget::moduleFilamentIcons()`, and `ModulesGuideWidget::moduleMeta()` (`major_category` + `admin_tip`) — `tests/Feature/Config/ModulesConfigTest.php` enforces all three exist for every id. `skills` sits under `nav_category` "منابع انسانی" (next to `profile`, since the tab lives inside Profile) and `major_category` "کاربران و سازمان".
+The module registry that drives the admin `ModulesGuideWidget` and the user-panel release-notes modal (`resources/views/components/dashboard/modal/release.blade.php` body mode, which also renders `$allModules->count()`) needed its own entry — `config('modules')` has no auto-discovery like `Permission::availableModules()`. Adding a module here always means three edits kept in sync: the `config/modules.php` array entry itself, `ModulesGuideWidget::moduleFilamentIcons()`, and `ModulesGuideWidget::moduleMeta()` (`major_category` + `admin_tip`) — `tests/Feature/Config/ModulesConfigTest.php` enforces all three exist for every id. `skills` sits under `nav_category` "منابع انسانی" (next to `profile`, since the tab lives inside Profile) and `major_category` "کاربران و سازمان".
 
 ## Dashboard stats — `ModuleAnalyticsWidget::skillsData()`
 

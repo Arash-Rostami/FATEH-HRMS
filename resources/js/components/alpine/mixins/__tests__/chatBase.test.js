@@ -3283,3 +3283,45 @@ describe('chatBase _refreshThread — idle polls only render the island when the
         expect(refreshActive).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('chatBase _staleGuard — a late poll reply cannot flip the sidebar filter back', () => {
+    function reply(actionNames, snapshotFilter, liveFilter) {
+        const c = chatBase('contact');
+        c.$wire = createWireMock({ activeUserId: 5, filter: liveFilter });
+        c._staleGuard();
+        const handler = c.$wire.$interceptMessage.mock.calls[0][0];
+        const cancel = vi.fn();
+        let success;
+        handler({ message: { getActions: () => actionNames.map((name) => ({ name })) }, cancel, onSuccess: (cb) => { success = cb; } });
+        success({ payload: { snapshot: { data: { filter: snapshotFilter, activeUserId: 5 } } } });
+        return cancel;
+    }
+
+    test('a poll-only reply carrying the old filter is cancelled', () => {
+        expect(reply(['refreshUnread'], 'all', 'online')).toHaveBeenCalledTimes(1);
+    });
+
+    test('a poll-only reply with the same filter is kept', () => {
+        expect(reply(['refreshUnread'], 'online', 'online')).not.toHaveBeenCalled();
+    });
+
+    test('setFilter itself and other real actions are never cancelled', () => {
+        expect(reply(['setFilter'], 'online', 'all')).not.toHaveBeenCalled();
+        expect(reply(['sendMessage'], 'all', 'online')).not.toHaveBeenCalled();
+    });
+
+    test('the abort disposer that throws (Livewire 4.2.1 WeakBag.delete) is caught, so page teardown survives', () => {
+        const c = chatBase('contact');
+        const off = vi.fn(() => { throw new TypeError('messageInterceptorCallbacksByComponent.delete is not a function'); });
+        c.$wire = createWireMock({ activeUserId: 5 });
+        c.$wire.$interceptMessage.mockReturnValueOnce(off);
+        const listeners = {};
+        const signal = { addEventListener: vi.fn((type, cb) => { listeners[type] = cb; }), removeEventListener: vi.fn() };
+
+        c._staleGuard(signal);
+
+        expect(signal.addEventListener).toHaveBeenCalledWith('abort', expect.any(Function), { once: true });
+        expect(() => listeners.abort()).not.toThrow();
+        expect(off).toHaveBeenCalledTimes(1);
+    });
+});

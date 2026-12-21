@@ -108,6 +108,27 @@ class HttpRoutesTest extends TestCase
         $this->get('/dashboard')->assertRedirect(route('login'));
     }
 
+    public function test_lazy_fragments_are_authenticated_and_serve_only_the_whitelisted_bodies(): void
+    {
+        $this->get('/lazy/release')->assertRedirect(route('login'));
+        $this->get('/lazy/menu')->assertRedirect(route('login'));
+
+        $user = $this->deptUser('PS');
+
+        $newest = collect(config('releases'))->last();
+
+        $this->actingAs($user)->get('/lazy/release')
+            ->assertSuccessful()
+            ->assertSee($newest['version'])
+            ->assertDontSee('custom-modal-scroll', false);
+
+        $this->actingAs($user)->get('/lazy/menu')
+            ->assertSuccessful()
+            ->assertSee('main-menu-title');
+
+        $this->actingAs($user)->get('/lazy/notes')->assertNotFound();
+    }
+
     public function test_guest_login_page_renders(): void
     {
         $this->get('/login')->assertSuccessful();
@@ -166,7 +187,7 @@ class HttpRoutesTest extends TestCase
 
     public function test_full_page_200_smoke_across_dashboard_routes_is_blocked_by_release_modal_redeclare_bug(): void
     {
-        $this->markTestSkipped('Pre-existing bug: components/dashboard/navbars/top.blade.php includes the release-notes modal whose @php block declares releaseNoteItem(); a second full-page render in the same PHP process fatals with "Cannot redeclare". Only one dashboard page (test_authed_user_can_render_dashboard_route) can be rendered per test run, so the multi-route 200 smoke is unreachable here.');
+        $this->markTestSkipped('Historically blocked by the releaseNoteItem() @php redeclare in top.blade.php on a second full-page render — that cause is gone (the closure became the <x-dashboard.modal.release-note> component), but the multi-route 200 smoke stays skipped pending a dedicated un-skipping pass: full-page renders also need seeded state a transaction cannot provide, and the one-render-per-run constraint may have had further causes.');
     }
 
     public function test_guest_is_redirected_from_protected_routes(): void

@@ -55,6 +55,7 @@ export default (feedId) => ({
     onReplyEnter(e, feedId, commentId) {
         if (e.shiftKey || e.isComposing) return;
         e.preventDefault();
+        if (e.target?.readOnly) return;
         this.sendReply(feedId, commentId);
     },
 
@@ -63,7 +64,7 @@ export default (feedId) => ({
     },
 
     async sendReply(feedId, commentId) {
-        if (this.sendingReply) return;
+        if (this.sendingReply || document.querySelector(`[data-reply-input="${commentId}"]`)?.readOnly) return;
         this.sendingReply = commentId;
         try {
             await this.$wire.addComment(feedId, commentId);
@@ -96,7 +97,8 @@ export default (feedId) => ({
     },
 
     insertEmoji(emoji) {
-        const ta = this.$refs.commentInput;
+        const ta = this.$refs?.commentInput;
+        if (ta?.readOnly) return;
         const start = ta.selectionStart ?? ta.value.length;
         const end = ta.selectionEnd ?? ta.value.length;
         ta.setRangeText(emoji, start, end, 'end');
@@ -105,8 +107,8 @@ export default (feedId) => ({
     },
 
     toggleBold() {
-        const ta = this.$refs.commentInput;
-        if (!ta) return;
+        const ta = this.$refs?.commentInput;
+        if (!ta || ta.readOnly) return;
         const s = ta.selectionStart ?? 0;
         const e = ta.selectionEnd ?? 0;
         const v = ta.value;
@@ -120,6 +122,7 @@ export default (feedId) => ({
     },
 
     onEnter(e) {
+        if (this.$refs?.commentInput?.readOnly) return;
         if (!e.shiftKey) {
             if (this.sending) return;
             this.sending = true;

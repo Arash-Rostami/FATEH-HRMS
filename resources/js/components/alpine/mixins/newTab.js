@@ -1,7 +1,7 @@
 export default function newTabMixin() {
     return {
         wantsNewTab(event) {
-            return !!event && (event.ctrlKey || event.metaKey);
+            return !!event && !!(event.ctrlKey || event.metaKey);
         },
 
         openNewTab(href, event = null) {

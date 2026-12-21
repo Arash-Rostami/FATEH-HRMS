@@ -260,6 +260,8 @@ export default function channel() {
         _editDirty() { return this.isEditing && this.editingBody !== this.editingOriginal; },
 
         aiEditCurrentId() { return this.isEditing ? this.editingMsgId : null; },
+        aiScope: 'channel',
+        aiRoomKey() { return this.$wire.activeChannelId ?? null; },
         aiEditBox(id) { return document.querySelector(`[data-edit-box="${id}"] textarea`); },
         aiEditApply(text) { this.editingBody = text; },
 
@@ -730,7 +732,8 @@ export default function channel() {
             const wire = this.$wire;
             this._savingEdit = true;
             try {
-                await this._isl().saveEdit(id, body);
+                const saved = await this._isl().saveEdit(id, body);
+                if (saved !== false && this.editingMsgId === id) this._clearEdit();
                 this._syncSidebarAfterOwnAction(wire);
             } catch {
                 this.toast('ذخیرهٔ ویرایش تأیید نشد. پیش از تلاش دوباره، اتصال اینترنت را بررسی کنید.', 'error');

@@ -8,6 +8,7 @@ use App\Jobs\ReconcileEdgeJob;
 use App\Jobs\ReconcileNudgeJob;
 use App\Livewire\Dashboard\Channel\Actions\ChangeChannelTypeAction;
 use App\Livewire\Dashboard\Channel\Actions\DeleteChannelAction;
+use App\Livewire\Dashboard\Channel\Actions\EnhanceChannelMessageAction;
 use App\Livewire\Dashboard\Channel\Actions\LeaveChannelAction;
 use App\Livewire\Dashboard\Channel\Actions\SyncChannelAdminsAction;
 use App\Support\ChannelAccessPolicy;
@@ -88,11 +89,11 @@ class ChannelTest extends TestCase
             ->assertDispatched('message-forwarded')
             ->assertSet('activeChannelId', $channel->id)
             ->assertSet('composer.body', 'Unfinished channel reply')
-            ->assertSee('مشاهدهٔ گفتگو');
+            ->assertDontSee('مشاهدهٔ گفتگو');
 
         $forwarded = Message::where('sender_id', $me->id)->where('recipient_id', $target->id)->sole();
         $this->assertSame(ForwardMessageAction::HEADING . "\n\nChannel announcement", $forwarded->body);
-        $component->assertSet('forwardResultUrl', route('contact', ['open' => $target->id, 'focus_msg' => $forwarded->id]));
+        $component->assertSet('isForwardOpen', false)->assertDispatched('toast');
     }
 
     public function test_forward_picker_only_lists_other_joined_channels_and_rechecks_membership_before_sending(): void
@@ -115,7 +116,7 @@ class ChannelTest extends TestCase
 
         $component->set('forwardDestinationId', $target->id);
         $target->memberUsers()->detach($me->id);
-        $component->call('forwardMessage')->assertHasErrors('forwardMessage')->assertSet('forwardResultUrl', null);
+        $component->call('forwardMessage')->assertHasErrors('forwardMessage')->assertSet('isForwardOpen', true);
         $this->assertSame(0, ChannelMessage::where('channel_id', $target->id)->count());
     }
 
@@ -1041,6 +1042,16 @@ class ChannelTest extends TestCase
         $id = ChannelMessage::where('channel_id', $channel->id)->sole()->id;
         $component->assertReturned($id)
             ->assertDispatched('message-sent', fn($name, $params) => $params['id'] === $id && $params['rev'] === null);
+    }
+
+    public function test_channel_composer_shows_the_upload_row_and_never_disables_the_attach_control(): void
+    {
+        $source = file_get_contents(resource_path('views/livewire/dashboard/channel/composer.blade.php'));
+
+        $this->assertStringContainsString("@include('livewire.dashboard.messaging.upload-progress')", $source);
+        $this->assertStringContainsString('x-on:livewire-upload-progress="uploadPct = $event.detail.progress"', $source);
+        $this->assertSame(1, substr_count($source, 'uploading > 0'));
+        $this->assertStringContainsString('wire:click="clearAttachments" x-bind:disabled="uploading > 0"', $source);
     }
 
     public function test_channel_composer_footer_carries_the_room_and_opts_out_of_workspace_keep_fields(): void
@@ -4123,6 +4134,53 @@ class ChannelTest extends TestCase
         $this->assertFalse(channelAiOn());
     }
 
+    public function test_messaging_ai_quota_reports_out_once_the_daily_quota_is_spent(): void
+    {
+        [$member] = $this->aiMember();
+        $this->actingAs($member);
+
+        $this->assertFalse(messagingAiQuota('channel')['out']);
+
+        Cache::put(ChannelMessage::quotaKey($member->id), ChannelMessage::quotaCap(), now()->endOfDay());
+        $quota = messagingAiQuota('channel');
+
+        $this->assertTrue($quota['out']);
+        $this->assertStringContainsString('سهمیهٔ امروز', $quota['meter']);
+    }
+
+    public function test_messaging_ai_quota_returns_nothing_when_the_tenant_switch_is_off(): void
+    {
+        [$member] = $this->aiMember();
+        $this->actingAs($member);
+        config(['app.off' => ['channel:ai']]);
+
+        $this->assertSame(['meter' => '', 'out' => true], messagingAiQuota('channel'));
+    }
+
+    public function test_the_channel_ai_edit_quota_method_returns_the_lazy_quota_payload(): void
+    {
+        [$member, $channel] = $this->aiMember();
+
+        Livewire::actingAs($member)->test(Main::class)
+            ->call('selectChannel', $channel->id)
+            ->call('aiEditQuota')
+            ->assertReturned(fn (array $r) => $r['out'] === false && str_contains($r['meter'], 'سهمیهٔ امروز'));
+    }
+
+    public function test_smart_edit_quota_is_loaded_lazily_in_both_modules(): void
+    {
+        foreach (['contact', 'channel'] as $scope) {
+            $info = file_get_contents(resource_path("views/livewire/dashboard/{$scope}/info.blade.php"));
+            $composer = file_get_contents(resource_path("views/livewire/dashboard/{$scope}/composer.blade.php"));
+
+            $this->assertStringContainsString("wire:key=\"{$scope}-info-ai-quota\"", $info);
+            $this->assertStringContainsString("loadAiQuota()", $info);
+            $this->assertStringNotContainsString('messagingAiQuota', $info . $composer);
+            $this->assertStringContainsString('x-init="loadAiQuota()"', $composer);
+            $this->assertStringContainsString('show="len > 0 && !aiOut"', $composer);
+        }
+    }
+
     public function test_channel_assistant_keeps_a_recent_pin_in_chronological_order(): void
     {
         [$member, $channel] = $this->aiMember();
@@ -4185,6 +4243,39 @@ class ChannelTest extends TestCase
         $this->assertSame(1, ChannelMessage::quotaUsed($member->id));
         $this->assertSame(0, Channel::quotaUsed($member->id));
         $this->assertSame('salam khoobi', $message->fresh()->body);
+    }
+
+    public function test_enhance_draft_rewrites_an_unsent_text_and_charges_the_edit_counter(): void
+    {
+        [$member, $channel] = $this->aiEditor();
+        Http::fake(['*' => Http::response($this->aiReply('سلام، امیدوارم حالتون خوب باشه'))]);
+
+        $this->actingAs($member);
+        $r = app(EnhanceChannelMessageAction::class)->draft($channel->id, $member->id, 'salam khoobi');
+
+        $this->assertSame('سلام، امیدوارم حالتون خوب باشه', $r['answer']);
+        $this->assertNull($r['error']);
+        $this->assertSame(1, ChannelMessage::quotaUsed($member->id));
+        $this->assertSame(0, Channel::quotaUsed($member->id));
+    }
+
+    public function test_enhance_draft_is_refused_for_an_observer_without_spending_quota(): void
+    {
+        [$member, $channel] = $this->aiEditor();
+        DB::table('channel_members')->where('channel_id', $channel->id)->where('user_id', $member->id)->update(['role' => ChannelRole::Viewer->value]);
+        Http::fake();
+
+        $this->actingAs($member);
+
+        try {
+            app(EnhanceChannelMessageAction::class)->draft($channel->id, $member->id, 'salam khoobi');
+            $this->fail('An observer must be refused.');
+        } catch (HttpException $e) {
+            $this->assertSame(403, $e->getStatusCode());
+        }
+
+        Http::assertNothingSent();
+        $this->assertSame(0, ChannelMessage::quotaUsed($member->id));
     }
 
     public function test_enhance_edit_refuses_a_foreign_an_expired_and_a_non_member_message_without_spending_quota(): void

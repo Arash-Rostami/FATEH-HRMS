@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Dashboard\Channel\Actions;
 
+use App\Models\Channel;
 use App\Models\ChannelMessage;
 use App\Services\Messaging\MessageEnhancer;
 
@@ -42,6 +43,29 @@ class EnhanceChannelMessageAction
         }
 
         return $this->enhancer->enhance(self::MODULE, $messageId, $userId, $text);
+    }
+
+    public function draft(int $channelId, int $userId, string $text): array
+    {
+        abort_unless(channelAiOn(), 404);
+
+        $user = auth()->user();
+
+        abort_unless($user?->isActive() && (int) $user->id === $userId, 403);
+
+        abort_unless(Channel::query()->whereKey($channelId)->writableBy($userId)->exists(), 403);
+
+        $text = trim($text);
+
+        if ($text === '') {
+            return $this->enhancer->fail(self::MODULE, 0, $userId, 'question');
+        }
+
+        if (mb_strlen($text) > (int) config('ai.channel.enhance.input_max')) {
+            return $this->enhancer->fail(self::MODULE, 0, $userId, 'long');
+        }
+
+        return $this->enhancer->enhance(self::MODULE, 0, $userId, $text);
     }
 
     public function meter(int $userId): string

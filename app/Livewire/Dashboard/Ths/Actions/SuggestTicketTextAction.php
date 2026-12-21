@@ -81,7 +81,7 @@ class SuggestTicketTextAction
 
         $day = now()->format('Y-m-d');
 
-        if (Ticket::consumeQuota($userId) > Ticket::quotaCap()) {
+        if (Ticket::consumeQuota($userId, $day) > Ticket::quotaCap()) {
             Ticket::refundQuota($userId, $day);
 
             return $this->skeleton($form, $labels, $userId, 'quota', 'quota');
@@ -102,7 +102,7 @@ class SuggestTicketTextAction
                 Ticket::refundQuota($userId, $day);
             }
 
-            return $this->skeleton($form, $labels, $userId, in_array($code, ['blocked', 'too_large'], true) ? $code : 'unreachable', $outcome);
+            return $this->skeleton($form, $labels, $userId, in_array($code, ['blocked', 'too_large', 'empty'], true) ? $code : 'unreachable', $outcome);
         } catch (\Throwable $e) {
             Ticket::refundQuota($userId, $day);
 

@@ -444,6 +444,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
 
         cancelEdit() {
             this.editingMsg = null;
+            this.resetAiEdit();
             this.$wire.cancelEdit();
         },
 
@@ -474,6 +475,8 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
         _editDirty(wire = this.$wire) { return !!this.editingMsg && (wire.edit?.editingBody ?? '') !== this.editingMsg.body; },
 
         aiEditCurrentId() { return this.editingMsg?.id ?? null; },
+        aiScope: 'contact',
+        aiRoomKey() { return this.$wire.activeUserId ?? null; },
         aiEditBox(id) { return document.querySelector(`[data-edit-box="${id}"] textarea`); },
         aiEditApply(text) { this.$wire.set('edit.editingBody', text); },
 

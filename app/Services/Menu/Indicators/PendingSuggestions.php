@@ -24,13 +24,15 @@ class PendingSuggestions implements MenuBadge
 
     public function isActive(): bool
     {
-        return Suggestion::attentionRequired()->exists();
+        $user = auth()->user();
+
+        return $user !== null && Suggestion::cachedAttention($user)['active'];
     }
 
     public function rev(): ?string
     {
-        $row = Suggestion::attentionRequired()->selectRaw('count(*) as c, max(updated_at) as m')->first();
+        $user = auth()->user();
 
-        return "{$row->c}|{$row->m}";
+        return $user !== null ? (string) Suggestion::cachedAttention($user)['rev'] : null;
     }
 }

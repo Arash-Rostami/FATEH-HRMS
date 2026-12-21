@@ -514,11 +514,17 @@ describe('channel() edit flow', () => {
         c.editingMsgId = 7;
         c.editingOriginal = 'old';
         c.editingBody = 'new';
+        c.isEditing = true;
+        c.aiEditNote = 'x';
+        c.aiEditMeter = '<i></i>';
 
         await c.saveEdit(7);
 
         expect(wire._islands.messages.saveEdit).toHaveBeenCalledWith(7, 'new');
         expect(c._syncSidebarAfterOwnAction).toHaveBeenCalledWith(wire);
+        expect(c.isEditing).toBe(false);
+        expect(c.aiEditNote).toBe('');
+        expect(c.aiEditMeter).toBe('');
     });
 
     test('saveEdit toasts a generic error if the island call rejects', async () => {

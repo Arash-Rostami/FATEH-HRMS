@@ -191,7 +191,9 @@
     </div>
 
     <div class="flex flex-shrink-0 items-center gap-1">
-        <x-dashboard.reminder-trigger :for="$project"/>
+        <div x-bind:class="headerDeclutter ? '!hidden' : 'contents'" class="contents">
+            <x-dashboard.reminder-trigger :for="$project"/>
+        </div>
 
         @if($isOwner)
             <x-ui.buttons.form wire:key="project-header-edit" variant="tonal" size="sm-icon" icon="edit" x-on:click="$wire.openEdit()" title="ویرایش پروژه" aria-label="ویرایش پروژه" x-bind:class="headerBtnClass(false)" class="max-md:!hidden"/>

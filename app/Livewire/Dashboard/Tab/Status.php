@@ -15,6 +15,7 @@ use App\Models\Skill;
 use App\Models\SkillUser;
 use App\Models\User;
 use App\Services\Cache\ModelCacheVersion;
+use App\Services\OrgFacts;
 use App\Services\User\UserKeyGrouper;
 use App\Traits\Livewire\SendsSms;
 use Illuminate\Database\Eloquent\Builder;
@@ -285,12 +286,14 @@ class Status extends Component
     #[Computed]
     public function todaysOccasions(): array
     {
-        $today = now()->format('m-d');
+        $ids = OrgFacts::todaysOccasions()->keys();
+
+        if ($ids->isEmpty()) {
+            return [];
+        }
 
         return $this->usersQuery()
-            ->whereHas('profile', fn (Builder $profile) => $profile->where(fn (Builder $q) => $q
-                ->whereRaw("DATE_FORMAT(birthdate, '%m-%d') = ?", [$today])
-                ->orWhereRaw("DATE_FORMAT(start_date, '%m-%d') = ?", [$today])))
+            ->whereIn('users.id', $ids)
             ->get()
             ->map(fn (User $user) => ['user' => $user, 'type' => $user->profile?->todaysOccasionType()])
             ->filter(fn (array $o) => $o['type'] !== null)

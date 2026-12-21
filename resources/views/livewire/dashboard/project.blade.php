@@ -95,14 +95,14 @@
 
                                 @if($activeTab === 'teamChat')
                                     <div wire:key="project-chat-tab-tools" class="flex items-center gap-1 md:ms-auto md:me-auto max-md:contents">
-                                    @if($this->activeChannel)
+                                @if($this->activeChannel)
                                         <x-ui.buttons.form wire:key="project-open-channel" variant="tonal" size="sm-icon" icon="campaign"
                                            :href="route('channels', ['open' => $this->activeChannel->id])" wire:navigate
                                            title="باز کردن گروه پروژه" aria-label="باز کردن گروه پروژه"
                                            class="max-md:absolute max-md:top-1 max-md:end-0"
                                            x-bind:class="headerDeclutter ? 'max-md:!top-11' : ''"/>
                                     @endif
-                                    @include('livewire.dashboard.messaging.pattern-picker')
+                                    <div x-show="!headerDeclutter" x-cloak class="contents">@include('livewire.dashboard.messaging.pattern-picker')</div>
                                     </div>
                                 @endif
 

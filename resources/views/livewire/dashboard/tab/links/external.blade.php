@@ -113,6 +113,8 @@
                     {{-- Copy button — a sibling of the anchor, not nested inside it --}}
                     <div
                         @click.stop.prevent
+                        x-show="!$store.focus.hideTools"
+                        x-cloak
                         class="absolute top-3 right-3 w-8 h-8 bg-[var(--md-sys-color-surface)]/90 rounded-lg flex items-center justify-center opacity-0 group-hover/card:opacity-100 translate-y-2 group-hover/card:translate-y-0 transition-all duration-300 shadow-sm"
                     >
                         <x-ui.buttons.copy :text="$link->url" message="لینک کپی شد" class="!p-0 w-full h-full"/>

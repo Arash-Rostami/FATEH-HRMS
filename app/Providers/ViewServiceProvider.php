@@ -29,7 +29,6 @@ class ViewServiceProvider extends ServiceProvider
     private const COMPOSERS = [
         ModuleChunkComposer::class => ['layouts.app', 'layouts::app'],
         MenuStateComposer::class => [
-            'components.dashboard.modal.menu',
             'components.dashboard.navbars.right',
             'components.dashboard.navbars.bottom',
             'components.dashboard.navbars.top',

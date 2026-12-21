@@ -121,7 +121,7 @@ describe('pasteImage — text stays text, a picture attaches only when there is 
         expect(onChange).toHaveBeenCalledOnce()
     })
 
-    test('a second image is added beside a file already chosen', () => {
+    test('a second image uploads alone so a file the user already removed is never sent again', () => {
         const c = pasteImageMixin()
         const el = input()
         el.files = [imageFile('first.png')]
@@ -129,7 +129,7 @@ describe('pasteImage — text stays text, a picture attaches only when there is 
 
         c.pasteImage(e, INPUT_ID)
 
-        expect([...el.files].map((file) => file.name)).toEqual(['first.png', 'second.png'])
+        expect([...el.files].map((file) => file.name)).toEqual(['second.png'])
     })
 
     test('a copied image file whose name is plain text still attaches', () => {

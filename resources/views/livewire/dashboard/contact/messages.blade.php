@@ -13,7 +13,7 @@
     $aiOn = contactAiOn();
 @endphp
 
-<div x-show="typeFilterOpen || typeFilter" x-cloak x-transition
+<div x-show="(typeFilterOpen || typeFilter) && !headerDeclutter" x-cloak x-transition
      class="flex-shrink-0 px-4 md:px-8 pt-3 pb-1 bg-[var(--md-sys-color-surface)]">
     <div class="flex flex-row-reverse items-center gap-3 min-w-0">
         @include('livewire.dashboard.messaging.type-filter')

@@ -21,7 +21,22 @@ class MarkMessagesAsReadAction
             ->update(['read_at' => now()]);
 
         if ($count > 0) {
-            DB::afterCommit(fn() => StateService::flush());
+            DB::afterCommit(function () use ($viewerId): void {
+                try {
+                    if (config('menu.targeted_state_flush')) {
+                        StateService::refreshForSafely($viewerId);
+
+                        return;
+                    }
+
+                    StateService::flush();
+                } catch (\Throwable $e) {
+                    try {
+                        report($e);
+                    } catch (\Throwable) {
+                    }
+                }
+            });
 
             NudgeService::refreshBell();
 

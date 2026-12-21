@@ -342,7 +342,7 @@ class ViewServiceProviderTest extends TestCase
 
     public function test_release_modules_composer_never_lists_a_module_the_tenant_switched_off(): void
     {
-        $view = view('components.dashboard.modal.release');
+        $view = view('components.dashboard.modal.release', ['body' => true]);
         (new ReleaseModulesComposer())->compose($view);
         $modules = $view->getData()['allModules'];
 
@@ -350,6 +350,20 @@ class ViewServiceProviderTest extends TestCase
         foreach ($modules as $module) {
             $this->assertFalse(tenantOff($module['id']));
         }
+
+        $checkpoints = $view->getData()['checkpoints'];
+        $this->assertSame(collect(config('releases'))->last()['version'], $checkpoints->first()['version']);
+        $this->assertTrue($checkpoints->first()['newest']);
+        $this->assertSame('primary', $checkpoints->first()['tone']);
+        $this->assertSame('tertiary', $checkpoints->first()['badgeTone']);
+        $this->assertFalse($checkpoints->skip(1)->first()['newest']);
+        $this->assertSame($checkpoints->skip(1)->first()['color'], $checkpoints->skip(1)->first()['tone']);
+
+        $triggerView = view('components.dashboard.modal.release');
+        (new ReleaseModulesComposer())->compose($triggerView);
+
+        $this->assertArrayNotHasKey('allModules', $triggerView->getData());
+        $this->assertArrayNotHasKey('checkpoints', $triggerView->getData());
     }
 
     public function test_offline_page_is_public_and_shows_the_offline_heading(): void

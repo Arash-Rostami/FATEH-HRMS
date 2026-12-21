@@ -261,7 +261,162 @@ describe('aiEditMixin', () => {
         expect(h.startEdit).not.toHaveBeenCalled();
     });
 
-    test('resetAiEdit clears the note and the ok flag but keeps the meter', () => {
+    describe('enhanceDraft (composer, before send)', () => {
+        const draftReply = { answer: 'پیشنهاد نهایی', message: null, soft: false, note: 'x', meter: '<div>m</div>' };
+
+        function makeDraftHost(over = {}) {
+            const ta = document.createElement('textarea');
+            ta.id = 'msg-ta';
+            ta.value = 'متن خام';
+            document.body.appendChild(ta);
+            const isl = { enhanceDraft: vi.fn(() => Promise.resolve(draftReply)) };
+            const host = Object.assign(aiEditMixin(), {
+                ta,
+                isl,
+                toast: vi.fn(),
+                _isl: () => isl,
+                _aiDraftCall: (text) => isl.enhanceDraft(text),
+                _overLimit: () => false,
+                $wire: { set: vi.fn() },
+                $watch: vi.fn(),
+            }, over);
+            return host;
+        }
+
+        test('the review note clears itself when sending empties the composer body, and the watcher is registered only once', async () => {
+            const h = makeDraftHost();
+
+            await h.enhanceDraft();
+            h.ta.value = 'متن خام';
+            await h.enhanceDraft();
+
+            expect(h.$watch).toHaveBeenCalledTimes(1);
+            expect(h.$watch.mock.calls[0][0]).toBe('$wire.composer.body');
+            const onBody = h.$watch.mock.calls[0][1];
+            onBody('پیشنهاد نهایی');
+            expect(h.aiEditNote).toContain('ارسال');
+            onBody('');
+            expect(h.aiEditNote).toBe('');
+            expect(h.aiEditOk).toBe(false);
+        });
+
+        test('fills the composer, syncs the wire state and tells the user to review before sending', async () => {
+            const h = makeDraftHost();
+            const input = vi.fn();
+            h.ta.addEventListener('input', input);
+
+            await h.enhanceDraft();
+
+            expect(h.isl.enhanceDraft).toHaveBeenCalledWith('متن خام');
+            expect(h.ta.value).toBe('پیشنهاد نهایی');
+            expect(h.$wire.set).toHaveBeenCalledWith('composer.body', 'پیشنهاد نهایی', false);
+            expect(input).toHaveBeenCalled();
+            expect(h.aiEditOk).toBe(true);
+            expect(h.aiEditNote).toContain('ارسال');
+            expect(h.aiEditMeter).toBe('<div>m</div>');
+            expect(h.aiEditBusy).toBe(false);
+            expect(h.aiEditId).toBeNull();
+        });
+
+        test('an empty composer warns and never calls the server', async () => {
+            const h = makeDraftHost();
+            h.ta.value = '   ';
+
+            await h.enhanceDraft();
+
+            expect(h.isl.enhanceDraft).not.toHaveBeenCalled();
+            expect(h.toast).toHaveBeenCalledWith('متن پیام خالی است.', 'warning');
+        });
+
+        test('a second tap while one is in flight does nothing and the busy id is the draft', async () => {
+            let resolve;
+            const h = makeDraftHost();
+            h.isl.enhanceDraft = vi.fn(() => new Promise((r) => { resolve = r; }));
+
+            const first = h.enhanceDraft();
+            expect(h.aiEditBusy).toBe(true);
+            expect(h.aiEditId).toBe('draft');
+            await h.enhanceDraft();
+            expect(h.isl.enhanceDraft).toHaveBeenCalledOnce();
+
+            resolve(draftReply);
+            await first;
+        });
+
+        test('text typed mid-flight is kept and the note says so', async () => {
+            let resolve;
+            const h = makeDraftHost();
+            h.isl.enhanceDraft = vi.fn(() => new Promise((r) => { resolve = r; }));
+
+            const pending = h.enhanceDraft();
+            h.ta.value = 'تایپ شده تازه';
+            resolve(draftReply);
+            await pending;
+
+            expect(h.ta.value).toBe('تایپ شده تازه');
+            expect(h.$wire.set).not.toHaveBeenCalled();
+            expect(h.aiEditOk).toBe(false);
+            expect(h.aiEditNote).toBe('متن تغییر کرد. برای متن تازه، دوباره پیشنهاد بگیرید.');
+        });
+
+        test('any typing mid-flight drops the answer even when the same text is retyped', async () => {
+            let resolve;
+            const h = makeDraftHost();
+            h.isl.enhanceDraft = vi.fn(() => new Promise((r) => { resolve = r; }));
+
+            const pending = h.enhanceDraft();
+            h.ta.dispatchEvent(new Event('input', { bubbles: true }));
+            resolve(draftReply);
+            await pending;
+
+            expect(h.ta.value).toBe('متن خام');
+            expect(h.$wire.set).not.toHaveBeenCalled();
+            expect(h.aiEditOk).toBe(false);
+            expect(h.aiEditNote).toBe('متن تغییر کرد. برای متن تازه، دوباره پیشنهاد بگیرید.');
+        });
+
+        test('a room change mid-flight drops the answer silently', async () => {
+            let resolve;
+            let room = 1;
+            const h = makeDraftHost({ aiRoomKey: () => room });
+            h.isl.enhanceDraft = vi.fn(() => new Promise((r) => { resolve = r; }));
+
+            const pending = h.enhanceDraft();
+            room = 2;
+            resolve(draftReply);
+            await pending;
+
+            expect(h.$wire.set).not.toHaveBeenCalled();
+            expect(h.aiEditNote).toBe('');
+        });
+
+        test('a soft refusal shows the server message and leaves the composer untouched', async () => {
+            const h = makeDraftHost();
+            h.isl.enhanceDraft = vi.fn(() => Promise.resolve({ answer: '', message: 'سهمیهٔ امروز تمام شده است.', soft: true, meter: '' }));
+
+            await h.enhanceDraft();
+
+            expect(h.ta.value).toBe('متن خام');
+            expect(h.$wire.set).not.toHaveBeenCalled();
+            expect(h.aiEditNote).toBe('سهمیهٔ امروز تمام شده است.');
+            expect(h.aiEditSoft).toBe(true);
+            expect(h.aiEditBusy).toBe(false);
+        });
+
+        test('a failed request toasts and frees the button', async () => {
+            const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const h = makeDraftHost();
+            h.isl.enhanceDraft = vi.fn(() => Promise.reject(new Error('net')));
+
+            await h.enhanceDraft();
+
+            expect(h.toast).toHaveBeenCalledWith('ارتباط با سرویس هوش مصنوعی برقرار نشد. کمی بعد دوباره تلاش کنید.', 'error');
+            expect(h.aiEditBusy).toBe(false);
+            err.mockRestore();
+        });
+    });
+
+    test('resetAiEdit clears the note, the ok flag and the meter', () => {
         const h = aiEditMixin();
         h.aiEditNote = 'x';
         h.aiEditOk = true;
@@ -271,6 +426,70 @@ describe('aiEditMixin', () => {
 
         expect(h.aiEditNote).toBe('');
         expect(h.aiEditOk).toBe(false);
-        expect(h.aiEditMeter).toBe('m');
+        expect(h.aiEditMeter).toBe('');
+    });
+
+    test('the quota meter is temporary and the out flag follows the reply', () => {
+        vi.useFakeTimers();
+        const h = aiEditMixin();
+
+        h._aiShowMeter({ meter: '<i></i>', out: false });
+        expect(h.aiEditMeter).toBe('<i></i>');
+        expect(h.aiOut).toBe(false);
+
+        vi.advanceTimersByTime(6000);
+        expect(h.aiEditMeter).toBe('');
+        expect(h.aiQuota).toBe('<i></i>');
+
+        h._aiShowMeter({ meter: '<i></i>', out: true });
+        expect(h.aiOut).toBe(true);
+
+        h._aiShowMeter({ meter: '' });
+        expect(h.aiOut).toBe(true);
+        vi.useRealTimers();
+    });
+
+    test('loadAiQuota fetches the quota once and fills the meter and the out flag', async () => {
+        const h = aiEditMixin();
+        h.$wire = { aiEditQuota: vi.fn(() => Promise.resolve({ meter: '<i></i>', out: true })) };
+
+        await h.loadAiQuota();
+        await h.loadAiQuota();
+
+        expect(h.$wire.aiEditQuota).toHaveBeenCalledOnce();
+        expect(h.aiQuota).toBe('<i></i>');
+        expect(h.aiOut).toBe(true);
+    });
+
+    test('loadAiQuota is skipped once an AI reply already carried the meter', async () => {
+        const h = aiEditMixin();
+        h.$wire = { aiEditQuota: vi.fn() };
+
+        h._aiShowMeter({ meter: '<i></i>', out: false });
+        await h.loadAiQuota();
+
+        expect(h.$wire.aiEditQuota).not.toHaveBeenCalled();
+    });
+
+    test('a quota load that finishes after an AI reply does not overwrite the reply numbers', async () => {
+        const h = aiEditMixin();
+        let resolve;
+        h.$wire = { aiEditQuota: vi.fn(() => new Promise((r) => { resolve = r; })) };
+
+        const pending = h.loadAiQuota();
+        h._aiShowMeter({ meter: '<new></new>', out: false });
+        resolve({ meter: '<old></old>', out: true });
+        await pending;
+
+        expect(h.aiQuota).toBe('<new></new>');
+        expect(h.aiOut).toBe(false);
+    });
+
+    test('enhanceEdit tags the hint with the edited message id', async () => {
+        const h = makeHost();
+
+        await h.enhanceEdit(7);
+
+        expect(h.aiEditFor).toBe(7);
     });
 });

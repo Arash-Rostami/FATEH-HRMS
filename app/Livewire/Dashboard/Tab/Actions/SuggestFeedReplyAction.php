@@ -42,14 +42,42 @@ class SuggestFeedReplyAction
             return $this->result($userId, '', 'none');
         }
 
-        if (AiClient::cooldownActive('feed', $userId)) {
+        $lock = Cache::lock("feed:ai:busy:{$userId}", 3 * ((int) AiClient::setting('feed', 'timeout') + (int) AiClient::setting('feed', 'connect_timeout')));
+
+        if (!$lock->get()) {
+            return $this->result($userId, '', 'busy');
+        }
+
+        try {
+            $cooling = AiClient::cooldownActive('feed', $userId);
+        } catch (Throwable $e) {
+            $lock->release();
+
+            throw $e;
+        }
+
+        if ($cooling) {
+            $lock->release();
+
             return $this->result($userId, '', 'busy');
         }
 
         $day = now()->format('Y-m-d');
 
-        if (Feed::consumeQuota($userId, $day) > Feed::quotaCap()) {
-            Feed::refundQuota($userId, $day);
+        try {
+            $over = Feed::consumeQuota($userId, $day) > Feed::quotaCap();
+        } catch (Throwable $e) {
+            $lock->release();
+
+            throw $e;
+        }
+
+        if ($over) {
+            try {
+                Feed::refundQuota($userId, $day);
+            } finally {
+                $lock->release();
+            }
 
             return $this->result($userId, '', 'quota');
         }
@@ -71,7 +99,11 @@ class SuggestFeedReplyAction
 
             return $this->result($userId, '', in_array($code, ['blocked', 'too_large', 'empty'], true) ? 'empty' : 'unreachable');
         } finally {
-            AiClient::startCooldown('feed', $userId);
+            try {
+                AiClient::startCooldown('feed', $userId);
+            } finally {
+                $lock->release();
+            }
         }
 
         return $this->result($userId, $reply, null);
@@ -114,7 +146,7 @@ class SuggestFeedReplyAction
 
         match ($error) {
             null => Log::info('feed-ai', $context),
-            'none', 'quota', 'busy' =>Log::debug('feed-ai', $context),
+            'none', 'quota', 'busy' => Log::debug('feed-ai', $context),
             default => Log::warning('feed-ai', $context),
         };
 

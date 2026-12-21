@@ -37,7 +37,7 @@ class ChatController extends Controller
         $claimed = $request->input('uid');
 
         if (!is_string($claimed) || $claimed !== (string) $user->id) {
-            return $this->fail('identity', 'نشست کاربری تغییر کرده است.', 409);
+            return $this->fail('identity', 'با حساب دیگری وارد شده‌اید. صفحه را دوباره بارگذاری کنید.', 409);
         }
 
         $scope = $request->input('scope');

@@ -92,11 +92,11 @@ class ViewConventionTest extends TestCase
         'components/dashboard/navbars/top/ai-assistant.blade.php',
         'components/dashboard/ai-report.blade.php',
         'components/ui/buttons/form.blade.php',
-        'components/ui/forms/ai-trigger.blade.php',
         'livewire/dashboard/ai-report.blade.php',
         'livewire/dashboard/launchpad.blade.php',
         'livewire/dashboard/channel/header.blade.php',
         'livewire/dashboard/channel/info.blade.php',
+        'livewire/dashboard/contact/info.blade.php',
         'livewire/dashboard/messaging/message-actions.blade.php',
         'livewire/dashboard/messaging/feature-legend.blade.php',
     ];
@@ -228,6 +228,23 @@ class ViewConventionTest extends TestCase
             $contents = file_get_contents(resource_path("views/livewire/dashboard/{$view}.blade.php"));
 
             $this->assertMatchesRegularExpression('/click\.outside="[^"]*fancybox/', $contents, "{$view} must not close behind an open Fancybox viewer");
+        }
+    }
+
+    public function test_lazy_body_retry_button_renders_a_real_alpine_expression_not_raw_blade(): void
+    {
+        $html = Blade::render('<x-dashboard.lazy.body name="menu" fill/>');
+
+        $this->assertStringNotContainsString('@js', $html);
+        $this->assertStringContainsString("x-on:click=\"\$store.chrome.load('menu')\"", $html);
+    }
+
+    public function test_chat_sidebar_filter_buttons_are_disabled_while_a_room_opens_or_a_filter_loads(): void
+    {
+        foreach (['channel' => 'selectChannel', 'contact' => 'selectContact'] as $view => $select) {
+            $contents = file_get_contents(resource_path("views/livewire/dashboard/{$view}/sidebar.blade.php"));
+
+            $this->assertStringContainsString("wire:loading.attr=\"disabled\" wire:target=\"{$select},setFilter\"", $contents, "{$view} filter buttons must stay inert while a room opens");
         }
     }
 

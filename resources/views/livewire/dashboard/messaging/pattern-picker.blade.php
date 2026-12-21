@@ -1,5 +1,7 @@
 @use('App\View\Composers\ChatFontComposer')
-<div x-data="{ open: false, pos: {} }" class="hidden md:block" x-on:open-pattern.window="pos = $event.detail; open = true">
+<div x-data="{ open: false, pos: {} }" class="hidden md:block"
+     x-effect="if ($store.focus.hideTools) open = false"
+     x-on:open-pattern.window="if (!$store.focus.hideTools) { pos = $event.detail; open = true }">
     <button type="button" id="chat-pattern-trigger"
             x-on:click="pos = $el.getBoundingClientRect().toJSON(); open = !open"
             aria-label="طرح پس‌زمینهٔ گفتگو" title="طرح پس‌زمینهٔ گفتگو"
@@ -9,7 +11,7 @@
     </button>
 
     <template x-teleport="body">
-        <div x-show="open" x-cloak dir="rtl"
+        <div x-show="open && !$store.focus.hideTools" x-cloak dir="rtl"
              x-on:click.away="if (!document.getElementById('chat-pattern-trigger')?.contains($event.target)) open = false"
              x-on:keydown.escape.window="open = false"
              x-transition:enter="transition ease-out duration-150"

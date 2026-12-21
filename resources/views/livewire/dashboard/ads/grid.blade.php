@@ -124,7 +124,7 @@
                                    class="md3-fill h-11 flex-1 border-0 rounded-t-lg px-4 font-mono text-sm dir-ltr text-[var(--md-sys-color-on-surface)] truncate focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] transition-all cursor-text"
                                    readonly value="{{ strip_tags($ad->link) }}"
                                    onclick="event.stopPropagation(); this.select()">
-                            <x-ui.buttons.copy :text="strip_tags($ad->link)" message="پیوند ثبت‌نام کپی شد."/>
+                            <x-ui.buttons.copy :text="strip_tags($ad->link)" message="پیوند ثبت‌نام کپی شد." x-show="!$store.focus.hideTools" x-cloak/>
                         </div>
                     </div>
 

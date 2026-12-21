@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Services;
+namespace Tests\Feature\Services\Reservation;
 
 use App\Enums\ReservationStatus;
 use App\Models\Event;

@@ -65,76 +65,78 @@
             x-bind:class="active ? 'opacity-100 duration-500 delay-1000' : 'opacity-0 duration-500'"/>
 
         <!-- Content -->
-        <div class="custom-modal-content scrollbar-hover-reveal">
-            <div class="modal-inner-card !w-full !max-w-md !p-6 space-y-5 text-start" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="confirmation-title" x-trap="active">
-                <div class="flex items-center gap-3">
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
-                          :class="tone === 'danger' ? 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]' : 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'">
-                        <span class="material-symbols-rounded text-[24px]" aria-hidden="true" x-text="tone === 'danger' ? 'warning' : 'help'">help</span>
-                    </span>
-                    <h3 id="confirmation-title" class="min-w-0 break-words text-lg font-black leading-tight text-[var(--md-sys-color-on-surface)]" x-text="title"></h3>
-                </div>
+        <div class="custom-modal-scroll">
+            <div class="custom-modal-content">
+                <div class="modal-inner-card !w-full !max-w-md !p-6 space-y-5 text-start" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="confirmation-title" x-trap="active">
+                    <div class="flex items-center gap-3">
+                        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+                              :class="tone === 'danger' ? 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]' : 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'">
+                            <span class="material-symbols-rounded text-[24px]" aria-hidden="true" x-text="tone === 'danger' ? 'warning' : 'help'">help</span>
+                        </span>
+                        <h3 id="confirmation-title" class="min-w-0 break-words text-lg font-black leading-tight text-[var(--md-sys-color-on-surface)]" x-text="title"></h3>
+                    </div>
 
-                <div x-show="rows.length > 1" class="rounded-xl bg-[var(--md-sys-color-surface-container-highest)] divide-y divide-[var(--md-sys-color-outline-variant)]/40">
-                    <template x-for="(row, i) in rows" :key="i">
-                        <div class="flex items-start justify-between gap-4 px-4 py-2.5 text-sm">
-                            <span x-show="row.label" class="shrink-0 font-semibold text-[var(--md-sys-color-on-surface-variant)]" x-text="row.label"></span>
-                            <span dir="auto" class="min-w-0 break-words font-bold text-[var(--md-sys-color-on-surface)]" x-text="row.value"></span>
-                        </div>
-                    </template>
-                </div>
-                <p x-show="rows.length <= 1" dir="auto" class="break-words text-sm leading-7 text-[var(--md-sys-color-on-surface-variant)]" x-text="message"></p>
+                    <div x-show="rows.length > 1" class="rounded-xl bg-[var(--md-sys-color-surface-container-highest)] divide-y divide-[var(--md-sys-color-outline-variant)]/40">
+                        <template x-for="(row, i) in rows" :key="i">
+                            <div class="flex items-start justify-between gap-4 px-4 py-2.5 text-sm">
+                                <span x-show="row.label" class="shrink-0 font-semibold text-[var(--md-sys-color-on-surface-variant)]" x-text="row.label"></span>
+                                <span dir="auto" class="min-w-0 break-words font-bold text-[var(--md-sys-color-on-surface)]" x-text="row.value"></span>
+                            </div>
+                        </template>
+                    </div>
+                    <p x-show="rows.length <= 1" dir="auto" class="break-words text-sm leading-7 text-[var(--md-sys-color-on-surface-variant)]" x-text="message"></p>
 
-                <div class="flex gap-3 pt-1">
-                    <x-ui.buttons.form
-                        variant="tonal"
-                        class="flex-1 !h-11"
-                        x-on:click="cancel()"
-                    >
-                        انصراف
-                    </x-ui.buttons.form>
+                    <div class="flex gap-3 pt-1">
+                        <x-ui.buttons.form
+                            variant="tonal"
+                            class="flex-1 !h-11"
+                            x-on:click="cancel()"
+                        >
+                            انصراف
+                        </x-ui.buttons.form>
 
-                    <template x-if="type !== 'livewire'">
-                        <div class="flex-1">
-                            <x-ui.buttons.form
-                                variant="danger"
-                                x-show="tone === 'danger'"
-                                class="w-full !text-sm !font-bold"
-                                x-on:click="if (firing) return; firing = true; $dispatch('confirmation-confirmed', { method: confirmMethod, params: confirmParams }); show = false"
-                            >
-                                تایید
-                            </x-ui.buttons.form>
-                            <x-ui.buttons.form
-                                variant="primary"
-                                x-show="tone !== 'danger'"
-                                class="w-full !text-sm !font-bold"
-                                x-on:click="if (firing) return; firing = true; $dispatch('confirmation-confirmed', { method: confirmMethod, params: confirmParams }); show = false"
-                            >
-                                تایید
-                            </x-ui.buttons.form>
-                        </div>
-                    </template>
+                        <template x-if="type !== 'livewire'">
+                            <div class="flex-1">
+                                <x-ui.buttons.form
+                                    variant="danger"
+                                    x-show="tone === 'danger'"
+                                    class="w-full !text-sm !font-bold"
+                                    x-on:click="if (firing) return; firing = true; $dispatch('confirmation-confirmed', { method: confirmMethod, params: confirmParams }); show = false"
+                                >
+                                    تایید
+                                </x-ui.buttons.form>
+                                <x-ui.buttons.form
+                                    variant="primary"
+                                    x-show="tone !== 'danger'"
+                                    class="w-full !text-sm !font-bold"
+                                    x-on:click="if (firing) return; firing = true; $dispatch('confirmation-confirmed', { method: confirmMethod, params: confirmParams }); show = false"
+                                >
+                                    تایید
+                                </x-ui.buttons.form>
+                            </div>
+                        </template>
 
-                    <template x-if="type === 'livewire'">
-                        <div class="flex-1">
-                            <x-ui.buttons.form
-                                variant="danger"
-                                x-show="tone === 'danger'"
-                                class="w-full !text-sm !font-bold"
-                                x-on:click="if (firing) return; firing = true; Livewire.dispatch('confirmation-confirmed', { method: confirmMethod, params: confirmParams }); show = false"
-                            >
-                                تایید
-                            </x-ui.buttons.form>
-                            <x-ui.buttons.form
-                                variant="primary"
-                                x-show="tone !== 'danger'"
-                                class="w-full !text-sm !font-bold"
-                                x-on:click="if (firing) return; firing = true; Livewire.dispatch('confirmation-confirmed', { method: confirmMethod, params: confirmParams }); show = false"
-                            >
-                                تایید
-                            </x-ui.buttons.form>
-                        </div>
-                    </template>
+                        <template x-if="type === 'livewire'">
+                            <div class="flex-1">
+                                <x-ui.buttons.form
+                                    variant="danger"
+                                    x-show="tone === 'danger'"
+                                    class="w-full !text-sm !font-bold"
+                                    x-on:click="if (firing) return; firing = true; Livewire.dispatch('confirmation-confirmed', { method: confirmMethod, params: confirmParams }); show = false"
+                                >
+                                    تایید
+                                </x-ui.buttons.form>
+                                <x-ui.buttons.form
+                                    variant="primary"
+                                    x-show="tone !== 'danger'"
+                                    class="w-full !text-sm !font-bold"
+                                    x-on:click="if (firing) return; firing = true; Livewire.dispatch('confirmation-confirmed', { method: confirmMethod, params: confirmParams }); show = false"
+                                >
+                                    تایید
+                                </x-ui.buttons.form>
+                            </div>
+                        </template>
+                    </div>
                 </div>
             </div>
         </div>

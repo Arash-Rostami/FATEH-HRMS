@@ -21,19 +21,21 @@ export default function pasteImageMixin() {
                 if (f) files.push(f);
             }
             if (!files.length) return;
-            const input = document.getElementById(inputId);
-            if (!input) return;
-            e.preventDefault();
-
-            const dt = new DataTransfer();
-            const existing = input.files;
-            for (let i = 0, len = existing.length; i < len; i++) dt.items.add(existing[i]);
-            for (let i = 0, len = files.length; i < len; i++) dt.items.add(files[i]);
-
-            input.files = dt.files;
-            input.dispatchEvent(new Event('change', { bubbles: true }));
+            if (attachFiles(files, inputId)) e.preventDefault();
         }
     };
+}
+
+function attachFiles(files, inputId) {
+    const input = document.getElementById(inputId);
+    if (!input) return false;
+
+    const dt = new DataTransfer();
+    for (let i = 0, len = files.length; i < len; i++) dt.items.add(files[i]);
+
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
 }
 
 function clipboardHasText(data) {

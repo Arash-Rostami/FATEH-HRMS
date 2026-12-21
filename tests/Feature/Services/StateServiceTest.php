@@ -64,13 +64,14 @@ class StateServiceTest extends TestCase
         $version = StateService::version();
         $this->assertTrue(StateService::lit(7, 'media-controller'));
 
-        Cache::put("menu_state:v{$version}:u7", ['map' => ['media-controller' => false, 'ths-controller' => true], 'revs' => []], 60);
+        Cache::forever('menu_state:ugen:7', 'gen7');
+        Cache::put("menu_state:v{$version}:ggen7:u7", ['map' => ['media-controller' => false, 'ths-controller' => true], 'revs' => []], 60);
         $this->assertFalse(StateService::lit(7, 'media-controller'));
         $this->assertTrue(StateService::lit(7, 'ths-controller'));
         $this->assertTrue(StateService::lit(7, 'unknown-key'));
         $this->assertTrue(StateService::lit(8, 'media-controller'));
 
-        Cache::put("menu_state:v{$version}:u7", ['map' => ['media-controller' => true], 'revs' => []], 60);
+        Cache::put("menu_state:v{$version}:ggen7:u7", ['map' => ['media-controller' => true], 'revs' => []], 60);
         $this->assertTrue(StateService::lit(7, 'media-controller'));
     }
 

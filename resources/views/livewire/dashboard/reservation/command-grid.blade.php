@@ -156,6 +156,8 @@
                                 <button
                                     type="button"
                                     x-on:click.stop="tagOpen = !tagOpen"
+                                    x-show="!$store.focus.hideTools"
+                                    x-cloak
                                     :class="$store.tagged.isTagged(@js($reservation->id), @js('reservation')) ? '!opacity-100' : 'row-reveal'"
                                     class="w-6 h-6 p-0 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-[var(--md-sys-color-on-surface)] transition-all duration-200 active:scale-95 flex items-center justify-center"
                                     title="رنگ‌آمیزی رزرو"
@@ -167,7 +169,7 @@
                                     >palette</span>
                                 </button>
                                 <div
-                                    x-show="tagOpen"
+                                    x-show="tagOpen && !$store.focus.hideTools"
                                     x-cloak
                                     x-transition
                                     style="display: none;"
@@ -197,6 +199,8 @@
 
                             <button
                                 type="button"
+                                x-show="!$store.focus.hideTools"
+                                x-cloak
                                 x-on:click.stop="$store.pinned.togglePin({{ $reservation->id }}, 'reservation'); $wire.set('gridPinned', $store.pinned.getPinned('reservation'))"
                                 :class="$store.pinned.isPinned({{ $reservation->id }}, 'reservation') ? '!opacity-100 text-[var(--md-sys-color-tertiary)]' : 'row-reveal text-[var(--md-sys-color-on-surface-variant)]'"
                                 class="w-6 h-6 p-0 rounded-lg hover:bg-[var(--md-sys-color-surface-container-high)] transition-all duration-200 active:scale-95 flex items-center justify-center"

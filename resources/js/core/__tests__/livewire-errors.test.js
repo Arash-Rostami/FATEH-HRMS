@@ -154,7 +154,7 @@ describe('livewire-errors — the fail handler', () => {
 
         expect(preventDefault).toHaveBeenCalledTimes(2)
         expect(toastSpy).toHaveBeenCalledTimes(1)
-        expect(toastSpy.mock.calls[0][0].detail.message).toContain('نشست شما به پایان رسید')
+        expect(toastSpy.mock.calls[0][0].detail.message).toContain('اعتبار ورود شما به پایان رسیده است')
         expect(reload).not.toHaveBeenCalled()
         vi.advanceTimersByTime(1200)
         expect(reload).toHaveBeenCalledTimes(1)

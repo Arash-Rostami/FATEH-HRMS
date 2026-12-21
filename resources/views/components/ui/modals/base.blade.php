@@ -28,25 +28,27 @@
                 x-bind:class="active ? 'opacity-100 duration-300 delay-500' : 'opacity-0 duration-300'"/>
         @endif
 
-        <div class="custom-modal-content scrollbar-hover-reveal {{ $contentClass }}">
-            @if($title && $inlineClose)
-                <div wire:key="modal-title-inline" class="relative">
-                    <h3 class="modal-title">{{ $title }}</h3>
-                    <x-ui.modals.close-button close="show = false" tone="on-primary" size="sm" class="!absolute left-0 top-0 md:!hidden"/>
-                </div>
-            @elseif($title)
-                <h3 wire:key="modal-title" class="modal-title">{{ $title }}</h3>
-            @endif
+        <div class="custom-modal-scroll">
+            <div class="custom-modal-content {{ $contentClass }}">
+                @if($title && $inlineClose)
+                    <div wire:key="modal-title-inline" class="relative">
+                        <h3 class="modal-title">{{ $title }}</h3>
+                        <x-ui.modals.close-button close="show = false" tone="on-primary" size="sm" class="!absolute left-0 top-0 md:!hidden"/>
+                    </div>
+                @elseif($title)
+                    <h3 wire:key="modal-title" class="modal-title">{{ $title }}</h3>
+                @endif
 
-            <div class="modal-message">
-                {{ $slot }}
+                <div class="modal-message">
+                    {{ $slot }}
+                </div>
+
+                @if($actions && !$inlineClose)
+                    <div wire:key="modal-actions" class="modal-actions">
+                        {{ $actions }}
+                    </div>
+                @endif
             </div>
-
-            @if($actions && !$inlineClose)
-                <div wire:key="modal-actions" class="modal-actions">
-                    {{ $actions }}
-                </div>
-            @endif
         </div>
     </div>
 </template>

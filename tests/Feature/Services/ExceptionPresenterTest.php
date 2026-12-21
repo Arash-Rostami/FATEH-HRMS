@@ -69,7 +69,7 @@ class ExceptionPresenterTest extends TestCase
         $tokenMismatch = ExceptionPresenter::present(new TokenMismatchException());
         $validation = ExceptionPresenter::present(ValidationException::withMessages(['assigned_to' => 'blocked']));
 
-        $this->assertSame('زمان اعتبار نشست شما تمام شد', $tokenMismatch['title']);
+        $this->assertSame('اعتبار ورود شما به پایان رسیده است', $tokenMismatch['title']);
         $this->assertStringNotContainsString('کد پیگیری', $tokenMismatch['body']);
         $this->assertSame('انجام این کار ممکن نیست', $validation['title']);
         $this->assertSame('blocked', $validation['body']);
@@ -159,7 +159,7 @@ class ExceptionPresenterTest extends TestCase
         $cases = [
             [new NotFoundHttpException(), 'اطلاعات پیدا نشد'],
             [new AccessDeniedHttpException(), 'اجازهٔ انجام این کار را ندارید'],
-            [new HttpException(419), 'زمان اعتبار نشست شما تمام شد'],
+            [new HttpException(419), 'اعتبار ورود شما به پایان رسیده است'],
             [new HttpException(503), 'خطایی رخ داد'],
         ];
 

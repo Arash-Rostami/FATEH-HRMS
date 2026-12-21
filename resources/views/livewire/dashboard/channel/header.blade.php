@@ -167,9 +167,10 @@
         <div wire:key="channel-ai-entry" x-show="!headerDeclutter" class="hidden md:flex flex-shrink-0 items-center">
             <x-ui.buttons.form type="button"
                                variant="ai"
-                               size="sm"
+                               size="sm-icon"
                                x-on:click="openAiPanel()"
-                               aria-label="منشی هوشمند"><span class="hidden sm:inline">منشی هوشمند</span></x-ui.buttons.form>
+                               title="منشی هوشمند"
+                               aria-label="منشی هوشمند"/>
         </div>
     @endif
 
@@ -177,16 +178,15 @@
         class="flex flex-shrink-0 items-center gap-1">
         @component('livewire.dashboard.messaging.header-actions', ['closeLabel' => 'بازگشت (بستن گروه)'])
             @slot('sound')
-                <button type="button"
+                <x-ui.buttons.form variant="tonal" size="sm-icon" class="max-md:!hidden"
                         x-on:click="$store.sound.toggleMute({{ $channelIdJs }})"
-                        :aria-pressed="$store.sound.isMuted({{ $channelIdJs }})"
-                        :aria-label="$store.sound.isMuted({{ $channelIdJs }}) ? 'باصدا کردن گروه' : 'بی‌صدا کردن گروه'"
-                        :title="$store.sound.isMuted({{ $channelIdJs }}) ? 'باصدا کردن گروه' : 'بی‌صدا کردن گروه'"
-                        class="h-8 w-8 items-center justify-center rounded-lg transition-all duration-200 ease-out active:scale-95"
-                        :class="[$store.sound.isMuted({{ $channelIdJs }}) ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)]' : 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] hover:text-[var(--md-sys-color-primary)]', headerBtnClass(false)]">
-                    <span class="material-symbols-rounded text-base"
+                        x-bind:aria-pressed="$store.sound.isMuted({{ $channelIdJs }})"
+                        x-bind:aria-label="$store.sound.isMuted({{ $channelIdJs }}) ? 'باصدا کردن گروه' : 'بی‌صدا کردن گروه'"
+                        x-bind:title="$store.sound.isMuted({{ $channelIdJs }}) ? 'باصدا کردن گروه' : 'بی‌صدا کردن گروه'"
+                        x-bind:class="[$store.sound.isMuted({{ $channelIdJs }}) ? '!bg-[var(--md-sys-color-primary)] !text-[var(--md-sys-color-on-primary)]' : '!bg-[var(--md-sys-color-surface-variant)] hover:!bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] hover:!text-[var(--md-sys-color-primary)] hover:!translate-y-0', headerBtnClass(false)]">
+                    <span class="material-symbols-rounded text-[18px] leading-none"
                           x-text="$store.sound.isMuted({{ $channelIdJs }}) ? 'volume_off' : 'volume_up'"></span>
-                </button>
+                </x-ui.buttons.form>
             @endslot
             @slot('leadingOverflow')
                 @if(channelAiOn())
@@ -219,14 +219,12 @@
         @endcomponent
 
         @if($canLeave)
-            <button type="button"
+            <x-ui.buttons.form wire:key="channel-header-leave" variant="tonal" size="sm-icon" icon="logout"
                     x-on:click="{{ confirmDialog('leaveChannel', 'خروج از گروه', 'از این گروه خارج می‌شوید؟', $header['id'], 'dispatch', 'danger') }}"
                     aria-label="خروج از گروه"
                     title="خروج از گروه"
-                    class="h-8 w-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 ease-out hover:bg-[var(--md-sys-color-error)] hover:text-[var(--md-sys-color-on-error)] hover:shadow-[0_4px_16px_color-mix(in_srgb,var(--md-sys-color-error)_40%,transparent)] active:scale-95"
-                    :class="headerBtnClass(false)">
-                <span class="material-symbols-rounded text-base">logout</span>
-            </button>
+                    class="max-md:!hidden !bg-[var(--md-sys-color-surface-variant)] hover:!bg-[var(--md-sys-color-error)] hover:!text-[var(--md-sys-color-on-error)] hover:!translate-y-0"
+                    x-bind:class="headerBtnClass(false)"/>
         @endif
     </div>
 </header>

@@ -9,3 +9,5 @@
 <x-ui.modals.toast/>
 
 <x-dashboard.modal.occasion/>
+
+<x-dashboard.modal.release frame/>

@@ -82,7 +82,7 @@
                                                 :filters="false" :declutterHide="true"/>
                         </div>
 
-                        <x-ui.tools-panel wire:key="ths-list-tools" icon="filter_list" title="نمایش تیکت‌ها" hint="وضعیت تیکت و فهرست‌های ویژه" class="mb-4">
+                        <x-ui.tools-panel wire:key="ths-list-tools" icon="filter_list" title="نمایش تیکت‌ها" hint="وضعیت تیکت و فهرست‌های ویژه" class="mb-4" x-cloak x-show="(!headerDeclutter || _menuForced) && (!$store.focus.hideTools || $wire.get('statusFilter') !== 'all' || $wire.get('listFilter') !== 'mine')">
                             <div wire:key="ths-filter-row" class="flex flex-wrap sm:flex-nowrap items-end gap-x-4 gap-y-3 p-4">
                                 <div wire:key="ths-status-radio" class="w-full sm:w-80 sm:shrink-0">
                                     <x-ui.forms.radio label="وضعیت تیکت" name="statusFilter" wire:model.live="statusFilter"

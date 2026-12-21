@@ -6,6 +6,7 @@
         </div>
     </footer>
 @else
+    @php($draftAi = contactAiOn())
     <footer wire:key="composer-active" data-room="{{ $this->activeUserId }}" @if(chatLiveOn('contact')) data-live="1" @endif @if(chatPulseOn('contact')) data-pulse="1" @endif data-no-keep class="flex-shrink-0 shadow-[0_-1px_3px_rgb(0_0_0/0.08)] backdrop-blur-sm bg-[color-mix(in_srgb,var(--md-sys-color-surface)_90%,transparent)]">
     @include('livewire.dashboard.messaging.connection-badge')
     @error('composer.body')
@@ -47,6 +48,8 @@
             </button>
         </div>
 
+        @include('livewire.dashboard.messaging.upload-progress')
+
         @if(count($composer->attachments))
             <div class="flex flex-wrap items-center gap-1.5 mx-4 mt-3 px-3 py-2 rounded-xl bg-[var(--md-sys-color-surface-container-highest)]">
                 @foreach($composer->attachments as $i => $file)
@@ -64,22 +67,26 @@
                         </button>
                     </div>
                 @endforeach
+                @if(count($composer->attachments) > 3)
+                    <x-ui.buttons.form variant="ghost" size="sm" wire:click="clearAttachments" x-bind:disabled="uploading > 0" wire:key="contact-clear-attachments">حذف همه</x-ui.buttons.form>
+                @endif
             </div>
         @endif
 
-        @error('composer.attachments') <p class="text-[10px] text-[var(--md-sys-color-error)] mx-4 mt-1.5">{{ $message }}</p> @enderror
+        @error('composer.attachments')<p class="text-[10px] text-[var(--md-sys-color-error)] mx-4 mt-1.5">{{ $message }}</p> @enderror
         @error('composer.attachments.*') <p class="text-[10px] text-[var(--md-sys-color-error)] mx-4 mt-1.5">{{ $message }}</p> @enderror
 
         <div class="flex flex-wrap items-center gap-1.5 px-4 py-2.5">
             <div x-data="{ len: 0 }"
                  x-effect="len = chars($wire.composer.body)"
-                 class="flex-1 min-w-0 order-1 relative rounded-xl overflow-hidden transition-all duration-200 bg-[var(--md-sys-color-surface-variant)] border"
+                 class="flex-1 min-w-0 order-1 relative rounded-xl transition-all duration-200 bg-[var(--md-sys-color-surface-variant)] border"
                  :class="[
                      replyingTo ? 'rounded-t-none' : '',
                      (($wire.composer.body && $wire.composer.body.length > 0) || $wire.composer.attachments.length > 0)
                          ? 'border-[var(--md-sys-color-primary)]'
                          : 'border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)]'
                  ]">
+                <div class="relative">
                 <textarea id="msg-ta" dir="rtl" wire:ignore.self
                           wire:model.defer="composer.body"
                           x-on:keydown.ctrl.enter.prevent="if (!event.isComposing) sendMessage()"
@@ -88,7 +95,13 @@
                           x-on:input="len = chars($el.value); autoGrow($el, 160); autoDirection($el); resetPollInterval(); pingTyping()"
                           x-on:paste="pasteImage($event, 'composer-attachments')"
                           rows="1" placeholder="پیام خود را بنویسید..." aria-label="متن پیام"
-                          class="w-full bg-transparent px-3 py-2.5 text-sm resize-y focus:outline-none leading-relaxed min-h-[40px] max-h-[280px] field-sizing-content text-[var(--md-sys-color-on-surface)] disabled:opacity-60 placeholder:text-[color-mix(in_srgb,var(--md-sys-color-on-surface-variant)_50%,transparent)]"></textarea>
+                          class="w-full bg-transparent px-3 {{ $draftAi ? '!pe-8' : '' }} py-2.5 text-sm resize-y focus:outline-none leading-relaxed min-h-[40px] max-h-[280px] field-sizing-content text-[var(--md-sys-color-on-surface)] disabled:opacity-60 placeholder:text-[color-mix(in_srgb,var(--md-sys-color-on-surface-variant)_50%,transparent)]"></textarea>
+                @if($draftAi)
+                    <x-ui.buttons.ai-corner wire:key="contact-draft-ai" show="len > 0 && !aiOut" x-init="loadAiQuota()" click="enhanceDraft()" title="بازنویسی پیام؛ متن محرمانه وارد نکنید" label="بازنویسی هوشمند پیام"/>
+                @endif
+                </div>
+                @include('livewire.dashboard.messaging.ai-edit', ['msgId' => "'draft'", 'scope' => 'contact-draft', 'aiOn' => $draftAi, 'part' => 'inline'])
+                
                 <span x-show="len === 0" dir="rtl"
                       class="hidden lg:flex absolute inset-0 items-center justify-center gap-1.5 text-[10px] pointer-events-none text-[var(--md-sys-color-on-surface-variant)] opacity-50"
                       aria-hidden="true">
@@ -98,7 +111,7 @@
                 </span>
                 <span x-show="len > 1800"
                       x-text="len + ' / 2000'"
-                      class="md:hidden absolute bottom-1.5 end-3 text-[10px] font-medium pointer-events-none"
+                      class="md:hidden absolute bottom-1.5 {{ $draftAi ? 'end-10' : 'end-3' }} text-[10px] font-medium pointer-events-none"
                       :class="len > 1950 ? 'text-[var(--md-sys-color-error)]' : 'text-[color-mix(in_srgb,var(--md-sys-color-on-surface-variant)_60%,transparent)]'"
                       aria-live="polite"></span>
             </div>
@@ -121,8 +134,7 @@
                       x-text="emojiOpen ? 'sentiment_satisfied_alt' : 'sentiment_satisfied'"></span>
             </button>
 
-            <label for="composer-attachments" aria-label="افزودن فایل ضمیمه"
-                   class="flex-shrink-0 w-8 h-8 md:w-8 md:h-7 order-5 md:order-3 rounded-lg hidden md:flex items-center justify-center transition-all hover:brightness-95 active:scale-90 cursor-pointer bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] md:bg-transparent md:hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_12%,transparent)] md:hover:text-[var(--md-sys-color-primary)]">
+            <label for="composer-attachments" aria-label="افزودن فایل ضمیمه" class="flex-shrink-0 w-8 h-8 md:w-8 md:h-7 order-5 md:order-3 rounded-lg hidden md:flex items-center justify-center transition-all hover:brightness-95 active:scale-90 cursor-pointer bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] md:bg-transparent md:hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_12%,transparent)] md:hover:text-[var(--md-sys-color-primary)]">
                 <span class="material-symbols-rounded text-[18px] md:text-[14px]">attach_file</span>
             </label>
             </div>
@@ -135,13 +147,14 @@
                   x-text="(2000 - chars($wire.composer.body)) < 50 ? (2000 - chars($wire.composer.body)) + ' کاراکتر باقی‌مانده' : ''"></span>
             </div>
             <input id="composer-attachments" type="file" multiple wire:model="composer.attachments" class="hidden"
-                   x-on:livewire-upload-start="uploading++"
+                   x-on:livewire-upload-start="uploading++; uploadPct = 0"
+                   x-on:livewire-upload-progress="uploadPct = $event.detail.progress"
                    x-on:livewire-upload-finish="uploading = Math.max(0, uploading - 1)"
                    x-on:livewire-upload-error="uploading = Math.max(0, uploading - 1)"
                    x-on:livewire-upload-cancel="uploading = Math.max(0, uploading - 1)"
                    accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.mp4,.webm,.mov,.md,.txt"/>
 
-            <div x-data="{ open: false, pos: {} }">
+            <div x-data="{ open: false, pos: {} }" class="order-2 md:hidden">
                 <button type="button" id="msg-kebab-trigger"
                         x-on:click="pos = $el.getBoundingClientRect().toJSON(); open = !open"
                         aria-label="ابزارهای بیشتر" title="ابزارهای بیشتر"
@@ -157,7 +170,7 @@
                          x-transition:leave="transition ease-in duration-100"
                          x-transition:leave-start="opacity-100"
                          x-transition:leave-end="opacity-0"
-                         :style="{ position: 'fixed', bottom: (window.innerHeight - pos.top + 8) + 'px', right: (window.innerWidth - pos.right) + 'px' }"
+                         :style="{ position: 'fixed', bottom: (window.innerHeight - pos.top + 8) + 'px', left: (pos.right + 8) + 'px' }"
                          class="p-1.5 rounded-xl z-40 bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] shadow-[0_12px_48px_color-mix(in_srgb,var(--md-sys-color-shadow)_18%,transparent)]"
                          role="menu" aria-label="ابزارهای بیشتر">
                         <button type="button" x-on:click="open = false; emojiOpen = !emojiOpen"
@@ -165,10 +178,9 @@
                             <span class="material-symbols-rounded text-[16px]">sentiment_satisfied</span>
                             <span>ایموجی</span>
                         </button>
-                        <button type="button" x-on:click="open = false; document.getElementById('composer-attachments').click()"
-                                class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium hover:bg-[var(--md-sys-color-surface-container-high)]/50">
+                        <button type="button" x-on:click="open = false; document.getElementById('composer-attachments').click()" class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium hover:bg-[var(--md-sys-color-surface-container-high)]/50">
                             <span class="material-symbols-rounded text-[16px]">attach_file</span>
-                            <span>افزودن فایل ضمیمه</span>
+                            <span>پیوست</span>
                         </button>
                     </div>
                 </template>

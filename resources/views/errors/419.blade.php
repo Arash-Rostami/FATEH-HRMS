@@ -2,7 +2,7 @@
 
 @section('error_code', 'ERR_419')
 
-@section('title', 'نشست منقضی شده')
+@section('title', 'اعتبار ورود شما به پایان رسیده است')
 
 @section('icon')
 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-12 h-12 text-amber-500">
@@ -12,4 +12,4 @@
 
 @section('heading', 'پایان زمان اتصال')
 
-@section('message', 'زمان نشست شما پایان یافته است. صفحه را دوباره بارگذاری کنید و تلاش کنید.')
+@section('message', 'اعتبار ورود شما به پایان رسیده است. صفحه را دوباره بارگذاری کنید و تلاش کنید.')

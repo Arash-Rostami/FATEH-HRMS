@@ -21,7 +21,7 @@
             <span aria-hidden="true" class="absolute bottom-1 right-1 z-10 material-symbols-rounded !text-[10px] text-[var(--ai-color)] pointer-events-none">smart_toy</span>
         </template>
         <span class="relative material-symbols-rounded text-[18px] text-[var(--md-sys-color-primary)]" :class="item.aiIcon ? '!text-[var(--ai-color)]' : ''" x-text="item.icon"></span>
-        <template x-if="$store.menuBadges.on(item.id, @js($menuState)[item.id], @js($menuRevs)[item.id])">
+        <template x-if="item.hasNotification">
             <x-ui.notification-badge />
         </template>
         <template x-if="item.disabled">

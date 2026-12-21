@@ -2,8 +2,8 @@
 
 namespace App\Services\Menu\Indicators;
 
-use App\Models\Ad;
 use App\Services\Menu\Contracts\MenuBadge;
+use App\Services\OrgFacts;
 
 class ActiveAds implements MenuBadge
 {
@@ -24,11 +24,13 @@ class ActiveAds implements MenuBadge
 
     public function isActive(): bool
     {
-        return Ad::active()->exists();
+        return OrgFacts::activeAds();
     }
 
     public function rev(): ?string
     {
-        return Ad::active()->max('id');
+        $max = OrgFacts::activeAdsMaxId();
+
+        return $max === null ? null : (string) $max;
     }
 }

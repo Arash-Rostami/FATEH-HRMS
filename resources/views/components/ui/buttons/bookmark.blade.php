@@ -2,6 +2,8 @@
 
 <button
     type="button"
+    x-show="!$store.focus.hideTools"
+    x-cloak
     x-on:click.stop="$store.pinned.togglePin(@js($id), @js($scope))"
     x-on:keydown.enter.stop
     x-on:keydown.space.stop

@@ -9,9 +9,11 @@ return [
     'daily_cap' => $cap,
     'reply_max' => 1000,
     'max_chars' => 3000,
+    'model' => (require __DIR__ . '/../ai.php')['gateway']['fast_model'],
+    'extra' => ['chat_template_kwargs' => ['enable_thinking' => false]],
     'timeout' => 45,
     'connect_timeout' => 10,
-    'max_output' => 2048,
+    'max_output' => 8192,
     'down_for' => 30,
     'cooldown' => 3,
     'errors' => [

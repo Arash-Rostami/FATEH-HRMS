@@ -419,6 +419,109 @@ class MenuServiceTest extends TestCase
         $this->assertTrue((new PendingSuggestions())->isActive());
     }
 
+    public function test_a_dm_refreshes_only_its_two_participants_and_the_switch_restores_the_global_flush(): void
+    {
+        config(['menu.targeted_state_flush' => true]);
+        $sender = $this->activeUser();
+        $recipient = $this->activeUser();
+        $bystander = $this->activeUser();
+
+        foreach ([$sender, $recipient, $bystander] as $user) {
+            $this->actingAs($user);
+            app(StateService::class)->get();
+        }
+
+        $version = StateService::version();
+        $bystanderGeneration = (string) Cache::get("menu_state:ugen:{$bystander->id}");
+        $this->assertNotSame('0', $bystanderGeneration, 'a first state read mints a generation');
+
+        $message = Message::factory()->create([
+            'sender_id' => $sender->id,
+            'recipient_id' => $recipient->id,
+            'read_at' => null,
+        ]);
+
+        $this->assertSame([(int) $sender->id, (int) $recipient->id], array_values(array_unique(array_filter(
+            array_map('intval', $message->stateParticipants()),
+            static fn (int $id): bool => $id > 0,
+        ))));
+
+        $senderGeneration = (string) Cache::get("menu_state:ugen:{$sender->id}");
+        $recipientGeneration = (string) Cache::get("menu_state:ugen:{$recipient->id}");
+
+        foreach ([$sender->id, $recipient->id] as $id) {
+            StateService::refreshFor((int) $id);
+        }
+
+        $this->assertNotSame($senderGeneration, (string) Cache::get("menu_state:ugen:{$sender->id}"), 'the sender key generation must advance');
+        $this->assertNotSame($recipientGeneration, (string) Cache::get("menu_state:ugen:{$recipient->id}"), 'the recipient key generation must advance');
+        $this->assertSame($bystanderGeneration, (string) Cache::get("menu_state:ugen:{$bystander->id}"), 'a bystander generation must stay untouched');
+        $this->assertTrue(Cache::has("menu_state:v{$version}:g{$bystanderGeneration}:u{$bystander->id}"), 'a bystander state must survive untouched');
+
+        $this->actingAs($recipient);
+        $this->assertTrue((bool) app(StateService::class)->get()['contacts-controller'], 'the recipient dot must light on the next recompute');
+
+        $this->actingAs($bystander);
+        $this->assertFalse((bool) app(StateService::class)->get()['contacts-controller']);
+        $this->assertTrue(Cache::has("menu_state:v{$version}:g{$bystanderGeneration}:u{$bystander->id}"), 'the bystander recompute must not have happened');
+
+        config(['menu.targeted_state_flush' => false]);
+        $before = StateService::version();
+        StateService::flush();
+
+        $this->assertNotSame($before, StateService::version(), 'with the switch off the old global flush returns');
+    }
+
+    public function test_refresh_for_creates_and_advances_the_generation_on_the_database_cache_driver(): void
+    {
+        $store = config('cache.default');
+        config(['cache.default' => 'database']);
+
+        try {
+            $user = $this->activeUser();
+            Cache::forget("menu_state:ugen:{$user->id}");
+
+            StateService::refreshFor((int) $user->id);
+            $first = (string) Cache::get("menu_state:ugen:{$user->id}", '0');
+            $this->assertNotSame('0', $first, 'the missing-row path must mint a fresh generation token');
+
+            StateService::refreshFor((int) $user->id);
+            $this->assertNotSame($first, (string) Cache::get("menu_state:ugen:{$user->id}"), 'each refresh must produce a different generation token');
+        } finally {
+            config(['cache.default' => $store]);
+        }
+    }
+
+    public function test_a_lost_generation_entry_never_serves_the_pre_refresh_menu(): void
+    {
+        config(['menu.targeted_state_flush' => true]);
+        $sender = $this->activeUser();
+        $recipient = $this->activeUser();
+
+        $this->actingAs($recipient);
+        $this->assertFalse((bool) app(StateService::class)->get()['contacts-controller']);
+
+        Message::factory()->create(['sender_id' => $sender->id, 'recipient_id' => $recipient->id, 'read_at' => null]);
+        StateService::refreshFor((int) $recipient->id);
+        Cache::forget("menu_state:ugen:{$recipient->id}");
+
+        $this->assertTrue((bool) app(StateService::class)->get()['contacts-controller'], 'a lost generation must mint a fresh one instead of resurrecting the pre-refresh menu');
+    }
+
+    public function test_a_failed_state_refresh_is_reported_and_never_fails_the_request(): void
+    {
+        Cache::shouldReceive('forever')->once()->andThrow(new \RuntimeException('cache write failed'));
+
+        try {
+            StateService::refreshForSafely(1);
+        } finally {
+            app()->forgetInstance('cache');
+            Cache::clearResolvedInstance();
+        }
+
+        $this->assertTrue(true);
+    }
+
     public function test_shared_events_indicator_is_false_when_calendar_viewed_today(): void
     {
         $user = $this->activeUser();
@@ -2227,6 +2330,7 @@ class MenuServiceTest extends TestCase
         Carbon::setTestNow($midnight->copy()->addHour()->addMinutes(5));
 
         try {
+            Cache::forget('presence-online-stamp');
             $after = PulseService::fingerprint($user);
         } finally {
             Carbon::setTestNow();

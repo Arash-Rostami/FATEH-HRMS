@@ -299,6 +299,7 @@ export default function chatBase(scope) {
         typeFilter: '',
         typeFilterOpen: false,
         uploading: 0,
+        uploadPct: 0,
         chipScroll: { prev: false, next: false },
 
         _timer: null,
@@ -430,15 +431,18 @@ export default function chatBase(scope) {
                 onSuccess(({ payload }) => {
                     const actions = message.getActions();
                     if (actions.some((a) => ROOM_SETTERS.has(a.name))) return;
-                    if (epoch !== roomEpoch && actions.every((a) => POLL_ACTIONS.has(a.name))) return cancel();
+                    const pollOnly = actions.every((a) => POLL_ACTIONS.has(a.name));
+                    if (epoch !== roomEpoch && pollOnly) return cancel();
+                    const pollOnlyStrict = pollOnly && actions.length > 0;
 
                     const data = payload?.snapshot?.data;
+                    if (pollOnlyStrict && data?.filter !== undefined && String(data.filter) !== String(this.$wire.filter ?? '')) return cancel();
                     const answered = data?.[roomProp];
                     if (answered === undefined) return;
                     if (String(answered ?? '') !== String(this.$wire[roomProp] ?? '')) cancel();
                 });
             });
-            signal?.addEventListener('abort', () => off?.(), { once: true });
+            signal?.addEventListener('abort', () => { try { off?.(); } catch (e) {} }, { once: true });
         },
 
         _draftInit(signal) {

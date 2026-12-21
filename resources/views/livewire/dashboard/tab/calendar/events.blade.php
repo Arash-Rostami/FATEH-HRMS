@@ -219,6 +219,8 @@
                         <x-ui.buttons.copy
                             :text="route('dashboard', ['tab' => 'calendar', 'open' => $event['id']])"
                             message="لینک رویداد کپی شد"
+                            x-show="!$store.focus.hideTools"
+                            x-cloak
                             class="bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_90%,transparent)] backdrop-blur-md !rounded-lg shadow-md hover:scale-105 transition-transform"
                         />
                         <a
@@ -234,9 +236,13 @@
                         <x-ui.buttons.copy
                             :text="route('dashboard', ['tab' => 'calendar', 'open' => $event['id']])"
                             message="لینک رویداد کپی شد"
+                            x-show="!$store.focus.hideTools"
+                            x-cloak
                             class="bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_90%,transparent)] backdrop-blur-md !rounded-lg shadow-md hover:scale-105 transition-transform"
                         />
                         <button
+                            x-show="!$store.focus.hideTools"
+                            x-cloak
                             wire:click="openShareModal({{ $event['id'] }})"
                             class="w-10 h-10 md:w-8 md:h-8 inline-flex items-center justify-center bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_90%,transparent)] backdrop-blur-md rounded-xl md:rounded-lg text-[var(--md-sys-color-secondary)] shadow-md hover:bg-[var(--md-sys-color-secondary)] hover:text-[var(--md-sys-color-on-secondary)] hover:scale-105 transition-all duration-200"
                             title="اشتراک‌گذاری"

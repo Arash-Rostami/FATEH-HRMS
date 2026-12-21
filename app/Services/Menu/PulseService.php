@@ -38,13 +38,22 @@ class PulseService
             ->selectSub(Edge::where('user_id', $user->id)->visible()->selectRaw(self::EDGE_STAMP), 'edges')
             ->selectSub(Reminder::forUser($user->id)->active()->where('due_at', '<=', now())->selectRaw(self::STAMP), 'reminders')
             ->selectSub(Event::reminderDueFor($user)->orderBy('date')->limit(1)->selectRaw("CONCAT_WS('@', id, date)"), 'eventReminder')
-            ->selectSub(User::visibleOnBoard()->online()->selectRaw(self::ONLINE_STAMP), 'presence')
             ->first();
 
         $fingerprint['homeStats'] = TabPresenter::statStamp($user->id);
-        $fingerprint['presence'] .= '|' . ModelCacheVersion::version(User::PRESENCE_VERSION_KEY);
+        $fingerprint['presence'] = self::onlineStamp() . '|' . ModelCacheVersion::version(User::PRESENCE_VERSION_KEY);
 
         return $fingerprint;
+    }
+
+    private static function onlineStamp(): string
+    {
+        return (string) Cache::remember('presence-online-stamp', 70, static fn () => User::visibleOnBoard()
+            ->online()
+            ->toBase()
+            ->selectRaw(self::ONLINE_STAMP . ' as stamp')
+            ->first()
+            ?->stamp);
     }
 
     public static function presenceMap(string $stamp): array

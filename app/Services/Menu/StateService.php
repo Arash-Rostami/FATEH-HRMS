@@ -23,6 +23,7 @@ use App\Services\Menu\Indicators\UnseenAiReports;
 use App\Services\Menu\Indicators\UnseenLaunchpads;
 use App\Services\Menu\Indicators\UnseenMedia;
 use Illuminate\Support\Facades\Cache;
+use RuntimeException;
 use Throwable;
 
 class StateService
@@ -60,13 +61,61 @@ class StateService
 
     public static function flush(): void
     {
-        Cache::forever(self::VERSION_KEY, now()->getPreciseTimestamp());
+        if (! Cache::forever(self::VERSION_KEY, random_int(1, PHP_INT_MAX))) {
+            throw new RuntimeException('Failed to write the global menu state version.');
+        }
+    }
+
+    public static function refreshFor(int $userId): void
+    {
+        self::writeFreshUserGeneration($userId);
+    }
+
+    public static function refreshForSafely(int $userId): void
+    {
+        try {
+            self::refreshFor($userId);
+        } catch (Throwable $e) {
+            try {
+                report($e);
+            } catch (Throwable) {
+            }
+        }
+    }
+
+    private static function userGeneration(int $userId): string
+    {
+        $generation = (string) Cache::get("menu_state:ugen:{$userId}", '0');
+
+        return $generation === '0'
+            ? self::writeFreshUserGeneration($userId)
+            : $generation;
+    }
+
+    private static function writeFreshUserGeneration(int $userId): string
+    {
+        $token = bin2hex(random_bytes(16));
+
+        if (! Cache::forever("menu_state:ugen:{$userId}", $token)) {
+            throw new RuntimeException(
+                "Failed to write menu state generation for user {$userId}."
+            );
+        }
+
+        return $token;
     }
 
     public static function lit(int $userId, string $key): bool
     {
         $version = Cache::get(self::VERSION_KEY);
-        $map = $version === null ? null : Cache::get('menu_state:v'.(int) $version.":u{$userId}")['map'] ?? null;
+        $generation = (string) Cache::get("menu_state:ugen:{$userId}", '0');
+
+        if ($version === null || $generation === '0') {
+            return true;
+        }
+
+        $stored = Cache::get('menu_state:v'.(int) $version.':g'.$generation.":u{$userId}");
+        $map = is_array($stored) ? ($stored['map'] ?? null) : null;
 
         return ($map[$key] ?? true) !== false;
     }
@@ -114,10 +163,12 @@ class StateService
     private function state(): array
     {
         $user = auth()->user();
-        $version = self::version();
-        $cacheKey = "menu_state:v{$version}:" . ($user ? "u{$user->id}" : 'guest');
+        $cacheKey = 'menu_state:v' . self::version() . ($user ? ':g' . self::userGeneration((int) $user->id) . ':u' . $user->id : ':guest');
 
-        $state = Cache::remember($cacheKey, now()->addHours(self::TTL_HOURS), function () use ($user) {
+        $state = Cache::remember(
+            $cacheKey,
+            config('menu.targeted_state_flush') ? now()->addMinutes((($backstop = (int) config('menu.state_backstop_minutes', 10)) > 0 ? $backstop : 10)) : now()->addHours(self::TTL_HOURS),
+            function () use ($user) {
             $instances = array_filter(
                 array_map(static fn (string $class) => app($class), $this->indicators),
                 static fn ($indicator) => !tenantOffName($indicator->getKey())
@@ -167,6 +218,6 @@ class StateService
 
     public static function version(): int
     {
-        return Cache::rememberForever(self::VERSION_KEY, fn(): int => now()->getPreciseTimestamp());
+        return Cache::rememberForever(self::VERSION_KEY, fn (): int => random_int(1, PHP_INT_MAX));
     }
 }

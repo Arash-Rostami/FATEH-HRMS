@@ -756,8 +756,8 @@ describe('menu.handleItemClick', () => {
         m._saveState = vi.fn()
         const open = vi.fn()
         vi.stubGlobal('open', open)
-        m.activate(item('a'), { ctrlKey: true })
-        m.activate(item('a'), { ctrlKey: true, repeat: true })
+        m.activate(item('a', { href: '/a' }), { ctrlKey: true })
+        m.activate(item('a', { href: '/a' }), { ctrlKey: true, repeat: true })
         expect(open).toHaveBeenCalledTimes(1)
         vi.unstubAllGlobals()
     })
@@ -967,7 +967,48 @@ describe('menu.handleWheel', () => {
     })
 })
 
+describe('menu closes when a page navigation starts', () => {
+    test('an open menu closes on livewire:navigating and stops listening after destroy', () => {
+        const m = menu()
+        m.$watch = vi.fn()
+        m.initFancybox = vi.fn()
+        vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+        m.init()
+        m.closeMenu = vi.fn()
+
+        m.menuOpen = true
+        document.dispatchEvent(new Event('livewire:navigating'))
+        expect(m.closeMenu).toHaveBeenCalledTimes(1)
+
+        m.menuOpen = false
+        document.dispatchEvent(new Event('livewire:navigating'))
+        expect(m.closeMenu).toHaveBeenCalledTimes(1)
+
+        m.destroy()
+        m.menuOpen = true
+        document.dispatchEvent(new Event('livewire:navigating'))
+        expect(m.closeMenu).toHaveBeenCalledTimes(1)
+    })
+})
+
 describe('menu.handleGlobalKeydown', () => {
+    test('on a wide screen Enter is left to the focused Retry button while the menu body failed to load', () => {
+        const m = menu()
+        m.menuOpen = true
+        m.openTopResult = vi.fn()
+        m.openFocused = vi.fn()
+        m.$refs = {}
+        m.$store = { chrome: { menu: { html: '', failed: true } } }
+        window.innerWidth = 1280
+        const prevent = vi.fn()
+
+        m.handleGlobalKeydown({ key: 'Enter', preventDefault: prevent })
+
+        expect(prevent).not.toHaveBeenCalled()
+        expect(m.openFocused).not.toHaveBeenCalled()
+        expect(m.openTopResult).not.toHaveBeenCalled()
+    })
+
     test('below 1024px it leaves native Enter and arrows alone and only submits from the sheet search', () => {
         const m = menu()
         m.menuOpen = true
@@ -1142,6 +1183,8 @@ describe('menu.toggleRecentOnly / toggleMenu / prev / next / updatePerPage', () 
         m.initFancybox = vi.fn()
         vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
         m.init()
+        m.$store = { chrome: { load: vi.fn(() => Promise.resolve()) } }
+        m.$nextTick = vi.fn()
         m.perPage = 8
         m._pageForItem = vi.fn(() => 2)
         m._loadState = vi.fn(() => 'last-id')
@@ -1149,6 +1192,101 @@ describe('menu.toggleRecentOnly / toggleMenu / prev / next / updatePerPage', () 
         expect(m.menuOpen).toBe(true)
         expect(m.perPage).toBe(12)
         expect(m.current).toBe(2)
+    })
+})
+
+describe('menu.openMenu / warmMenu — the desktop modal body loads before focus', () => {
+    function boot(width = 1280) {
+        vi.stubGlobal('innerWidth', width)
+        const m = menu()
+        m.$watch = vi.fn()
+        m.initFancybox = vi.fn()
+        vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+        m.init()
+        m.$store = { chrome: { load: vi.fn(() => Promise.resolve()) } }
+        m.$nextTick = vi.fn()
+        return m
+    }
+
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
+
+    test('openMenu awaits the menu fragment load and focuses the search box only after it lands', async () => {
+        let release
+        const gate = new Promise((resolve) => { release = resolve })
+        const m = boot()
+        m.$store.chrome.load = vi.fn(() => gate)
+        const searchInput = { focus: vi.fn() }
+        m.$refs = { searchInput }
+        m.$nextTick = vi.fn((cb) => cb())
+
+        const opening = m.openMenu()
+        expect(m.menuOpen).toBe(true)
+        expect(m.$store.chrome.load).toHaveBeenCalledWith('menu')
+        expect(searchInput.focus).not.toHaveBeenCalled()
+
+        release()
+        await opening
+        expect(searchInput.focus).toHaveBeenCalledTimes(1)
+    })
+
+    test('a close while the body is still loading cancels the focus step', async () => {
+        let release
+        const gate = new Promise((resolve) => { release = resolve })
+        const m = boot()
+        m.$store.chrome.load = vi.fn(() => gate)
+        const searchInput = { focus: vi.fn() }
+        m.$refs = { searchInput }
+        m.$nextTick = vi.fn((cb) => cb())
+
+        const opening = m.openMenu()
+        m.closeMenu()
+        release()
+        await opening
+        expect(searchInput.focus).not.toHaveBeenCalled()
+    })
+
+    test('below the lg breakpoint openMenu skips the fragment load entirely (the phone sheet has its own body)', async () => {
+        const m = boot(800)
+        await m.openMenu()
+        expect(m.menuOpen).toBe(true)
+        expect(m.$store.chrome.load).not.toHaveBeenCalled()
+    })
+
+    test('warmMenu preloads the body on wide screens only', () => {
+        const m = boot()
+        m.warmMenu()
+        expect(m.$store.chrome.load).toHaveBeenCalledWith('menu')
+
+        vi.stubGlobal('innerWidth', 800)
+        m.$store.chrome.load.mockClear()
+        m.warmMenu()
+        expect(m.$store.chrome.load).not.toHaveBeenCalled()
+    })
+
+    test('toggleMenu routes an open through openMenu and closes on the second call', async () => {
+        const m = boot()
+        await m.toggleMenu()
+        expect(m.menuOpen).toBe(true)
+        m.toggleMenu()
+        expect(m.menuOpen).toBe(false)
+        expect(m.search).toBe('')
+    })
+
+    test('updatePerPage loads the deferred body when the menu is open on a wide window (tablet rotation), and never on a closed menu', () => {
+        const m = boot()
+        m.updatePerPage({ matches: true })
+        expect(m.$store.chrome.load).not.toHaveBeenCalled()
+
+        m.menuOpen = true
+        m.updatePerPage({ matches: true })
+        expect(m.$store.chrome.load).toHaveBeenCalledWith('menu')
+
+        const closed = boot(800)
+        closed.menuOpen = true
+        closed.updatePerPage({ matches: false })
+        expect(closed.$store.chrome.load).not.toHaveBeenCalled()
     })
 })
 

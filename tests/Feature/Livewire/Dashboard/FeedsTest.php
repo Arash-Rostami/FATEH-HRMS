@@ -1189,9 +1189,9 @@ class FeedsTest extends TestCase
         $this->assertSame(config('ai.feed.errors.unreachable'), $result['message']);
         $this->assertSame(0, Feed::quotaUsed($user->id));
 
-        Http::assertSentCount(1);
+        Http::assertSentCount(2);
         app(SuggestFeedReplyAction::class)->execute($feed->id);
-        Http::assertSentCount(1);
+        Http::assertSentCount(2);
         Cache::forget('feed:ai:down');
     }
 
@@ -1199,8 +1199,8 @@ class FeedsTest extends TestCase
     {
         $view = file_get_contents(resource_path('views/livewire/dashboard/tab/feeds/comments.blade.php'));
 
-        $this->assertMatchesRegularExpression('/@if\(feedAiOn\(\)\)\s*<x-ui\.buttons\.form wire:key="feed-ai-suggest" variant="ai" size="sm".{0,400}wire:click="suggestReply\(/s', $view);
-        $this->assertMatchesRegularExpression('/@if\(feedAiOn\(\) && !\$meta\[\'isOwner\'\]\)\s*<x-ui\.buttons\.form wire:key="feed-ai-reply" variant="ai" size="sm".{0,400}wire:click="suggestReply\(/s', $view);
+        $this->assertMatchesRegularExpression('/@if\(feedAiOn\(\)\)\s*<x-ui\.buttons\.ai-corner wire:key="feed-ai-suggest".{0,500}wire:click="suggestReply\(/s', $view);
+        $this->assertMatchesRegularExpression('/@if\(feedAiOn\(\) && !\$meta\[\'isOwner\'\]\)\s*<x-ui\.buttons\.ai-corner wire:key="feed-ai-reply".{0,500}wire:click="suggestReply\(/s', $view);
         $this->assertSame(2, substr_count($view, 'loading="suggestReply('));
         $this->assertSame(2, substr_count($view, '<x-ui.loaders.ai-shimmer'));
     }

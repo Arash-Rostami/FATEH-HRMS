@@ -41,6 +41,12 @@ class MessageEnhancer
     {
         $this->begin($module, $subjectId);
 
+        $text = $this->sanitize($text);
+
+        if ($text === '') {
+            return $this->result('', 'question', $userId);
+        }
+
         $stem = $module['stem'];
 
         $lock = Cache::lock("{$stem}:ai:busy:{$userId}", 3 * ((int) AiClient::setting($this->settings, 'timeout') + (int) AiClient::setting($this->settings, 'connect_timeout')));
@@ -58,11 +64,13 @@ class MessageEnhancer
 
             return $this->generate($userId, $text);
         } finally {
-            if ($this->called) {
-                Cache::put($cooldown, 1, (int) AiClient::setting($this->settings, 'cooldown'));
+            try {
+                if ($this->called) {
+                    Cache::put($cooldown, 1, (int) AiClient::setting($this->settings, 'cooldown'));
+                }
+            } finally {
+                $lock->release();
             }
-
-            $lock->release();
         }
     }
 
@@ -75,12 +83,16 @@ class MessageEnhancer
 
     public function meter(string $quotaModel, int $userId): string
     {
-        $meter = $quotaModel::quotaMeter($userId);
+        return $this->renderMeter($quotaModel::quotaMeter($userId));
+    }
+
+    private function renderMeter(array $meter): string
+    {
         $warn = $meter['pct'] >= 80 && $meter['used'] < $meter['cap']
             ? 'فقط ' . convertToPersian($meter['cap'] - $meter['used']) . ' بار دیگر امروز می‌توانید پیام‌ها را بهبود بدهید.'
             : null;
 
-        return Blade::render('<x-ui.quota-meter label="سهمیهٔ امروز" aria="سهمیهٔ امروز" :used="$used" :cap="$cap" :pct="$pct" :tone="$tone" :warn="$warn"/>', $meter + ['warn' => $warn]);
+        return Blade::render('<x-ui.quota-meter compact label="سهمیهٔ امروز" aria="سهمیهٔ امروز" :used="$used" :cap="$cap" :pct="$pct" :tone="$tone" :warn="$warn"/>', $meter + ['warn' => $warn]);
     }
 
     private function begin(array $module, int $subjectId): void
@@ -202,13 +214,17 @@ class MessageEnhancer
             default => Log::warning($log, $context),
         };
 
+        $meter = $this->module['quota']::quotaMeter($userId);
+
         return [
             'answer' => $answer,
             'error' => $error,
             'message' => $error ? config("{$config}.errors.{$error}") : null,
             'soft' => in_array($error, (array) config("{$config}.soft"), true),
             'note' => $error === null ? trim(($this->cut ? trim((string) config("{$config}.cut_note")) . ' ' : '') . trim((string) config("{$config}.applied_note"))) : null,
-            'meter' => $this->meter($this->module['quota'], $userId),
+            'cut' => $error === null && $this->cut,
+            'meter' => $this->renderMeter($meter),
+            'out' => $meter['used'] >= $meter['cap'],
         ];
     }
 }

@@ -4,6 +4,7 @@ namespace App\Models\Concerns;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 
 trait HasPresence
@@ -32,12 +33,16 @@ trait HasPresence
         return $query->where('users.last_seen', '>=', static::onlineSince());
     }
 
-    public function touchLastSeen(): void
+    public function touchLastSeen(): bool
     {
         $was = $this->timestamps;
         $this->timestamps = false;
         try {
-            $this->forceFill(['last_seen' => now()])->saveQuietly();
+            retry(3, fn (): bool => $this->forceFill(['last_seen' => now()])->saveQuietly(), 50);
+
+            return true;
+        } catch (QueryException) {
+            return false;
         } finally {
             $this->timestamps = $was;
         }

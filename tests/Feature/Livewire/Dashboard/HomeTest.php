@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Livewire\Dashboard;
 
+use App\Enums\ChannelType;
 use App\Livewire\Dashboard\Tab\Home;
 use App\Livewire\Dashboard\Tab\Presentation\TabPresenter;
+use App\Models\Channel;
 use App\Models\ChannelMessage;
 use App\Models\Comment;
 use App\Models\Event;
@@ -17,6 +19,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Services\Cache\ModelCacheVersion;
 use App\Services\Menu\StateService;
+use App\Services\Messaging\PollDigestService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -409,15 +412,21 @@ class HomeTest extends TestCase
         $this->assertSame(1, $this->statValue($third->viewData('stats'), 'tasks'));
     }
 
-    public function test_stat_stamp_is_idle_stable_and_flips_only_on_channel_message_reminder_and_event_writes()
+    public function test_stat_stamp_is_idle_stable_and_flips_only_for_my_channels_reminders_and_events()
     {
         $user = User::factory()->create(['status' => 'active']);
+        $stranger = User::factory()->create(['status' => 'active']);
+        $channel = Channel::create(['name' => 'Stamp Flip', 'slug' => 'stamp-flip', 'type' => ChannelType::Open->value, 'owner_id' => $user->id]);
 
         $idle = TabPresenter::statStamp($user->id);
+        $strangerIdle = TabPresenter::statStamp($stranger->id);
         $this->assertSame($idle, TabPresenter::statStamp($user->id));
 
-        ChannelMessage::factory()->fromUser($user)->create();
-        $this->assertNotSame($idle, TabPresenter::statStamp($user->id));
+        ChannelMessage::factory()->inChannel($channel)->fromUser($user)->create();
+        PollDigestService::bump("ch:tv:{$channel->id}");
+
+        $this->assertNotSame($idle, TabPresenter::statStamp($user->id), 'a message in my channel must wake my home stamp');
+        $this->assertSame($strangerIdle, TabPresenter::statStamp($stranger->id), 'a channel message must not wake a non-member home stamp');
 
         $afterMessage = TabPresenter::statStamp($user->id);
         Reminder::create(['user_id' => $user->id, 'title' => 'stamp', 'due_at' => now(), 'recurs' => 'none', 'channels' => ['inapp:badge']]);
@@ -432,6 +441,20 @@ class HomeTest extends TestCase
         Reaction::factory()->create();
         User::factory()->create(['status' => 'active']);
         $this->assertSame($afterEvent, TabPresenter::statStamp($user->id));
+    }
+
+    public function test_stat_stamp_flips_for_a_dm_recipient_but_not_a_stranger()
+    {
+        $recipient = User::factory()->create(['status' => 'active']);
+        $stranger = User::factory()->create(['status' => 'active']);
+
+        $idle = TabPresenter::statStamp($recipient->id);
+        $strangerIdle = TabPresenter::statStamp($stranger->id);
+
+        PollDigestService::bump("dm:sv:{$recipient->id}");
+
+        $this->assertNotSame($idle, TabPresenter::statStamp($recipient->id), 'a dm to me must wake my home stamp');
+        $this->assertSame($strangerIdle, TabPresenter::statStamp($stranger->id), 'someone else\'s dm must not wake my home stamp');
     }
 
     public function test_stat_stamp_flips_on_menu_state_flush_and_on_the_channel_read_bump()

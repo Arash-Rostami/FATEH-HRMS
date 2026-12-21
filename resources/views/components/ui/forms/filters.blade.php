@@ -6,7 +6,7 @@
     'filterTitle'     => 'فیلترها',
     'open'            => false,
     'filters'         => true,
-    'declutterHide'   => false,
+    'declutterHide'   => true,
     'island'          => null,
 ])
 
@@ -18,7 +18,7 @@
     <template x-teleport="body">
         <div dir="rtl">
             <div
-                x-show="isDocked{{ $declutterHide ? ' && !headerDeclutter' : '' }}"
+                x-show="isDocked{{ $declutterHide ? ' && (typeof headerDeclutter === \'undefined\' || !headerDeclutter) && !$store.focus.hideTools' : '' }}"
                 @if($declutterHide) data-declutter-hide @endif
                 x-transition:enter="animate-pop"
                 x-transition:leave="animate-fade-out"

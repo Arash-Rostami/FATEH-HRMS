@@ -32,6 +32,30 @@ class Message extends Model
 
     public const MENU_STATE_EVENTS = ['created', 'updated', 'deleted', 'restored', 'forceDeleted'];
 
+    public function stateParticipants(?string $event = null): array
+    {
+        if (! $this->offsetExists('sender_id') || ! $this->offsetExists('recipient_id')) {
+            return [];
+        }
+
+        if ($event === 'created') {
+            return [$this->sender_id, $this->recipient_id];
+        }
+
+        $original = $this->getRawOriginal();
+
+        if (! array_key_exists('sender_id', $original) || ! array_key_exists('recipient_id', $original)) {
+            return [];
+        }
+
+        return [
+            $this->sender_id,
+            $this->recipient_id,
+            $this->getOriginal('sender_id'),
+            $this->getOriginal('recipient_id'),
+        ];
+    }
+
     protected static function quotaFeature(): string
     {
         return 'contact';

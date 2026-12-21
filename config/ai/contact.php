@@ -6,11 +6,13 @@ $cap =(require __DIR__ . '/../ai.php')['gateway']['daily_cap'];
 $demoOff = AiClient::DEMO_OFF;
 
 return [
-    'daily_cap' => $cap,
+    'daily_cap' => $cap <= 0 ? $cap : 8,
     'soft' => ['question', 'busy', 'quota', 'expired', 'long'],
+    'model' => (require __DIR__ . '/../ai.php')['gateway']['fast_model'],
+    'extra' => ['chat_template_kwargs' => ['enable_thinking' => false]],
     'timeout' => 45,
     'connect_timeout' => 10,
-    'max_output' => 2048,
+    'max_output' => 8192,
     'input_max' => 2000,
     'answer_max' => 2000,
     'down_for' => 30,

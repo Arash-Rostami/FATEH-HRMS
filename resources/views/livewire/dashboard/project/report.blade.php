@@ -51,7 +51,7 @@
                             <td class="{{ $tdClass }}">
                                 <div class="flex items-center gap-1">
                                     <a href="{{ route('tasks', ['open' => $row['id']]) }}" wire:navigate dir="auto" @click.stop class="hover:text-[var(--md-sys-color-primary)] hover:underline transition-colors">{{ superClean($row['title']) }}</a>
-                                    <x-ui.buttons.copy :text="route('tasks', ['open' => $row['id']])" message="لینک وظیفه کپی شد" @click.stop class="!w-6 !h-6 !p-0"/>
+                                    <x-ui.buttons.copy :text="route('tasks', ['open' => $row['id']])" message="لینک وظیفه کپی شد" @click.stop x-show="!$store.focus.hideTools" x-cloak class="!w-6 !h-6 !p-0"/>
                                 </div>
                             </td>
                             <td class="{{ $tdClass }} hidden lg:table-cell">{{ $row['department_label'] ?? '—' }}</td>

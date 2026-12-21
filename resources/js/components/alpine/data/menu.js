@@ -99,7 +99,7 @@ export default function menu(options = {}) {
     let pagesFor = null, pagesCache = null;
     let hintsTabs = null, hintsQuery = null, hintsCache = NO_HINTS;
     let desktopMql = null, desktopListener = null;
-    let mql = null, mediaListener = null, declutterToggleListener = null, sheetListener = null, pinsListener = null;
+    let mql = null, mediaListener = null, declutterToggleListener = null, sheetListener = null, pinsListener = null, navigatingListener = null;
     const shortcutKeys = new Set(options.shortcutKeys || []);
 
     return {
@@ -479,6 +479,8 @@ export default function menu(options = {}) {
             }
 
             if (key === 'Enter') {
+                const body = this.$store?.chrome?.menu;
+                if (body?.failed && !body.html) return;
                 e.preventDefault();
                 if (inSearch) this.openTopResult(e);
                 else this.openFocused(e);
@@ -517,13 +519,24 @@ export default function menu(options = {}) {
             return q === '' || foldSearch(tab.label).includes(foldSearch(q));
         },
 
+        async openMenu() {
+            this.menuOpen = true;
+            this.loadRailTabs();
+            this.perPage = perPageFor(mql.matches);
+            this.current = this._pageForItem(this._loadState(LAST_ITEM_KEY, null));
+            if (window.innerWidth < 1024) return;
+            await this.$store.chrome.load('menu');
+            if (!this.menuOpen) return;
+            this.$nextTick(() => this.searchEl?.focus());
+        },
+
+        warmMenu() {
+            if (window.innerWidth >= 1024) this.$store.chrome.load('menu');
+        },
+
         toggleMenu() {
-            this.menuOpen = !this.menuOpen;
-            if (this.menuOpen) {
-                this.loadRailTabs();
-                this.perPage = perPageFor(mql.matches);
-                this.current = this._pageForItem(this._loadState(LAST_ITEM_KEY, null));
-            }
+            if (this.menuOpen) return this.closeMenu();
+            this.openMenu();
         },
 
         closeMenu() {
@@ -548,6 +561,7 @@ export default function menu(options = {}) {
                 this.perPage = perPage;
                 this.current = 0;
             }
+            if (this.menuOpen && window.innerWidth >= 1024) this.$store.chrome.load('menu');
         },
 
         init() {
@@ -630,6 +644,9 @@ export default function menu(options = {}) {
             sheetListener = () => { if (!this.menuOpen) this.toggleMenu(); };
             window.addEventListener('menu-sheet', sheetListener);
 
+            navigatingListener = () => { if (this.menuOpen) this.closeMenu(); };
+            document.addEventListener('livewire:navigating', navigatingListener);
+
             if (window.ThemeManager?.getUserMode) {
                 this.isDark = window.ThemeManager.getUserMode() === 'dark';
             }
@@ -668,6 +685,7 @@ export default function menu(options = {}) {
         destroy() {
             if (declutterToggleListener) window.removeEventListener('declutter-toggle', declutterToggleListener);
             if (sheetListener) window.removeEventListener('menu-sheet', sheetListener);
+            if (navigatingListener) document.removeEventListener('livewire:navigating', navigatingListener);
             if (pinsListener) {
                 window.removeEventListener(PINS_EVENT, pinsListener);
                 window.removeEventListener('storage', pinsListener);

@@ -1,10 +1,13 @@
 <?php
 
+$accuracyModel = env('AI_MODEL_ACCURACY') ?: env('AI_REPORT_MODEL') ?: 'Gemini-3-Flash-Preview';
+
 return [
     'gateway' => [
-        'url' => env('AI_REPORT_API_URL'),
-        'key' => env('AI_REPORT_API_KEY'),
-        'model' => env('AI_REPORT_MODEL', 'Gemini-3-Flash-Preview'),
+        'url' => env('AI_API_URL') ?: env('AI_REPORT_API_URL'),
+        'key' => env('AI_API_KEY') ?: env('AI_REPORT_API_KEY'),
+        'model' => $accuracyModel,
+        'fast_model' => env('AI_MODEL_SPEED') ?: $accuracyModel,
         'daily_cap' => 5,
         'cooldown' => 3,
         'timeout' => 45,

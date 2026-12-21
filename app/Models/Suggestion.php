@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\SuggestionStage;
 use App\Models\Concerns\HasMenuState;
+use App\Models\Concerns\HasModelCache;
 use App\Models\Concerns\HasReminders;
 use App\Models\Concerns\HasStageHelpers;
 use App\Models\Concerns\HasSuggestionAlert;
@@ -23,6 +24,7 @@ class Suggestion extends Model
 {
     use HasMenuState,
         HasFactory,
+        HasModelCache,
         HasReminders,
         HasStageHelpers,
         HasSuggestionAlert,
@@ -176,6 +178,17 @@ class Suggestion extends Model
             'stage' => SuggestionStage::class,
             'priority' => ['low' => 'کم', 'medium' => 'متوسط', 'high' => 'زیاد'],
         ];
+    }
+
+    public static function cachedAttention(User $user): array
+    {
+        return static::cachedForUser((int) $user->id, 'attention', static function () use ($user): array {
+            $row = static::attentionRequired($user)
+                ->selectRaw('count(*) as c, max(updated_at) as m')
+                ->first();
+
+            return ['active' => (int) $row->c > 0, 'rev' => "{$row->c}|{$row->m}"];
+        });
     }
 
     protected function casts(): array

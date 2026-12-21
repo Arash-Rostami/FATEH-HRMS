@@ -7,6 +7,7 @@ use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use JsonException;
 use RuntimeException;
 
@@ -44,30 +45,77 @@ class AiClient
             throw new DomainException('quota');
         }
 
-        try {
-            $response = Http::withHeaders([
-                'Authorization' => 'apikey ' . (string) config('ai.gateway.key'),
-            ])->timeout((int) self::setting($settings, 'timeout'))
-                ->connectTimeout((int) self::setting($settings, 'connect_timeout'))
-                ->acceptJson()
-                ->post(rtrim((string) config('ai.gateway.url'), '/') . '/chat/completions', [
-                    'model' => (string) self::setting($settings, 'model'),
-                    'messages' => $messages,
-                    'response_format' => [
-                        'type' => 'json_schema',
-                        'json_schema' => ['name' => $feature, 'strict' => true, 'schema' => $schema],
-                    ],
-                    'max_tokens' => (int) self::setting($settings, 'max_output'),
-                    'temperature' => (float) (config("ai.{$settings}.temperature") ?? 0.2),
-                ]);
+        if (!self::isConfigured()) {
+            Log::error('ai-client', ['feature' => $feature, 'problem' => 'gateway key or url is empty']);
+        }
+
+        $model = (string) self::setting($settings, 'model');
+        $payload = [
+            'model' => $model,
+            'messages' => $messages,
+            'response_format' => [
+                'type' => 'json_schema',
+                'json_schema' => ['name' => $feature, 'strict' => true, 'schema' => $schema],
+            ],
+            'max_tokens' => (int) self::setting($settings, 'max_output'),
+            'temperature' => (float) (config("ai.{$settings}.temperature") ?? 0.2),
+        ];
+        $extra = $model !== (string) config('ai.gateway.model') ? (array) config("ai.{$settings}.extra", []) : [];
+        $payload += $extra;
+
+        $started = microtime(true);
+        $retryWithin = (int) self::setting($settings, 'retry_within');
+
+        $retried = false;
+        $timeout = (int) self::setting($settings, 'timeout');
+
+        while (true) {
+            try {
+                $response = Http::withHeaders([
+                    'Authorization' => 'apikey ' . (string) config('ai.gateway.key'),
+                ])->timeout(max(1, min($timeout, (int) ceil($timeout + $retryWithin - (microtime(true) - $started)))))
+                    ->connectTimeout((int) self::setting($settings, 'connect_timeout'))
+                    ->acceptJson()
+                    ->post(rtrim((string) config('ai.gateway.url'), '/') . '/chat/completions', $payload);
+            } catch (GuzzleException | ConnectionException $e) {
+                if (!$retried && microtime(true) - $started < $retryWithin) {
+                    $retried = true;
+                    usleep(300000);
+
+                    continue;
+                }
+
+                Log::warning('ai-client', ['feature' => $feature, 'model' => $model, 'problem' => 'connection', 'detail' => class_basename($e)]);
+
+                throw new DomainException('unreachable');
+            }
+
+            if ($extra !== [] && in_array($response->status(), [400, 422], true)) {
+                Log::warning('ai-client', ['feature' => $feature, 'model' => $model, 'problem' => 'extra params rejected, retrying without', 'status' => $response->status()]);
+                $payload = array_diff_key($payload, $extra);
+                $extra = [];
+
+                continue;
+            }
+
+            if ($response->status() >= 500 && !$retried && microtime(true) - $started < $retryWithin) {
+                $retried = true;
+                usleep(300000);
+
+                continue;
+            }
+
+            break;
+        }
+
+        if ($response->failed()) {
+            Log::warning('ai-client', ['feature' => $feature, 'model' => $model, 'problem' => 'http', 'status' => $response->status()]);
             $response->throw();
-        } catch (GuzzleException | ConnectionException) {
-            throw new DomainException('unreachable');
         }
 
         $json = $response->json();
 
-        return $this->read(is_array($json) ? $json : []);
+        return $this->read(is_array($json) ? $json : [], $feature, $model);
     }
 
     public static function parseJson(string $content): array
@@ -115,19 +163,35 @@ class AiClient
         Cache::put("{$feature}:ai:cooldown:{$userId}", 1, (int) self::setting($feature, 'cooldown'));
     }
 
-    private function read(array $json): array
+    private function read(array $json, string $feature = '', string $model = ''): array
     {
         $content = data_get($json, 'choices.0.message.content');
+        if (is_array($content)) {
+            $content = collect($content)->map(fn ($part) => is_array($part) ? ($part['text'] ?? '') : (string) $part)->implode('');
+        }
         $finish = data_get($json, 'choices.0.finish_reason');
-        $finish = is_string($finish) ? strtolower($finish) : $finish;
+        $finish = is_string($finish) ? strtolower($finish) : null;
+        $finish = in_array($finish, ['stop', 'length', 'content_filter', 'tool_calls', 'function_call'], true) ? $finish : ($finish === null ? null : 'other');
         $tokens = $this->tokens = (int) data_get($json, 'usage.total_tokens', 0);
+        $context = ['feature' => $feature, 'model' => $model, 'finish' => $finish, 'tokens' => $tokens];
+        if (data_get($json, 'error') !== null && empty(data_get($json, 'choices.0'))) {
+            Log::warning('ai-client', $context + ['problem' => 'error body without choices']);
+
+            throw new DomainException('unreachable');
+        }
         if ($finish === 'length') {
+            Log::warning('ai-client', $context + ['problem' => 'cut off at max_tokens']);
+
             throw new DomainException('too_large');
         }
         if ($finish === 'content_filter') {
+            Log::warning('ai-client', $context + ['problem' => 'content filter']);
+
             throw new DomainException('blocked');
         }
         if (!is_string($content) || trim($content) === '' || (is_string($finish) && $finish !== 'stop')) {
+            Log::warning('ai-client', $context + ['problem' => 'empty content']);
+
             return ['content' => null, 'tokens' => $tokens];
         }
 

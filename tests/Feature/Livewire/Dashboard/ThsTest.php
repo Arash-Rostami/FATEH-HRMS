@@ -3607,7 +3607,7 @@ class ThsTest extends TestCase
         $this->assertSame(1, Ticket::quotaUsed($user->id));
     }
 
-    public function test_ticket_assistant_never_wipes_the_typed_text_when_the_ai_output_is_empty_twice(): void
+    public function test_ticket_assistant_never_wipes_the_typed_text_and_keeps_the_quota_spent_when_the_ai_output_is_empty_twice(): void
     {
         $user = $this->aiUser();
         $empty = $this->aiReply(['subject' => '**', 'description' => 'متن', 'question' => null]);
@@ -3617,10 +3617,10 @@ class ThsTest extends TestCase
 
         $component->assertSet('ticket.subject', 'vpn kar nemikone')
             ->assertReturned(fn(array $data) => $data['source'] === 'skeleton')
-            ->assertDispatched('toast', message: 'دستیار هوشمند در دسترس نیست؛ یک الگوی آماده درج شد.', type: 'error');
+            ->assertDispatched('toast', message: 'پاسخ هوش مصنوعی قابل استفاده نبود؛ یک الگوی آماده درج شد و این بار از سهمیه کسر شد.', type: 'error');
         $this->assertSame("az sobh ghat ast\n" . implode("\n", config('ai.ticket.skeleton.lines')), $component->get('ticket.description'));
         Http::assertSentCount(2);
-        $this->assertSame(0, Ticket::quotaUsed($user->id));
+        $this->assertSame(1, Ticket::quotaUsed($user->id));
     }
 
     public function test_ticket_assistant_fills_the_skeleton_without_calling_the_provider_when_the_quota_is_exhausted(): void
@@ -3672,17 +3672,17 @@ class ThsTest extends TestCase
         $this->assertSame(0, Ticket::quotaUsed($user->id));
     }
 
-    public function test_ticket_assistant_falls_back_to_the_skeleton_and_refunds_on_a_scalar_json_body(): void
+    public function test_ticket_assistant_falls_back_to_the_skeleton_and_keeps_the_quota_spent_on_a_scalar_json_body(): void
     {
         $user = $this->aiUser();
         Http::fake(['*' => Http::response('"ok"', 200, ['Content-Type' => 'application/json'])]);
 
         $component = $this->aiForm($user)->call('suggestTicketText');
 
-        $component->assertReturned(['source' => 'skeleton', 'question' => null, 'blanks' => 5, 'left' => Ticket::quotaCap()])
-            ->assertDispatched('toast', message: 'دستیار هوشمند در دسترس نیست؛ یک الگوی آماده درج شد.', type: 'error');
+        $component->assertReturned(['source' => 'skeleton', 'question' => null, 'blanks' => 5, 'left' => Ticket::quotaCap() - 1])
+            ->assertDispatched('toast', message: 'پاسخ هوش مصنوعی قابل استفاده نبود؛ یک الگوی آماده درج شد و این بار از سهمیه کسر شد.', type: 'error');
         Http::assertSentCount(2);
-        $this->assertSame(0, Ticket::quotaUsed($user->id));
+        $this->assertSame(1, Ticket::quotaUsed($user->id));
     }
 
     public function test_ticket_assistant_logs_the_status_specific_outcome_and_refunds_on_http_401_and_429(): void
@@ -3858,18 +3858,18 @@ class ThsTest extends TestCase
         $this->assertFalse(Cache::has('ths:ai:down'));
     }
 
-    public function test_ticket_assistant_applies_the_skeleton_and_refunds_when_the_reply_is_too_large(): void
+    public function test_ticket_assistant_applies_the_skeleton_and_keeps_the_quota_spent_when_the_reply_is_too_large(): void
     {
         $user = $this->aiUser();
         Http::fake(['*' => Http::response(['choices' => [['finish_reason' => 'length', 'message' => ['content' => '{']]]])]);
 
         $component = $this->aiForm($user)
             ->call('suggestTicketText')
-            ->assertReturned(['source' => 'skeleton', 'question' => null, 'blanks' => 5, 'left' => Ticket::quotaCap()])
-            ->assertDispatched('toast', message: 'پاسخ هوش مصنوعی کامل نشد؛ یک الگوی آماده درج شد.', type: 'error');
+            ->assertReturned(['source' => 'skeleton', 'question' => null, 'blanks' => 5, 'left' => Ticket::quotaCap() - 1])
+            ->assertDispatched('toast', message: 'پاسخ هوش مصنوعی کامل نشد؛ یک الگوی آماده درج شد و این بار از سهمیه کسر شد.', type: 'error');
 
         $this->assertStringContainsString('محل: «____»', $component->get('ticket.description'));
-        $this->assertSame(0, Ticket::quotaUsed($user->id));
+        $this->assertSame(1, Ticket::quotaUsed($user->id));
     }
 
     public function test_ticket_assistant_re_asks_with_unchanged_messages_after_an_empty_reply_and_repairs_text_with_the_pair(): void
@@ -3983,7 +3983,7 @@ class ThsTest extends TestCase
         $this->aiForm($user)->call('suggestTicketText');
 
         Log::shouldHaveReceived('warning')->with('ths-ai', ['user' => $user->id, 'outcome' => 'empty', 'tokens' => 14])->once();
-        $this->assertSame(0, Ticket::quotaUsed($user->id));
+        $this->assertSame(1, Ticket::quotaUsed($user->id));
     }
 
     public function test_ticket_assistant_counts_the_tokens_of_cut_off_and_filtered_replies(): void
@@ -4056,7 +4056,7 @@ class ThsTest extends TestCase
         $this->assertStringContainsString(config('ai.ticket.skeleton.urgency'), $component->get('ticket.description'));
     }
 
-    public function test_ticket_assistant_treats_an_unknown_finish_reason_as_no_content_and_refunds(): void
+    public function test_ticket_assistant_treats_an_unknown_finish_reason_as_no_content_and_keeps_the_quota_spent(): void
     {
         $user = $this->aiUser();
         $odd = $this->aiReply(['subject' => 'عنوان', 'description' => 'شرح', 'question' => null], 'tool_calls');
@@ -4064,10 +4064,10 @@ class ThsTest extends TestCase
 
         $this->aiForm($user)
             ->call('suggestTicketText')
-            ->assertReturned(['source' => 'skeleton', 'question' => null, 'blanks' => 5, 'left' => Ticket::quotaCap()]);
+            ->assertReturned(['source' => 'skeleton', 'question' => null, 'blanks' => 5, 'left' => Ticket::quotaCap() - 1]);
 
         Http::assertSentCount(2);
-        $this->assertSame(0, Ticket::quotaUsed($user->id));
+        $this->assertSame(1, Ticket::quotaUsed($user->id));
     }
 
     public function test_ticket_assistant_refuses_an_over_long_input_without_lock_quota_provider_or_form_change(): void
