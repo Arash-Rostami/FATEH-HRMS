@@ -68,8 +68,8 @@
                                                        aria-label="افزودن برنامه" loading="close" wire:click="close"/>
                                 @endif
                                 <x-ui.buttons.form variant="ai" :href="asset('build/assets/docs/launchpad-artifact-guide.md')" download class="no-underline">دانلود راهنمای ساخت برنامه</x-ui.buttons.form>
-                                <x-ui.buttons.form variant="tonal" size="sm-icon" icon="notifications" x-on:click="$dispatch('open-modal', { name: 'launchpad-badge-legend' })" title="راهنمای نشانگر اعلان" aria-label="راهنمای نشانگر اعلان"/>
-                                <x-ui.buttons.form variant="tonal" size="sm-icon" icon="help" x-on:click="$dispatch('open-modal', { name: 'launchpad-legend' })" title="راهنمای پیشخوان برنامه‌ها" aria-label="راهنمای پیشخوان برنامه‌ها"/>
+                                <x-ui.buttons.legend icon="notifications" title="راهنمای نشانگر اعلان" x-on:click="$dispatch('open-modal', { name: 'launchpad-badge-legend' })"/>
+                                <x-ui.buttons.legend icon="help" title="راهنمای پیشخوان برنامه‌ها" x-on:click="$dispatch('open-modal', { name: 'launchpad-legend' })"/>
                             </div>
                         </x-slot:actions>
                         <x-slot:menu>

@@ -18,6 +18,7 @@ export default () => ({
 
     _isDestroyed: false,
     _scrollListener: null,
+    _scrollEl: null,
     _scrollTimeout: null,
     _morphHook: null,
     _enforce: null,
@@ -75,6 +76,7 @@ export default () => ({
             if (this._isDestroyed) return;
             if (this.$root?.contains(el)) {
                 this.$nextTick(() => {
+                    this.setupScrollListener();
                     this.updateActiveItem();
                     this.refreshVisible();
                 });
@@ -133,7 +135,10 @@ export default () => ({
 
     setupScrollListener() {
         const container = this.$refs.timeline;
-        if (!container) return;
+        if (!container || container === this._scrollEl) return;
+
+        this._scrollEl?.removeEventListener('scroll', this._scrollListener);
+        this._scrollEl = container;
 
         this._scrollListener = () => {
             if (this._scrollTimeout) return;
@@ -202,10 +207,10 @@ export default () => ({
             this._scrollTimeout = null;
         }
 
-        const timeline = this.$refs?.timeline;
-        if (timeline && this._scrollListener) {
-            timeline.removeEventListener('scroll', this._scrollListener);
+        if (this._scrollEl && this._scrollListener) {
+            this._scrollEl.removeEventListener('scroll', this._scrollListener);
             this._scrollListener = null;
+            this._scrollEl = null;
         }
     }
 });

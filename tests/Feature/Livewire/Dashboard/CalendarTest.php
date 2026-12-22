@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Livewire\Dashboard;
 
+use App\Livewire\Dashboard\Tab\Actions\DeleteEventAction;
 use App\Livewire\Dashboard\Tab\Actions\MoveEventAction;
 use App\Livewire\Dashboard\Tab\Actions\ResizeEventAction;
+use App\Livewire\Dashboard\Tab\Actions\ShareEventAction;
 use App\Livewire\Dashboard\Tab\Calendar;
 use App\Livewire\Dashboard\Tab\Status;
 use App\Livewire\Dashboard\Tab\Presentation\CalendarPresenter;
@@ -26,6 +28,7 @@ use App\Services\Menu\StateService;
 use App\Values\CalendarLayout;
 use App\Values\CalendarRange;
 use Carbon\Carbon;
+use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -1066,6 +1069,42 @@ class CalendarTest extends TestCase
         $this->assertNotNull(Event::find($event->id));
     }
 
+    public function test_delete_event_refuses_task_linked_event()
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $event = Event::factory()->create([
+            'user_id' => $user->id,
+            'description' => 'وظیفه مرتبط با سیستم برد وظایف #42',
+            'date' => Carbon::create(2099, 7, 23, 9),
+            'private' => true,
+        ]);
+
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs($user)->test(Calendar::class)
+            ->call('deleteEvent', $event->id)
+            ->assertSet('deletingEventId', null)
+            ->assertDispatched('toast', message: 'این رویداد از طریق برد وظایف مدیریت می‌شود؛ برای تغییر یا لغو آن به تب «برد وظایف» مراجعه کنید.', type: 'error');
+
+        $this->assertNotNull(Event::find($event->id), 'the bulk delete in DeleteEventAction bypasses the model deleting guard, so the component refusal is the only protection');
+    }
+
+    public function test_deleting_another_users_event_is_a_noop_and_leaves_the_event_cache_version_untouched()
+    {
+        $owner = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $other = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $event = Event::factory()->create(['user_id' => $owner->id, 'date' => now()->addDay(), 'private' => true]);
+
+        ModelCacheVersion::bump(Event::class);
+        $version = ModelCacheVersion::version(Event::class);
+
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs($other)->test(Calendar::class)
+            ->call('deleteEvent', $event->id);
+
+        $this->assertNotNull(Event::find($event->id), 'another user delete must be a no-op');
+        $this->assertSame($version, ModelCacheVersion::version(Event::class), 'a no-op delete must not bump the Event cache version');
+    }
+
     public function test_open_share_modal_pre_fills_existing_recipients_as_strings()
     {
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
@@ -1682,6 +1721,26 @@ class CalendarTest extends TestCase
         $range = $component->instance()->rangeEvents;
         $this->assertArrayHasKey('byDay', $range);
         $this->assertArrayHasKey('allDayEntries', $range);
+    }
+
+    public function test_an_unseen_view_renders_only_the_skeleton_until_toggled()
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+
+        Livewire::withoutLazyLoading();
+        $component = Livewire::actingAs($user)->test(Calendar::class);
+
+        $component
+            ->assertSet('seen', ['month'])
+            ->assertSeeHtml('wire:key="calendar-month-pane"')
+            ->assertSeeHtml('wire:key="calendar-week-pane-skeleton"')
+            ->assertSeeHtml('wire:key="calendar-day-pane-skeleton"');
+
+        $component->call('toggleView', 'week')
+            ->assertSet('seen', ['month', 'week'])
+            ->assertSeeHtml('wire:key="calendar-week-pane"')
+            ->assertDontSeeHtml('wire:key="calendar-week-pane-skeleton"')
+            ->assertSeeHtml('wire:key="calendar-day-pane-skeleton"');
     }
 
     public function test_day_view_renders()
@@ -2503,6 +2562,160 @@ class CalendarTest extends TestCase
         $this->assertSame('not-a-date', $m['nextMonth']);
     }
 
+    public function test_mini_month_grid_is_query_free_and_carries_only_the_lite_day_shape()
+    {
+        $holidayDate = array_key_first(HolidayService::getAll());
+        $presenter = new CalendarPresenter();
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $days = $presenter->miniMonthDays($holidayDate, $holidayDate);
+        DB::disableQueryLog();
+
+        $this->assertSame([], DB::getQueryLog(), 'the mini-month builds from static holidays only — zero queries');
+
+        $holidayDay = collect($days)->firstWhere('date', $holidayDate);
+        $this->assertNotNull($holidayDay, 'the holiday month must contain the holiday day');
+        $this->assertTrue($holidayDay['hasHoliday']);
+        $this->assertTrue($holidayDay['isSelected']);
+        $this->assertSame(['day', 'date', 'isToday', 'isSelected', 'hasHoliday'], array_keys($holidayDay));
+    }
+
+    public function test_an_event_edit_targets_only_the_owner_and_share_recipients_for_menu_state()
+    {
+        config(['menu.targeted_state_flush' => true]);
+        $owner = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $recipient = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $event = Event::factory()->create(['user_id' => $owner->id, 'date' => now()->addDay(), 'private' => true]);
+        EventShare::create(['event_id' => $event->id, 'user_id' => $recipient->id, 'shared_by' => $owner->id]);
+
+        $this->assertSame(
+            [(int) $owner->id, (int) $recipient->id],
+            array_values(array_unique(array_map('intval', $event->stateParticipants('updated')))),
+            'an updated event refreshes only its owner and current share recipients'
+        );
+
+        $this->assertSame([], $event->stateParticipants('deleted'), 'a deleted event cannot resolve its shares and falls back to the global flush');
+    }
+
+    private function sharedEventMenuFixture(): array
+    {
+        config(['menu.targeted_state_flush' => true]);
+        DB::connection()->setTransactionManager(new class extends DatabaseTransactionsManager {
+            public function afterCommitCallbacksShouldBeExecuted($level)
+            {
+                return $level <= 1;
+            }
+        });
+
+        [$owner, $recipient, $bystander, $outsider] = array_map(
+            fn () => User::factory()->create(['status' => 'active', 'presence' => 'onsite']),
+            range(1, 4)
+        );
+
+        foreach ([$owner, $recipient, $bystander, $outsider] as $user) {
+            $this->actingAs($user);
+            app(StateService::class)->get();
+        }
+
+        $event = Event::factory()->create(['user_id' => $owner->id, 'date' => Carbon::create(2099, 7, 23, 9), 'private' => false]);
+        DB::table('event_shares')->insert([
+            'event_id' => $event->id,
+            'user_id' => $recipient->id,
+            'shared_by' => $owner->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return [$owner, $recipient, $bystander, $outsider, $event];
+    }
+
+    private function menuGenerations(User ...$users): array
+    {
+        return array_map(fn (User $user) => (string) Cache::get("menu_state:ugen:{$user->id}"), $users);
+    }
+
+    public function test_moving_a_shared_event_refreshes_only_its_owner_and_recipients_menu_state()
+    {
+        [$owner, $recipient, $bystander, $outsider, $event] = $this->sharedEventMenuFixture();
+        $version = StateService::version();
+        $before = $this->menuGenerations($owner, $recipient, $bystander, $outsider);
+        $this->actingAs($owner);
+
+        $result = app(MoveEventAction::class)->execute($event->id, '1405-06-01', null, $event->updated_at->toIso8601String());
+
+        $this->assertTrue($result['ok']);
+        $after = $this->menuGenerations($owner, $recipient, $bystander, $outsider);
+        $this->assertNotSame($before[0], $after[0], 'the owner menu state must refresh');
+        $this->assertNotSame($before[1], $after[1], 'the share recipient menu state must refresh');
+        $this->assertSame([$before[2], $before[3]], [$after[2], $after[3]], 'users outside the event must stay untouched');
+        $this->assertSame($version, StateService::version(), 'a move must not bump the global menu version');
+    }
+
+    public function test_deleting_a_shared_event_refreshes_only_its_owner_and_recipients_and_bumps_the_event_cache()
+    {
+        [$owner, $recipient, $bystander, $outsider, $event] = $this->sharedEventMenuFixture();
+        $version = StateService::version();
+        $cacheVersion = ModelCacheVersion::version(Event::class);
+        $before = $this->menuGenerations($owner, $recipient, $bystander, $outsider);
+
+        app(DeleteEventAction::class)->execute($event->id, $owner->id);
+
+        $after = $this->menuGenerations($owner, $recipient, $bystander, $outsider);
+        $this->assertNull(Event::find($event->id));
+        $this->assertNotSame($before[0], $after[0], 'the owner menu state must refresh');
+        $this->assertNotSame($before[1], $after[1], 'the share recipient menu state must refresh');
+        $this->assertSame([$before[2], $before[3]], [$after[2], $after[3]], 'users outside the event must stay untouched');
+        $this->assertSame($version, StateService::version(), 'a delete must not bump the global menu version');
+        $this->assertNotSame($cacheVersion, ModelCacheVersion::version(Event::class), 'the bulk delete fires no model event, so the Event cache version is bumped by hand for the Home stats stamp');
+    }
+
+    public function test_sharing_refreshes_only_the_sharer_and_the_changed_recipients_and_bumps_the_event_cache()
+    {
+        [$owner, $recipient, $bystander, $outsider, $event] = $this->sharedEventMenuFixture();
+        $version = StateService::version();
+        $cacheVersion = ModelCacheVersion::version(Event::class);
+        $before = $this->menuGenerations($owner, $bystander, $recipient, $outsider);
+
+        app(ShareEventAction::class)->execute($event->id, $owner->id, [$recipient->id, $bystander->id]);
+
+        $after = $this->menuGenerations($owner, $bystander, $recipient, $outsider);
+        $this->assertNotSame($before[0], $after[0], 'the sharer menu state must refresh');
+        $this->assertNotSame($before[1], $after[1], 'the newly added recipient menu state must refresh');
+        $this->assertSame([$before[2], $before[3]], [$after[2], $after[3]], 'an unchanged recipient and an outsider must stay untouched');
+        $this->assertSame($version, StateService::version(), 'a share must not bump the global menu version');
+        $this->assertNotSame($cacheVersion, ModelCacheVersion::version(Event::class), 'the bulk insert fires no model event, so the Event cache version is bumped by hand');
+    }
+
+    public function test_switching_targeted_flush_off_restores_the_global_flush_on_delete()
+    {
+        [$owner, , , , $event] = $this->sharedEventMenuFixture();
+        config(['menu.targeted_state_flush' => false]);
+        $version = StateService::version();
+
+        app(DeleteEventAction::class)->execute($event->id, $owner->id);
+
+        $this->assertNotSame($version, StateService::version(), 'with the switch off the old global flush must run');
+    }
+
+    public function test_first_load_fetches_events_once()
+    {
+        $today = Jalalian::now();
+        $this->travelTo(Jalalian::fromFormat('Y-m-d', sprintf('%d-%02d-10', $today->getYear(), $today->getMonth()))->toCarbon()->setTime(12, 0));
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Event::factory()->count(3)->create(['user_id' => $user->id, 'date' => now()->addDay(), 'private' => false]);
+        $this->actingAs($user);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        Livewire::test(Calendar::class);
+        DB::disableQueryLog();
+
+        $fetches = collect(DB::getQueryLog())->filter(fn ($q) => str_starts_with($q['query'], 'select * from `events`'))->count();
+
+        $this->assertSame(1, $fetches, 'the month grid, the selected day and the range share one events fetch');
+    }
+
     public function test_guest_sees_no_reminder(): void
     {
         Livewire::test(EventReminder::class)
@@ -2811,6 +3024,34 @@ class CalendarTest extends TestCase
         $this->assertSame($reservation->id, $span['reservation_id']);
         $this->assertSame(0, $span['col_start']);
         $this->assertSame(3, $span['col_span']);
+    }
+
+    public function test_week_view_renders_no_spanning_bar_for_a_multi_day_reservation_outside_the_week()
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $resource = Resource::factory()->create(['type' => 'seat']);
+        $jAnchor = Jalalian::fromCarbon(Carbon::create(2035, 7, 23, 12));
+        $navigationDate = sprintf('%d-%02d-03', $jAnchor->getYear(), $jAnchor->getMonth());
+        $outsideStart = Jalalian::fromFormat('Y-m-d', sprintf('%d-%02d-10', $jAnchor->getYear(), $jAnchor->getMonth()))->toCarbon()->setTime(9, 0);
+
+        Reservation::create([
+            'user_id' => $user->id,
+            'resource_id' => $resource->id,
+            'start_time' => $outsideStart->copy(),
+            'end_time' => $outsideStart->copy()->addDays(1)->setTime(18, 0),
+            'is_full_day' => false,
+            'status' => ReservationStatus::Active->value,
+        ]);
+
+        Livewire::withoutLazyLoading();
+        $component = Livewire::actingAs($user)->test(Calendar::class)
+            ->set('selectedDate', $navigationDate)
+            ->call('toggleView', 'week');
+
+        $component->instance()->calendarDays;
+        $grid = $component->instance()->gridData('week');
+
+        $this->assertSame([], $grid['spanningReservations'], 'a multi-day reservation from another week of the same month must not render a bar — the week containing day 3 ends at day 9 at the latest, days 10–11 are always outside it, and the month-wide cache must not leak them into the clamp');
     }
 
     public function test_long_hold_reservation_dot_appears_only_on_start_and_end_days_in_month_grid()
@@ -3271,5 +3512,26 @@ class CalendarTest extends TestCase
         Livewire::withoutLazyLoading();
         $foreign = Livewire::actingAs($stranger)->test(Calendar::class)->call('openShareModal', $event->id)->call('bulkSelectPeople', 'shareRecipientIds', 'all');
         $this->assertSame([], $foreign->get('shareRecipientIds'));
+    }
+
+    public function test_query_budget_per_calendar_action_stays_at_the_recorded_ceiling(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'type' => 'employee', 'presence' => 'onsite', 'role' => 'user']);
+        Event::factory()->create(['user_id' => $user->id]);
+        Livewire::withoutLazyLoading();
+        $component = null;
+
+        $this->assertQueryBudget(
+            ['mount' => 12, 'next_period' => 4, 'week_view' => 8, 'day_view' => 4, 'back_to_month' => 4],
+            [
+                'mount' => function () use (&$component, $user) {
+                    $component = Livewire::actingAs($user)->test(Calendar::class);
+                },
+                'next_period' => function () use (&$component) { $component->call('nextPeriod'); },
+                'week_view' => function () use (&$component) { $component->call('toggleView', 'week'); },
+                'day_view' => function () use (&$component) { $component->call('toggleView', 'day'); },
+                'back_to_month' => function () use (&$component) { $component->call('toggleView', 'month'); },
+            ],
+        );
     }
 }

@@ -53,10 +53,8 @@
                                            x-on:click="copy()"/>
                     @endif
 
-                    <x-ui.buttons.form type="button" variant="tonal" size="sm-icon" icon="notifications" title="راهنمای نشانگر اعلان" aria-label="راهنمای نشانگر اعلان"
- @click="$dispatch('open-modal', { name: 'ai-report-badge-legend' })"/>
-                    <x-ui.buttons.form type="button" variant="tonal" size="sm-icon" icon="help" title="راهنمای گزارش‌ساز" aria-label="راهنمای گزارش‌ساز"
- @click="$dispatch('open-modal', { name: 'ai-report-legend' })"/>
+                    <x-ui.buttons.legend icon="notifications" title="راهنمای نشانگر اعلان" @click="$dispatch('open-modal', { name: 'ai-report-badge-legend' })"/>
+                    <x-ui.buttons.legend icon="help" title="راهنمای گزارش‌ساز" @click="$dispatch('open-modal', { name: 'ai-report-legend' })"/>
                 </div>
                 </x-slot:actions>
                 <x-slot:menu>

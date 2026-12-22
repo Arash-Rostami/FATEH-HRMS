@@ -128,11 +128,8 @@ class Feeds extends Component
         if (empty($this->feedIds)) return collect();
 
         $idsString = implode(',', $this->feedIds);
-        return Feed::with([
+        $feeds = Feed::with([
             'user.profile',
-            'comments' => fn($q) => $q->whereNull('parent_id')->latest(),
-            'comments.user.profile',
-            'comments.children.user.profile',
             'reactions',
             'reactions.user.profile',
             'polls',
@@ -141,20 +138,28 @@ class Feeds extends Component
             ->whereIn('id', $this->feedIds)
             ->orderByRaw("FIELD(id, {$idsString})")
             ->get();
+
+        $openIds = collect($this->openedCommentFeeds)->filter()->keys()->all();
+        if ($openIds !== []) {
+            $feeds->whereIn('id', $openIds)->load([
+                'comments' => fn($q) => $q->whereNull('parent_id')->latest(),
+                'comments.user.profile',
+                'comments.children.user.profile',
+            ]);
+        }
+
+        return $feeds;
     }
 
     public function loadInitialFeeds(): void
     {
-        $query = $this->baseQuery()->latest()->orderByDesc('id');
+        $ids = $this->baseQuery()->latest()->orderByDesc('id')
+            ->take($this->perPage + 1)
+            ->pluck('id')
+            ->toArray();
 
-        if ($this->hasActiveFilters()) {
-            $this->feedIds = $query->pluck('id')->toArray();
-            $this->hasMorePages = false;
-        } else {
-            $ids = $query->take($this->perPage + 1)->pluck('id')->toArray();
-            $this->hasMorePages = count($ids) > $this->perPage;
-            $this->feedIds = array_slice($ids, 0, $this->perPage);
-        }
+        $this->hasMorePages = count($ids) > $this->perPage;
+        $this->feedIds = array_slice($ids, 0, $this->perPage);
 
         $this->selectedFeedId = $this->feedIds[0] ?? null;
 
@@ -210,7 +215,7 @@ class Feeds extends Component
     public function mount(MarkFeedsAsReadAction $markFeedsAsReadAction): void
     {
         $view = session('feeds_view_mode', 'filmstrip');
-        $this->view = in_array($view, ['filmstrip', 'magazine'], true) && !tenantOff("feed:{$view}") ? $view : 'filmstrip';
+        $this->view = in_array($view, ['filmstrip', 'magazine'], true) && !tenantOff("feed:{$view}") && !preg_match('/Mobi/i', (string) request()->userAgent()) ? $view : 'filmstrip';
 
         if (Auth::id()) {
             $markFeedsAsReadAction->execute(Auth::id());
@@ -302,11 +307,6 @@ class Feeds extends Component
         return Feed::forViewer()
             ->when($this->search !== '', fn($q) => $q->where('content', 'like', "%{$this->search}%"))
             ->when($this->selectedCategory, fn($q, $c) => $q->where('category', $c));
-    }
-
-    private function hasActiveFilters(): bool
-    {
-        return $this->search !== '' || $this->selectedCategory !== null;
     }
 
     private function resetFeed(): void

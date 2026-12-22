@@ -15,8 +15,10 @@ use App\Models\Resource;
 use App\Models\Skill;
 use App\Models\SkillUser;
 use App\Models\User;
+use App\Services\Menu\PulseService;
 use App\Services\User\UserKeyGrouper;
 use Illuminate\Http\Client\Factory as HttpClientFactory;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -1381,7 +1383,8 @@ class StatusTest extends TestCase
         Livewire::withoutLazyLoading();
         $component = Livewire::actingAs($actor)->test(Status::class)->call('openAboutMe', $guest->id);
 
-        $component->assertSet('aboutMeUserId', null);
+        $component->assertSet('aboutMeUserId', null)->assertSet('showAboutModal', false);
+        $this->assertFalse($component->instance()->openAboutMe($guest->id));
         $this->assertTrue($component->instance()->aboutMeSkills->isEmpty());
     }
 
@@ -1904,11 +1907,17 @@ class StatusTest extends TestCase
     {
         $dept = $this->makeDept(['level' => 1, 'name' => 'Unified']);
         $user = $this->makeUser($dept->code, 'employee');
+        $user->profile->forceFill(['about_me' => null])->save();
 
-        $node = (new StatusPresenter())->nodeData($user->refresh(), 'member');
-        $grid = (new StatusPresenter())->gridData($user->refresh(), null);
+        $this->assertSame([], (new StatusPresenter())->gridData($user->refresh(), null)['aboutPayload']);
+
+        $user->profile->forceFill(['about_me' => ['note' => 'hi']])->save();
+        $fresh = $user->refresh();
+        $node = (new StatusPresenter())->nodeData($fresh, 'member');
+        $grid = (new StatusPresenter())->gridData($fresh, null);
 
         $this->assertSame($node['aboutPayload'], $grid['aboutPayload'], 'node and grid must share one unified aboutPayload helper');
+        $this->assertNotSame([], $grid['aboutPayload']);
     }
 
     private function makeMarkedUsers(string $marker, int $count): void
@@ -2004,5 +2013,234 @@ class StatusTest extends TestCase
         $component->call('toggleView', 'chart')->assertDontSeeHtml('wire:key="status-grid-content"')->assertSeeHtml('wire:key="status-grid-skeleton"')->assertSeeHtml('wire:target="toggleView"');
 
         $component->call('toggleView', 'grid')->assertSeeHtml('wire:key="status-grid-content"')->assertDontSeeHtml('wire:key="status-grid-skeleton"');
+    }
+
+    public function test_open_about_me_opens_the_modal_before_loading_the_person(): void
+    {
+        $actor = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $colleague = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+
+        Livewire::withoutLazyLoading();
+        $component = Livewire::actingAs($actor)->test(Status::class)->call('openAboutMe', $colleague->id);
+
+        $this->assertTrue($component->get('showAboutModal'));
+        $this->assertSame($colleague->id, $component->instance()->aboutMeUser?->id);
+    }
+
+    public function test_closed_about_card_loads_no_person_or_skills(): void
+    {
+        $actor = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $colleague = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+
+        Livewire::withoutLazyLoading();
+        $component = Livewire::actingAs($actor)->test(Status::class)
+            ->call('openAboutMe', $colleague->id)
+            ->set('showAboutModal', false);
+
+        $queries = 0;
+        DB::listen(function () use (&$queries): void {
+            $queries++;
+        });
+
+        $this->assertNull($component->instance()->aboutMeUser);
+        $this->assertTrue($component->instance()->aboutMeSkills->isEmpty());
+        $this->assertSame(0, $queries);
+    }
+
+    public function test_presence_changed_keeps_the_same_stamp_inside_the_pulse_window(): void
+    {
+        Livewire::withoutLazyLoading();
+        $component = Livewire::actingAs(User::factory()->create(['status' => 'active', 'presence' => 'onsite']))
+            ->test(Status::class)
+            ->call('onPresenceChanged');
+
+        $stamp = $component->get('presenceSeenAt');
+        $this->assertGreaterThan(0, $stamp);
+
+        $this->travel(10)->seconds();
+        $component->call('onPresenceChanged');
+
+        $this->assertSame($stamp, $component->get('presenceSeenAt'));
+
+        $this->travel(PulseService::REDRAW_SECONDS + 1)->seconds();
+        $component->call('onPresenceChanged');
+
+        $this->assertGreaterThan($stamp, $component->get('presenceSeenAt'));
+    }
+
+    public function test_endorse_is_refused_when_the_owner_is_not_on_the_board(): void
+    {
+        $actor = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $owner = User::factory()->create(['status' => 'inactive', 'presence' => 'onsite']);
+        $skill = Skill::create(['name' => 'Hidden Owner Skill ' . uniqid()]);
+        $row = SkillUser::create(['user_id' => $owner->id, 'skill_id' => $skill->id, 'status' => 'approved', 'approved_at' => now()]);
+
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs($actor)->test(Status::class)
+            ->call('endorse', $row->id)
+            ->assertDispatched('toast', message: 'این عملیات مجاز نیست.', type: 'error');
+
+        $this->assertSame(0, $row->fresh()->endorsements_count);
+    }
+
+    public function test_about_me_direct_reports_follow_the_department_when_the_chart_is_on(): void
+    {
+        config(['app.off' => array_values(array_diff((array) config('app.off'), ['status', 'status:chart']))]);
+
+        $dept = $this->makeDept(['level' => 1, 'name' => 'Reports']);
+        $other = $this->makeDept(['level' => 1, 'name' => 'Elsewhere']);
+        $head = $this->makeUser($dept->code, 'manager');
+        $mid = $this->makeUser($dept->code, 'supervisor');
+        $junior = $this->makeUser($dept->code, 'employee');
+        $this->makeUser($dept->code, 'ceo');
+        $this->makeUser($other->code, 'employee');
+        $hidden = $this->makeUser($dept->code, 'employee');
+        $hidden->forceFill(['status' => 'inactive'])->save();
+
+        Livewire::withoutLazyLoading();
+        $component = Livewire::actingAs(User::factory()->create(['status' => 'active', 'presence' => 'onsite']))
+            ->test(Status::class)
+            ->call('openAboutMe', $head->id);
+
+        $this->assertSame([$mid->id, $junior->id], $component->instance()->aboutMeDirectReports->pluck('id')->all());
+
+        $component->call('openAboutMe', $mid->id);
+
+        $this->assertSame([$junior->id], $component->instance()->aboutMeDirectReports->pluck('id')->all());
+    }
+
+    public function test_about_me_direct_reports_are_empty_when_the_chart_is_off(): void
+    {
+        config(['app.off' => ['status:chart']]);
+
+        $dept = $this->makeDept(['level' => 1, 'name' => 'ChartOff']);
+        $head = $this->makeUser($dept->code, 'manager');
+        $this->makeUser($dept->code, 'employee');
+
+        Livewire::withoutLazyLoading();
+        $component = Livewire::actingAs(User::factory()->create(['status' => 'active', 'presence' => 'onsite']))
+            ->test(Status::class)
+            ->call('openAboutMe', $head->id);
+
+        $this->assertTrue($component->get('showAboutModal'));
+        $this->assertTrue($component->instance()->aboutMeDirectReports->isEmpty());
+    }
+
+    public function test_chart_view_does_not_prime_todays_desk_cache(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $seat = Resource::factory()->create([
+            'type' => 'seat',
+            'status' => 'active',
+            'metadata' => ['extension' => '101'],
+        ]);
+        Reservation::factory()->create([
+            'user_id' => $user->id,
+            'resource_id' => $seat->id,
+            'start_time' => now()->startOfDay(),
+            'end_time' => now()->endOfDay(),
+            'is_full_day' => true,
+            'status' => ReservationStatus::Active->value,
+        ]);
+
+        User::resetTodaysDeskCache();
+        Livewire::withoutLazyLoading();
+        $component = Livewire::actingAs($user)->test(Status::class);
+
+        $this->assertSame('101', $user->getTodaysDeskExtension());
+
+        User::resetTodaysDeskCache();
+        $component->call('toggleView', 'chart', false)
+            ->assertSet('view', 'chart')
+            ->assertSeeHtml('wire:key="status-chart-content"');
+
+        $this->assertNull($user->getTodaysDeskExtension());
+    }
+
+    public function test_occasions_strip_ignores_the_current_search(): void
+    {
+        $colleague = User::factory()->create(['status' => 'active', 'presence' => 'onsite', 'name' => 'Occasion Person']);
+        Profile::factory()->create([
+            'user_id' => $colleague->id,
+            'birthdate' => now()->subYears(30),
+            'employment_status' => 'working',
+            'position' => 'expert',
+        ]);
+
+        Livewire::withoutLazyLoading();
+        $component = Livewire::actingAs(User::factory()->create(['status' => 'active', 'presence' => 'onsite']))
+            ->test(Status::class)
+            ->set('search', 'no-such-person-zzz');
+
+        $this->assertFalse($component->instance()->users->contains('id', $colleague->id));
+        $this->assertNotNull(collect($component->instance()->todaysOccasions)->firstWhere('user.id', $colleague->id));
+    }
+
+    public function test_filter_chips_carry_presence_counts_icons_and_the_classifier_icon_map(): void
+    {
+        $stats = ['onsite' => 3];
+        $chips = (new StatusPresenter())->filterChips(
+            $stats,
+            collect([(object) ['id' => 7, 'name' => 'لاراول']]),
+            [
+                'unit' => ['label' => 'واحد', 'values' => ['الف', 'ب']],
+                'zzz' => ['label' => 'سایر', 'values' => ['ج']],
+                'بخش' => ['label' => 'بخش', 'values' => ['الف']],
+            ],
+        );
+
+        $this->assertSame('all', $chips['presence'][0]['id']);
+        $this->assertSame('groups', $chips['presence'][0]['icon']);
+
+        $byId = collect($chips['presence'])->keyBy('id');
+
+        foreach (presenceCases() as $status) {
+            $this->assertSame($stats[$status->value] ?? 0, $byId[$status->value]['count']);
+            $this->assertNotEmpty($byId[$status->value]['iconColor']);
+        }
+
+        $this->assertCount(2, $chips['classifiers'][0]['tabs']);
+        $this->assertSame(['apartment', 'apartment'], array_column($chips['classifiers'][0]['tabs'], 'icon'));
+        $this->assertSame('label', $chips['classifiers'][1]['tabs'][0]['icon']);
+        $this->assertSame('segment', $chips['classifiers'][2]['tabs'][0]['icon']);
+        $this->assertSame('filter_alt', $chips['classifierAll'][0]['icon']);
+        $this->assertSame('workspace_premium', $chips['skills'][0]['icon']);
+    }
+
+    public function test_the_shared_tab_selector_renders_a_tab_without_an_icon_in_every_layout(): void
+    {
+        $tabs = [[
+            'id' => 'plain',
+            'label' => 'بدون آیکون',
+            'alpine' => 'true',
+            'activeExpr' => 'false',
+        ]];
+
+        foreach ([true, false] as $bare) {
+            $html = Blade::render('<x-ui.buttons.tab-selector :bare="$bare" :tabs="$tabs" />', compact('bare', 'tabs'));
+
+            $this->assertSame(2, substr_count($html, 'بدون آیکون'));
+        }
+    }
+
+    public function test_query_budget_per_status_action_stays_at_the_recorded_ceiling(): void
+    {
+        $dept = $this->makeDept();
+        $viewer = $this->makeUser($dept->code);
+        $others = array_map(fn () => $this->makeUser($dept->code), range(1, 6));
+        $component = null;
+
+        $this->assertQueryBudget(
+            ['mount' => 16, 'chart_view' => 5, 'grid_view' => 5, 'open_about' => 13, 'presence_changed' => 13],
+            [
+                'mount' => function () use (&$component, $viewer) {
+                    $component = Livewire::actingAs($viewer)->test(Status::class);
+                },
+                'chart_view' => function () use (&$component) { $component->call('toggleView', 'chart'); },
+                'grid_view' => function () use (&$component) { $component->call('toggleView', 'grid'); },
+                'open_about' => function () use (&$component, $others) { $component->call('openAboutMe', $others[0]->id); },
+                'presence_changed' => function () use (&$component) { $component->call('onPresenceChanged'); },
+            ],
+        );
     }
 }

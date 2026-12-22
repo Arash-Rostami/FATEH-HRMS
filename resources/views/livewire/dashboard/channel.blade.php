@@ -23,22 +23,8 @@
                     <x-slot:actions>
                         <x-ui.buttons.chat-scale targets/>
                         @include('livewire.dashboard.messaging.font-picker')
-                        <button
-                            type="button"
-                            @click="$dispatch('open-modal', { name: 'messaging-badge-legend' })"
-                            title="راهنمای نشانگر اعلان"
-                            class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                        >
-                            <span class="material-symbols-rounded text-lg">notifications</span>
-                        </button>
-                        <button
-                            type="button"
-                            @click="$dispatch('open-modal', { name: 'messaging-feature-legend' })"
-                            title="راهنمای پیام‌رسان و گروه"
-                            class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                        >
-                            <span class="material-symbols-rounded text-lg">help</span>
-                        </button>
+                        <x-ui.buttons.legend icon="notifications" title="راهنمای نشانگر اعلان" @click="$dispatch('open-modal', { name: 'messaging-badge-legend' })"/>
+                        <x-ui.buttons.legend icon="help" title="راهنمای پیام‌رسان و گروه" @click="$dispatch('open-modal', { name: 'messaging-feature-legend' })"/>
                     </x-slot:actions>
                     <x-slot:menu>
                         <div class="px-2 pt-1.5 pb-1" x-on:click.stop>

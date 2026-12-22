@@ -83,6 +83,26 @@ class StateService
         }
     }
 
+    public static function refreshUsersOrFlush(array $userIds): void
+    {
+        try {
+            if (config('menu.targeted_state_flush')) {
+                foreach ($userIds as $id) {
+                    self::refreshForSafely((int) $id);
+                }
+
+                return;
+            }
+
+            self::flush();
+        } catch (Throwable $e) {
+            try {
+                report($e);
+            } catch (Throwable) {
+            }
+        }
+    }
+
     private static function userGeneration(int $userId): string
     {
         $generation = (string) Cache::get("menu_state:ugen:{$userId}", '0');
@@ -128,7 +148,8 @@ class StateService
         }
 
         Cache::put(self::viewedKey($tab, $user->id), now()->toDateString(), now()->endOfDay());
-        self::flush();
+
+        self::refreshUsersOrFlush([(int) $user->id]);
     }
 
     public static function viewedToday(string $tab): bool

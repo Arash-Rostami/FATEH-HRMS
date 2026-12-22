@@ -8,6 +8,7 @@ return [
         'key' => env('AI_API_KEY') ?: env('AI_REPORT_API_KEY'),
         'model' => $accuracyModel,
         'fast_model' => env('AI_MODEL_SPEED') ?: $accuracyModel,
+        'response_format' => 'json_object',
         'daily_cap' => 5,
         'cooldown' => 3,
         'timeout' => 45,

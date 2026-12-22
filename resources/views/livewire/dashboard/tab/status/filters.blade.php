@@ -7,43 +7,9 @@
     open="{{false}}"
 >
 
-    <div class="flex flex-wrap items-center gap-2 w-full justify-start scale-[0.8] md:scale-[1.0]">
-        <button
-            @click="$wire.set('activeFilter', 'all')"
-            :class="$wire.activeFilter === 'all'
-                ? 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] border-transparent shadow-sm'
-                : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)] hover:bg-[var(--md-sys-color-surface-container-low)]'"
-            class="flex shrink-0 items-center gap-2 h-8 px-4 rounded-lg text-sm font-medium transition-all duration-200"
-        >
-            <span class="material-symbols-rounded text-[18px]">groups</span>
-            <span>همه</span>
-        </button>
-
-        @foreach(presenceCases() as $status)
-            <button
-                @click="$wire.set('activeFilter', '{{ $status->value }}')"
-                :class="$wire.activeFilter === '{{ $status->value }}'
-                    ? 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] border-transparent shadow-sm'
-                    : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-low)]'"
-                class="flex shrink-0 items-center gap-2 h-8 px-4 rounded-lg text-sm font-medium transition-all duration-200 {{ $status->ringClass() }}"
-            >
-               <span
-                   class="material-symbols-rounded text-[18px] transition-colors"
-                   :style="$wire.activeFilter === '{{ $status->value }}' ? '' : 'color: {{ $status->cssVar() }}'"
-               >
-                    {{ $status->icon() }}
-                </span>
-                <span>{{ $status->label() }}</span>
-                <span
-                    class="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[11px] font-bold rounded-lg transition-colors"
-                    :class="$wire.activeFilter === '{{ $status->value }}'
-                        ? 'bg-white text-{{ $status->color() }}-700 shadow-sm'
-                        : 'bg-{{ $status->color() }}-700 text-white dark:bg-{{ $status->color() }}-400 dark:text-{{ $status->color() }}-950'"
-                >
-                    {{ $this->stats[$status->value] ?? 0 }}
-                </span>
-            </button>
-        @endforeach
+    @php($chips = $statusPresenter->filterChips($this->stats, $this->skillCandidates, $this->classifierGroups))
+    <div class="w-full justify-start scale-[0.8] md:scale-[1.0]">
+        <x-ui.buttons.tab-selector :bare="true" :tabs="$chips['presence']" :button-base-class="$chips['base']" :button-active-class="$chips['on']" :button-inactive-class="$chips['off']" icon-base-class="material-symbols-rounded text-[18px]"/>
     </div>
 
     <div class="flex flex-col gap-3 mt-3 pt-3 border-t border-[var(--md-sys-color-outline-variant)]/30" dir="rtl">
@@ -58,24 +24,15 @@
             </div>
 
             @if($this->selectedSkill)
-                <span class="flex items-center gap-1.5 h-8 pr-3 pl-1.5 rounded-xl text-sm font-medium bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] border border-transparent shadow-sm">
-                    <span class="material-symbols-rounded text-[15px]">workspace_premium</span>
-                    {{ $this->selectedSkill->name }}
-                    <button type="button" wire:click="clearSkillFilter" title="حذف فیلتر مهارت"
-                            class="material-symbols-rounded text-[14px] p-1 rounded-lg hover:bg-[var(--md-sys-color-on-secondary-container)]/10 transition-colors">close</button>
-                </span>
+                <div wire:key="status-skill-selected" class="contents">
+                    <span class="flex items-center gap-1.5 h-8 pr-3 pl-1.5 rounded-lg text-sm font-medium bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">
+                        <span class="material-symbols-rounded text-[15px]">workspace_premium</span>
+                        {{ $this->selectedSkill->name }}
+                        <x-ui.buttons.form variant="ghost" size="sm-icon" icon="close" title="حذف فیلتر مهارت" wire:click="clearSkillFilter"/>
+                    </span>
 
-                <button
-                    @click="$wire.set('mentorOnly', !$wire.mentorOnly)"
-                    :class="$wire.mentorOnly
-                        ? 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] border-transparent shadow-sm'
-                        : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)] hover:bg-[var(--md-sys-color-surface-container-low)]'"
-                    class="flex shrink-0 items-center gap-2 h-8 px-4 rounded-lg text-sm font-medium transition-all duration-200"
-                    title="همکاران آمادهٔ راهنمایی در این مهارت"
-                >
-                    <span class="material-symbols-rounded text-[18px]">school</span>
-                    <span>آماده راهنمایی</span>
-                </button>
+                    <x-ui.buttons.toggle alpine alpine-state="$wire.mentorOnly" title="آماده راهنمایی" bordered @click="$wire.set('mentorOnly', !$wire.mentorOnly)"/>
+                </div>
             @endif
         </div>
 
@@ -85,43 +42,20 @@
                     <span class="material-symbols-rounded text-[13px] text-[var(--ai-color)]">auto_awesome</span>
                     پیشنهادها
                 </span>
-                <div class="flex flex-wrap items-center gap-1.5">
-                    @foreach($this->skillCandidates as $candidate)
-                        <button type="button" wire:click="selectSkill({{ $candidate->id }})"
-                                class="flex items-center h-7 px-3 rounded-lg text-xs font-medium text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-secondary-container)]/60 hover:text-[var(--md-sys-color-on-secondary-container)] transition-all duration-200 bg-[var(--md-sys-color-surface-container-highest)]">
-                            {{ $candidate->name }}
-                        </button>
-                    @endforeach
-                </div>
+                <x-ui.buttons.tab-selector :bare="true" :tabs="$chips['skills']" :button-base-class="$chips['suggestion']" :button-active-class="$chips['suggestionOn']" :button-inactive-class="$chips['suggestionOff']" icon-base-class="material-symbols-rounded text-[16px]"/>
             </div>
         @endif
     </div>
 
     @if($this->classifierGroups)
         <div wire:key="status-filters-classifiers" class="flex flex-col gap-3 mt-3 pt-3 border-t border-[var(--md-sys-color-outline-variant)]/30">
-            <div class="flex flex-wrap gap-2">
-                <button
-                    @click="$wire.set('activeClassifier', 'all')"
-                    :class="$wire.activeClassifier === 'all'
-                        ? 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] border-transparent shadow-sm'
-                        : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)] hover:bg-[var(--md-sys-color-surface-container-low)]'"
-                    class="flex shrink-0 items-center h-8 px-4 rounded-lg text-sm font-medium transition-all duration-200"
-                >همه</button>
-            </div>
+            <x-ui.buttons.tab-selector :bare="true" :tabs="$chips['classifierAll']" :button-base-class="$chips['base']" :button-active-class="$chips['on']" :button-inactive-class="$chips['off']" icon-base-class="material-symbols-rounded text-[18px]"/>
 
-            @foreach($this->classifierGroups as $norm => $group)
+            @foreach($chips['classifiers'] as $group)
                 <div class="flex flex-col gap-2">
                     <span class="text-xs font-medium text-[var(--md-sys-color-on-surface-variant)]">{{ $group['label'] }}</span>
-                    <div class="flex flex-wrap items-center gap-2 w-full justify-start scale-[0.8] md:scale-[1.0]">
-                        @foreach($group['values'] as $value)
-                            <button
-                                @click="$wire.set('activeClassifier', {{ \Illuminate\Support\Js::from($norm . '|' . $value) }})"
-                                :class="$wire.activeClassifier === {{ \Illuminate\Support\Js::from($norm . '|' . $value) }}
-                                    ? 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] border-transparent shadow-sm'
-                                    : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] border-[var(--md-sys-color-outline)] hover:bg-[var(--md-sys-color-surface-container-low)]'"
-                                class="flex shrink-0 items-center h-8 px-4 rounded-lg text-sm font-medium transition-all duration-200"
-                            >{{ $value }}</button>
-                        @endforeach
+                    <div class="w-full justify-start scale-[0.8] md:scale-[1.0]">
+                        <x-ui.buttons.tab-selector :bare="true" :tabs="$group['tabs']" :button-base-class="$chips['base']" :button-active-class="$chips['on']" :button-inactive-class="$chips['off']" icon-base-class="material-symbols-rounded text-[18px]"/>
                     </div>
                 </div>
             @endforeach

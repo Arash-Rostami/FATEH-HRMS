@@ -4,6 +4,8 @@ namespace Tests\Feature\Services;
 
 use App\Services\Ai\AiClient;
 use DomainException;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -134,5 +136,72 @@ class AiClientTest extends TestCase
         foreach (['report', 'correspondence'] as $feature) {
             $this->assertSame(config('ai.gateway.model'), AiClient::setting($feature, 'model'), $feature);
         }
+    }
+
+    public function test_a_rejected_response_format_falls_back_to_strict_then_to_none(): void
+    {
+        $this->gateway();
+        Http::fake(['*' => Http::sequence()
+            ->push(['error' => ['message' => 'Provider returned error', 'code' => 400]], 400)
+            ->push(['error' => ['message' => 'Provider returned error', 'code' => 400]], 400)
+            ->push($this->ok('recovered')),
+        ]);
+
+        $reply = (new AiClient())->json([], [], 'report');
+
+        $this->assertSame('recovered', json_decode($reply['content'], true)['answer']);
+        Http::assertSentCount(3);
+        $sent = Http::recorded();
+        $this->assertSame('json_object', $sent[0][0]->data()['response_format']['type'], 'the first attempt sends the configured json_object');
+        $this->assertSame('json_schema', $sent[1][0]->data()['response_format']['type'], 'the first retry falls back to the strict schema');
+        $this->assertArrayNotHasKey('response_format', $sent[2][0]->data(), 'the second retry drops response_format entirely');
+    }
+
+    public function test_a_connection_failure_is_retried_once_even_after_a_full_timeout(): void
+    {
+        $this->gateway();
+        $calls = 0;
+        Http::fake(['*' => function () use (&$calls) {
+            if (++$calls === 1) {
+                throw new ConnectionException('cURL error 28: Operation timed out');
+            }
+
+            return Http::response($this->ok('recovered'));
+        }]);
+
+        $reply = (new AiClient())->json([], [], 'report');
+
+        $this->assertSame('recovered', json_decode($reply['content'], true)['answer']);
+        $this->assertSame(2, $calls);
+    }
+
+    public function test_the_400_ladder_is_bounded_and_fails_cleanly_when_the_gateway_keeps_rejecting(): void
+    {
+        $this->gateway();
+        Http::fake(['*' => Http::sequence()->push(['error' => ['code' => 400]], 400)->push(['error' => ['code' => 400]], 400)->push(['error' => ['code' => 400]], 400)]);
+
+        try {
+            (new AiClient())->json([], [], 'report');
+            $this->fail('expected RequestException');
+        } catch (RequestException) {
+        }
+
+        Http::assertSentCount(3);
+    }
+
+    public function test_an_unconfigured_gateway_fails_fast_without_calling_the_gateway(): void
+    {
+        $this->gateway();
+        config(['ai.gateway.key' => null, 'ai.gateway.url' => null]);
+        Http::fake();
+
+        try {
+            (new AiClient())->json([], [], 'report');
+            $this->fail('expected unreachable');
+        } catch (DomainException $e) {
+            $this->assertSame('unreachable', $e->getMessage());
+        }
+
+        Http::assertNothingSent();
     }
 }

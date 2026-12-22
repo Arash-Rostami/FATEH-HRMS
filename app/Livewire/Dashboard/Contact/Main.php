@@ -644,6 +644,7 @@ class Main extends Component
     }
 
     #[Renderless]
+    #[Async]
     public function aiEditQuota(): array
     {
         return messagingAiQuota('contact');
@@ -681,6 +682,7 @@ class Main extends Component
     }
 
     #[Renderless]
+    #[Async]
     public function pingTyping(): void
     {
         if (!$this->activeUserId) {

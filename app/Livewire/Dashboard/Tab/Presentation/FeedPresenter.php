@@ -8,6 +8,7 @@ use App\Models\Feed;
 use App\Traits\Livewire\FormatsMeters;
 use App\Traits\Livewire\HasTimelineMonths;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 
 class FeedPresenter
@@ -16,6 +17,7 @@ class FeedPresenter
     use HasTimelineMonths;
 
     private array $meterMemo = [];
+    private array $contentHtmlMemo = [];
 
     public function categoryValue(mixed $category): string
     {
@@ -39,6 +41,28 @@ class FeedPresenter
             'Poll'             => '📊',
             default            => '💬',
         };
+    }
+
+    public function categoryChips(iterable $categories): array
+    {
+        $labels = $this->categoryLabels();
+        $tabs = [[
+            'id' => 'all',
+            'label' => 'همه',
+            'alpine' => '$wire.filterByCategory(null)',
+            'activeExpr' => '$wire.selectedCategory === null',
+        ]];
+
+        foreach ($categories as $category) {
+            $tabs[] = [
+                'id' => $category,
+                'label' => $labels[$category] ?? $category,
+                'alpine' => '$wire.filterByCategory('.Js::from($category).')',
+                'activeExpr' => '$wire.selectedCategory === '.Js::from($category),
+            ];
+        }
+
+        return $tabs;
     }
 
     public function categoryLabels(): array
@@ -135,7 +159,7 @@ class FeedPresenter
 
     public function contentHtml(Feed $feed): string
     {
-        return $feed->content ? Str::sanitizeHtml($feed->content) : '';
+        return $this->contentHtmlMemo[$feed->id] ??= $feed->content ? Str::sanitizeHtml($feed->content) : '';
     }
 
     public function magazineData(Feed $feed): array

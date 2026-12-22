@@ -16,14 +16,7 @@
             <x-ui.buttons.title-more guide="links">
             <x-slot:actions>
             <x-ui.buttons.view-toggle module="links" :modes="$viewModes" />
-            <button
-                type="button"
-                @click="$dispatch('open-modal', { name: 'links-legend' })"
-                title="راهنمای لینک‌ها"
-                class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-            >
-                <span class="material-symbols-rounded text-lg">help</span>
-            </button>
+            <x-ui.buttons.legend icon="help" title="راهنمای لینک‌ها" @click="$dispatch('open-modal', { name: 'links-legend' })"/>
             </x-slot:actions>
             <x-slot:menu>
                 @unless(tenantOff('links:rail') || tenantOff('links:launch'))

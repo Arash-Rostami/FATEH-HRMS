@@ -34,12 +34,7 @@
                         class="!mb-0"
                     />
                 </div>
-                <button type="button"
-                        @click="$dispatch('open-modal', { name: 'release-request-legend' })"
-                        title="راهنمای درخواست‌ها"
-                        class="flex items-center justify-center w-8 h-8 shrink-0 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors">
-                    <span class="material-symbols-rounded text-lg">help</span>
-                </button>
+                <x-ui.buttons.legend icon="help" title="راهنمای درخواست‌ها" @click="$dispatch('open-modal', { name: 'release-request-legend' })"/>
             </div>
 
             @if($activeTab === 'submit')

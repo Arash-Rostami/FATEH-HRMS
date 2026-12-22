@@ -911,6 +911,7 @@ class Main extends Component
     }
 
     #[Renderless]
+    #[Async]
     public function pingTyping(): void
     {
         if (!$this->activeChannelId) {
@@ -1321,6 +1322,7 @@ class Main extends Component
     }
 
     #[Renderless]
+    #[Async]
     public function aiEditQuota(): array
     {
         return messagingAiQuota('channel');

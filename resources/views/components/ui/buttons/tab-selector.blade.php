@@ -10,6 +10,7 @@
     'hasA11y' => false,
     'fastSwitch' => false,
     'warmMs' => null,
+    'bare' => false,
 ])
 
 @php
@@ -17,8 +18,11 @@
 @endphp
 
 <div
-    {{ $attributes->merge(['class' => 'flex p-1 bg-[var(--md-sys-color-surface-container-highest)] rounded-2xl w-fit max-w-full mb-6 shadow-sm overflow-x-hidden sm:overflow-x-auto overflow-y-hidden custom-scrollbar relative']) }}
+    {{ $attributes->merge(['class' => $bare
+        ? 'flex flex-wrap items-center gap-2'
+        : 'flex p-1 bg-[var(--md-sys-color-surface-container-highest)] rounded-2xl w-fit max-w-full mb-6 shadow-sm overflow-x-hidden sm:overflow-x-auto overflow-y-hidden custom-scrollbar relative']) }}
     x-data="tabSelector()"
+    @if($bare) data-bare @endif
     x-on:attach-busy.window="busyCount = Math.max(0, busyCount + ($event.detail.busy ? 1 : -1)); if ($event.detail.busy) moreOpen = false"
     x-bind:inert="busyCount > 0"
     @if($hasA11y) role="tablist" @endif
@@ -42,7 +46,9 @@
                     @if($hasA11y) role="tab" aria-selected="true" tabindex="0" @endif
                     class="{{ $buttonBaseClass }} {{ $buttonActiveClass }}"
                 >
-                    <span class="{{ $iconBaseClass }} {{ $iconActiveClass }}">{{ $tab['icon'] }}</span>
+                    @if(!empty($tab['icon']))
+                        <span class="{{ $iconBaseClass }} {{ $iconActiveClass }}">{{ $tab['icon'] }}</span>
+                    @endif
                     {{ $tab['label'] }}
                     @if($unread > 0)
                         <span class="{{ $badgeBase }} {{ $badgeActive }}">{{ $unread > 99 ? '⁹⁹⁺' : $unread }}</span>
@@ -56,7 +62,9 @@
                     @if($hasA11y) role="tab" aria-selected="false" aria-disabled="true" tabindex="-1" @endif
                     class="{{ $buttonBaseClass }} opacity-40 grayscale-[35%] cursor-not-allowed"
                 >
-                    <span class="{{ $iconBaseClass }} opacity-70">{{ $tab['icon'] }}</span>
+                    @if(!empty($tab['icon']))
+                        <span class="{{ $iconBaseClass }} opacity-70">{{ $tab['icon'] }}</span>
+                    @endif
                     {{ $tab['label'] }}
                     <span class="material-symbols-rounded text-[15px] opacity-80">lock</span>
                 </span>
@@ -70,7 +78,9 @@
                     @if($hasA11y) role="tab" aria-selected="false" tabindex="-1" @endif
                     class="{{ $buttonBaseClass }} {{ $buttonInactiveClass }}"
                 >
-                    <span class="{{ $iconBaseClass }} {{ $iconInactiveClass }}">{{ $tab['icon'] }}</span>
+                    @if(!empty($tab['icon']))
+                        <span class="{{ $iconBaseClass }} {{ $iconInactiveClass }}">{{ $tab['icon'] }}</span>
+                    @endif
                     {{ $tab['label'] }}
                     @if($unread > 0)
                         <span class="{{ $badgeBase }} {{ $badgeInactive }}">{{ $unread > 99 ? '⁹⁹⁺' : $unread }}</span>
@@ -90,8 +100,16 @@
                         ? '{{ $buttonBaseClass }} {{ $buttonActiveClass }}'
                         : '{{ $buttonBaseClass }} {{ $buttonInactiveClass }}'"
                 >
-                    <span class="{{ $iconBaseClass }}">{{ $tab['icon'] }}</span>
+                    @if(!empty($tab['icon']))
+                        <span class="{{ $iconBaseClass }}" @if(!empty($tab['iconColor'])) :style="{{ $tab['activeExpr'] }} ? '' : 'color: {{ $tab['iconColor'] }}'" @endif>{{ $tab['icon'] }}</span>
+                    @endif
                     {{ $tab['label'] }}
+                    @if(array_key_exists('count', $tab))
+                        <span class="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[11px] font-bold rounded-lg"
+                              :class="{{ $tab['activeExpr'] }}
+                                  ? 'bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)]'
+                                  : 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]'">{{ $tab['count'] }}</span>
+                    @endif
                     @if(isset($tab['countExpr']))
                         <span x-cloak
                               x-show="{{ $tab['countExpr'] }}"
@@ -132,10 +150,12 @@
                     @endif
                     class="{{ $buttonBaseClass }} {{ $isDisabled ? 'opacity-40 grayscale-[35%] cursor-not-allowed hover:bg-transparent' : ($activeTab === $tab['id'] ? $buttonActiveClass . ' ' . ($tab['activeClass'] ?? '') : $buttonInactiveClass . ' ' . ($tab['idleClass'] ?? '')) }}"
                 >
-                    <span
-                        class="{{ $iconBaseClass }} {{ $isDisabled ? 'opacity-70' : ($activeTab === $tab['id'] ? $iconActiveClass : $iconInactiveClass . ' ' . ($tab['idleIconClass'] ?? '')) }}">
-                        {{ $tab['icon'] }}
-                    </span>
+                    @if(!empty($tab['icon']))
+                        <span
+                            class="{{ $iconBaseClass }} {{ $isDisabled ? 'opacity-70' : ($activeTab === $tab['id'] ? $iconActiveClass : $iconInactiveClass . ' ' . ($tab['idleIconClass'] ?? '')) }}">
+                            {{ $tab['icon'] }}
+                        </span>
+                    @endif
                     {{ $tab['label'] }}
                     @if($unread > 0)
                         <span class="{{ $badgeBase }} {{ $isActive ? $badgeActive : $badgeInactive }}">{{ $unread > 99 ? '⁹⁹⁺' : $unread }}</span>
@@ -182,7 +202,9 @@
                         <a href="{{ $rowRoute }}" wire:navigate.hover x-show="hidden.includes('{{ $tab['id'] }}')"
                            x-on:click="moreOpen = false; navigating = true; setTimeout(() => navigating = false, 6000)"
                            class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium hover:bg-[var(--md-sys-color-surface-container-high)]/50">
-                            <span class="material-symbols-rounded text-[16px]">{{ $tab['icon'] }}</span>
+                            @if(!empty($tab['icon']))
+                                <span class="material-symbols-rounded text-[16px]">{{ $tab['icon'] }}</span>
+                            @endif
                             <span>{{ $tab['label'] }}</span>
                             @if($rowUnread > 0)
                                 <span class="ms-auto px-2 py-0.5 rounded-lg text-[10px] font-bold whitespace-nowrap flex items-center justify-center bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">{{ $rowUnread > 99 ? '⁹⁹⁺' : $rowUnread }}</span>
@@ -192,7 +214,9 @@
                         <span x-show="hidden.includes('{{ $tab['id'] }}')"
                               title="{{ $tab['disabledReason'] ?? 'غیرفعال‌شده توسط مدیریت' }}"
                               class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium opacity-40 grayscale-[35%] cursor-not-allowed">
-                            <span class="material-symbols-rounded text-[16px]">{{ $tab['icon'] }}</span>
+                            @if(!empty($tab['icon']))
+                                <span class="material-symbols-rounded text-[16px]">{{ $tab['icon'] }}</span>
+                            @endif
                             <span>{{ $tab['label'] }}</span>
                             <span class="material-symbols-rounded text-[15px] opacity-80 ms-auto">lock</span>
                         </span>
@@ -208,7 +232,9 @@
                                 @endif
                                 @if(!$rowDisabled && !empty($tab['description'])) title="{{ $tab['description'] }}" @endif
                                 class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium {{ $rowDisabled ? 'opacity-40 grayscale-[35%] cursor-not-allowed hover:bg-transparent' : 'hover:bg-[var(--md-sys-color-surface-container-high)]/50' }}">
-                            <span class="material-symbols-rounded text-[16px]">{{ $tab['icon'] }}</span>
+                            @if(!empty($tab['icon']))
+                                <span class="material-symbols-rounded text-[16px]">{{ $tab['icon'] }}</span>
+                            @endif
                             <span>{{ $tab['label'] }}</span>
                             @if($rowUnread > 0)
                                 <span class="ms-auto px-2 py-0.5 rounded-lg text-[10px] font-bold whitespace-nowrap flex items-center justify-center bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">{{ $rowUnread > 99 ? '⁹⁹⁺' : $rowUnread }}</span>

@@ -28,7 +28,7 @@
                                 ['value' => 'avantgarde', 'icon' => 'dashboard_customize', 'title' => 'نمای آوانگارد'],
                             ]"
                         />
-                        <x-ui.buttons.form variant="ghost" size="sm-icon" icon="help" x-on:click="$dispatch('open-modal', { name: 'reservation-legend' })" title="راهنمای رزرو" aria-label="راهنمای رزرو"/>
+                        <x-ui.buttons.legend icon="help" title="راهنمای رزرو" x-on:click="$dispatch('open-modal', { name: 'reservation-legend' })"/>
                     </x-slot:actions>
                     <x-slot:menu>
                         <div wire:key="reservation-menu-links" class="hidden" data-declutter-menu-links>

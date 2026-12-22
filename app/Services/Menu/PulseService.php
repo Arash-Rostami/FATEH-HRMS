@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\DB;
 
 class PulseService
 {
+    public const REDRAW_SECONDS = 70;
+
     public const EVENTS = [
         'notifications' => 'databaseNotificationsSent',
         'edges' => 'edges-changed',

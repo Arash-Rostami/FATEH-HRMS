@@ -26,8 +26,7 @@
                         <span class="flex rounded-[28%] ring-2 {{ $tone['ring'] }} ring-offset-2 ring-offset-[var(--md-sys-color-surface)]">
                             <x-dashboard.user-avatar :user="$user" size="md"/>
                         </span>
-                        <div class="absolute -top-1 -right-1 w-5 h-5 rounded-lg {{ $tone['chip'] }} flex items-center justify-center
-                                    border-2 border-[var(--md-sys-color-surface)] shadow-sm">
+                        <div class="absolute -top-1 -right-1 w-5 h-5 rounded-lg {{ $tone['chip'] }} flex items-center justify-center shadow-sm">
                             <span class="material-symbols-rounded leading-none text-[11px] animate-pulse">{{ $tone['icon'] }}</span>
                         </div>
                     </div>

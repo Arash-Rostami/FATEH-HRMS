@@ -86,6 +86,44 @@ class FeedsTest extends TestCase
             ->assertStatus(200);
     }
 
+    public function test_filters_render_one_chip_per_real_category(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $this->cleanSlate();
+        Feed::factory()->create(['user_id' => $user->id, 'category' => 'Poll']);
+        Feed::factory()->create(['user_id' => $user->id, 'category' => 'Event']);
+
+        Livewire::withoutLazyLoading();
+        $html = Livewire::actingAs($user)->test(Feeds::class)->assertStatus(200)->html();
+
+        $this->assertStringContainsString('$wire.filterByCategory(null)', $html);
+        $this->assertGreaterThanOrEqual(3, substr_count($html, '$wire.filterByCategory('));
+    }
+
+    public function test_query_budget_per_feed_action_stays_at_the_recorded_ceiling(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $this->cleanSlate();
+        $feeds = $this->createFeedsFor($user, 7);
+        Comment::factory()->create(['feed_id' => $feeds[6]->id, 'user_id' => $user->id]);
+        Livewire::withoutLazyLoading();
+        $component = null;
+
+        $this->assertQueryBudget(
+            ['mount' => 11, 'open_comments' => 9, 'load_more' => 10, 'toggle_reaction' => 13, 'add_comment' => 12],
+            [
+                'mount' => function () use (&$component, $user) {
+                    $component = Livewire::actingAs($user)->test(Feeds::class);
+                },
+                'open_comments' => function () use (&$component, $feeds) { $component->call('openComments', $feeds[6]->id); },
+                'load_more' => function () use (&$component) { $component->call('loadMore'); },
+                'toggle_reaction' => function () use (&$component, $feeds) { $component->call('toggleReaction', $feeds[6]->id, '👍'); },
+                '_type_comment' => function () use (&$component, $feeds) { $component->set('newComments.' . $feeds[6]->id, 'hi'); },
+                'add_comment' => function () use (&$component, $feeds) { $component->call('addComment', $feeds[6]->id); },
+            ],
+        );
+    }
+
     public function test_loads_initial_feeds_limited_to_per_page(): void
     {
         $user = User::factory()->create(['status' => 'active']);
@@ -147,17 +185,21 @@ class FeedsTest extends TestCase
             ->assertSet('hasMorePages', false);
     }
 
-    public function test_filter_branch_loads_every_match_without_pagination_and_flag_stays_false(): void
+    public function test_filter_branch_pages_like_the_normal_list(): void
     {
         $user = User::factory()->create(['status' => 'active']);
         $this->cleanSlate();
         $this->createFeedsFor($user, 5);
 
         Livewire::withoutLazyLoading();
-        Livewire::test(Feeds::class)
+        $component = Livewire::test(Feeds::class)
             ->set('search', 'feed')
-            ->assertSet('feedIds', fn ($ids) => count($ids) === 5)
-            ->assertSet('hasMorePages', false);
+            ->assertSet('hasMorePages', true);
+
+        $this->assertCount(3, $component->instance()->feedIds, 'a filtered search loads one page, not every match');
+
+        $component->call('loadMore');
+        $this->assertCount(5, $component->instance()->feedIds, 'loadMore pages through the filtered baseQuery');
     }
 
     public function test_total_feeds_is_cached_under_the_model_cache_version_key(): void
@@ -942,6 +984,16 @@ class FeedsTest extends TestCase
         $component = Livewire::test(Feeds::class);
 
         $this->assertSame('magazine', $component->instance()->view);
+    }
+
+    public function test_mount_keeps_filmstrip_on_a_phone_even_when_the_session_says_magazine(): void
+    {
+        session(['feeds_view_mode' => 'magazine']);
+
+        Livewire::withoutLazyLoading();
+        $component = Livewire::withHeaders(['User-Agent' => 'Mozilla/5.0 (iPhone; Mobile Safari)'])->test(Feeds::class);
+
+        $this->assertSame('filmstrip', $component->instance()->view);
     }
 
     public function test_focus_record_loads_single_feed_and_forces_filmstrip(): void

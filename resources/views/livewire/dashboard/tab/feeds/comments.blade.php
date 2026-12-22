@@ -15,7 +15,7 @@
             @endphp
 
             <div
-                x-data="{ value: @entangle('newComments.' . ($feed?->id ?? 'null')).live, ...feedComposer({{ $feed?->id ?? 'null' }}) }"
+                x-data="{ value: @entangle('newComments.' . ($feed?->id ?? 'null')), ...feedComposer({{ $feed?->id ?? 'null' }}) }"
                 x-effect="growOn(value, $refs.commentInput)"
                 @feed-emoji.window="$event.detail.id == feedId && insertEmoji($event.detail.emoji)"
                 wire:loading.class="ai-halo" wire:target="suggestReply" class="shrink-0 mx-1 mt-1 mb-3 bg-[var(--md-sys-color-surface)] border border-[var(--md-sys-color-outline-variant)]/50 rounded-xl overflow-hidden transition-all duration-200 focus-within:border-[var(--md-sys-color-primary)]/60 focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)]">
@@ -63,16 +63,9 @@
 
                     <div class="self-stretch w-px bg-[var(--md-sys-color-outline-variant)]/30 my-1.5"></div>
 
-                    <button
-                        type="button"
-                        wire:click="addComment({{ $feed?->id ?? 'null' }})"
-                        wire:loading.attr="disabled"
-                        wire:target="addComment{{ feedAiOn() ? ', suggestReply(' . ($feed?->id ?? 'null') . ')' : '' }}"
-                        title="ارسال نظر"
-                        class="shrink-0 mx-2 mb-2 flex h-10 w-10 md:h-8 md:w-8 items-center justify-center rounded-xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] hover:brightness-110 active:scale-90 transition-all duration-150 rotate-180"
-                    >
-                        <span class="material-symbols-rounded text-[18px]">send</span>
-                    </button>
+                    <x-ui.buttons.form variant="primary" size="icon" class="mx-2 mb-2 md:!w-8 md:!h-8 md:!rounded-lg" wire:click="addComment({{ $feed?->id ?? 'null' }})" loading="addComment{{ feedAiOn() ? ', suggestReply(' . ($feed?->id ?? 'null') . ')' : '' }}" title="ارسال نظر">
+                        <span class="material-symbols-rounded text-[20px] leading-none rotate-180" wire:loading.remove wire:target="addComment{{ feedAiOn() ? ', suggestReply(' . ($feed?->id ?? 'null') . ')' : '' }}">send</span>
+                    </x-ui.buttons.form>
                 </div>
 
                 @error('commentForm.content')
@@ -80,22 +73,13 @@
                 @enderror
 
                 <div class="flex flex-wrap items-center gap-2 px-3 py-1.5 bg-[var(--md-sys-color-surface-variant)]/30 border-t border-[var(--md-sys-color-outline-variant)]/20 text-[10px] text-[var(--md-sys-color-on-surface-variant)]/70 select-none">
-                    <button
-                        type="button"
-                        @click="toggleBold()"
-                        title="پررنگ (B)"
-                        class="flex h-10 w-10 md:h-8 md:w-8 items-center justify-center rounded-xl text-[13px] font-bold text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] active:scale-90 transition-all duration-100"
-                    >
-                        <span class="leading-none select-none">B</span>
-                    </button>
+                    <x-ui.buttons.form variant="ghost" size="icon" class="md:!w-8 md:!h-8 md:!rounded-lg" @click="toggleBold()" title="پررنگ (B)">
+                        <span class="text-[13px] font-bold leading-none select-none">B</span>
+                    </x-ui.buttons.form>
 
-                    <button
-                        type="button"
-                        @click.prevent="$store.activityReactionPicker.open('fc{{ $feed?->id ?? 0 }}', $el, emojis)"
-                        class="flex h-10 w-10 md:h-8 md:w-8 items-center justify-center rounded-xl text-[14px] hover:bg-[var(--md-sys-color-surface-variant)] active:scale-90 transition-all duration-100"
-                    >
-                        <span class="leading-none select-none">😊</span>
-                    </button>
+                    <x-ui.buttons.form variant="ghost" size="icon" class="md:!w-8 md:!h-8 md:!rounded-lg" @click.prevent="$store.activityReactionPicker.open('fc{{ $feed?->id ?? 0 }}', $el, emojis)">
+                        <span class="text-[14px] leading-none select-none">😊</span>
+                    </x-ui.buttons.form>
 
                     <span class="hidden md:inline-flex items-center gap-1">
                         <kbd class="px-1 py-0.5 rounded bg-[var(--md-sys-color-surface-container-high)] border border-[var(--md-sys-color-outline-variant)]/40 font-sans font-semibold">Enter</kbd>
@@ -163,20 +147,8 @@
                                     />
 
                                     <div class="flex justify-end gap-2">
-                                        <button
-                                            wire:click="updateComment"
-                                            title="ذخیره (Ctrl+Enter)"
-                                            class="px-3.5 py-1.5 bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] rounded-xl text-[11px] font-bold shadow-sm"
-                                        >
-                                            ذخیره
-                                        </button>
-                                        <button
-                                            wire:click="$set('editingCommentId', null)"
-                                            title="لغو (Esc)"
-                                            class="px-3.5 py-1.5 text-[var(--md-sys-color-primary)] text-[11px] font-medium hover:bg-[var(--md-sys-color-primary-container)] rounded-xl transition-colors"
-                                        >
-                                            لغو
-                                        </button>
+                                        <x-ui.buttons.form variant="primary" size="sm" wire:click="updateComment" title="ذخیره (Ctrl+Enter)">ذخیره</x-ui.buttons.form>
+                                        <x-ui.buttons.form variant="ghost" size="sm" class="!text-[var(--md-sys-color-primary)]" wire:click="$set('editingCommentId', null)" title="لغو (Esc)">لغو</x-ui.buttons.form>
                                     </div>
                                 </div>
                             @else
@@ -187,13 +159,7 @@
 
                             {{-- Hover Actions --}}
                             <div class="mt-2.5 flex items-center justify-end gap-1 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100 transition-all duration-200 lg:translate-y-0.5 lg:group-hover:translate-y-0 lg:focus-within:translate-y-0">
-                                <button
-                                    @click="toggleReply({{ $comment->id }})"
-                                    class="flex items-center gap-1 px-2.5 py-3 md:py-1 text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)] rounded-xl transition-colors text-[11px] font-semibold"
-                                >
-                                    <span class="material-symbols-rounded !text-[13px]">reply</span>
-                                    <span>پاسخ</span>
-                                </button>
+                                <x-ui.buttons.form variant="ghost" size="sm" icon="reply" class="!text-[var(--md-sys-color-primary)]" @click="toggleReply({{ $comment->id }})">پاسخ</x-ui.buttons.form>
 
                                 @if(feedAiOn() && !$meta['isOwner'])
                                     <x-ui.buttons.ai-corner wire:key="feed-ai-reply" place="inline" show="true" busy="false"
@@ -204,21 +170,8 @@
                                 @endif
 
                                 @if($meta['isOwner'])
-                                    <button
-                                        wire:click="startEditing({{ $comment->id }})"
-                                        title="ویرایش نظر" aria-label="ویرایش نظر"
-                                        class="p-3.5 md:p-1.5 text-[var(--md-sys-color-secondary)] hover:bg-[var(--md-sys-color-secondary-container)] rounded-xl transition-colors"
-                                    >
-                                        <span class="material-symbols-rounded !text-[13px]">edit</span>
-                                    </button>
-
-                                    <button
-                                        @click="{{ confirmDialog('delete-comment-confirmed', 'حذف نظر', 'نظر برای همیشه حذف می‌شود. پاسخ‌های آن باقی می‌مانند.', $comment->id, 'js', 'danger') }}"
-                                        title="حذف نظر" aria-label="حذف نظر"
-                                        class="p-3.5 md:p-1.5 text-[var(--md-sys-color-error)] hover:bg-[var(--md-sys-color-error-container)] rounded-xl transition-colors"
-                                    >
-                                        <span class="material-symbols-rounded !text-[13px]">delete</span>
-                                    </button>
+                                    <x-ui.buttons.form variant="ghost" size="sm-icon" icon="edit" class="!text-[var(--md-sys-color-secondary)]" wire:click="startEditing({{ $comment->id }})" title="ویرایش نظر" aria-label="ویرایش نظر"/>
+                                    <x-ui.buttons.form variant="ghost" size="sm-icon" icon="delete" class="!text-[var(--md-sys-color-error)]" @click="{{ confirmDialog('delete-comment-confirmed', 'حذف نظر', 'نظر برای همیشه حذف می‌شود. پاسخ‌های آن باقی می‌مانند.', $comment->id, 'js', 'danger') }}" title="حذف نظر" aria-label="حذف نظر"/>
                                 @endif
                             </div>
                         </div>
@@ -243,14 +196,9 @@
                                     class="flex-1 min-w-0 resize-none bg-transparent border-none text-base md:text-[13px] leading-relaxed focus:ring-0 outline-none placeholder:text-[var(--md-sys-color-primary)]/50 text-[var(--md-sys-color-on-surface)]"
                                 ></textarea>
 
-                                <button
-                                    @click="sendReply({{ $feed?->id ?? 'null' }}, {{ $comment?->id ?? 'null' }})"
-                                    :disabled="sendingReply === {{ $comment?->id ?? 'null' }}"
-                                    title="ارسال پاسخ"
-                                    class="disabled:opacity-50 w-10 h-10 md:w-7 md:h-7 rounded-xl bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] flex items-center justify-center shrink-0 hover:brightness-110 active:scale-90 transition-all shadow-sm"
-                                >
+                                <x-ui.buttons.form variant="primary" size="icon" class="md:!w-7 md:!h-7 md:!rounded-lg" @click="sendReply({{ $feed?->id ?? 'null' }}, {{ $comment?->id ?? 'null' }})" x-bind:disabled="sendingReply === {{ $comment?->id ?? 'null' }}" title="ارسال پاسخ">
                                     <span class="material-symbols-rounded text-sm rotate-180">send</span>
-                                </button>
+                                </x-ui.buttons.form>
                             </div>
 
                             @error('commentForm.content')

@@ -39,22 +39,8 @@
                             </div>
                         @endunless
 
-                        <button
-                            type="button"
-                            @click="$dispatch('open-modal', { name: 'tasksheet-badge-legend' })"
-                            title="راهنمای نشانگر اعلان"
-                            class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                        >
-                            <span class="material-symbols-rounded text-lg">notifications</span>
-                        </button>
-                        <button
-                            type="button"
-                            @click="$dispatch('open-modal', { name: 'tasksheet-legend' })"
-                            title="راهنمای تسک‌شیت"
-                            class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                        >
-                            <span class="material-symbols-rounded text-lg">help</span>
-                        </button>
+                        <x-ui.buttons.legend icon="notifications" title="راهنمای نشانگر اعلان" @click="$dispatch('open-modal', { name: 'tasksheet-badge-legend' })"/>
+                        <x-ui.buttons.legend icon="help" title="راهنمای تسک‌شیت" @click="$dispatch('open-modal', { name: 'tasksheet-legend' })"/>
                     </x-slot:actions>
                     <x-slot:menu>
                         @unless($readOnly)

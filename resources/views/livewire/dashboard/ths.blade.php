@@ -19,12 +19,8 @@
                 ]"/>
                 <x-ui.buttons.title-more guide="ths">
                     <x-slot:actions>
-                        <x-ui.buttons.form variant="tonal" size="sm-icon" icon="notifications"
-                                           title="راهنمای نشانگر اعلان" aria-label="راهنمای نشانگر اعلان"
-                                           @click="$dispatch('open-modal', { name: 'ths-badge-legend' })"/>
-                        <x-ui.buttons.form variant="tonal" size="sm-icon" icon="help"
-                                           title="راهنمای ثبت و پیگیری تیکت" aria-label="راهنمای ثبت و پیگیری تیکت"
-                                           @click="$dispatch('open-modal', { name: 'ths-legend' })"/>
+                        <x-ui.buttons.legend icon="notifications" title="راهنمای نشانگر اعلان" @click="$dispatch('open-modal', { name: 'ths-badge-legend' })"/>
+                        <x-ui.buttons.legend icon="help" title="راهنمای ثبت و پیگیری تیکت" @click="$dispatch('open-modal', { name: 'ths-legend' })"/>
                     </x-slot:actions>
                     <x-slot:menu>
                         <div wire:key="ths-menu-new" class="hidden" data-declutter-menu-links>

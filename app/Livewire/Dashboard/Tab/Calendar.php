@@ -15,6 +15,7 @@ use App\Models\NotifyLog;
 use App\Models\User;
 use App\Services\Menu\StateService;
 use App\Services\Template\Words\Sms;
+use App\Services\ProjectTask\EventSyncService as TaskEventSyncService;
 use App\Services\Reservation\EventSyncService;
 use App\Traits\Livewire\BulkSelectsPeople;
 use App\Traits\Livewire\FocusOnRecord;
@@ -42,6 +43,8 @@ class Calendar extends Component
     public string $navigationDate;
     #[Locked]
     public string $view = 'month';
+    #[Locked]
+    public array $seen = [];
     public string $miniMonthDate;
     public bool $hideFriday = false;
     public string $selectedDate;
@@ -115,7 +118,7 @@ class Calendar extends Component
     #[Computed]
     public function miniMonthDays(): array
     {
-        return $this->presenter()->monthDays($this->miniMonthDate, $this->selectedDate);
+        return $this->presenter()->miniMonthDays($this->miniMonthDate, $this->selectedDate);
     }
 
     #[Computed]
@@ -167,6 +170,12 @@ class Calendar extends Component
         if ($event && EventSyncService::isReservationEvent($event->description)) {
             $this->deletingEventId = null;
             $this->dispatch('toast', message: 'این رویداد از طریق سیستم رزرو مدیریت می‌شود؛ برای لغو آن به تب رزرو مراجعه کنید.', type: 'error');
+            return;
+        }
+
+        if ($event && TaskEventSyncService::isTaskEvent($event->description)) {
+            $this->deletingEventId = null;
+            $this->dispatch('toast', message: 'این رویداد از طریق برد وظایف مدیریت می‌شود؛ برای تغییر یا لغو آن به تب «برد وظایف» مراجعه کنید.', type: 'error');
             return;
         }
 
@@ -274,6 +283,8 @@ class Calendar extends Component
         if (in_array($persisted, ['month', 'week', 'day'], true) && !tenantOff("calendar:{$persisted}")) {
             $this->view = $persisted;
         }
+
+        $this->seen = [$this->view];
     }
 
     public function nextPeriod(): void
@@ -348,6 +359,7 @@ class Calendar extends Component
         }
 
         $this->view = $view;
+        $this->seen = array_values(array_unique([...$this->seen, $view]));
         $this->navigationDate = $this->selectedDate;
         session(['calendar_view_mode' => $view]);
         $this->invalidateNavigationComputeds();

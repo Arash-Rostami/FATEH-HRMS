@@ -13,9 +13,8 @@ class MarkFeedsAsReadAction
     {
         $count = Feed::markAllReadFor($userId);
 
-        DB::afterCommit(fn () => StateService::flush());
-
         if ($count > 0) {
+            DB::afterCommit(fn () => StateService::refreshUsersOrFlush([$userId]));
             NudgeService::refreshBell();
         }
 

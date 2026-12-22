@@ -66,7 +66,9 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Async;
 use Livewire\Livewire;
+use ReflectionMethod;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Mockery;
 use Tests\TestCase;
@@ -3063,6 +3065,11 @@ class ChannelTest extends TestCase
         $this->assertSame([$owner->name], $othersView);
 
         Cache::forget("typing:ch:{$channel->id}");
+    }
+
+    public function test_ping_typing_is_async_so_it_never_queues_behind_a_reply(): void
+    {
+        $this->assertCount(1, (new ReflectionMethod(Main::class, 'pingTyping'))->getAttributes(Async::class));
     }
 
     public function test_typing_members_is_empty_without_an_open_channel_or_expired_entries(): void

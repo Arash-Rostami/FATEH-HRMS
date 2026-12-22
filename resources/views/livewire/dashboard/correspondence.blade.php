@@ -29,12 +29,8 @@
                                 :modes="$presenter->viewModes()"
                             />
                         </div>
-                        <button type="button" wire:key="correspondence-badge-legend-button" x-on:click="openModal('correspondence-badge-legend')" title="راهنمای نشانگر اعلان" aria-label="راهنمای نشانگر اعلان" class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors">
-                            <span class="material-symbols-rounded !text-[18px]">notifications</span>
-                        </button>
-                        <button type="button" wire:key="correspondence-legend-button" x-on:click="openModal('correspondence-legend')" title="راهنمای مکاتبات" aria-label="راهنمای مکاتبات" class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors">
-                            <span class="material-symbols-rounded !text-[18px]">help</span>
-                        </button>
+                        <x-ui.buttons.legend wire:key="correspondence-badge-legend-button" icon="notifications" title="راهنمای نشانگر اعلان" x-on:click="openModal('correspondence-badge-legend')"/>
+                        <x-ui.buttons.legend wire:key="correspondence-legend-button" icon="help" title="راهنمای مکاتبات" x-on:click="openModal('correspondence-legend')"/>
                     </div>
                     </x-slot:actions>
                     <x-slot:menu>

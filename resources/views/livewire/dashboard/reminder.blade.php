@@ -76,14 +76,7 @@
                         :active-tab="$activeTab"
                         class="!mb-0"
                     />
-                    <button
-                        type="button"
-                        @click="$dispatch('open-modal', { name: 'reminder-legend' })"
-                        title="راهنمای یادآوری‌ها"
-                        class="flex items-center justify-center w-8 h-8 shrink-0 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                    >
-                        <span class="material-symbols-rounded text-lg">help</span>
-                    </button>
+                    <x-ui.buttons.legend icon="help" title="راهنمای یادآوری‌ها" @click="$dispatch('open-modal', { name: 'reminder-legend' })"/>
                 </div>
 
                 @if($activeTab === 'list')

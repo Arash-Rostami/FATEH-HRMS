@@ -153,6 +153,15 @@ class Event extends Model
         return ['user_id' => 'user'];
     }
 
+    public function stateParticipants(?string $event = null): array
+    {
+        if ($event === 'deleted') {
+            return [];
+        }
+
+        return [$this->user_id, ...$this->shares()->pluck('user_id')->all()];
+    }
+
     protected function casts(): array
     {
         return [

@@ -28,22 +28,8 @@
             <x-ui.month-filter :months="$months" />
             <x-ui.buttons.icon-toggle state="showTimeline" icon="timeline" title="نمایش یا پنهان‌کردن نوار تاریخ" x-show="view === 'filmstrip'" x-cloak/>
 
-            <button
-                type="button"
-                @click="$dispatch('open-modal', { name: 'feeds-badge-legend' })"
-                title="راهنمای نشانگر اعلان"
-                class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-            >
-                <span class="material-symbols-rounded text-lg">notifications</span>
-            </button>
-            <button
-                type="button"
-                @click="$dispatch('open-modal', { name: 'feeds-legend' })"
-                title="راهنمای اخبار و فیدها"
-                class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-            >
-                <span class="material-symbols-rounded text-lg">help</span>
-            </button>
+            <x-ui.buttons.legend icon="notifications" title="راهنمای نشانگر اعلان" @click="$dispatch('open-modal', { name: 'feeds-badge-legend' })"/>
+            <x-ui.buttons.legend icon="help" title="راهنمای اخبار و فیدها" @click="$dispatch('open-modal', { name: 'feeds-legend' })"/>
             </x-slot:actions>
             <x-slot:menu>
                 @unless(tenantOff('announce'))
@@ -87,12 +73,16 @@
     </div>
 
 
-    <div x-show="view === 'filmstrip'" x-cloak class="flex-1 min-h-0 relative">
+    @if($view === 'filmstrip')
+    <div wire:key="feeds-filmstrip-pane" class="flex-1 min-h-0 relative">
         <x-ui.buttons.rail-arrows position="plate" />
         @include('livewire.dashboard.tab.feeds.timeline')
     </div>
+    @endif
 
-    <div x-show="view === 'magazine'" x-cloak class="flex-1 min-h-0 md:overflow-y-auto custom-scrollbar pb-6">
+    @if($view === 'magazine')
+    <div wire:key="feeds-magazine-pane" class="flex-1 min-h-0 md:overflow-y-auto custom-scrollbar pb-6">
         @include('livewire.dashboard.tab.feeds.magazine')
     </div>
+    @endif
 </x-ui.scroll-panel>

@@ -30,6 +30,8 @@ class CalendarPresenter
     private array $rangeCache = [];
     private ?Collection $profilesWithDatesCache = null;
     private ?array $holidaysAllCache = null;
+    private ?Collection $eventsCache = null;
+    private ?array $eventsRange = null;
     private ?Collection $userReservationsCache = null;
     private ?array $userReservationsRange = null;
     private ?Collection $remindersCache = null;
@@ -62,6 +64,39 @@ class CalendarPresenter
         }
 
         return $this->buildMonthDays($j->getYear(), $j->getMonth(), $selectedDate);
+    }
+
+    public function miniMonthDays(string $miniMonthDate, string $selectedDate): array
+    {
+        try {
+            $j = Jalalian::fromFormat('Y-m-d', $miniMonthDate);
+            $firstDay = new Jalalian($j->getYear(), $j->getMonth(), 1);
+            $daysInMonth = $firstDay->getMonthDays();
+            $startDayOfWeek = $firstDay->getDayOfWeek();
+        } catch (Throwable $e) {
+            return [];
+        }
+
+        $holidays = $this->getAllHolidays();
+        $today = $this->todayKey();
+
+        $days = [];
+        for ($i = 0; $i < $startDayOfWeek; $i++) {
+            $days[] = null;
+        }
+
+        for ($day = 1; $day <= $daysInMonth; $day++) {
+            $dateString = sprintf('%04d-%02d-%02d', $j->getYear(), $j->getMonth(), $day);
+            $days[] = [
+                'day' => $day,
+                'date' => $dateString,
+                'isToday' => $dateString === $today,
+                'isSelected' => $dateString === $selectedDate,
+                'hasHoliday' => isset($holidays[$dateString]),
+            ];
+        }
+
+        return $days;
     }
 
     public function currentMonthName(string $navDateYmd): string
@@ -107,12 +142,7 @@ class CalendarPresenter
 
         $authId = $this->authId();
 
-        $events = Event::query()
-            ->withoutOffModuleSyncs()
-            ->with(['shares' => fn($q) => $q->select('id', 'user_id', 'event_id', 'shared_by')->with('sharer:id,name')])
-            ->whereBetween('date', [$range->start, $range->end])
-            ->visibleTo($authId)
-            ->get();
+        $events = $this->eventsBetween($range->start, $range->end);
 
         $byDay = [];
 
@@ -443,13 +473,8 @@ class CalendarPresenter
                 'private' => false,
             ]);
 
-        $events = Event::query()
-            ->withoutOffModuleSyncs()
-            ->with(['shares' => fn($q) => $q->select('id', 'user_id', 'event_id', 'shared_by')->with('sharer:id,name')])
-            ->whereDate('date', $gregorianDate)
-            ->visibleTo($authId)
-            ->latest('date')
-            ->get()
+        $events = $this->eventsBetween($gregorianDate, $gregorianDate)
+            ->sortByDesc('date')
             ->map(function ($event) use ($authId) {
                 $isShared = $event->user_id !== $authId
                     && $event->shares->contains('user_id', $authId);
@@ -475,8 +500,7 @@ class CalendarPresenter
                 ];
             });
 
-        $monthStart = $gregorianDate->copy()->startOfMonth();
-        $monthEnd = $gregorianDate->copy()->endOfMonth();
+        [$monthStart, $monthEnd] = jalaliMonthBounds($gregorianDate);
 
         $reminders = $this->remindersInRange($monthStart, $monthEnd)
             ->filter(fn (Reminder $r) => $r->due_at->isSameDay($gregorianDate))
@@ -651,6 +675,31 @@ class CalendarPresenter
         return $this->authIdCache;
     }
 
+    private function eventsBetween(Carbon $start, Carbon $end): Collection
+    {
+        $start = $start->copy()->startOfDay();
+        $end = $end->copy()->endOfDay();
+
+        if ($this->eventsCache !== null
+            && $this->eventsRange !== null
+            && $start >= $this->eventsRange[0]
+            && $end <= $this->eventsRange[1]
+        ) {
+            return $this->eventsCache->filter(fn (Event $e) => $e->date >= $start && $e->date <= $end);
+        }
+
+        $this->eventsRange = [jalaliMonthBounds($start)[0], jalaliMonthBounds($end)[1]];
+
+        $this->eventsCache = Event::query()
+            ->withoutOffModuleSyncs()
+            ->with(['shares' => fn($q) => $q->select('id', 'user_id', 'event_id', 'shared_by')->with('sharer:id,name')])
+            ->whereBetween('date', $this->eventsRange)
+            ->visibleTo($this->authId())
+            ->get();
+
+        return $this->eventsCache->filter(fn (Event $e) => $e->date >= $start && $e->date <= $end);
+    }
+
     private function userReservationsByDay(Carbon $start, Carbon $end): array
     {
         if (tenantOff('reservation')) {
@@ -665,14 +714,21 @@ class CalendarPresenter
             || $start < $this->userReservationsRange[0]
             || $end > $this->userReservationsRange[1]
         ) {
+            $fetchStart = $this->userReservationsRange === null || $start < $this->userReservationsRange[0]
+                ? $start
+                : $this->userReservationsRange[0];
+            $fetchEnd = $this->userReservationsRange === null || $end > $this->userReservationsRange[1]
+                ? $end
+                : $this->userReservationsRange[1];
+
             $this->userReservationsCache = Reservation::query()
                 ->forUser($this->authId() ?? 0)
                 ->where('status', ReservationStatus::Active->value)
-                ->where('end_time', '>=', $start)
-                ->where('start_time', '<=', $end)
+                ->where('end_time', '>=', $fetchStart)
+                ->where('start_time', '<=', $fetchEnd)
                 ->with('resource:id,name,type')
                 ->get();
-            $this->userReservationsRange = [$start, $end];
+            $this->userReservationsRange = [$fetchStart, $fetchEnd];
         }
 
         $byDay = [];
@@ -718,12 +774,19 @@ class CalendarPresenter
             || $start < $this->remindersRange[0]
             || $end > $this->remindersRange[1]
         ) {
+            $fetchStart = $this->remindersRange === null || $start < $this->remindersRange[0]
+                ? $start
+                : $this->remindersRange[0];
+            $fetchEnd = $this->remindersRange === null || $end > $this->remindersRange[1]
+                ? $end
+                : $this->remindersRange[1];
+
             $this->remindersCache = Reminder::query()
                 ->forUser($this->authId() ?? 0)
                 ->whereNull('completed_at')
-                ->whereBetween('due_at', [$start, $end])
+                ->whereBetween('due_at', [$fetchStart, $fetchEnd])
                 ->get();
-            $this->remindersRange = [$start, $end];
+            $this->remindersRange = [$fetchStart, $fetchEnd];
         }
 
         return $this->remindersCache->filter(fn (Reminder $r) => $r->due_at->between($start, $end));
@@ -732,6 +795,8 @@ class CalendarPresenter
     private function userReservationsSpanning(Carbon $start, Carbon $end): array
     {
         $this->userReservationsByDay($start, $end);
+        $start = $start->copy()->startOfDay();
+        $end = $end->copy()->endOfDay();
 
         $spanning = [];
         foreach ($this->userReservationsCache ?? [] as $reservation) {
@@ -739,6 +804,9 @@ class CalendarPresenter
                 continue;
             }
             if ($reservation->isLongHold()) {
+                continue;
+            }
+            if ($reservation->start_time->greaterThan($end) || $reservation->end_time->lessThan($start)) {
                 continue;
             }
             $spanning[] = $this->spanningPill($reservation);
@@ -932,16 +1000,7 @@ class CalendarPresenter
 
         $authId = $this->authId();
 
-        $monthEvents = Event::query()
-            ->withoutOffModuleSyncs()
-            ->with('shares:user_id,event_id')
-            ->whereBetween('date', [$startDate, $endDate])
-            ->where(function ($q) use ($authId) {
-                $q->where('user_id', $authId)
-                    ->orWhere('private', false)
-                    ->orWhereHas('shares', fn($sq) => $sq->where('user_id', $authId));
-            })
-            ->get()
+        $monthEvents = $this->eventsBetween($startDate, $endDate)
             ->groupBy(fn($e) => Jalalian::fromCarbon($e->date)->format('Y-m-d'));
 
         $resEventIdsByDay = [];

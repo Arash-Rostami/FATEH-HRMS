@@ -18,34 +18,10 @@
                 <x-ui.buttons.title-more guide="profile">
                     <x-slot:actions>
                         @if($isProfileTab)
-                            <button
-                                type="button"
-                                @click="$dispatch('open-modal', { name: 'profile-badge-legend' })"
-                                wire:key="profile-actions-badges"
-                                title="راهنمای نشانگر اعلان"
-                                class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                            >
-                                <span class="material-symbols-rounded text-lg">notifications</span>
-                            </button>
-                            <button
-                                type="button"
-                                @click="$dispatch('open-modal', { name: 'profile-legend' })"
-                                wire:key="profile-actions-legend"
-                                title="راهنمای پروفایل"
-                                class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                            >
-                                <span class="material-symbols-rounded text-lg">help</span>
-                            </button>
+                            <x-ui.buttons.legend wire:key="profile-actions-badges" icon="notifications" title="راهنمای نشانگر اعلان" @click="$dispatch('open-modal', { name: 'profile-badge-legend' })"/>
+                            <x-ui.buttons.legend wire:key="profile-actions-legend" icon="help" title="راهنمای پروفایل" @click="$dispatch('open-modal', { name: 'profile-legend' })"/>
                         @else
-                            <button
-                                type="button"
-                                @click="$dispatch('open-modal', { name: 'onboarding-legend' })"
-                                wire:key="profile-actions-onboarding"
-                                title="راهنمای آنبوردینگ"
-                                class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                            >
-                                <span class="material-symbols-rounded text-lg">help</span>
-                            </button>
+                            <x-ui.buttons.legend wire:key="profile-actions-onboarding" icon="help" title="راهنمای آنبوردینگ" @click="$dispatch('open-modal', { name: 'onboarding-legend' })"/>
                         @endif
                     </x-slot:actions>
                     <x-slot:menu>

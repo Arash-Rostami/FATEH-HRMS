@@ -6,6 +6,7 @@ use App\Jobs\ReconcileNudgeJob;
 use App\Models\Event;
 use App\Models\EventShare;
 use App\Models\User;
+use App\Services\Cache\ModelCacheVersion;
 use App\Services\Menu\StateService;
 use Illuminate\Support\Facades\DB;
 
@@ -55,7 +56,9 @@ class ShareEventAction
             return ['added' => 0, 'removed' => 0, 'event_title' => $event->title];
         }
 
-        StateService::flush();
+        ModelCacheVersion::bump(Event::class);
+        StateService::refreshUsersOrFlush(array_unique([$sharerId, ...$toAdd, ...$toRemove]));
+
         dispatch(new ReconcileNudgeJob('shared-events:nudge', Event::class, $event->id))->afterCommit();
 
         $added = is_numeric($inserted) ? (int) $inserted : count($toAdd);

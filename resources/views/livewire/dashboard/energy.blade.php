@@ -23,22 +23,8 @@
                 ]"/>
                 <x-ui.buttons.title-more guide="energy">
                     <x-slot:actions>
-                        <button
-                            type="button"
-                            @click="$dispatch('open-modal', { name: 'energy-badge-legend' })"
-                            title="راهنمای نشانگر اعلان"
-                            class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                        >
-                            <span class="material-symbols-rounded text-lg">notifications</span>
-                        </button>
-                        <button
-                            type="button"
-                            @click="$dispatch('open-modal', { name: 'energy-legend' })"
-                            title="راهنمای پرسشنامه انرژی"
-                            class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                        >
-                            <span class="material-symbols-rounded text-lg">help</span>
-                        </button>
+                        <x-ui.buttons.legend icon="notifications" title="راهنمای نشانگر اعلان" @click="$dispatch('open-modal', { name: 'energy-badge-legend' })"/>
+                        <x-ui.buttons.legend icon="help" title="راهنمای پرسشنامه انرژی" @click="$dispatch('open-modal', { name: 'energy-legend' })"/>
                     </x-slot:actions>
                     <x-slot:menu>
                         <div wire:key="energy-menu-links" class="hidden" data-declutter-menu-links>

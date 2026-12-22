@@ -63,6 +63,17 @@ describe('tabSelector._fit — budget-driven greedy hide, with KEBAB_RESERVE=58'
         expect(t.hidden).toEqual([])
     })
 
+    test('a bare wrapping row is never fitted, so no pill is hidden however narrow the row is', () => {
+        const dom = buildBar({ widths: [80, 80, 80, 80, 80], activeIndex: 2, rowClientWidth: 200 })
+        dom.bar.dataset.bare = ''
+        const t = withSelector(dom)
+
+        t._fit()
+
+        expect(t.hidden).toEqual([])
+        expect(hiddenStylesOf(dom.bar)).toMatchObject({ p1: false, p2: false, p3: false, p4: false, p5: false })
+    })
+
     test('hides no pills and does not throw when there are none at all', () => {
         const dom = buildBar({ widths: [], rowClientWidth: 500 })
         const t = withSelector(dom)

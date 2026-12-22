@@ -18,12 +18,8 @@
                 ]"/>
                 <x-ui.buttons.title-more guide="dms">
                     <x-slot:actions>
-                        <x-ui.buttons.form variant="tonal" size="sm-icon" icon="notifications"
-                                           title="راهنمای نشانگر اعلان" aria-label="راهنمای نشانگر اعلان"
-                                           @click="$dispatch('open-modal', { name: 'dms-badge-legend' })"/>
-                        <x-ui.buttons.form variant="tonal" size="sm-icon" icon="help"
-                                           title="راهنمای وضعیت سند" aria-label="راهنمای وضعیت سند"
-                                           @click="$dispatch('open-modal', { name: 'dms-status-legend' })"/>
+                        <x-ui.buttons.legend icon="notifications" title="راهنمای نشانگر اعلان" @click="$dispatch('open-modal', { name: 'dms-badge-legend' })"/>
+                        <x-ui.buttons.legend icon="help" title="راهنمای وضعیت سند" @click="$dispatch('open-modal', { name: 'dms-status-legend' })"/>
                     </x-slot:actions>
                     <x-slot:menu>
                         <div wire:key="dms-menu-links" class="hidden" data-declutter-menu-links>

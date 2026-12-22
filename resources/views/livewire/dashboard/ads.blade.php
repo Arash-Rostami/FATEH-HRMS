@@ -13,22 +13,8 @@
             <x-slot:actions>
                 <x-ui.buttons.title-more guide="ads">
                     <x-slot:actions>
-                        <button
-                                type="button"
-                                @click="$dispatch('open-modal', { name: 'ads-badge-legend' })"
-                                title="راهنمای نشانگر اعلان"
-                                class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                        >
-                            <span class="material-symbols-rounded text-lg">notifications</span>
-                        </button>
-                        <button
-                                type="button"
-                                @click="$dispatch('open-modal', { name: 'ads-legend' })"
-                                title="راهنمای فرصت‌های شغلی"
-                                class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                        >
-                            <span class="material-symbols-rounded text-lg">help</span>
-                        </button>
+                        <x-ui.buttons.legend icon="notifications" title="راهنمای نشانگر اعلان" @click="$dispatch('open-modal', { name: 'ads-badge-legend' })"/>
+                        <x-ui.buttons.legend icon="help" title="راهنمای فرصت‌های شغلی" @click="$dispatch('open-modal', { name: 'ads-legend' })"/>
                     </x-slot:actions>
                     <x-slot:menu>
                         <x-ui.modals.menu-row icon="notifications" label="راهنمای نشانگر اعلان" click="open = false; $dispatch('open-modal', { name: 'ads-badge-legend' })"/>

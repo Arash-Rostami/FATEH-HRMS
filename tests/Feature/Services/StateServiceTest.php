@@ -224,6 +224,24 @@ class StateServiceTest extends TestCase
         $this->assertSame($first, Cache::get($key));
     }
 
+    public function test_mark_viewed_refreshes_only_the_acting_user_under_targeted_flush(): void
+    {
+        config(['menu.targeted_state_flush' => true]);
+        $user = User::factory()->create(['status' => 'active']);
+        $bystander = User::factory()->create(['status' => 'active']);
+        $this->actingAs($user);
+
+        StateService::refreshFor($bystander->id);
+        $version = StateService::version();
+        $bystanderGeneration = (string) Cache::get("menu_state:ugen:{$bystander->id}");
+
+        StateService::markViewed('calendar');
+
+        $this->assertNotSame('0', (string) Cache::get("menu_state:ugen:{$user->id}"), 'the acting user generation is refreshed');
+        $this->assertSame($bystanderGeneration, (string) Cache::get("menu_state:ugen:{$bystander->id}"), 'a bystander generation must stay untouched');
+        $this->assertSame($version, StateService::version(), 'markViewed must not bump the global version');
+    }
+
     public function test_flush_bumps_version_cache_key_to_a_new_precise_timestamp(): void
     {
         Cache::forever('menu_state:version', 1000);

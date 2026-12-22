@@ -112,6 +112,19 @@ class HelpersTest extends TestCase
         $this->assertSame('hello world', superClean('<p>hello <b>world</b></p>'));
     }
 
+    public function test_super_clean_does_not_reactivate_entity_encoded_tags(): void
+    {
+        $this->assertSame('alert(1)', superClean('&lt;script&gt;alert(1)&lt;/script&gt;'));
+        $this->assertSame('bold', superClean('&lt;b&gt;bold&lt;/b&gt;'));
+        $this->assertStringNotContainsString('<', superClean('&lt;img src=x onerror=alert(1)&gt;'));
+    }
+
+    public function test_super_clean_deliberately_drops_tag_like_spans_after_a_bare_lt(): void
+    {
+        $this->assertSame('a < b and more text', superClean('a < b and more text'), 'a bare < followed by whitespace is plain text and survives');
+        $this->assertSame('x tail', superClean('x <y z> tail'), 'a tag-like span is dropped — decode-before-strip is the accepted cost of closing the entity hole; do not reorder back');
+    }
+
     public function test_super_clean_decodes_nbsp_to_space_not_literal_entity(): void
     {
         $out = superClean('<p>hello&nbsp;world</p>');

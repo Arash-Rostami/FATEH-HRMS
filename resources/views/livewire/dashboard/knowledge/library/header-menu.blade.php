@@ -17,16 +17,8 @@
             <p class="mb-1 text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">اندازهٔ آیکون‌ها و دکمه‌ها</p>
             <x-ui.buttons.chat-scale spread/>
         </div>
-        <button type="button" x-on:click="$dispatch('close-title-more'); showBadgeLegend()"
-                class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium hover:bg-[var(--md-sys-color-surface-container-high)]/50">
-            <span class="material-symbols-rounded text-[16px]">notifications</span>
-            <span>راهنمای نشانگر اعلان</span>
-        </button>
-        <button type="button" x-on:click="$dispatch('close-title-more'); showLegend()"
-                class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-medium hover:bg-[var(--md-sys-color-surface-container-high)]/50">
-            <span class="material-symbols-rounded text-[16px]">help</span>
-            <span>راهنمای رسانه</span>
-        </button>
+        <x-ui.modals.menu-row icon="notifications" label="راهنمای نشانگر اعلان" click="$dispatch('close-title-more'); showBadgeLegend()"/>
+        <x-ui.modals.menu-row icon="help" label="راهنمای رسانه" click="$dispatch('close-title-more'); showLegend()"/>
         <x-ui.video-guide module="knowledge" variant="row"/>
     </x-slot:content>
 </x-ui.modals.popover>

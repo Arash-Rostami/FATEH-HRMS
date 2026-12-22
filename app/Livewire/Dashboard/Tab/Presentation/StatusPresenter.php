@@ -5,6 +5,7 @@ namespace App\Livewire\Dashboard\Tab\Presentation;
 use App\Models\SkillUser;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Js;
 
 class StatusPresenter
 {
@@ -238,7 +239,7 @@ class StatusPresenter
             'extTel' => $obscured || !$extDigits || !$office ? null : $office . ',' . $extDigits,
             'extCopy' => $obscured || !$ext ? null : trim(($office ? convertToPersian($office) . '، ' : '') . 'داخلی ' . convertToPersian($ext)),
             'chatUrl' => $user->id === auth()->id() ? null : route('contact', ['open' => $user->id]),
-            'aboutPayload' => $this->aboutPayload($user),
+            'aboutPayload' => $user->profile?->about_me ? $this->aboutPayload($user) : [],
         ];
     }
 
@@ -369,6 +370,80 @@ class StatusPresenter
             ],
             'aboutMe' => $this->flattenAboutMe($user->profile?->about_me ?? []),
         ];
+    }
+
+    public function filterChips(array $stats, Collection $skillCandidates, array $classifierGroups): array
+    {
+        $presence = [[
+            'id' => 'all',
+            'icon' => 'groups',
+            'label' => 'همه',
+            'alpine' => "\$wire.set('activeFilter', 'all')",
+            'activeExpr' => "\$wire.activeFilter === 'all'",
+        ]];
+
+        foreach (presenceCases() as $status) {
+            $presence[] = [
+                'id' => $status->value,
+                'icon' => $status->icon(),
+                'label' => $status->label(),
+                'alpine' => "\$wire.set('activeFilter', '{$status->value}')",
+                'activeExpr' => "\$wire.activeFilter === '{$status->value}'",
+                'count' => $stats[$status->value] ?? 0,
+                'iconColor' => $status->cssVar(),
+            ];
+        }
+
+        $classifiers = [];
+        foreach ($classifierGroups as $norm => $group) {
+            $classifiers[] = [
+                'label' => $group['label'],
+                'tabs' => collect($group['values'])->map(fn ($value) => [
+                    'id' => $norm.'|'.$value,
+                    'icon' => $this->classifierIcon((string) $norm),
+                    'label' => $value,
+                    'alpine' => '$wire.set(\'activeClassifier\', '.Js::from($norm.'|'.$value).')',
+                    'activeExpr' => '$wire.activeClassifier === '.Js::from($norm.'|'.$value),
+                ])->all(),
+            ];
+        }
+
+        return [
+            'base' => 'flex shrink-0 items-center gap-2 h-8 px-4 rounded-lg text-sm font-medium transition-colors',
+            'on' => 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]',
+            'off' => 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-low)]',
+            'suggestion' => 'flex shrink-0 items-center h-7 px-3 rounded-lg text-xs font-medium transition-colors',
+            'suggestionOn' => 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]',
+            'suggestionOff' => 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-secondary-container)]/60 hover:text-[var(--md-sys-color-on-secondary-container)]',
+            'presence' => $presence,
+            'skills' => $skillCandidates->map(fn ($candidate) => [
+                'id' => 'skill-'.$candidate->id,
+                'icon' => 'workspace_premium',
+                'label' => $candidate->name,
+                'alpine' => '$wire.selectSkill('.$candidate->id.')',
+                'activeExpr' => 'false',
+            ])->all(),
+            'classifierAll' => [[
+                'id' => 'classifier-all',
+                'icon' => 'filter_alt',
+                'label' => 'همه',
+                'alpine' => "\$wire.set('activeClassifier', 'all')",
+                'activeExpr' => "\$wire.activeClassifier === 'all'",
+            ]],
+            'classifiers' => $classifiers,
+        ];
+    }
+
+    private function classifierIcon(string $norm): string
+    {
+        return match ($norm) {
+            'unit', 'واحد' => 'apartment',
+            'section', 'بخش' => 'segment',
+            'floor', 'طبقه' => 'layers',
+            'building', 'ساختمان' => 'domain',
+            'shift', 'شیفت' => 'schedule',
+            default => 'label',
+        };
     }
 
     private function flattenAboutMe(array $aboutMe): array

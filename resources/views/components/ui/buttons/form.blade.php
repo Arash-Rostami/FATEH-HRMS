@@ -14,6 +14,7 @@
         'primary'   => 'md3-btn',
         'danger'    => 'bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)] md3-btn [--btn-glow:var(--md-sys-color-error)]',
         'ghost'     => 'bg-transparent not-disabled:hover:bg-[var(--md-sys-color-on-surface)]/10 text-[var(--md-sys-color-on-surface)] rounded-xl px-4 h-10',
+        'neutral'   => 'bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-on-surface-variant)] not-disabled:hover:bg-[var(--md-sys-color-secondary-container)] not-disabled:hover:text-[var(--md-sys-color-primary)] rounded-xl h-10 px-4',
         'tonal'     => 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-surface-variant)] not-disabled:hover:bg-[var(--md-sys-color-surface-container-highest)] not-disabled:hover:-translate-y-px motion-reduce:hover:translate-none rounded-xl h-10 px-4 text-sm font-bold',
         'ai'        => 'bg-[var(--ai-bg)] text-[var(--ai-text)] not-disabled:hover:bg-[color-mix(in_srgb,var(--ai-bg)_78%,var(--ai-color))] rounded-xl h-10 px-4 text-sm font-bold',
         'none'      => '',

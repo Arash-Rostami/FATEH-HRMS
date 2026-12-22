@@ -47,21 +47,28 @@ class AiClient
 
         if (!self::isConfigured()) {
             Log::error('ai-client', ['feature' => $feature, 'problem' => 'gateway key or url is empty']);
+            throw new DomainException('unreachable');
         }
 
         $model = (string) self::setting($settings, 'model');
         $payload = [
             'model' => $model,
             'messages' => $messages,
-            'response_format' => [
-                'type' => 'json_schema',
-                'json_schema' => ['name' => $feature, 'strict' => true, 'schema' => $schema],
-            ],
             'max_tokens' => (int) self::setting($settings, 'max_output'),
             'temperature' => (float) (config("ai.{$settings}.temperature") ?? 0.2),
         ];
+        $format = (string) config('ai.gateway.response_format', 'json_object');
+        if ($format === 'strict') {
+            $payload['response_format'] = [
+                'type' => 'json_schema',
+                'json_schema' => ['name' => $feature, 'strict' => true, 'schema' => $schema],
+            ];
+        } elseif ($format === 'json_object') {
+            $payload['response_format'] = ['type' => 'json_object'];
+        }
         $extra = $model !== (string) config('ai.gateway.model') ? (array) config("ai.{$settings}.extra", []) : [];
         $payload += $extra;
+        $formatSwapped = false;
 
         $started = microtime(true);
         $retryWithin = (int) self::setting($settings, 'retry_within');
@@ -78,7 +85,7 @@ class AiClient
                     ->acceptJson()
                     ->post(rtrim((string) config('ai.gateway.url'), '/') . '/chat/completions', $payload);
             } catch (GuzzleException | ConnectionException $e) {
-                if (!$retried && microtime(true) - $started < $retryWithin) {
+                if (!$retried) {
                     $retried = true;
                     usleep(300000);
 
@@ -98,7 +105,22 @@ class AiClient
                 continue;
             }
 
-            if ($response->status() >= 500 && !$retried && microtime(true) - $started < $retryWithin) {
+            if (isset($payload['response_format']) && in_array($response->status(), [400, 422], true)) {
+                if (!$formatSwapped) {
+                    $formatSwapped = true;
+                    Log::warning('ai-client', ['feature' => $feature, 'model' => $model, 'problem' => 'response_format rejected, retrying with the alternate format', 'status' => $response->status()]);
+                    $payload['response_format'] = $format === 'json_object'
+                        ? ['type' => 'json_schema', 'json_schema' => ['name' => $feature, 'strict' => true, 'schema' => $schema]]
+                        : ['type' => 'json_object'];
+                } else {
+                    Log::warning('ai-client', ['feature' => $feature, 'model' => $model, 'problem' => 'response_format rejected, retrying without', 'status' => $response->status()]);
+                    unset($payload['response_format']);
+                }
+
+                continue;
+            }
+
+            if ($response->status() >= 500 && !$retried) {
                 $retried = true;
                 usleep(300000);
 

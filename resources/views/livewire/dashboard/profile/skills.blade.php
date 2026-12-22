@@ -32,7 +32,7 @@
     <div class="bg-[var(--md-sys-color-surface)] rounded-2xl p-4 md:p-6 shadow-sm">
         <div class="flex items-center justify-between mb-4">
             <h3 class="font-bold text-[var(--md-sys-color-on-surface)]">مهارت‌های من</h3>
-            <x-ui.buttons.form variant="ghost" size="sm-icon" icon="help" @click="$dispatch('open-modal', { name: 'profile-skill-legend' })" title="راهنمای نشان‌های سطح مهارت" aria-label="راهنمای نشان‌های سطح مهارت"/>
+            <x-ui.buttons.legend icon="help" title="راهنمای نشان‌های سطح مهارت" @click="$dispatch('open-modal', { name: 'profile-skill-legend' })"/>
         </div>
 
         <x-ui.modals.dialog name="profile-skill-legend" title="راهنمای نشان‌های سطح مهارت">

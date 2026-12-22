@@ -24,16 +24,8 @@
             </button>
         </div>
 
-        <button type="button" x-on:click="$dispatch('close-title-more'); $dispatch('open-modal', { name: 'reports-badge-legend' })"
-                class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--md-sys-color-on-surface)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors duration-200">
-            <span class="material-symbols-rounded text-[16px]">notifications</span>
-            <span>راهنمای نشانگر اعلان</span>
-        </button>
-        <button type="button" x-on:click="$dispatch('close-title-more'); $dispatch('open-modal', { name: 'reports-legend' })"
-                class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--md-sys-color-on-surface)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors duration-200">
-            <span class="material-symbols-rounded text-[16px]">help</span>
-            <span>راهنمای گزارش‌ها</span>
-        </button>
+        <x-ui.modals.menu-row icon="notifications" label="راهنمای نشانگر اعلان" click="$dispatch('close-title-more'); $dispatch('open-modal', { name: 'reports-badge-legend' })"/>
+        <x-ui.modals.menu-row icon="help" label="راهنمای گزارش‌ها" click="$dispatch('close-title-more'); $dispatch('open-modal', { name: 'reports-legend' })"/>
         <x-ui.video-guide module="knowledge" variant="row"/>
     </x-slot:content>
 </x-ui.modals.popover>

@@ -19,12 +19,8 @@
                 <x-ui.buttons.title-more guide="projects">
                     <x-slot:actions>
                         <x-ui.buttons.chat-scale/>
-                        <x-ui.buttons.form variant="tonal" size="sm-icon" icon="notifications"
-                            @click="$dispatch('open-modal', { name: 'project-badge-legend' })"
-                            title="راهنمای نشانگر اعلان" aria-label="راهنمای نشانگر اعلان"/>
-                        <x-ui.buttons.form variant="tonal" size="sm-icon" icon="help"
-                            @click="$dispatch('open-modal', { name: 'project-legend' })"
-                            title="راهنمای پروژه‌ها" aria-label="راهنمای پروژه‌ها"/>
+                        <x-ui.buttons.legend icon="notifications" title="راهنمای نشانگر اعلان" @click="$dispatch('open-modal', { name: 'project-badge-legend' })"/>
+                        <x-ui.buttons.legend icon="help" title="راهنمای پروژه‌ها" @click="$dispatch('open-modal', { name: 'project-legend' })"/>
                     </x-slot:actions>
                     <x-slot:menu>
                         <div class="px-2 pt-1.5 pb-1" x-on:click.stop>

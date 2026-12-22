@@ -46,6 +46,8 @@ Cover **core workflow dynamics, not tiny details.** Skip framework plumbing (pla
 
 **The importance bar.** Write a test only when its failure would mean broken behavior or a silently killed feature/intelligence — not for plumbing, formatting glue, or per-line coverage. Nobody should grep for a forgotten test on a trivial helper: if the thing failing wouldn't ship a regression anyone lamented watering down, don't test it. This keeps the suite meaningful and review-able — the suite should show what is broken, not be fussy.
 
+**Query-budget tests (2026-12-22).** Each performance-audited module's master file carries one `test_query_budget_per_<module>_action_stays_at_the_recorded_ceiling` (Calendar, Status, Feeds) built on `TestCase::assertQueryBudget($budget, $steps)`: named steps (mount, a view switch, an add) each run with the query log on, and a step over its ceiling fails with the whole `{step: count}` map in the message. Steps that reuse the component must be `function () use (&$component)` closures, never arrow functions (an arrow captures the still-null variable by value). To re-record: set every ceiling to 0, run the one method, copy the printed counts in; lower a ceiling only when a real query was removed, and never raise one without a review note.
+
 **Temp tests named `*Tmp*`, erased same turn.** Any probe/sanity/off-to-the-side test you write for a mid-debug question gets `*Tmp*` in its file name (`CalendarTmpTest.php`, `FooTmpTest.php`), and is deleted before the turn you created it in ends (§9a covers the discipline). `*Tmp*` files must never appear in a finished session.
 
 ---

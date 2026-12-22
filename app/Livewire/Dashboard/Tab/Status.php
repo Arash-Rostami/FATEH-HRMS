@@ -15,11 +15,13 @@ use App\Models\Skill;
 use App\Models\SkillUser;
 use App\Models\User;
 use App\Services\Cache\ModelCacheVersion;
+use App\Services\Menu\PulseService;
 use App\Services\OrgFacts;
 use App\Services\User\UserKeyGrouper;
 use App\Traits\Livewire\SendsSms;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Isolate;
@@ -50,6 +52,8 @@ class Status extends Component
     public bool $mentorOnly = false;
     public array $loggedSkillSearches = [];
     public ?int $aboutMeUserId = null;
+    #[Locked]
+    public int $presenceSeenAt = 0;
 
     private ?array $classifierGroupsRaw = null;
 
@@ -84,6 +88,13 @@ class Status extends Component
     #[On('presence-changed')]
     public function onPresenceChanged(): void
     {
+        if ($this->presenceSeenAt > 0 && now()->timestamp - $this->presenceSeenAt < PulseService::REDRAW_SECONDS) {
+            $this->skipRender();
+
+            return;
+        }
+
+        $this->presenceSeenAt = now()->timestamp;
     }
 
     public function updated(string $name): void
@@ -158,15 +169,16 @@ class Status extends Component
     {
         $previousId = $this->aboutMeUserId;
         $this->aboutMeUserId = $userId;
+        $this->showAboutModal = true;
+        unset($this->aboutMeUser);
 
         if ($this->aboutMeUser === null) {
             $this->aboutMeUserId = $previousId;
+            $this->showAboutModal = false;
             unset($this->aboutMeUser);
 
             return false;
         }
-
-        $this->showAboutModal = true;
         unset($this->aboutMeSkills, $this->aboutMeDirectReports);
 
         return true;
@@ -193,7 +205,13 @@ class Status extends Component
     private function runSkillAction(int $skillUserId, callable $action, string $successMessage): void
     {
         try {
-            $action(SkillUser::findOrFail($skillUserId), Auth::user());
+            $skillUser = SkillUser::query()->findOrFail($skillUserId);
+
+            if (!User::query()->visibleOnBoard()->whereKey($skillUser->user_id)->exists()) {
+                abort(403, 'این عملیات مجاز نیست.');
+            }
+
+            $action($skillUser, Auth::user());
         } catch (HttpException $e) {
             $this->dispatch('toast', message: $e->getMessage() ?: 'این عملیات مجاز نیست.', type: 'error');
             return;
@@ -247,13 +265,17 @@ class Status extends Component
     #[Computed]
     public function aboutMeUser(): ?User
     {
-        return $this->aboutMeUserId === null ? null : User::query()->with('profile')->visibleOnBoard()->find($this->aboutMeUserId);
+        if ($this->aboutMeUserId === null || !$this->showAboutModal) {
+            return null;
+        }
+
+        return User::query()->with('profile.department')->visibleOnBoard()->find($this->aboutMeUserId);
     }
 
     #[Computed]
     public function aboutMeSkills()
     {
-        if ($this->aboutMeUserId === null) {
+        if ($this->aboutMeUserId === null || !$this->showAboutModal) {
             return collect();
         }
 
@@ -292,8 +314,17 @@ class Status extends Component
             return [];
         }
 
-        return $this->usersQuery()
+        $rankOrder = implode("','", array_reverse(array_keys(User::RANKS)));
+
+        return User::query()
+            ->with('profile.department')
+            ->visibleOnBoard()
             ->whereIn('users.id', $ids)
+            ->leftJoin('profiles', 'profiles.user_id', '=', 'users.id')
+            ->select('users.*')
+            ->orderByRaw("FIELD(profiles.position, '{$rankOrder}') DESC")
+            ->orderByDesc('users.last_seen')
+            ->orderBy('users.id')
             ->get()
             ->map(fn (User $user) => ['user' => $user, 'type' => $user->profile?->todaysOccasionType()])
             ->filter(fn (array $o) => $o['type'] !== null)
@@ -335,6 +366,8 @@ class Status extends Component
     #[Computed]
     public function gridFetch()
     {
+        User::primeTodaysDeskCache();
+
         return $this->usersQuery()->limit($this->perPage + 1)->get();
     }
 
@@ -352,8 +385,6 @@ class Status extends Component
 
     private function usersQuery(): Builder
     {
-        User::primeTodaysDeskCache();
-
         $skillId = $this->skillId;
         $mentorOnly = $this->mentorOnly;
 
@@ -409,17 +440,48 @@ class Status extends Component
     #[Computed]
     public function aboutMeDirectReports()
     {
-        if ($this->aboutMeUserId === null || !$this->showAboutModal) {
+        if ($this->aboutMeUserId === null || !$this->showAboutModal || tenantOff('status:chart')) {
             return collect();
         }
 
-        $me = $this->users->firstWhere('id', $this->aboutMeUserId);
+        $me = $this->aboutMeUser;
 
         if ($me === null) {
             return collect();
         }
 
-        return (new StatusPresenter())->directReports($this->orgTree, $me);
+        if ($me->rank() === 1) {
+            return (new StatusPresenter())->directReports($this->orgTree, $me);
+        }
+
+        return $this->departmentReports($me);
+    }
+
+    private function departmentReports(User $me): Collection
+    {
+        $code = $me->profile?->department?->code;
+
+        $members = User::query()
+            ->with(['profile.department', 'profile.details' => fn ($q) => $q->whereIn('key', ['unit', 'section', 'display_title', 'rank_order'])])
+            ->visibleOnBoard()
+            ->when(
+                $code === null,
+                fn (Builder $q) => $q->whereDoesntHave('profile.department'),
+                fn (Builder $q) => $q->whereHas('profile.department', fn (Builder $d) => $d->where('code', $code)),
+            )
+            ->get()
+            ->filter(fn (User $u) => $u->rank() !== 1)
+            ->sortBy(fn (User $u) => [$u->orderRank(), $u->name])
+            ->values();
+
+        if ($members->isEmpty() || $members->first()->id !== $me->id) {
+            return $members
+                ->slice(1)
+                ->filter(fn (User $u) => $u->rank() > $me->rank())
+                ->values();
+        }
+
+        return $members->slice(1)->values();
     }
 
     private function applyClassifier(Builder $query): Builder

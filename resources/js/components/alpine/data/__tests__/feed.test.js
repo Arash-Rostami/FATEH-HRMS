@@ -284,6 +284,29 @@ describe('feed.setupScrollListener — throttled handler', () => {
         vi.useRealTimers()
     })
 
+    test('rebinds to a re-created timeline, drops the old listener, and is idempotent for the same element', () => {
+        vi.useFakeTimers()
+        const c = feed()
+        const first = document.createElement('div')
+        const second = document.createElement('div')
+        c.updateActiveItem = vi.fn()
+
+        c.$refs = { timeline: first }
+        c.setupScrollListener()
+        c.setupScrollListener()
+        c.$refs = { timeline: second }
+        c.setupScrollListener()
+
+        first.dispatchEvent(new Event('scroll'))
+        vi.advanceTimersByTime(50)
+        expect(c.updateActiveItem).not.toHaveBeenCalled()
+
+        second.dispatchEvent(new Event('scroll'))
+        vi.advanceTimersByTime(50)
+        expect(c.updateActiveItem).toHaveBeenCalledTimes(1)
+        vi.useRealTimers()
+    })
+
     test('is a no-op when $refs.timeline is missing', () => {
         const c = feed()
         c.$refs = {}

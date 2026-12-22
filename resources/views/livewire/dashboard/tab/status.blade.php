@@ -28,14 +28,7 @@
                         {{ count($this->todaysOccasions) }}
                     </button>
                 @endif
-                <button
-                    type="button"
-                    @click="$dispatch('open-modal', { name: 'status-skill-legend' })"
-                    title="راهنمای وضعیت و ساختار سازمانی"
-                    class="flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)] transition-colors"
-                >
-                    <span class="material-symbols-rounded text-lg">help</span>
-                </button>
+                <x-ui.buttons.legend icon="help" title="راهنمای وضعیت و ساختار سازمانی" @click="$dispatch('open-modal', { name: 'status-skill-legend' })"/>
                 </x-slot:actions>
                 <x-slot:menu>
                     @unless(tenantOff('status:grid') || tenantOff('status:chart'))

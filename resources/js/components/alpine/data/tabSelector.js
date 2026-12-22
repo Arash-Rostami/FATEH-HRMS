@@ -101,7 +101,7 @@ export default function tabSelector() {
 
         _fit() {
             const bar = this.$el;
-            if (bar === null || bar === undefined || bar.clientWidth === 0) return;
+            if (bar === null || bar === undefined || bar.clientWidth === 0 || bar.dataset.bare !== undefined) return;
 
             const pillsNodeList = bar.querySelectorAll('[data-tab-pill]');
             const len = pillsNodeList.length;

@@ -37,8 +37,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Async;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
+use ReflectionMethod;
 use Tests\TestCase;
 
 class ContactTest extends TestCase
@@ -2531,6 +2533,11 @@ class ContactTest extends TestCase
         $this->assertTrue($peerTyping);
 
         Cache::forget("typing:dm:{$me->id}:{$peer->id}");
+    }
+
+    public function test_ping_typing_is_async_so_it_never_queues_behind_a_reply(): void
+    {
+        $this->assertCount(1, (new ReflectionMethod(Main::class, 'pingTyping'))->getAttributes(Async::class));
     }
 
     public function test_peer_typing_is_false_without_an_open_conversation_or_expired_flag(): void
