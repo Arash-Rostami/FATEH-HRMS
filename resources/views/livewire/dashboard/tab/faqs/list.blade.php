@@ -3,6 +3,7 @@
         $badge = $presenter->badge($faq);
         $questionText = $presenter->questionText($faq);
         $answerSnippet = $presenter->answerSnippet($faq);
+        $department = $presenter->department($faq, $this->departments, $this->departmentTooltips);
     @endphp
     <div wire:key="faq-list-{{ $faq->id }}" data-rf="faqs-{{ $faq->id }}"
          x-show="!onlySaved || $store.pinned.isPinned({{ $faq->id }}, 'faq')"
@@ -21,14 +22,14 @@
                    x-html="highlight(@js($answerSnippet), $wire.search)">{{ $answerSnippet }}</p>
                 <div class="flex flex-wrap items-center gap-2 mt-2 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
                     <span class="bg-[var(--md-sys-color-surface-variant)] px-2 py-0.5 rounded-lg font-medium">{{ $faq->category }}</span>
-                    @if($faq->department)
-                        <span class="flex items-center gap-1" title="{{ $faq->department->tooltipLabel() }}">
+                    @if($department)
+                        <span class="flex items-center gap-1" title="{{ $department['tooltip'] }}">
                             <span class="material-symbols-rounded text-[14px] leading-none">call</span>
-                            {{ $faq->department->displayLabel() }}
+                            {{ $department['label'] }}
                         </span>
                     @endif
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg {{ $badge['colorClasses'] }}">
-                        <span class="material-symbols-rounded text-[14px] leading-none {{ $badge['isUpdated'] ? 'text-[var(--md-sys-color-secondary)]' : '' }}">{{ $badge['icon'] }}</span>
+                        <span class="material-symbols-rounded text-[14px] leading-none {{ $badge['iconClass'] }}">{{ $badge['icon'] }}</span>
                         <span dir="rtl" class="font-semibold">{{ $badge['label'] }}: {{ $badge['date'] }}</span>
                     </span>
                 </div>
@@ -52,7 +53,7 @@
             </div>
             <div class="max-w-none text-sm leading-7 text-justify prose prose-sm prose-p:text-[var(--md-sys-color-on-surface)] prose-a:text-[var(--md-sys-color-primary)] rich-colors"
                  dir="rtl"
-                 x-html="highlightHtml(@js(str_replace('<a ', "<a target='_blank' class='hover:underline font-medium' ", $faq->answer)), $wire.search)"
+                 x-html="highlightHtml(@js($presenter->answerHtml($faq, 'hover:underline font-medium')), $wire.search)"
             ></div>
         </div>
     </div>

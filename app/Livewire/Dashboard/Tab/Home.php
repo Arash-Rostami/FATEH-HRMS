@@ -9,6 +9,7 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Lazy;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use function Livewire\store;
 
 #[Lazy]
 class Home extends Component
@@ -18,6 +19,7 @@ class Home extends Component
     public string $teamSearch = '';
     public int $teamSkip = 5;
     public int $teamShowCount = 10;
+    public bool $teamOpen = false;
 
     #[Computed]
     public function modules(): array
@@ -26,9 +28,21 @@ class Home extends Component
     }
 
     #[Computed]
+    public function stats(): array
+    {
+        return (new TabPresenter())->stats();
+    }
+
+    #[Computed]
+    public function teamPulse(): Collection
+    {
+        return (new TabPresenter())->teamPulse();
+    }
+
+    #[Computed]
     public function remainingTeam(): Collection
     {
-        $pool = (new TabPresenter())->teamPulse()->skip($this->teamSkip)->values();
+        $pool = $this->teamPulse->skip($this->teamSkip)->values();
 
         if ($this->teamSearch !== '') {
             $needle = mb_strtolower($this->teamSearch);
@@ -43,6 +57,8 @@ class Home extends Component
         $this->teamSkip = $skip;
         $this->teamSearch = '';
         $this->teamShowCount = 10;
+        $this->teamOpen = true;
+        store($this)->set('skipRender', false);
         $this->dispatch('open-team-search');
     }
 
@@ -56,12 +72,26 @@ class Home extends Component
     public function refreshStats(): void
     {
         TabPresenter::forgetStats();
+        $this->redrawOnly('home-stats', 'home-pulse');
     }
 
     #[On('presence-changed')]
     public function refreshTeamPulse(): void
     {
-        TabPresenter::forgetTeamPulse();
+        $this->redrawOnly('home-pulse');
+    }
+
+    private function redrawOnly(string ...$islands): void
+    {
+        if ($this->teamOpen || $this->getIslands() === []) {
+            return;
+        }
+
+        $this->skipRender();
+
+        foreach ($islands as $island) {
+            $this->renderIsland($island);
+        }
     }
 
     public function updatedTeamSearch(): void
@@ -81,9 +111,9 @@ class Home extends Component
             'gadgetRows' => $picker['rows'],
             'gadgetTabs' => $picker['tabs'],
             'tools' => $presenter->tools(),
-            'stats' => $presenter->stats(),
+            'stats' => $this->stats,
             'shortcuts' => $presenter->shortcuts(),
-            'teamPulse' => $presenter->teamPulse(),
+            'teamPulse' => $this->teamPulse,
             'gadgetCatalog' => $gadgetCatalog,
         ]);
     }

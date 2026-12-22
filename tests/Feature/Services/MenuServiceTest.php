@@ -1020,6 +1020,7 @@ class MenuServiceTest extends TestCase
             ['class' => Photo::class, 'on' => ['created', 'updated', 'deleted'], 'subject' => null],
         ], $nudge->triggers());
         $this->assertTrue($nudge->refresh());
+        $this->assertFalse($nudge->badgeSuppressesCreate(), 'gallery has no badge row to check before creating the nudge');
         $url = $nudge->url($photo);
         $this->assertStringContainsString('tab=gallery', $url);
         $this->assertStringContainsString('open=4', $url);

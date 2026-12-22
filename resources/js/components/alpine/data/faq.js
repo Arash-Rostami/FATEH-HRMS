@@ -10,6 +10,7 @@ export default function faq() {
         init() {
             this.active = this.$wire.get('open');
             this.view = this.$wire.get('view') || 'list';
+            this.$watch('$wire.view', (view) => { this.view = view; });
         },
 
         toggle(id, el) {

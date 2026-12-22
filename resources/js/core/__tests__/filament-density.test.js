@@ -17,7 +17,7 @@ const makeAlpine = () => {
 const load = async () => {
     vi.resetModules()
     delete window.__tableDensityBound
-    await import('../table-density.js')
+    await import('../filament-density.js')
     document.dispatchEvent(new Event('alpine:init'))
 }
 

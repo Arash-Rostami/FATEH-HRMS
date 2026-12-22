@@ -4,17 +4,13 @@
 
         @if($this->pins->isNotEmpty())
             @foreach($this->pins as $pin)
-                @php
-                    $isFresh = $pin->isFresh();
-                    $isSeen = $this->seenIds->has($pin->id);
-                    $isUnread = $this->unreadIds->has($pin->id);
-                @endphp
+                @php($row = $presenter->row($pin, $this->seenIds, $this->unreadIds, $this->selectedPostId))
 
                 <div wire:key="posts-pinned-{{ $pin->id }}" class="relative group cursor-pointer rounded-2xl overflow-hidden bg-[var(--md-sys-color-surface)] transition-all duration-[var(--theme-transition-duration)] ease-[var(--theme-transition-easing)] hover:scale-[1.015] flex-grow flex flex-col shadow-sm"
                      wire:click="selectPost({{ $pin->id }})">
 
-                    @if($isUnread)
-                        <div class="pointer-events-none absolute inset-0 z-40 rounded-2xl bg-[color-mix(in_srgb,var(--md-sys-color-primary)_14%,transparent)]"></div>
+                    @if($row['isUnread'])
+                        <div wire:key="posts-pinned-unread" class="pointer-events-none absolute inset-0 z-40 rounded-2xl bg-[color-mix(in_srgb,var(--md-sys-color-primary)_14%,transparent)]"></div>
                     @endif
 
                     <div class="absolute top-0 inset-x-0 h-[5px] bg-gradient-to-r from-[var(--md-sys-color-primary)] via-[var(--md-sys-color-tertiary)] to-[var(--md-sys-color-primary)] z-30 transform origin-left scale-x-100 transition-transform duration-500"></div>
@@ -24,9 +20,9 @@
                              alt="{{ superClean($pin->title, 200) }}"
                              class="w-full h-full object-cover transition-transform duration-700 ease-[var(--theme-transition-easing)] group-hover:scale-105">
 
-                        <div class="absolute top-4 right-4 bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] text-[11px] font-semibold px-2.5 py-1 rounded-lg tracking-wide">
-                            مهم
-                        </div>
+                        <x-ui.badge variant="tertiary" class="absolute top-4 right-4">
+                            <span class="text-[11px] font-semibold tracking-wide">مهم</span>
+                        </x-ui.badge>
                     </div>
 
                     <div class="p-6 lg:p-8 flex flex-col gap-3 transition-colors duration-[var(--theme-transition-duration)] ease-[var(--theme-transition-easing)] bg-gradient-to-b from-[var(--md-sys-color-primary)] via-[var(--md-sys-color-primary)] to-[var(--md-sys-color-on-primary-container)] group-hover:from-[var(--md-sys-color-primary-container)] group-hover:via-[var(--md-sys-color-primary-container)] group-hover:to-[var(--md-sys-color-primary-container)]">
@@ -41,31 +37,22 @@
 
                         <div class="flex flex-wrap items-center gap-2 mt-auto pt-4 border-t border-[var(--md-sys-color-outline-variant)]/30">
 
-                            @if($isFresh)
-                                <div @class([
-                                        'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg shadow-sm transition-all duration-200',
-                                        'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]' => $isSeen,
-                                        'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]' => ! $isSeen,
-                                    ])>
-                                    @if($isSeen)
-                                        <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-tertiary)]">check_circle</span>
-                                        <span class="text-[11px] font-semibold tracking-wide text-[var(--md-sys-color-tertiary)]">دیده شد</span>
-                                    @else
-                                        <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-tertiary)]">new_releases</span>
-                                        <span class="text-[11px] font-semibold tracking-wide text-[var(--md-sys-color-tertiary)]">جدید</span>
-                                    @endif
-                                </div>
+                            @if($row['isFresh'])
+                                <x-ui.badge :variant="$row['seenVariant']" class="gap-1.5 shadow-sm">
+                                    <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-tertiary)]">{{ $row['seenIcon'] }}</span>
+                                    <span class="text-[11px] font-semibold tracking-wide text-[var(--md-sys-color-tertiary)]">{{ $row['seenLabel'] }}</span>
+                                </x-ui.badge>
                             @endif
 
-                            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg shadow-sm text-[var(--md-sys-color-on-surface-variant)] transition-colors duration-200 bg-[var(--md-sys-color-surface-container-highest)]">
+                            <x-ui.badge class="gap-1.5 shadow-sm">
                                 <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-primary)]">calendar_today</span>
                                 <span dir="rtl" class="text-[11px] font-semibold font-sans">{{ toJalali($pin->created_at, 'j F Y') }}</span>
-                            </div>
+                            </x-ui.badge>
 
-                            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg shadow-sm text-[var(--md-sys-color-on-surface-variant)] transition-colors duration-200 bg-[var(--md-sys-color-surface-container-highest)]">
+                            <x-ui.badge class="gap-1.5 shadow-sm">
                                 <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-primary)]">person</span>
-                                <span class="text-[11px] font-semibold">{{ $pin->user?->name ?? 'ادمین' }}</span>
-                            </div>
+                                <span class="text-[11px] font-semibold">{{ $presenter->authorName($pin) }}</span>
+                            </x-ui.badge>
 
                         </div>
 

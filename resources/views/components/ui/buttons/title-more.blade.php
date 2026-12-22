@@ -3,13 +3,14 @@
 
 @php
     $guideOnly = $guide && !isset($menu) && !isset($actions);
-    $hasGuide = $guideOnly && !tenantOff('knowledge:media') && Media::guideFor($guide, auth()->user());
+    $guideId = $guide && !tenantOff('knowledge:media') ? (int) Media::guideFor($guide, auth()->user()) : 0;
+    $hasGuide = $guideOnly && $guideId;
 @endphp
 
 <div data-title-more data-title-more-actions class="hidden md:flex items-center gap-2">
     {{ $actions ?? '' }}
     @if($guide)
-        <x-ui.video-guide :module="$guide"/>
+        <x-ui.video-guide :module="$guide" :media-id="$guideId"/>
     @endif
 </div>
 @if(isset($menu) || $hasGuide)
@@ -31,7 +32,7 @@
         <x-slot:content>
             {{ $menu ?? '' }}
             @if($guide)
-                <x-ui.video-guide :module="$guide" variant="row"/>
+                <x-ui.video-guide :module="$guide" :media-id="$guideId" variant="row"/>
             @endif
         </x-slot:content>
     </x-ui.modals.popover>

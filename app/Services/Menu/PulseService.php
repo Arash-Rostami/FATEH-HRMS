@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 class PulseService
 {
-    public const REDRAW_SECONDS = 70;
+    public const REDRAW_SECONDS = 60;
 
     public const EVENTS = [
         'notifications' => 'databaseNotificationsSent',
@@ -43,9 +43,14 @@ class PulseService
             ->first();
 
         $fingerprint['homeStats'] = TabPresenter::statStamp($user->id);
-        $fingerprint['presence'] = self::onlineStamp() . '|' . ModelCacheVersion::version(User::PRESENCE_VERSION_KEY);
+        $fingerprint['presence'] = self::presenceStamp();
 
         return $fingerprint;
+    }
+
+    public static function presenceStamp(): string
+    {
+        return self::onlineStamp() . '|' . ModelCacheVersion::version(User::PRESENCE_VERSION_KEY);
     }
 
     private static function onlineStamp(): string

@@ -41,11 +41,11 @@ export default defineConfig({
                 'resources/js/core/theme-manager.js',
                 'resources/js/core/tooltip.js',
                 'resources/js/core/filament.js',
-                'resources/js/core/topbar-autohide.js',
-                'resources/js/core/nav-dock.js',
-                'resources/js/core/auto-close.js',
-                'resources/js/core/table-density.js',
-                'resources/js/core/recents.js',
+                'resources/js/core/filament-topbar.js',
+                'resources/js/core/filament-dock.js',
+                'resources/js/core/filament-panels.js',
+                'resources/js/core/filament-density.js',
+                'resources/js/core/filament-recents.js',
                 'resources/js/components/alpine/stores/filament-menu.js',
 
                 'resources/js/components/alpine/modules/dms.js',
@@ -90,8 +90,9 @@ export default defineConfig({
                 enabled: true,
                 type: 'module'
             },
-            workbox: {
-                globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+            injectManifest: {
+                globPatterns: ['build/assets/*.{js,css}'],
+                globIgnores: ['build/assets/filament-*'],
             }
         })
     ],

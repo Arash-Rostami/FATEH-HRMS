@@ -5,6 +5,8 @@
         ['id' => 'notes', 'icon' => 'info', 'label' => 'نکات'],
     ];
 
+    $tabs = array_map(fn ($t) => $t + ['alpine' => "tab = '{$t['id']}'", 'activeExpr' => "tab === '{$t['id']}'"], $tabs);
+
     $accessRows = [
         ['icon' => 'public', 'color' => 'sapphire', 'label' => 'عمومی', 'text' => 'برای این گالری واحد مخاطب تعیین نشده است. همهٔ همکاران می‌توانند آن را ببینند.'],
         ['icon' => 'lock', 'color' => 'gold', 'label' => 'تک‌واحدی', 'text' => 'فقط همکارانِ همان واحد سازمانی این گالری را می‌بینند.'],
@@ -21,29 +23,15 @@
 
     $notes = [
         'ادمین می‌تواند گالری را بدون حذف مخفی کند؛ گالری مخفی در فهرست، جستجو و لینک مستقیم دیده نمی‌شود.',
-        'هر کارت تا ۳ تصویر را نشان می‌دهد. عدد کنار «+» تعداد فایل‌های دیگر است. روی تصویر بزنید تا عکس‌ها و ویدیوهای همان مجموعه باز شوند.',
-        'ویدیوها با بردنِ نشانگر موس روی کارت، پیش‌نمایش پخش می‌شوند و مدت‌زمانشان در گوشه نمایش داده می‌شود.',
+        'در نمای خط زمانی، هر کارت تا ۳ تصویر را نشان می‌دهد. عدد کنار «+» تعداد فایل‌های دیگر است. روی تصویر بزنید تا عکس‌ها و ویدیوهای همان مجموعه باز شوند.',
+        'در نمای خط زمانی، ویدیوها با بردنِ نشانگر موس روی کارت، پیش‌نمایش پخش می‌شوند و مدت‌زمانشان در گوشه نمایش داده می‌شود.',
         'برای دیدن مجموعه‌های بعدی، در انتهای فهرست «نمایش بیشتر» را بزنید.',
         'عنوان و توضیحاتِ طولانی روی کارت با دکمهٔ «مشاهده بیشتر» کامل باز می‌شوند.',
     ];
 @endphp
 
 <div x-data="{ tab: 'access' }">
-    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
-        @foreach($tabs as $tab)
-            <button
-                type="button"
-                @click="tab = '{{ $tab['id'] }}'"
-                :class="tab === '{{ $tab['id'] }}'
-                    ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-md'
-                    : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60'"
-                class="flex-1 flex flex-col items-center justify-center gap-0.5 px-1.5 py-2 rounded-xl text-[11px] font-bold transition-all duration-200"
-            >
-                <span class="material-symbols-rounded text-[18px]">{{ $tab['icon'] }}</span>
-                <span class="leading-tight text-center">{{ $tab['label'] }}</span>
-            </button>
-        @endforeach
-    </div>
+    <x-ui.buttons.tab-selector wire:key="gallery-legend-tabs" class="!w-full !mb-5 [&>button]:flex-1 [&>button]:justify-center" :tabs="$tabs"/>
 
     <div x-show="tab === 'access'" x-cloak class="space-y-2">
         <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] px-1 mb-1">آیکونِ گوشهٔ هر کارت، نوع دسترسیِ گالری را نشان می‌دهد؛ شما فقط گالری‌های عمومی یا آن‌هایی که واحدِ سازمانیِ شما در آن‌ها اشتراک دارد را می‌بینید.</p>

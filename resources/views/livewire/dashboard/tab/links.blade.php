@@ -4,18 +4,11 @@
         class="animate-fade-page w-full max-w-[88rem] shell-wide mx-auto relative space-y-6"
         dir="rtl">
 
-    @php
-        $viewModes = [
-            ['value' => 'rail', 'icon' => 'view_carousel', 'title' => 'نمای ریلی'],
-            ['value' => 'launch', 'icon' => 'apps', 'title' => 'نمای شبکه‌ای'],
-        ];
-    @endphp
-
     <x-ui.title icon="open_in_new" title="لینک‌های سازمان" short="لینک‌ها" :count="$this->totalLinks" countLabel="لینک">
         <x-slot:actions>
             <x-ui.buttons.title-more guide="links">
             <x-slot:actions>
-            <x-ui.buttons.view-toggle module="links" :modes="$viewModes" />
+            <x-ui.buttons.view-toggle module="links" :modes="$linkPresenter->viewModes()" />
             <x-ui.buttons.legend icon="help" title="راهنمای لینک‌ها" @click="$dispatch('open-modal', { name: 'links-legend' })"/>
             </x-slot:actions>
             <x-slot:menu>
@@ -35,21 +28,13 @@
         @include('livewire.dashboard.tab.links.legend')
     </x-ui.modals.dialog>
 
-    @include('components.dashboard.header.focus-chip')
-
     @include('livewire.dashboard.tab.links.filters')
 
     <div x-show="view === 'rail'" x-cloak class="space-y-6">
         @include('livewire.dashboard.tab.links.smart')
 
         <div class="md:hidden">
-            <x-ui.buttons.tab-selector
-                :tabs="[
-                    ['id' => 'internal', 'icon' => 'dataset_linked', 'label' => 'داخلی'],
-                    ['id' => 'external', 'icon' => 'public', 'label' => 'خارجی'],
-                ]"
-                :activeTab="$mobileSection"
-            />
+            <x-ui.buttons.tab-selector :tabs="$linkPresenter->sectionTabs()" />
         </div>
     </div>
 
@@ -58,12 +43,14 @@
         $linkPresenter = new \App\Livewire\Dashboard\Tab\Presentation\LinkPresenter();
     @endphp
 
+    @include('components.dashboard.header.focus-chip')
+
     <div x-show="view === 'rail'" x-cloak class="space-y-6">
-        <div class="{{ $mobileSection === 'internal' ? '' : 'hidden' }} md:block">
+        <div :class="{ 'max-md:hidden': mobileSection !== 'internal' }">
             @include('livewire.dashboard.tab.links.internal')
         </div>
 
-        <div class="{{ $mobileSection === 'external' ? '' : 'hidden' }} md:block">
+        <div :class="{ 'max-md:hidden': mobileSection !== 'external' }">
             @include('livewire.dashboard.tab.links.external')
         </div>
     </div>

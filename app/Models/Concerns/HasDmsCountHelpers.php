@@ -37,6 +37,6 @@ trait HasDmsCountHelpers
 
     public static function getUnsignedDocumentsCount()
     {
-        return self::needsSignCount(auth()->id());
+        return self::needsSignCount(auth()->id(), auth()->user()?->profile?->department_id);
     }
 }

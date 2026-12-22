@@ -49,6 +49,47 @@ class GalleryTest extends TestCase
         config(['database.default' => 'mysql']);
     }
 
+    public function test_query_budget_per_gallery_action_stays_at_the_recorded_ceiling(): void
+    {
+        Photo::query()->delete();
+        Department::firstOrCreate(['code' => 'IT'], ['name' => 'IT']);
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Profile::factory()->create(['user_id' => $user->id, 'department_id' => 'IT']);
+        $photos = Photo::factory()->count(12)->create(['department_id' => 'IT', 'departments' => null, 'event_date' => '2026-01-01']);
+        $component = null;
+
+        $this->assertQueryBudget(
+            ['mount' => 5, 'load_more' => 1, 'wall_view' => 0, 'open_record' => 1, 'clear_focus' => 1],
+            [
+                'mount' => function () use (&$component, $user) {
+                    $component = Livewire::actingAs($user)->test(Gallery::class);
+                },
+                'load_more' => function () use (&$component) { $component->call('loadMore'); },
+                'wall_view' => function () use (&$component) { $component->call('toggleView', 'wall'); },
+                'open_record' => function () use (&$component, $user, $photos) {
+                    Livewire::withoutLazyLoading();
+                    $component = Livewire::actingAs($user)->withQueryParams(['open' => $photos[0]->id])->test(Gallery::class);
+                },
+                'clear_focus' => function () use (&$component) { $component->call('clearFocus'); },
+            ],
+        );
+    }
+
+    public function test_wall_shows_a_video_cover_and_marks_every_video_lightbox_link()
+    {
+        Photo::query()->delete();
+        Department::firstOrCreate(['code' => 'IT'], ['name' => 'IT']);
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Profile::factory()->create(['user_id' => $user->id, 'department_id' => 'IT']);
+        $photo = Photo::factory()->create(['department_id' => 'IT', 'departments' => null, 'path' => ['gallery/a-' . uniqid() . '.mp4', 'gallery/b-' . uniqid() . '.mp4']]);
+
+        $html = Livewire::actingAs($user)->test(Gallery::class)->html();
+
+        $this->assertSame(2, preg_match_all('/data-type="html5video"\s+data-fancybox="gallery-wall-' . $photo->id . '"/', $html));
+        $this->assertStringContainsString("view === 'wall' ? 'metadata' : 'none'", $html);
+        $this->assertStringNotContainsString('<img src="' . $photo->image_urls[0], $html);
+    }
+
     public function test_gallery_cards_carry_the_bookmark_button_and_saved_only_toggle()
     {
         Department::firstOrCreate(['code' => 'IT'], ['name' => 'IT']);
@@ -352,7 +393,7 @@ class GalleryTest extends TestCase
         $this->assertCount(5, $component->get('photoIds'));
     }
 
-    public function test_load_initial_photos_auto_selects_first_photo_id()
+    public function test_initial_load_lists_the_newest_photo_first()
     {
         Photo::query()->delete();
         Department::firstOrCreate(['code' => 'IT'], ['name' => 'IT']);
@@ -364,8 +405,9 @@ class GalleryTest extends TestCase
         Photo::factory()->create(['department_id' => 'IT', 'departments' => null, 'event_date' => '2026-01-01']);
 
         Livewire::withoutLazyLoading();
-        Livewire::actingAs($user)->test(Gallery::class)
-            ->assertSet('selectedPhotoId', $latest->id);
+        $component = Livewire::actingAs($user)->test(Gallery::class);
+
+        $this->assertSame($latest->id, $component->get('photoIds')[0]);
     }
 
     public function test_focus_mode_open_param_loads_single_visible_photo_only()
@@ -382,7 +424,6 @@ class GalleryTest extends TestCase
             ->actingAs($user)
             ->test(Gallery::class)
             ->assertSet('open', $focus->id)
-            ->assertSet('selectedPhotoId', $focus->id)
             ->assertSet('hasMorePages', false)
             ->assertSet('photoIds', [$focus->id]);
     }
@@ -588,6 +629,20 @@ class GalleryTest extends TestCase
         $this->assertSame('wall', $component->instance()->view);
     }
 
+    public function test_mount_keeps_a_phone_on_the_filmstrip_when_wall_is_saved()
+    {
+        Department::firstOrCreate(['code' => 'IT'], ['name' => 'IT', 'description' => 'IT']);
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Profile::factory()->create(['user_id' => $user->id, 'department_id' => 'IT']);
+        session(['gallery_view_mode' => 'wall']);
+
+        $component = Livewire::actingAs($user)
+            ->withHeaders(['User-Agent' => 'Mozilla/5.0 (iPhone) Mobile/15E148'])
+            ->test(Gallery::class);
+
+        $this->assertSame('filmstrip', $component->instance()->view);
+    }
+
     public function test_mount_forces_filmstrip_when_open_set()
     {
         Department::firstOrCreate(['code' => 'IT'], ['name' => 'IT', 'description' => 'IT']);
@@ -629,6 +684,25 @@ class GalleryTest extends TestCase
         $this->assertSame('', $videoCell['transform']['rotate']);
         $this->assertSame('', $videoCell['transform']['hover']);
         $this->assertTrue($videoCell['isVideo']);
+    }
+
+    public function test_item_data_splits_the_collage_from_hidden_lightbox_links_and_flags_long_text(): void
+    {
+        $photo = new Photo([
+            'title' => str_repeat('ا', 41),
+            'description' => '<p>' . str_repeat('ب', 80) . '</p>',
+            'path' => ['gallery/a.jpg', 'gallery/b.mp4', 'gallery/c.jpg', 'gallery/d.mp4'],
+        ]);
+
+        $item = (new GalleryPresenter())->itemData($photo);
+
+        $this->assertSame(['z-20', 'z-10', 'z-0'], array_column(array_column($item['cells'], 'transform'), 'z'));
+        $this->assertSame([false, true, false], array_column($item['cells'], 'isVideo'));
+        $this->assertSame([true], array_column($item['hiddenLinks'], 'isVideo'));
+        $this->assertSame(1, $item['hiddenImageCount']);
+        $this->assertTrue($item['longTitle']);
+        $this->assertFalse($item['longCaption']);
+        $this->assertSame(str_repeat('ب', 80), $item['caption']);
     }
 
     public function test_media_type_label_returns_image_when_no_video_present()

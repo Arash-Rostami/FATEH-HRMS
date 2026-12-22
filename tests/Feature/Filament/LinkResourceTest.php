@@ -172,6 +172,38 @@ class LinkResourceTest extends TestCase
         ]);
     }
 
+    public function test_create_link_rejects_script_addresses_and_addresses_longer_than_the_column(): void
+    {
+        $admin = $this->developer();
+        $create = fn (string $url) => Livewire::actingAs($admin)
+            ->test(CreateLink::class)
+            ->fillForm(['link' => 'external', 'url' => $url, 'url_title' => 'Fateh Portal'])
+            ->call('create');
+
+        $create('JavaScript://%0aalert(1)')->assertHasFormErrors(['url' => 'regex']);
+        $create('https://example.com/' . str_repeat('a', 180))->assertHasFormErrors(['url' => 'max']);
+        $create('myapp://open')->assertHasNoFormErrors(['url']);
+
+        Livewire::actingAs($admin)
+            ->test(CreateLink::class)
+            ->fillForm(['url_description' => str_repeat('a', 192), 'image_description' => str_repeat('a', 192)])
+            ->call('create')
+            ->assertHasFormErrors(['url_description' => 'max', 'image_description' => 'max']);
+    }
+
+    public function test_reordering_the_table_refreshes_the_cached_user_list(): void
+    {
+        $admin = $this->developer();
+        $first = Link::factory()->create(['link' => 'external', 'sequence' => 1]);
+        $second = Link::factory()->create(['link' => 'external', 'sequence' => 2]);
+        $order = fn () => Link::cachedExternal()->pluck('id')->intersect([$first->id, $second->id])->values()->all();
+        $this->assertSame([$first->id, $second->id], $order());
+
+        Livewire::actingAs($admin)->test(ListLinks::class)->call('reorderTable', [(string) $second->id, (string) $first->id]);
+
+        $this->assertSame([$second->id, $first->id], $order());
+    }
+
     public function test_create_link_requires_url_field()
     {
         $admin = $this->developer();

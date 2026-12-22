@@ -60,7 +60,7 @@ class FilamentServiceProviderTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('theme-manager', false);
-        $response->assertSee('topbar-autohide', false);
+        $response->assertSee('filament-topbar', false);
         $response->assertSee('filament-menu', false);
     }
 

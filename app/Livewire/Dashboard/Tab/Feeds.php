@@ -153,13 +153,14 @@ class Feeds extends Component
 
     public function loadInitialFeeds(): void
     {
+        $size = $this->pageSize();
         $ids = $this->baseQuery()->latest()->orderByDesc('id')
-            ->take($this->perPage + 1)
+            ->take($size + 1)
             ->pluck('id')
             ->toArray();
 
-        $this->hasMorePages = count($ids) > $this->perPage;
-        $this->feedIds = array_slice($ids, 0, $this->perPage);
+        $this->hasMorePages = count($ids) > $size;
+        $this->feedIds = array_slice($ids, 0, $size);
 
         $this->selectedFeedId = $this->feedIds[0] ?? null;
 
@@ -170,14 +171,15 @@ class Feeds extends Component
     {
         if (!$this->hasMorePages) return;
 
+        $size = $this->pageSize();
         $newIds = $this->baseQuery()->latest()->orderByDesc('id')
             ->skip(count($this->feedIds))
-            ->take($this->perPage + 1)
+            ->take($size + 1)
             ->pluck('id')
             ->toArray();
 
-        $this->hasMorePages = count($newIds) > $this->perPage;
-        $newIds = array_slice($newIds, 0, $this->perPage);
+        $this->hasMorePages = count($newIds) > $size;
+        $newIds = array_slice($newIds, 0, $size);
 
         if (empty($newIds)) {
             $this->hasMorePages = false;
@@ -307,6 +309,11 @@ class Feeds extends Component
         return Feed::forViewer()
             ->when($this->search !== '', fn($q) => $q->where('content', 'like', "%{$this->search}%"))
             ->when($this->selectedCategory, fn($q, $c) => $q->where('category', $c));
+    }
+
+    private function pageSize(): int
+    {
+        return $this->search !== '' || $this->selectedCategory !== null ? 30 : $this->perPage;
     }
 
     private function resetFeed(): void

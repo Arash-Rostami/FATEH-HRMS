@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import gallery from '../gallery.js'
-import { installWireProbe } from '../../mixins/__tests__/_wireMock.js'
 
 function makeItem(id, right) {
     const el = document.createElement('div');
@@ -28,6 +27,29 @@ describe('gallery.updateActiveItem — closest-to-reference-point selection', ()
         g.updateActiveItem();
 
         expect(g.activeId).toBe('2');
+    });
+
+    test('picks the vertically centred item on a phone', () => {
+        const g = gallery();
+        const container = document.createElement('div');
+        const item = (id, top) => {
+            const el = makeItem(id, 0);
+            el.getBoundingClientRect = () => ({ top, height: 100 });
+            return el;
+        };
+        container.append(item('1', -200), item('2', 160), item('3', 600));
+        const viewport = document.createElement('div');
+        viewport.getBoundingClientRect = () => ({ right: 100, width: 100 });
+        g.$refs = { galleryContainer: container, timeline: viewport };
+        const { innerWidth, innerHeight } = window;
+        Object.defineProperty(window, 'innerWidth', { value: 400, configurable: true });
+        Object.defineProperty(window, 'innerHeight', { value: 400, configurable: true });
+
+        g.updateActiveItem();
+
+        expect(g.activeId).toBe('2');
+        Object.defineProperty(window, 'innerWidth', { value: innerWidth, configurable: true });
+        Object.defineProperty(window, 'innerHeight', { value: innerHeight, configurable: true });
     });
 
     test('is a no-op when the galleryContainer or timeline ref is missing', () => {
@@ -64,11 +86,11 @@ describe('gallery.scrollNext / scrollPrev', () => {
 });
 
 describe('gallery.formatDuration', () => {
-    test('formats seconds as m:ss, zero-padding single-digit seconds', () => {
+    test('formats seconds as m:ss in Persian digits, zero-padding single-digit seconds', () => {
         const g = gallery();
-        expect(g.formatDuration(65)).toBe('1:05');
-        expect(g.formatDuration(59)).toBe('0:59');
-        expect(g.formatDuration(125)).toBe('2:05');
+        expect(g.formatDuration(65)).toBe('۱:۰۵');
+        expect(g.formatDuration(59)).toBe('۰:۵۹');
+        expect(g.formatDuration(125)).toBe('۲:۰۵');
     });
 
     test('returns an empty string for falsy or non-finite input', () => {
@@ -129,39 +151,6 @@ describe('gallery.galleryPreviewPlay / galleryPreviewStop', () => {
     test('galleryPreviewStop with no active timer/element does not throw', () => {
         const g = gallery();
         expect(() => g.galleryPreviewStop(null)).not.toThrow();
-    });
-});
-
-describe('gallery.loadMore — $wire capture correctness + re-entrancy guard', () => {
-    test('awaits $wire.loadMore() via a single pre-await read and resets loading afterward', async () => {
-        const g = gallery();
-        const wire = installWireProbe(g, { loadMore: vi.fn(() => Promise.resolve()) }, 1);
-
-        const p = g.loadMore();
-        expect(g.loading).toBe(true);
-        await p;
-
-        expect(wire.loadMore).toHaveBeenCalled();
-        expect(g.loading).toBe(false);
-    });
-
-    test('does not touch $wire at all when already loading', async () => {
-        const g = gallery();
-        installWireProbe(g, { loadMore: vi.fn(() => Promise.resolve()) }, 0);
-        g.loading = true;
-
-        await g.loadMore();
-    });
-
-    test('resets loading to false even when the request rejects', async () => {
-        const g = gallery();
-        const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-        installWireProbe(g, { loadMore: vi.fn(() => Promise.reject(new Error('fail'))) }, 1);
-
-        await g.loadMore();
-
-        expect(g.loading).toBe(false);
-        errSpy.mockRestore();
     });
 });
 

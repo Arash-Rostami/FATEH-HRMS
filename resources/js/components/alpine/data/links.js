@@ -6,11 +6,27 @@ export default function links() {
     return {
         ...recentListMixin({key: 'fateh_links_recent', max: 6}),
         view: 'rail',
+        mobileSection: 'internal',
 
         init() {
             this.loadRecent();
 
             this.view = this.$wire.get('view') || 'rail';
+            this.mobileSection = this.$wire.get('open')
+                ? this.$wire.get('mobileSection')
+                : (this._loadState('fateh_links_section') === 'external' ? 'external' : 'internal');
+
+            this.$nextTick(() => {
+                this.recent = this.recent.map((item) => {
+                    const anchor = this.$root.querySelector('[data-rf="links-' + item.id + '"]');
+                    return anchor ? {...item, url: anchor.getAttribute('href'), internal: anchor.target === '_self'} : item;
+                });
+            });
+        },
+
+        showSection(section) {
+            this.mobileSection = section;
+            this._saveState('fateh_links_section', section);
         },
 
         handleHotkey(event) {

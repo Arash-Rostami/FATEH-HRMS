@@ -24,13 +24,13 @@ trait HasReachableUnread
             ->exists();
     }
 
-    public static function unreadPageFor(?User $user, int $perPage = 3, int $maxPages = 10): int
+    public static function unreadPageFor(?User $user, int $perPage = 3, int $maxPages = 10, ?Collection $ids = null): int
     {
         if ($user === null) {
             return 1;
         }
 
-        $ids = static::unreadItemIds($user->id);
+        $ids ??= static::unreadItemIds($user->id);
 
         if ($ids->isEmpty()) {
             return 1;

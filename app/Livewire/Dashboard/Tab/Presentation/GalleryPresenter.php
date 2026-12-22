@@ -2,8 +2,10 @@
 
 namespace App\Livewire\Dashboard\Tab\Presentation;
 
+use App\Models\Department;
 use App\Models\Photo;
 use App\Traits\Livewire\HasTimelineMonths;
+use Illuminate\Support\Collection;
 
 class GalleryPresenter
 {
@@ -14,6 +16,8 @@ class GalleryPresenter
         ['z' => 'z-10', 'rotate' => '-rotate-2', 'hover' => 'group-hover:translate-x-0 group-hover:rotate-3'],
         ['z' => 'z-0', 'rotate' => 'rotate-3', 'hover' => 'group-hover:translate-x-12 group-hover:rotate-12'],
     ];
+
+    private ?Collection $departments = null;
 
     public function scopeMeta(Photo $photo): array
     {
@@ -35,6 +39,19 @@ class GalleryPresenter
         };
     }
 
+    public function viewModes(): array
+    {
+        return [
+            ['value' => 'filmstrip', 'icon' => 'view_carousel', 'title' => 'نوار فیلم'],
+            ['value' => 'wall', 'icon' => 'grid_view', 'title' => 'نمای دیوار'],
+        ];
+    }
+
+    public function fetchPriority(bool $first): string
+    {
+        return $first ? 'high' : 'low';
+    }
+
     public function wallCardData(Photo $photo): array
     {
         $urls = $photo->image_urls ?? [];
@@ -42,23 +59,35 @@ class GalleryPresenter
         return [
             'urls' => $urls,
             'lead' => $urls[0] ?? null,
-            'rest' => array_slice($urls, 1),
+            'leadIsVideo' => isVideo($urls[0] ?? null),
+            'rest' => $this->lightboxLinks(array_slice($urls, 1)),
             'monthKey' => toJalali($photo->event_date, 'F Y'),
             'dateLabel' => toJalali($photo->event_date, 'j F Y'),
             'extraCount' => count($urls),
+            'department' => $photo->department_id
+                ? ($this->departments ??= Department::getCachedModels())->get($photo->department_id)?->name
+                : null,
         ];
     }
 
-    public function collageData(Photo $photo): array
+    public function itemData(Photo $photo): array
     {
         $paths = $photo->image_urls;
-        $visibleImages = array_slice($paths, 0, 3);
+        $visible = array_slice($paths, 0, 3);
+        $caption = empty($photo->description) ? null : $this->captionText($photo);
 
         return [
-            'paths' => $paths,
-            'visibleImages' => $visibleImages,
-            'hiddenImages' => array_slice($paths, 3),
-            'hiddenImageCount' => count($paths) - count($visibleImages),
+            'cells' => array_map(
+                fn (int $index, string $url) => ['url' => $url] + $this->collageCellData($index, $url),
+                array_keys($visible),
+                $visible
+            ),
+            'hiddenLinks' => $this->lightboxLinks(array_slice($paths, 3)),
+            'hiddenImageCount' => count($paths) - count($visible),
+            'scope' => $this->scopeMeta($photo),
+            'longTitle' => mb_strlen($photo->title ?? '') > 40,
+            'caption' => $caption,
+            'longCaption' => mb_strlen($caption ?? '') > 80,
         ];
     }
 
@@ -77,7 +106,7 @@ class GalleryPresenter
 
     public function mediaTypeLabel(Photo $photo): string
     {
-        $urls = $photo->image_urls ?? [];
+        $urls = array_filter($photo->path ?? []);
         $videoCount = count(array_filter($urls, 'isVideo'));
 
         return match (true) {
@@ -85,5 +114,10 @@ class GalleryPresenter
             $videoCount === count($urls) => __('resources/gallery/strings.fields.type_video'),
             default => __('resources/gallery/strings.fields.type_mixed'),
         };
+    }
+
+    private function lightboxLinks(array $urls): array
+    {
+        return array_map(fn (string $url) => ['url' => $url, 'isVideo' => isVideo($url)], $urls);
     }
 }

@@ -97,10 +97,13 @@
                     @endif
                 </div>
 
-                @if($teamPulse->isNotEmpty())
-                    @php($visiblePulse = $teamPulse->take(15))
-                    @php($mobileRemainder = max(0, $teamPulse->count() - 5))
-                    @php($desktopRemainder = max(0, $teamPulse->count() - $visiblePulse->count()))
+                @island(name: 'home-pulse', always: true)
+                @if($this->teamPulse->isNotEmpty())
+                    @php
+                        $visiblePulse = $this->teamPulse->take(15);
+                        $mobileRemainder = max(0, $this->teamPulse->count() - 5);
+                        $desktopRemainder = max(0, $this->teamPulse->count() - $visiblePulse->count());
+                    @endphp
                     <div wire:key="home-team-pulse" class="shrink-0 flex items-center gap-2 h-7 -my-1 rounded-lg pl-2 pr-1">
                             <span class="flex items-center gap-0.5">
                                 @foreach($visiblePulse as $member)
@@ -131,14 +134,14 @@
                                 @endforeach
                                 @if($mobileRemainder > 0)
                                     <button type="button" wire:key="home-team-pulse-remainder-mobile"
-                                            wire:click="openTeamSearch(5)" aria-label="دیدن سایر همکاران آنلاین"
+                                            x-on:click="$wire.openTeamSearch(5)" aria-label="دیدن سایر همکاران آنلاین"
                                             class="sm:hidden relative shrink-0 w-6 h-6 rounded-lg bg-[var(--md-sys-color-on-primary-container)]/15 text-[var(--md-sys-color-on-primary-container)] ring-2 ring-[var(--md-sys-color-primary-container)] flex items-center justify-center hover:bg-[var(--md-sys-color-on-primary-container)]/25 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-on-primary-container)]/40">
                                         <span class="text-[9px] font-bold">+{{ convertToPersian($mobileRemainder) }}</span>
                                     </button>
                                 @endif
                                 @if($desktopRemainder > 0)
                                     <button type="button" wire:key="home-team-pulse-remainder-desktop"
-                                            wire:click="openTeamSearch(15)" aria-label="دیدن سایر همکاران آنلاین"
+                                            x-on:click="$wire.openTeamSearch(15)" aria-label="دیدن سایر همکاران آنلاین"
                                             class="hidden sm:flex relative shrink-0 w-6 h-6 rounded-lg bg-[var(--md-sys-color-on-primary-container)]/15 text-[var(--md-sys-color-on-primary-container)] ring-2 ring-[var(--md-sys-color-primary-container)] items-center justify-center hover:bg-[var(--md-sys-color-on-primary-container)]/25 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-on-primary-container)]/40">
                                         <span class="text-[9px] font-bold">+{{ convertToPersian($desktopRemainder) }}</span>
                                     </button>
@@ -149,7 +152,7 @@
                                 wire:click='$dispatch("switch-tab", { tab: "status" })'
                                 aria-label="مشاهده وضعیت همکاران" title="مشاهده وضعیت همکاران"
                                 class="text-[10px] font-bold text-[var(--md-sys-color-on-primary-container)]/80 whitespace-nowrap hover:underline focus:outline-none">
-                            {{ convertToPersian($teamPulse->count()) }} حاضر
+                            {{ convertToPersian($this->teamPulse->count()) }} حاضر
                         </button>
                         @endunless
                     </div>
@@ -160,11 +163,16 @@
                         <span class="text-[10px] font-bold whitespace-nowrap">هیچ همکاری آنلاین نیست</span>
                     </div>
                 @endif
+                @endisland
             </div>
 
-            @php($agentPulse = $teamPulse->where('has_agent', true)->values())
+            <div x-show="slide === 0" class="contents">
+            @island(name: 'home-pulse', always: true)
+            @php
+                $agentPulse = $this->teamPulse->where('has_agent', true)->values();
+            @endphp
             @if($agentPulse->isNotEmpty())
-                <div wire:key="home-team-agents" x-show="slide === 0"
+                <div wire:key="home-team-agents"
                      class="relative z-10 px-5 pt-1 pb-2 flex items-center justify-end gap-2 text-xs text-[var(--md-sys-color-on-primary-container)]/80">
                     <span class="flex items-center gap-0.5">
                         @foreach($agentPulse->take(15) as $member)
@@ -195,6 +203,8 @@
                     <span class="text-[10px] font-bold whitespace-nowrap">{{ convertToPersian($agentPulse->count()) }} دستیار</span>
                 </div>
             @endif
+            @endisland
+            </div>
 
             <div wire:key="home-team-search" x-data="{ show: false }" x-on:open-team-search.window="show = true">
                 <x-ui.modals.panel icon="chat" title="گفتگو با همکاران آنلاین"
@@ -206,7 +216,7 @@
                     </x-slot:search>
 
                     <div class="px-4 py-2 flex flex-col gap-1">
-                        @forelse($this->remainingTeam->take($teamShowCount) as $member)
+                        @forelse($teamOpen ? $this->remainingTeam->take($teamShowCount) : [] as $member)
                             @php($mp = presence($member->presence))
                             <a wire:key="home-team-search-{{ $member->id }}"
                                href="{{ route('contact', ['open' => $member->id]) }}" data-module="contact" wire:navigate
@@ -227,7 +237,7 @@
                         @endforelse
                     </div>
 
-                    @if($this->remainingTeam->count() > $teamShowCount)
+                    @if($teamOpen && $this->remainingTeam->count() > $teamShowCount)
                         <x-slot:footer>
                             <div wire:key="home-team-search-load-more" class="flex justify-center py-3">
                                 <x-ui.buttons.load-more compact action="loadMoreTeam" />
@@ -277,10 +287,13 @@
 
                 <div
                     class="grid grid-cols-3 sm:grid-cols-3 gap-2.5 sm:gap-3.5 shrink-0 self-center lg:self-auto w-full sm:w-auto">
-                    @foreach($stats as $stat)
+                    @island(name: 'home-stats', always: true)
+                    @foreach($this->stats as $stat)
                         @continue(tenantOff(str_replace('open-', '', $stat['nav']['name'] ?? $stat['nav']['tab'])))
-                        @php($isRoute = ($stat['nav']['type'] ?? '') === 'route')
-                        @php($statCount = (int) ($stat['value'] ?? 0))
+                        @php
+                            $isRoute = ($stat['nav']['type'] ?? '') === 'route';
+                            $statCount = (int) ($stat['value'] ?? 0);
+                        @endphp
                         <{{ $isRoute ? 'a' : 'button' }}
                             wire:key="home-stat-tile-{{ $stat['key'] }}"
                             data-state="{{ $statCount >= 5 ? 'warm' : ($statCount > 0 ? 'awake' : 'idle') }}"
@@ -323,6 +336,7 @@
                             </span>
                 </{{ $isRoute ? 'a' : 'button' }}>
                 @endforeach
+                    @endisland
             </div>
         </div>
 

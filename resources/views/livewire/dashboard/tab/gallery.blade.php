@@ -6,14 +6,6 @@
     dir="rtl"
 >
 
-    @php
-        $months = $presenter->months($this->photos, 'event_date');
-        $viewModes = [
-            ['value' => 'filmstrip', 'icon' => 'view_carousel', 'title' => 'نوار فیلم'],
-            ['value' => 'wall', 'icon' => 'grid_view', 'title' => 'نمای دیوار'],
-        ];
-    @endphp
-
     <x-ui.title
         icon="photo_library"
         title="گالری"
@@ -22,7 +14,7 @@
         <x-slot:actions>
             <x-ui.buttons.title-more guide="gallery">
             <x-slot:actions>
-            <x-ui.buttons.view-toggle module="gallery" :modes="$viewModes" />
+            <x-ui.buttons.view-toggle module="gallery" :modes="$presenter->viewModes()" />
             <x-ui.buttons.icon-toggle state="onlySaved" icon="bookmark" title="فقط نشان‌شده‌ها" class="!flex"/>
             <x-ui.month-filter :months="$months" />
             <x-ui.buttons.icon-toggle state="showTimeline" icon="timeline" title="نمایش یا پنهان‌کردن نوار تاریخ" x-show="view === 'filmstrip'" x-cloak/>

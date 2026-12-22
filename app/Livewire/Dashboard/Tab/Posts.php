@@ -3,6 +3,7 @@
 namespace App\Livewire\Dashboard\Tab;
 
 use App\Livewire\Dashboard\Tab\Actions\MarkPostAsReadAction;
+use App\Livewire\Dashboard\Tab\Presentation\PostsPresenter;
 use App\Models\Post;
 use App\Services\Cache\ModelCacheVersion;
 use App\Traits\Livewire\FocusOnRecord;
@@ -13,6 +14,7 @@ use Livewire\Attributes\Isolate;
 use Livewire\Attributes\Lazy;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Renderless;
 use Livewire\Component;
 
 #[Isolate]
@@ -27,7 +29,8 @@ class Posts extends Component
     #[Locked]
     public string $view = 'card';
 
-    public $selectedPost = null;
+    #[Locked]
+    public ?int $selectedPostId = null;
 
     public string $search = '';
 
@@ -40,7 +43,7 @@ class Posts extends Component
     {
         $view = session('posts_view_mode', 'card');
         $this->view = in_array($view, ['card', 'list'], true) && !tenantOff("announce:{$view}") ? $view : 'card';
-        $this->page = Post::unreadPageFor(auth()->user());
+        $this->page = Post::unreadPageFor(auth()->user(), ids: $this->unreadIds->keys());
     }
 
     public function placeholder(): View
@@ -50,9 +53,10 @@ class Posts extends Component
 
     public function render()
     {
-        return view('livewire.dashboard.tab.posts');
+        return view('livewire.dashboard.tab.posts', ['presenter' => new PostsPresenter()]);
     }
 
+    #[Renderless]
     public function toggleView(string $view): void
     {
         if (!in_array($view, ['card', 'list'], true) || tenantOff("announce:{$view}")) {
@@ -79,19 +83,27 @@ class Posts extends Component
         $post = Post::cachedItem($id);
 
         if (!$post?->isVisibleTo($this->department())) {
-            $this->selectedPost = null;
+            $this->selectedPostId = null;
             return;
         }
 
-        $this->selectedPost = $post;
+        $this->selectedPostId = $id;
 
         $userId = auth()->id();
 
-        if ($userId) {
-            $action->execute($id, $userId);
+        if ($userId && $action->execute($id, $userId) > 0) {
+            unset($this->unreadIds);
         }
 
         $this->dispatch('open-post-panel');
+    }
+
+    #[Computed]
+    public function selectedPost(): ?Post
+    {
+        $post = $this->selectedPostId ? Post::cachedItem($this->selectedPostId) : null;
+
+        return $post?->isVisibleTo($this->department()) ? $post : null;
     }
 
     #[Computed]
@@ -145,10 +157,10 @@ class Posts extends Component
     public function hasMorePosts(): bool
     {
         if ($this->searching()) {
-            return $this->posts()->count() < $this->matching(Post::forViewer())->notPinned()->count();
+            return $this->posts->count() < $this->matching(Post::forViewer())->notPinned()->count();
         }
 
-        return $this->posts()->count() < ModelCacheVersion::remember(
+        return $this->posts->count() < ModelCacheVersion::remember(
             Post::class,
             "non_pinned_count:{$this->department()}",
             now()->addMinutes(15),

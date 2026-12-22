@@ -5,8 +5,10 @@
         ['id' => 'notes', 'icon' => 'info', 'label' => 'نکات'],
     ];
 
+    $tabs = array_map(fn ($t) => $t + ['alpine' => "tab = '{$t['id']}'", 'activeExpr' => "tab === '{$t['id']}'"], $tabs);
+
     $pinRows = [
-        ['icon' => 'keep', 'color' => 'tertiary', 'label' => 'سنجاق‌شده', 'text' => 'در بخش «سنجاق‌شده»، تازه‌ترین اعلانی را می‌بینید که مدیر سنجاق کرده است. این اعلان برچسب «مهم» دارد. اعلان‌های سنجاق‌شدهٔ دیگر در فهرست می‌مانند.'],
+        ['icon' => 'keep', 'color' => 'tertiary', 'label' => 'سنجاق‌شده', 'text' => 'در بخش «سنجاق‌شده»، تازه‌ترین اعلانی را می‌بینید که مدیر سنجاق کرده است. این اعلان برچسب «مهم» دارد. اعلان‌های سنجاق‌شدهٔ قدیمی‌تر در فهرست نمی‌آیند و فقط با جستجو یا پیوند مستقیم در دسترس هستند.'],
         ['icon' => 'feed', 'color' => 'primary', 'label' => 'تازه‌ترین‌ها', 'text' => 'اعلان‌ها از جدیدترین به قدیمی‌ترین مرتب شده‌اند. برای تغییر چیدمان، «نمای کارتی» یا «نمای فهرستی» را انتخاب کنید. در گوشی، این گزینه‌ها در منوی «ابزارهای بیشتر» (آیکون شبکهٔ کوچک) کنار عنوان هستند. «نمایش بیشتر» هر بار تا ' . convertToPersian('3') . ' اعلان دیگر نشان می‌دهد.'],
         ['icon' => 'open_in_full', 'color' => 'secondary', 'label' => 'صفحهٔ جزئیات', 'text' => 'با کلیک روی کارت یا «ادامه مطلب»، یک پنل از کنار باز می‌شود: تصویر بزرگ، عنوان، تاریخ، نویسنده و متن کامل. دکمهٔ بزرگ‌نمایی، تصویر را تمام‌صفحه نشان می‌دهد و با ESC یا کلیک بیرون بسته می‌شود.'],
         ['icon' => 'lock', 'color' => 'error', 'label' => 'دسترسی', 'text' => 'اطلاعیهٔ عمومی را همه می‌بینند. اطلاعیهٔ محدود فقط برای همکاران واحدهای مخاطب نمایش داده می‌شود. اطلاعیهٔ غیرفعال از دسترس کاربران خارج می‌شود.'],
@@ -16,7 +18,7 @@
 
     $readRows = [
         ['icon' => 'new_releases', 'color' => 'primary', 'label' => 'برچسب «جدید»', 'text' => 'اعلانی که کمتر از ' . convertToPersian('30') . ' روز از انتشارش می‌گذرد، برچسب «جدید» می‌گیرد. این برچسب فقط روی کارت‌های تازه است؛ اعلان قدیمی‌تر از ' . convertToPersian('30') . ' روز هیچ برچسبی نمی‌گیرد.'],
-        ['icon' => 'check_circle', 'color' => 'tertiary', 'label' => 'برچسب «دیده شد»', 'text' => 'اعلان خوانده‌نشدهٔ تازه با یک حلقهٔ درخشان دورش مشخص است. به‌محض باز کردن صفحهٔ جزئیات، حلقه برداشته می‌شود، برچسب از «جدید» به «دیده شد» تغییر می‌کند و از شمارش خوانده‌نشده خارج می‌شود.'],
+        ['icon' => 'check_circle', 'color' => 'tertiary', 'label' => 'برچسب «دیده شد»', 'text' => 'اعلان خوانده‌نشدهٔ تازه با پس‌زمینهٔ رنگی مشخص است. به‌محض باز کردن صفحهٔ جزئیات، رنگ برداشته می‌شود، برچسب از «جدید» به «دیده شد» تغییر می‌کند و از شمارش خوانده‌نشده خارج می‌شود.'],
         ['icon' => 'mark_chat_unread', 'color' => 'secondary', 'label' => 'نشانگر منو و اعلان', 'text' => 'با انتشار اطلاعیهٔ تازه، نقطهٔ کنار «اعلانات» روشن می‌شود و اعلان دریافت می‌کنید. بستن اعلان، اطلاعیه را خوانده‌شده نمی‌کند؛ برای ثبت مشاهده، خود اطلاعیه را باز کنید.'],
     ];
 
@@ -31,21 +33,7 @@
 @endphp
 
 <div x-data="{ tab: 'pins' }">
-    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
-        @foreach($tabs as $tab)
-            <button
-                type="button"
-                @click="tab = '{{ $tab['id'] }}'"
-                :class="tab === '{{ $tab['id'] }}'
-                    ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-md'
-                    : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60'"
-                class="flex-1 flex flex-col items-center justify-center gap-0.5 px-1.5 py-2 rounded-xl text-[11px] font-bold transition-all duration-200"
-            >
-                <span class="material-symbols-rounded text-[18px]">{{ $tab['icon'] }}</span>
-                <span class="leading-tight text-center">{{ $tab['label'] }}</span>
-            </button>
-        @endforeach
-    </div>
+    <x-ui.buttons.tab-selector wire:key="posts-legend-tabs" class="!w-full !mb-5 [&>button]:flex-1 [&>button]:justify-center" :tabs="$tabs"/>
 
     <div x-show="tab === 'pins'" x-cloak class="space-y-3">
         @foreach($pinRows as $s)

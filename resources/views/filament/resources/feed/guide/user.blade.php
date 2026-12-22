@@ -81,7 +81,7 @@
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-surface-container-lowest)] border-t border-[var(--md-sys-color-outline-variant)]">
             <p class="text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-2">
                 <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">lightbulb</span>
-                وقتی کاربر جستجو یا دسته فعال می‌کند، صفحه‌بندی غیرفعال می‌شود و همهٔ فیدهای منطبق یک‌جا بارگذاری می‌شوند — خط زمان افقی فقط در حالت بدون فیلتر دسته‌بندی به‌شکل صفحه‌بندی‌شده (۳ فید در هر دسته) کار می‌کند.
+                فهرست عادی ۳ فید ۳ فید بارگذاری می‌شود؛ با جستجو یا انتخاب دسته، نتیجه‌ها ۳۰تایی می‌آیند و با «نمایش بیشتر» ادامه می‌یابند. فیلتر ماه فقط روی فیدهای بارگذاری‌شده کار می‌کند.
             </p>
         </div>
     </div>

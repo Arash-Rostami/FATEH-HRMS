@@ -4,17 +4,12 @@
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-2 2xl:grid-cols-3 gap-4 md:gap-5">
         @if($this->posts->isNotEmpty())
             @foreach($this->posts as $post)
-                @php
-                    $isFresh = $post->isFresh();
-                    $isSeen = $this->seenIds->has($post->id);
-                    $isUnread = $this->unreadIds->has($post->id);
-                    $halo = $isUnread ? 'bg-[color-mix(in_srgb,var(--md-sys-color-primary)_9%,var(--md-sys-color-surface))]!' : '';
-                @endphp
+                @php($row = $presenter->row($post, $this->seenIds, $this->unreadIds, $this->selectedPostId))
                 <article wire:key="post-{{ $post->id }}" data-rf="posts-{{ $post->id }}"
                          x-show="!onlySaved || $store.pinned.isPinned({{ $post->id }}, 'post')"
-                         class="{{ $halo }} group relative flex flex-col bg-[var(--md-sys-color-surface)] rounded-2xl overflow-hidden shadow-sm transition-all duration-300"
+                         class="{{ $row['gridHalo'] }} group relative flex flex-col bg-[var(--md-sys-color-surface)] rounded-2xl overflow-hidden shadow-sm transition-all duration-300"
                 >
-                    <x-ui.card-bar active-expr="{{ $isUnread ? 'true' : 'false' }} || (panelOpen && {{ $this->selectedPost?->id === $post->id ? 'true' : 'false' }})"/>
+                    <x-ui.card-bar active-expr="{{ $row['unreadExpr'] }} || (panelOpen && {{ $row['selectedExpr'] }})"/>
 
                     <div class="relative h-52 overflow-hidden cursor-pointer bg-[var(--md-sys-color-surface-variant)]"
                          wire:click="selectPost({{ $post->id }})">
@@ -31,29 +26,15 @@
                     <div class="p-5 flex flex-col flex-grow">
                         <div class="flex items-center justify-between mb-4">
                             <div class="flex items-center gap-2">
-                                <div
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] shadow-sm transition-all duration-200">
+                                <x-ui.badge variant="secondary" class="shadow-sm">
                                     <span class="text-[11px] font-semibold tracking-wide">اخبار</span>
-                                </div>
+                                </x-ui.badge>
 
-                                @if($isFresh)
-                                    <div @class([
-                                            'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg shadow-sm transition-all duration-200',
-                                            'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]' => $isSeen,
-                                            'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]' => ! $isSeen,
-                                        ])>
-                                        @if($isSeen)
-                                            <span
-                                                class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-tertiary)]">check_circle</span>
-                                            <span
-                                                class="text-[11px] font-semibold tracking-wide text-[var(--md-sys-color-tertiary)]">دیده شد</span>
-                                        @else
-                                            <span
-                                                class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-tertiary)]">new_releases</span>
-                                            <span
-                                                class="text-[11px] font-semibold tracking-wide text-[var(--md-sys-color-tertiary)]">جدید</span>
-                                        @endif
-                                    </div>
+                                @if($row['isFresh'])
+                                    <x-ui.badge :variant="$row['seenVariant']" class="gap-1.5 shadow-sm">
+                                        <span class="material-symbols-rounded text-[14px] text-[var(--md-sys-color-tertiary)]">{{ $row['seenIcon'] }}</span>
+                                        <span class="text-[11px] font-semibold tracking-wide text-[var(--md-sys-color-tertiary)]">{{ $row['seenLabel'] }}</span>
+                                    </x-ui.badge>
                                 @endif
                             </div>
 

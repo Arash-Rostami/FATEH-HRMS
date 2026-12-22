@@ -3,6 +3,7 @@
 namespace Tests\Feature\Livewire\Dashboard;
 
 use App\Livewire\Dashboard\Tab\Posts;
+use App\Livewire\Dashboard\Tab\Presentation\PostsPresenter;
 use App\Models\Department;
 use App\Models\Post;
 use App\Models\Profile;
@@ -234,7 +235,7 @@ class PostsTest extends TestCase
         Livewire::actingAs($user)
             ->test(Posts::class)
             ->call('selectPost', $post->id)
-            ->assertSet('selectedPost.id', $post->id);
+            ->assertSet('selectedPostId', $post->id);
     }
 
     public function test_select_post_dispatches_open_post_panel_event()
@@ -302,6 +303,23 @@ class PostsTest extends TestCase
         $component = Livewire::actingAs($user)->test(Posts::class);
 
         $this->assertContains($old->id, $component->instance()->posts->pluck('id')->all());
+        $this->assertTrue($component->instance()->unreadIds->has($old->id));
+    }
+
+    public function test_opening_an_unread_post_by_link_clears_its_unread_highlight_on_the_same_request(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        Post::query()->delete();
+        $opened = Post::factory()->notPinned()->create(['departments' => null]);
+        $other = Post::factory()->notPinned()->create(['departments' => null]);
+        $this->insertPostNudge($user, $opened->id);
+        $this->insertPostNudge($user, $other->id);
+
+        Livewire::withoutLazyLoading();
+        $component = Livewire::actingAs($user)->test(Posts::class, ['open' => $opened->id]);
+
+        $this->assertFalse($component->instance()->unreadIds->has($opened->id));
+        $this->assertTrue($component->instance()->unreadIds->has($other->id));
     }
 
     public function test_select_post_does_not_mark_read_for_guest()
@@ -313,7 +331,7 @@ class PostsTest extends TestCase
         Livewire::withoutLazyLoading();
         Livewire::test(Posts::class)
             ->call('selectPost', $post->id)
-            ->assertSet('selectedPost.id', $post->id);
+            ->assertSet('selectedPostId', $post->id);
 
         $this->assertNull(
             DB::table('notifications')
@@ -331,8 +349,48 @@ class PostsTest extends TestCase
         Livewire::actingAs($user)
             ->test(Posts::class)
             ->call('selectPost', 999999)
-            ->assertSet('selectedPost', null)
+            ->assertSet('selectedPostId', null)
             ->assertNotDispatched('open-post-panel');
+    }
+
+    public function test_deleting_the_opened_post_does_not_break_the_next_request(): void
+    {
+        $post = Post::factory()->notPinned()->create(['departments' => null]);
+
+        Livewire::withoutLazyLoading();
+        $component = Livewire::test(Posts::class)->call('selectPost', $post->id);
+        $post->delete();
+        Post::factory()->notPinned()->count(3)->create(['departments' => null]);
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $component->call('loadMore')->assertHasNoErrors();
+        $lookups = array_filter(DB::getQueryLog(), fn (array $q) => str_ends_with($q['query'], 'limit 1') && in_array($post->id, $q['bindings'], true));
+        DB::disableQueryLog();
+
+        $this->assertLessThanOrEqual(1, count($lookups));
+        $this->assertNull($component->instance()->selectedPost);
+    }
+
+    public function test_query_budget_per_post_action_stays_at_the_recorded_ceiling(): void
+    {
+        Post::query()->delete();
+        $user = $this->deptViewer('ZZ-PA');
+        $posts = Post::factory()->notPinned()->count(8)->create(['departments' => null]);
+        Post::factory()->pinned()->create(['departments' => null]);
+        $component = null;
+
+        $this->assertQueryBudget(
+            ['mount' => 10,'load_more' => 4, 'toggle_view' => 0, 'select_post' => 7, 'search' => 7],
+            [
+                'mount' => function () use (&$component, $user) {
+                    $component = Livewire::actingAs($user)->test(Posts::class);
+                },
+                'load_more' => function () use (&$component) { $component->call('loadMore'); },
+                'toggle_view' => function () use (&$component) { $component->call('toggleView', 'list'); },
+                'select_post' => function () use (&$component, $posts) { $component->call('selectPost', $posts[0]->id); },
+                'search' => function () use (&$component, $posts) { $component->set('search', $posts[0]->title); },
+            ],
+        );
     }
 
     private function deptViewer(string $code): User
@@ -383,9 +441,9 @@ class PostsTest extends TestCase
 
         $component
             ->call('selectPost', $inactive->id)
-            ->assertSet('selectedPost', null)
+            ->assertSet('selectedPostId', null)
             ->call('selectPost', $foreign->id)
-            ->assertSet('selectedPost', null)
+            ->assertSet('selectedPostId', null)
             ->assertNotDispatched('open-post-panel');
 
         foreach ([$inactive, $foreign] as $post) {
@@ -401,7 +459,7 @@ class PostsTest extends TestCase
         Livewire::withoutLazyLoading();
         Livewire::actingAs($viewer)
             ->test(Posts::class, ['open' => $hidden->id])
-            ->assertSet('selectedPost', null)
+            ->assertSet('selectedPostId', null)
             ->assertNotDispatched('open-post-panel');
     }
 
@@ -551,7 +609,7 @@ class PostsTest extends TestCase
         Livewire::actingAs($user)
             ->test(Posts::class)
             ->call('focusRecord', $post->id)
-            ->assertSet('selectedPost.id', $post->id);
+            ->assertSet('selectedPostId', $post->id);
     }
 
     public function test_mount_with_open_query_param_focuses_record()
@@ -562,7 +620,7 @@ class PostsTest extends TestCase
         Livewire::withoutLazyLoading();
         Livewire::actingAs($user)
             ->test(Posts::class, ['open' => $post->id])
-            ->assertSet('selectedPost.id', $post->id)
+            ->assertSet('selectedPostId', $post->id)
             ->assertDispatched('record-focus');
     }
 
@@ -578,6 +636,20 @@ class PostsTest extends TestCase
         $component->clearFocus();
         $this->assertNull($component->open);
         $this->assertFalse($component->isFocusing());
+    }
+
+    public function test_presenter_row_derives_unread_tint_seen_badge_and_selection(): void
+    {
+        $post = Post::factory()->notPinned()->create();
+        $presenter = new PostsPresenter();
+
+        $unread = $presenter->row($post, collect(), collect([$post->id => 0]), null);
+        $seen = $presenter->row($post, collect([$post->id => 0]), collect(), $post->id);
+
+        $this->assertNotSame('', $unread['gridHalo']);
+        $this->assertStringContainsString('border-s-4!', $unread['listHalo']);
+        $this->assertSame(['true', 'false', 'info'], [$unread['unreadExpr'], $unread['selectedExpr'], $unread['seenVariant']]);
+        $this->assertSame(['', '', 'false', 'true', 'neutral'], [$seen['gridHalo'], $seen['listHalo'], $seen['unreadExpr'], $seen['selectedExpr'], $seen['seenVariant']]);
     }
 
     private function insertPostNudge(User $user, int $postId, bool $read = false): void

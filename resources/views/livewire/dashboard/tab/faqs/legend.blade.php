@@ -5,20 +5,23 @@
         ['id' => 'notes', 'icon' => 'info', 'label' => 'نکات'],
     ];
 
+    $tabs = array_map(fn ($t) => $t + ['alpine' => "tab = '{$t['id']}'", 'activeExpr' => "tab === '{$t['id']}'"], $tabs);
+
     $searchRows = [
         ['icon' => 'search', 'color' => 'primary', 'label' => 'جستجو در پرسش و پاسخ', 'text' => 'بخشی از پرسش یا پاسخ را بنویسید تا موارد مرتبط را ببینید.'],
-        ['icon' => 'sell', 'color' => 'secondary', 'label' => 'فیلتر دسته‌بندی', 'text' => 'با انتخاب دسته، پرسش‌های مرتبط با آن نمایش داده می‌شوند. بخشی از نام دسته نیز برای تطبیق کافی است؛ برای مثال «مال» با «مالی» مطابقت دارد. انتخاب دسته، نمایش تک‌پرسش را لغو می‌کند.'],
+        ['icon' => 'sell', 'color' => 'secondary', 'label' => 'فیلتر دسته‌بندی', 'text' => 'دسته‌ها به‌صورت دکمه نمایش داده می‌شوند؛ با زدن هر دکمه، پرسش‌های همان دسته دیده می‌شوند و «همه» فیلتر دسته را لغو می‌کند. انتخاب دسته، نمایش تک‌پرسش را لغو می‌کند.'],
         ['icon' => 'apartment', 'color' => 'tertiary', 'label' => 'فیلتر واحد', 'text' => 'برای محدودکردن پرسش‌ها، واحد مورد نظر را انتخاب کنید. با نگه‌داشتن نشانگر روی دکمه، نام کامل واحد نمایش داده می‌شود. گزینهٔ «همه» فیلتر واحد را لغو می‌کند.'],
         ['icon' => 'restart_alt', 'color' => 'primary', 'label' => 'حذف فیلترها', 'text' => 'برای برگشتن به فهرست کامل، «حذف فیلترها» را بزنید. عبارت جست‌وجو و فیلترهای دسته و واحد پاک می‌شوند.'],
     ];
 
     $viewRows = [
         ['icon' => 'expand_more', 'color' => 'primary', 'label' => 'باز و بسته شدن', 'text' => 'روی پرسش بزنید تا پاسخ باز شود. با زدن دوباره بسته می‌شود. پیوندهای پاسخ در زبانهٔ جدید مرورگر باز می‌شوند.'],
-        ['icon' => 'center_focus_strong', 'color' => 'tertiary', 'label' => 'نمایش تک‌پرسش', 'text' => 'با انتخاب پرسش از جستجوی سراسری، فقط همان پرسش و پاسخ بازشدهٔ آن نمایش داده می‌شود. برای مشاهدهٔ سایر پرسش‌ها، جستجو یا فیلتر را تغییر دهید.'],
+        ['icon' => 'center_focus_strong', 'color' => 'tertiary', 'label' => 'نمایش تک‌پرسش', 'text' => 'با انتخاب پرسش از جستجوی سراسری، فقط همان یک پرسش و پاسخ بازشدهٔ آن نمایش داده می‌شود. برای دیدن سایر پرسش‌ها، دکمهٔ بستن کنار «نتیجهٔ جستجو» را بزنید، یا جست‌وجو و فیلتر را تغییر دهید.'],
+        ['icon' => 'grid_view', 'color' => 'primary', 'label' => 'نمای کارتی و فهرستی', 'text' => 'در رایانه می‌توانید پرسش‌ها را به‌صورت کارت یا فهرست ببینید و انتخاب شما تا پایان نشست می‌ماند. در گوشی همیشه فهرست نمایش داده می‌شود.'],
         ['icon' => 'bookmark', 'color' => 'secondary', 'label' => 'نشان کردن پرسش', 'text' => 'در بخش پاسخ، «نشان کردن» را بزنید. برای دیدن پرسش‌هایی که نشان کرده‌اید، «فقط نشان‌شده‌ها» را روشن کنید. نشان‌ها در همین مرورگر می‌مانند.'],
         ['icon' => 'content_copy', 'color' => 'tertiary', 'label' => 'کپی پرسش و پاسخ', 'text' => 'در بخش پاسخ، «کپی» را بزنید تا بتوانید متن سادهٔ پرسش و پاسخ را جای دیگری بچسبانید.'],
         ['icon' => 'edit_calendar', 'color' => 'secondary', 'label' => 'برچسب ثبت/به‌روزرسانی', 'text' => 'برچسبِ هر کارت می‌گوید پرسش «ثبت» شده (هرگز ویرایش نشده، با تاریخ ایجاد) یا «به‌روزرسانی» شده (حداقل یک‌بار ویرایش، با تاریخ آخرین ویرایش و رنگ متفاوت).'],
-        ['icon' => 'view_list', 'color' => 'primary', 'label' => 'نمایش بیشتر', 'text' => 'فهرست با ' . convertToPersian('10') . ' پرسش شروع می‌شود و «نمایش بیشتر» هر بار ' . convertToPersian('10') . ' پرسش دیگر نشان می‌دهد. در حالت تمرکز، هر صفحه تا ' . convertToPersian('50') . ' پرسش دارد.'],
+        ['icon' => 'view_list', 'color' => 'primary', 'label' => 'نمایش بیشتر', 'text' => 'فهرست با ' . convertToPersian('10') . ' پرسش شروع می‌شود و «نمایش بیشتر» هر بار ' . convertToPersian('10') . ' پرسش دیگر نشان می‌دهد.'],
     ];
 
     $notes = [
@@ -30,21 +33,7 @@
 @endphp
 
 <div x-data="{ tab: 'search' }">
-    <div class="flex p-1 mb-5 bg-[var(--md-sys-color-surface-variant)]/40 rounded-2xl">
-        @foreach($tabs as $tab)
-            <button
-                type="button"
-                @click="tab = '{{ $tab['id'] }}'"
-                :class="tab === '{{ $tab['id'] }}'
-                    ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-md'
-                    : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]/60'"
-                class="flex-1 flex flex-col items-center justify-center gap-0.5 px-1.5 py-2 rounded-xl text-[11px] font-bold transition-all duration-200"
-            >
-                <span class="material-symbols-rounded text-[18px]">{{ $tab['icon'] }}</span>
-                <span class="leading-tight text-center">{{ $tab['label'] }}</span>
-            </button>
-        @endforeach
-    </div>
+    <x-ui.buttons.tab-selector wire:key="faq-legend-tabs" class="!w-full !mb-5 [&>button]:flex-1 [&>button]:justify-center" :tabs="$tabs"/>
 
     <div x-show="tab === 'search'" x-cloak class="space-y-3">
         @foreach($searchRows as $s)

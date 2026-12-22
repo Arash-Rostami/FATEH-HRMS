@@ -3,7 +3,7 @@ import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest'
 const load = async () => {
     vi.resetModules()
     delete window.__tablePanelAutocloseBound
-    await import('../auto-close.js')
+    await import('../filament-panels.js')
     document.dispatchEvent(new Event('alpine:init'))
 }
 

@@ -6,6 +6,7 @@ use App\Filament\Resources\LinkResource\Exports\LinkExporter;
 use App\Filament\Resources\LinkResource\Pages\{CreateLink, EditLink, ListLinks};
 use App\Filament\Resources\LinkResource\Schemas\{LinkFormPresenter, LinkInfolistPresenter, LinkTablePresenter};
 use App\Models\Link;
+use App\Services\Cache\ModelCacheVersion;
 use App\Traits\Filament\AuthorizesByPermission;
 use App\Traits\Filament\FilamentActions;
 use App\Traits\Filament\FilamentAdminGuide;
@@ -173,6 +174,7 @@ class LinkResource extends Resource
                 LinkTablePresenter::hasSmartRouting(),
             ])
             ->reorderable('sequence')
+            ->afterReordering(fn () => ModelCacheVersion::bump(Link::class))
             ->groups([
                 LinkTablePresenter::typeGroup(),
             ])

@@ -18,7 +18,7 @@ Why: Vazirmatn = modern clean Persian sans, the de-facto standard, full shaping;
 - `tinos/`: Tinos-Regular.ttf, Tinos-Bold.ttf, Tinos-Italic.ttf, Tinos-BoldItalic.ttf, OFL.txt
 - `inter/`: Inter-Regular/Bold/Italic/BoldItalic `.ttf` and `.woff2`, OFL.txt (copy of upstream LICENSE.txt)
 
-Build note (assetPattern.md): `fonts/` is copied verbatim to `public/build/assets/fonts/` and the PWA precache glob includes `*.woff2`, so the 6 woff2 files here (about 0.6 MB) will be precached by the service worker; `.ttf` is not in that glob.
+Build note (assetPattern.md): `fonts/` is copied verbatim to `public/build/assets/fonts/`. The service worker does not precache fonts; they load on demand.
 
 ## mPDF caveat (important)
 

@@ -10,6 +10,7 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Isolate;
 use Livewire\Attributes\Lazy;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 use Livewire\Component;
 
 #[Isolate]
@@ -76,8 +77,15 @@ class Links extends Component
     {
         $view = session('links_view_mode', 'rail');
         $this->view = in_array($view, ['rail', 'launch'], true) && !tenantOff("links:{$view}") ? $view : 'rail';
+
+        if ($this->open && !$this->internalLinksSource->contains('id', $this->open)) {
+            $this->externalLinksSource->contains('id', $this->open)
+                ? $this->mobileSection = 'external'
+                : $this->open = null;
+        }
     }
 
+    #[Renderless]
     public function toggleView(string $view): void
     {
         if (!in_array($view, ['rail', 'launch'], true) || tenantOff("links:{$view}")) {
@@ -86,15 +94,6 @@ class Links extends Component
 
         $this->view = $view;
         session(['links_view_mode' => $view]);
-    }
-
-    public function switchTab(string $tab): void
-    {
-        if (!in_array($tab, ['internal', 'external'], true)) {
-            return;
-        }
-
-        $this->mobileSection = $tab;
     }
 
     public function updatedSearch(): void

@@ -1,5 +1,7 @@
+@php($selectedPost = $this->selectedPost)
+@php($meta = $presenter->details($selectedPost))
 <x-ui.modals.slideover show="panelOpen">
-    @if($this->selectedPost)
+    @if($meta)
         <div
             wire:key="pane-post-details"
             x-data
@@ -11,7 +13,7 @@
             >
                 <img
                     src="{{ $selectedPost->image_url }}"
-                    alt="{{ html_entity_decode(strip_tags($selectedPost->title), ENT_QUOTES | ENT_HTML5, 'UTF-8') }}"
+                    alt="{{ $meta['plainTitle'] }}"
                     class="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
                 >
 
@@ -24,7 +26,7 @@
                     href="{{ $selectedPost->image_url }}"
                     data-type="image"
                     data-fancybox="post-{{ $selectedPost->id }}"
-                    data-caption="{{ html_entity_decode(strip_tags($selectedPost->title), ENT_QUOTES | ENT_HTML5, 'UTF-8') }}"
+                    data-caption="{{ $meta['plainTitle'] }}"
                     class="absolute left-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-black/55 text-white transition-all hover:bg-black/75 sm:left-6 sm:top-6"
                 >
                     <span class="material-symbols-rounded text-[20px]">open_in_full</span>
@@ -32,20 +34,20 @@
 
                 <div class="absolute inset-x-0 bottom-0 z-10 p-4 sm:p-8">
                     <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                        <span class="inline-flex items-center gap-2 rounded-lg bg-[var(--md-sys-color-secondary-container)]/80 px-2.5 py-1 text-xs font-bold text-[var(--md-sys-color-on-secondary-container)]">
+                        <x-ui.badge variant="secondary" class="gap-2">
                             <span class="material-symbols-rounded text-[14px]">new_releases</span>
-                            <span>خبر</span>
-                        </span>
+                            <span class="font-bold">خبر</span>
+                        </x-ui.badge>
 
-                        <span class="inline-flex items-center gap-2 rounded-lg bg-black/45 px-2.5 py-1 text-xs font-medium text-white">
+                        <x-ui.badge variant="overlay" class="gap-2">
                             <span class="material-symbols-rounded text-[14px] text-white/90">calendar_month</span>
-                            <span class="font-medium" dir="rtl">{{ toJalali($selectedPost->created_at, 'j F Y') }}</span>
-                        </span>
+                            <span dir="rtl">{{ toJalali($selectedPost->created_at, 'j F Y') }}</span>
+                        </x-ui.badge>
 
-                        <span class="inline-flex items-center gap-2 rounded-lg bg-black/45 px-2.5 py-1 text-xs font-medium text-white">
+                        <x-ui.badge variant="overlay" class="gap-2">
                             <span class="material-symbols-rounded text-[14px] text-white/90">person</span>
-                            <span>{{ $selectedPost->user?->name ?? 'ادمین سیستم' }}</span>
-                        </span>
+                            <span>{{ $meta['author'] }}</span>
+                        </x-ui.badge>
                     </div>
 
                     <h1 dir="rtl" class="rich-colors mt-3 max-w-4xl text-right text-xl font-black leading-tight tracking-tight text-white drop-shadow-[0_2px_18px_rgba(0,0,0,0.35)] sm:text-4xl">
@@ -64,13 +66,14 @@
                 <div class="flex items-center">
                     <x-ui.modals.popover>
                         <x-slot:trigger>
-                            <button
-                                @click="openShare('{{ addslashes(superClean($selectedPost->title, 200)) }}', '{{ addslashes(superClean($selectedPost->body, 300)) }}')"
-                                class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[var(--md-sys-color-secondary-container)] hover:text-[var(--md-sys-color-on-secondary-container)] group"
+                            <x-ui.buttons.form
+                                variant="neutral"
+                                class="text-sm font-bold"
+                                @click="openShare('{{ $meta['shareTitle'] }}', '{{ $meta['shareBody'] }}')"
                             >
                                 <span class="material-symbols-rounded transition-transform group-hover:scale-110">share</span>
                                 <span>اشتراک‌گذاری</span>
-                            </button>
+                            </x-ui.buttons.form>
                         </x-slot:trigger>
 
                         <x-slot:content>

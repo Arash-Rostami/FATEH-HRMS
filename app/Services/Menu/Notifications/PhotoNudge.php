@@ -8,6 +8,11 @@ use App\Services\Menu\Contracts\MenuNudge;
 
 class PhotoNudge implements MenuNudge
 {
+    public function badgeSuppressesCreate(): bool
+    {
+        return false;
+    }
+
     public function body($subject, User $user): string
     {
         return 'تصویر جدیدی در گالری آپلود شده است.';

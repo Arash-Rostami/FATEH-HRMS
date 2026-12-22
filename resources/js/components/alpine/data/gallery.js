@@ -7,7 +7,6 @@ export default function gallery() {
     return {
         ...monthFilterMixin(PHOTO_SELECTOR),
         activeId: null,
-        loading: false,
         showTimeline: false,
         onlySaved: false,
         view: 'filmstrip',
@@ -17,6 +16,7 @@ export default function gallery() {
         _initTimeout: null,
         _scrollListener: null,
         _scrollRaf: null,
+        _pageScroll: null,
         _morphHook: null,
         _enforce: null,
 
@@ -25,6 +25,7 @@ export default function gallery() {
             this.view = this.$wire.get('view') || 'filmstrip';
             this.watchMonth();
             this.$watch('onlySaved', () => this.$nextTick(() => { this.refreshVisible(); this.updateActiveItem(); }));
+            this.$watch('view', () => this.$nextTick(() => { this.refreshVisible(); this.updateActiveItem(); }));
 
             this._enforce = () => {
                 if (window.innerWidth < MOBILE_BREAKPOINT && this.view !== 'filmstrip') {
@@ -80,6 +81,11 @@ export default function gallery() {
             };
 
             container.addEventListener('scroll', this._scrollListener, { passive: true });
+
+            this._pageScroll = () => {
+                if (window.innerWidth < MOBILE_BREAKPOINT) this._scrollListener?.();
+            };
+            document.addEventListener('scroll', this._pageScroll, { passive: true, capture: true });
         },
 
         updateActiveItem() {
@@ -87,8 +93,9 @@ export default function gallery() {
             const viewport = this.$refs.timeline;
             if (!container || !viewport) return;
 
+            const isPhone = window.innerWidth < MOBILE_BREAKPOINT;
             const viewportRect = viewport.getBoundingClientRect();
-            const referencePoint = viewportRect.right - viewportRect.width * 0.1;
+            const referencePoint = isPhone ? window.innerHeight / 2 : viewportRect.right - viewportRect.width * 0.1;
 
             let closestId = null;
             let minDistance = Infinity;
@@ -97,7 +104,7 @@ export default function gallery() {
             for (let i = 0, len = items.length; i < len; i++) {
                 const item = items[i];
                 const rect = item.getBoundingClientRect();
-                const distance = Math.abs(referencePoint - rect.right);
+                const distance = Math.abs(referencePoint - (isPhone ? rect.top + rect.height / 2 : rect.right));
 
                 if (distance < minDistance) {
                     minDistance = distance;
@@ -107,18 +114,6 @@ export default function gallery() {
 
             if (closestId && this.activeId !== closestId) {
                 this.activeId = closestId;
-            }
-        },
-
-        async loadMore() {
-            if (this.loading) return;
-            this.loading = true;
-            try {
-                await this.$wire.loadMore();
-            } catch (e) {
-                console.error(e);
-            } finally {
-                this.loading = false;
             }
         },
 
@@ -149,9 +144,11 @@ export default function gallery() {
 
         formatDuration(seconds) {
             if (!seconds || !isFinite(seconds)) return '';
-            const m = Math.floor(seconds / 60);
-            const s = Math.floor(seconds % 60);
-            return m + ':' + (s < 10 ? '0' : '') + s;
+            const total = Math.floor(seconds);
+            const h = Math.floor(total / 3600);
+            const m = Math.floor((total % 3600) / 60);
+            const time = `${h ? `${h}:${String(m).padStart(2, '0')}` : m}:${String(total % 60).padStart(2, '0')}`;
+            return time.replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[digit]);
         },
 
         destroy() {
@@ -180,6 +177,11 @@ export default function gallery() {
             if (this._scrollRaf) {
                 window.cancelAnimationFrame(this._scrollRaf);
                 this._scrollRaf = null;
+            }
+
+            if (this._pageScroll) {
+                document.removeEventListener('scroll', this._pageScroll, true);
+                this._pageScroll = null;
             }
 
             const timeline = this.$refs?.timeline;

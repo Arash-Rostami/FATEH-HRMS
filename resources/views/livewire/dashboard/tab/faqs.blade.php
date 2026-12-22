@@ -1,7 +1,7 @@
 <div
     x-data="faq"
     wire:ignore.self
-    @record-focus.window="if ($event.detail.type === 'faqs') { active = $event.detail.id; view = '{{ tenantOff('faq:card') ? 'list' : 'card' }}' }"
+    @record-focus.window="if ($event.detail.type === 'faqs') { active = $event.detail.id; view = '{{ $this->presenter->focusView() }}' }"
 
     class="animate-fade-page relative w-full max-w-[88rem] mx-auto flex flex-col"
     dir="rtl"
@@ -15,7 +15,7 @@
                 ]"/>
                 <x-ui.buttons.title-more guide="faq">
                 <x-slot:actions>
-                <x-ui.buttons.view-toggle module="faq"/>
+                <x-ui.buttons.view-toggle module="faq" action="$island('faqs').toggleView"/>
                 <x-ui.buttons.icon-toggle state="onlySaved" icon="bookmark" title="فقط نشان‌شده‌ها" class="!flex"/>
                 <x-ui.buttons.legend icon="help" title="راهنمای پرسش‌های متداول" @click="$dispatch('open-modal', { name: 'faqs-legend' })"/>
                 </x-slot:actions>
@@ -28,8 +28,8 @@
                     <div x-on:click.stop>
                         @unless(tenantOff('faq:card') || tenantOff('faq:list'))
                             <div class="max-md:hidden">
-                            <x-ui.modals.menu-row icon="grid_view" label="نمای کارتی" role="menuitemradio" checked="view === 'card'" click="if (view !== 'card') { view = 'card'; $wire.toggleView('card') }"/>
-                            <x-ui.modals.menu-row icon="view_list" label="نمای فهرستی" role="menuitemradio" checked="view === 'list'" click="if (view !== 'list') { view = 'list'; $wire.toggleView('list') }"/>
+                            <x-ui.modals.menu-row icon="grid_view" label="نمای کارتی" role="menuitemradio" checked="view === 'card'" click="if (view !== 'card') { view = 'card'; $wire.$island('faqs').toggleView('card') }"/>
+                            <x-ui.modals.menu-row icon="view_list" label="نمای فهرستی" role="menuitemradio" checked="view === 'list'" click="if (view !== 'list') { view = 'list'; $wire.$island('faqs').toggleView('list') }"/>
                             </div>
                         @endunless
                         <x-ui.modals.menu-row icon="bookmark" label="فقط نشان‌شده‌ها" checked="onlySaved" click="onlySaved = !onlySaved"/>
@@ -43,16 +43,16 @@
         <x-ui.modals.dialog name="faqs-legend" title="راهنمای پرسش‌های متداول">
             @include('livewire.dashboard.tab.faqs.legend')
         </x-ui.modals.dialog>
-
-        @include('components.dashboard.header.focus-chip')
     </div>
 
     @include('livewire.dashboard.tab.faqs.filters')
 
     @island(name: 'faqs', always: true)
     @php
-        $presenter = new \App\Livewire\Dashboard\Tab\Presentation\FaqPresenter();
+        $presenter = $this->presenter;
     @endphp
+
+    @include('components.dashboard.header.focus-chip')
 
     <div
         class="py-4 md:py-8 relative bg-[var(--md-sys-color-surface-container-lowest)]">
@@ -65,7 +65,7 @@
 
         <x-ui.saved-empty scope="faq"/>
 
-        @unless(tenantOff('faq:card'))
+        @if($presenter->showsCards($this->view))
             <div wire:key="faq-view-card" x-show="view === 'card'" x-cloak
                  x-transition:enter="transition ease-out duration-300"
                  x-transition:enter-start="opacity-0 translate-y-4"
@@ -79,13 +79,13 @@
                     </div>
                 @endforelse
             </div>
-        @endunless
+        @endif
 
-        <div wire:key="faq-view-list" x-show="view === 'list'"
+        <div wire:key="faq-view-list" x-show="view === 'list' || $wire.view === 'list'"
              x-transition:enter="transition ease-out duration-300"
              x-transition:enter-start="opacity-0 translate-y-4"
              x-transition:enter-end="opacity-100 translate-y-0"
-             class="max-md:!block space-y-3 {{ tenantOff('faq:list') ? 'md:hidden' : '' }}">
+             class="max-md:!block space-y-3 {{ $presenter->listClass() }}">
             @include('livewire.dashboard.tab.faqs.list')
         </div>
 

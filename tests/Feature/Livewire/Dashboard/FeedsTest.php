@@ -185,21 +185,21 @@ class FeedsTest extends TestCase
             ->assertSet('hasMorePages', false);
     }
 
-    public function test_filter_branch_pages_like_the_normal_list(): void
+    public function test_filtered_results_page_by_thirty(): void
     {
         $user = User::factory()->create(['status' => 'active']);
         $this->cleanSlate();
-        $this->createFeedsFor($user, 5);
+        $this->createFeedsFor($user, 32);
 
         Livewire::withoutLazyLoading();
         $component = Livewire::test(Feeds::class)
             ->set('search', 'feed')
             ->assertSet('hasMorePages', true);
 
-        $this->assertCount(3, $component->instance()->feedIds, 'a filtered search loads one page, not every match');
+        $this->assertCount(30, $component->instance()->feedIds, 'a filtered search loads one page of 30, not every match');
 
         $component->call('loadMore');
-        $this->assertCount(5, $component->instance()->feedIds, 'loadMore pages through the filtered baseQuery');
+        $this->assertCount(32, $component->instance()->feedIds, 'loadMore pages through the filtered baseQuery');
     }
 
     public function test_total_feeds_is_cached_under_the_model_cache_version_key(): void

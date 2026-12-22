@@ -373,7 +373,7 @@ class FaqsTest extends TestCase
         $this->assertNotSame($other->id, $list->first()->id);
     }
 
-    public function test_mount_with_open_query_param_increases_per_page_to_at_least_fifty()
+    public function test_mount_with_open_query_param_keeps_the_default_page_size()
     {
         $user = User::factory()->create(['status' => 'active']);
         $faq = FAQ::factory()->create(['user_id' => $user->id, 'department_id' => null, 'category' => 'general']);
@@ -382,7 +382,7 @@ class FaqsTest extends TestCase
             ->actingAs($user)
             ->test(Faqs::class)
             ->assertSet('open', $faq->id)
-            ->assertSet('perPage', 50);
+            ->assertSet('perPage', 10);
     }
 
     public function test_clear_focus_resets_open_and_resets_page()
@@ -464,7 +464,30 @@ class FaqsTest extends TestCase
         Livewire::withoutLazyLoading();
         Livewire::actingAs($user)->test(Faqs::class)
             ->assertSeeHtml('max-md:!block')
-            ->assertSeeHtml('max-md:hidden grid');
+            ->assertDontSeeHtml('wire:key="faq-view-card"')
+            ->call('toggleView', 'card')
+            ->assertSeeHtml('max-md:hidden grid')
+            ->assertSeeHtml('wire:key="faq-view-list"');
+    }
+
+    public function test_filter_chips_stay_on_the_island_and_escape_an_apostrophe_category(): void
+    {
+        $chips = (new FaqPresenter())->categoryChips(["user's guide"]);
+
+        $this->assertSame("\$wire.\$island('faqs').filterByCategory(null)", $chips[0]['alpine']);
+        $this->assertSame("\$wire.\$island('faqs').filterByCategory('user\\u0027s guide')", $chips[1]['alpine']);
+        $this->assertSame("\$wire.selectedCategory === 'user\\u0027s guide'", $chips[1]['activeExpr']);
+    }
+
+    public function test_rows_show_the_cached_department_label_without_loading_relations(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        Department::firstOrCreate(['code' => 'ZZ-FQ'], ['name' => 'ZZ-FQ-NAME', 'description' => 'ZZ-FQ-LABEL']);
+        FAQ::factory()->create(['user_id' => $user->id, 'department_id' => 'ZZ-FQ']);
+
+        $component = Livewire::actingAs($user)->test(Faqs::class)->assertSee('ZZ-FQ-LABEL');
+
+        $this->assertSame([], $component->instance()->faqs->first()->getRelations());
     }
 
     public function test_presenter_builds_the_plain_copy_text(): void
@@ -498,6 +521,28 @@ class FaqsTest extends TestCase
         Livewire::actingAs($user)->test(Faqs::class)->call('toggleView', 'card')
             ->assertSeeHtml('toggle(')
             ->assertSeeHtml('active === ');
+    }
+
+    public function test_query_budget_per_faq_action_stays_at_the_recorded_ceiling(): void
+    {
+        FAQ::query()->delete();
+        $user = User::factory()->create(['status' => 'active']);
+        Department::firstOrCreate(['code' => 'IT'], ['name' => 'IT']);
+        FAQ::factory()->count(12)->create(['user_id' => $user->id, 'department_id' => 'IT', 'category' => 'general']);
+        $component = null;
+
+        $this->assertQueryBudget(
+            ['mount' => 7, 'search' => 1, 'load_more' => 1, 'filter' => 1, 'toggle_view' => 1],
+            [
+                'mount' => function () use (&$component, $user) {
+                    $component = Livewire::actingAs($user)->test(Faqs::class);
+                },
+                'search' => function () use (&$component) { $component->set('search', 'a'); },
+                'load_more' => function () use (&$component) { $component->call('loadMore'); },
+                'filter' => function () use (&$component) { $component->call('filterByCategory', 'general'); },
+                'toggle_view' => function () use (&$component) { $component->call('toggleView', 'card'); },
+            ],
+        );
     }
 
     public function test_search_input_targets_the_faqs_island_and_rows_render_inside_it(): void

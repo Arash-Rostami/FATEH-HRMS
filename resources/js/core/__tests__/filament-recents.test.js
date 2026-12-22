@@ -10,7 +10,7 @@ const config = {
 
 const load = async () => {
     vi.resetModules()
-    return import('../recents.js')
+    return import('../filament-recents.js')
 }
 
 const flushFrames = async () => {

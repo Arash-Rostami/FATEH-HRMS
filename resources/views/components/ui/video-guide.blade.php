@@ -1,8 +1,8 @@
 @use('App\Models\Media')
-@props(['module', 'variant' => 'icon'])
+@props(['module', 'variant' => 'icon', 'mediaId' => null])
 
 @unless(tenantOff('knowledge:media'))
-    @if($mediaId = Media::guideFor($module, auth()->user()))
+    @if($mediaId ??= Media::guideFor($module, auth()->user()))
         @if($variant === 'row')
             <a wire:key="video-guide-row-{{ $module }}" href="{{ route('knowledge', ['tab' => 'media', 'open' => $mediaId]) }}"
                target="_blank" rel="noopener" title="راهنمای ویدیویی" aria-label="راهنمای ویدیویی"

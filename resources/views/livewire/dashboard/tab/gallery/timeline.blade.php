@@ -1,10 +1,8 @@
 @if($this->photos->isNotEmpty())
 <div wire:key="gallery-timeline-list" class="contents">
 
-    <div x-show="month && visibleCount === 0" x-cloak
-         class="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 text-[var(--md-sys-color-on-surface-variant)] pointer-events-none">
-        <span class="material-symbols-rounded text-5xl opacity-40">filter_alt_off</span>
-        <p class="text-sm font-medium opacity-80">موردی در این ماه یافت نشد</p>
+    <div x-show="month && visibleCount === 0 && !(onlySaved && $store.pinned.isEmpty('gallery'))" x-cloak class="absolute inset-0 z-30 pointer-events-none">
+        <x-ui.empty icon="filter_alt_off" title="موردی در این ماه یافت نشد" :fill="true"/>
     </div>
 
     <div
@@ -49,7 +47,7 @@
                     />
 
                     <div class="relative z-20 h-full max-md:h-auto w-full md:scale-[0.9]">
-                        @include('livewire.dashboard.tab.gallery.item', ['photo' => $photo])
+                        @include('livewire.dashboard.tab.gallery.item', ['photo' => $photo, 'priority' => $presenter->fetchPriority($loop->first)])
                     </div>
                 </div>
             @endforeach

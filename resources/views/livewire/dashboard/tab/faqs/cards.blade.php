@@ -1,6 +1,7 @@
 @php
     $badge = $presenter->badge($faq);
-    $questionHtml = renderInline($faq->question ?: 'بدون عنوان', 300);
+    $questionHtml = $presenter->questionHtml($faq);
+    $department = $presenter->department($faq, $this->departments, $this->departmentTooltips);
 @endphp
 
 <div
@@ -24,11 +25,11 @@
 
                 <div class="flex flex-wrap items-center gap-2 text-[11px] opacity-80 text-[var(--md-sys-color-on-surface-variant)]">
                     <span class="px-2 py-0.5 font-medium rounded-lg bg-[var(--md-sys-color-surface-variant)]">{{ $faq->category }}</span>
-                    @if($faq->department)
+                    @if($department)
                         <span class="text-[var(--md-sys-color-outline)]" aria-hidden="true">&#8226;</span>
-                        <span class="flex items-center gap-1" title="{{ $faq->department->tooltipLabel() }}">
+                        <span class="flex items-center gap-1" title="{{ $department['tooltip'] }}">
                             <span class="material-symbols-rounded text-[14px] leading-none" aria-hidden="true">call</span>
-                            {{ $faq->department->displayLabel() }}
+                            {{ $department['label'] }}
                         </span>
                     @endif
                 </div>
@@ -38,7 +39,7 @@
         <div class="flex items-center gap-2 shrink-0 max-ms-auto">
             <span x-show="$store.pinned.isPinned({{ $faq->id }}, 'faq')" x-cloak class="material-symbols-rounded text-[14px] leading-none font-fill text-[var(--md-sys-color-primary)]" aria-hidden="true">bookmark</span>
             <div class="inline-flex items-center gap-1.5 px-2.5 py-1 whitespace-nowrap rounded-lg animate-bubble-in {{ $badge['colorClasses'] }}">
-                <span class="material-symbols-rounded text-[14px] leading-none {{ $badge['isUpdated'] ? 'text-[var(--md-sys-color-secondary)]' : '' }}" aria-hidden="true">{{ $badge['icon'] }}</span>
+                <span class="material-symbols-rounded text-[14px] leading-none {{ $badge['iconClass'] }}" aria-hidden="true">{{ $badge['icon'] }}</span>
                 <span dir="rtl" class="font-sans text-[11px] font-semibold tracking-wide">{{ $badge['label'] }}: {{ $badge['date'] }}</span>
             </div>
             <span class="material-symbols-rounded text-[var(--md-sys-color-on-surface-variant)] transition-transform duration-300"
@@ -67,7 +68,7 @@
                 <div
                     class="max-w-none text-sm leading-7 text-justify prose prose-sm prose-p:text-[var(--md-sys-color-on-surface)] prose-a:text-[var(--md-sys-color-primary)] rich-colors"
                     dir="rtl"
-                    x-html="highlightHtml(@js(str_replace('<a ', "<a target='_blank' class='hover:underline font-medium decoration-[color-mix(in_srgb,var(--md-sys-color-primary)_30%,transparent)] underline-offset-4 hover:decoration-[var(--md-sys-color-primary)] transition-all duration-300' ", $faq->answer)), $wire.search)"
+                    x-html="highlightHtml(@js($presenter->answerHtml($faq, 'hover:underline font-medium decoration-[color-mix(in_srgb,var(--md-sys-color-primary)_30%,transparent)] underline-offset-4 hover:decoration-[var(--md-sys-color-primary)] transition-all duration-300')), $wire.search)"
                 ></div>
             </div>
 

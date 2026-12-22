@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest'
-import '../nav-dock.js'
+import '../filament-dock.js'
 
 function triggerInit() {
     delete window.__navDockBound

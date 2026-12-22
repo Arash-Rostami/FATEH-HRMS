@@ -13,6 +13,7 @@ use App\Models\Task;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\Cache\ModelCacheVersion;
+use App\Services\Menu\PulseService;
 use App\Services\Menu\StateService;
 use App\Services\Messaging\PollDigestService;
 use App\Support\LaunchpadAccessPolicy;
@@ -50,13 +51,6 @@ class TabPresenter
         Cache::forget(self::statsKey());
     }
 
-    public static function forgetTeamPulse(): void
-    {
-        if (Cache::add('home_team_pulse_forgot', true, 5)) {
-            Cache::forget('home_team_pulse');
-        }
-    }
-
     public function teamPulse(): Collection
     {
         return $this->rankedOnlineUsers()->reject(fn(User $u) => $u->id === auth()->id())->values();
@@ -64,11 +58,12 @@ class TabPresenter
 
     public function rankedOnlineUsers(): Collection
     {
-        return ModelCacheVersion::rememberGlobal('home_team_pulse', fn(): Collection =>
+        return ModelCacheVersion::rememberGlobal('home_team_pulse:' . md5(PulseService::presenceStamp()), fn(): Collection =>
             User::visibleOnBoard()
                 ->online()
                 ->whereNotIn('presence', PresenceStatus::unreachableValues())
-                ->with(['profile', 'profile.details' => fn($q) => $q->where('key', 'display_name')])
+                ->select(['id', 'name', 'status', 'presence', 'focus_until', 'last_seen'])
+                ->with(['profile:id,user_id,image,position', 'profile.details' => fn($q) => $q->where('key', 'display_name')])
                 ->withExists(['liveMcpTokens as has_agent' => fn($q) => $q->where('last_used_at', '>', now()->subMinutes(15))])
                 ->get()
                 ->sortBy(fn(User $u) => $u->rank())
@@ -93,7 +88,7 @@ class TabPresenter
                 'key' => 'tickets',
                 'icon' => 'support_agent',
                 'label' => 'تیکت‌های باز من',
-                'value' => Ticket::getOpenTicketCount() + Ticket::getInProgressTicketCount(),
+                'value' => Ticket::getActiveTicketCount(),
                 'nav' => ['type' => 'route', 'name' => 'ths'],
             ],
             [

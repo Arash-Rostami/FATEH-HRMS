@@ -109,6 +109,6 @@ Tenant-scoped brand assets are never hand-written as literal paths like the abov
 
 ## Service Worker Integration
 
-`resources/js/sw.js` (custom `injectManifest`, via `vite-plugin-pwa`) precaches the static-asset tree via `precacheAndRoute(self.__WB_MANIFEST)`; the precache glob is `**/*.{js,css,html,ico,png,svg,woff,woff2}` (set in `vite.config.mjs` `VitePWA.workbox.globPatterns`). There is no runtime-caching route for `build/assets/` — assets are served from the precache on navigation, fall back to network otherwise.
+`resources/js/sw.js` (custom `injectManifest`, via `vite-plugin-pwa`) precaches only `build/assets/*.{js,css}` without `filament-*` (set in `vite.config.mjs` `VitePWA.injectManifest`; scriptPattern §4.2) via `precacheAndRoute(self.__WB_MANIFEST)`. Fonts and images load on demand; do not widen the list.
 
 `VitePWA` carries `manifest: false` (2026-11-17). Without it the plugin wrote a placeholder `manifest.webmanifest` into `public/build/` while `public/sw.js` precached it from the site root: a permanent 404 made every service-worker install fail with `bad-precaching-response`. The app's real manifest is the dynamic `/site.webmanifest` route (`routes/web.php`), not a file; never hand-copy a manifest into `public/`.

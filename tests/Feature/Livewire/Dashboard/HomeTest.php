@@ -23,6 +23,7 @@ use App\Services\Messaging\PollDigestService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportLazyLoading\SupportLazyLoading;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -519,6 +520,86 @@ class HomeTest extends TestCase
         $employeeIndex = $ranked->search(fn(User $u) => $u->id === $employee->id);
 
         $this->assertLessThan($employeeIndex, $managerIndex);
+
+        $member = $ranked->firstWhere('id', $employee->id);
+        $this->assertArrayNotHasKey('password', $member->getAttributes());
+        $this->assertSame($employee->name, $member->casual_name);
+        $this->assertSame(['id', 'user_id', 'image', 'position'], array_keys($member->profile->getAttributes()));
+    }
+
+    public function test_team_pulse_list_is_shared_until_the_presence_stamp_changes()
+    {
+        $colleague = User::factory()->create(['status' => 'active', 'presence' => 'onsite', 'last_seen' => now()]);
+        Cache::flush();
+        $presenter = app(TabPresenter::class);
+        $this->assertTrue($presenter->rankedOnlineUsers()->contains('id', $colleague->id));
+
+        DB::enableQueryLog();
+        $presenter->rankedOnlineUsers();
+        $this->assertSame([], DB::getQueryLog());
+        DB::disableQueryLog();
+
+        $colleague->update(['presence' => 'leave']);
+        $this->assertFalse($presenter->rankedOnlineUsers()->contains('id', $colleague->id));
+    }
+
+    public function test_query_budget_per_home_action_stays_at_the_recorded_ceiling(): void
+    {
+        User::query()->update(['last_seen' => now()->subDay()]);
+        $me = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        User::factory()->count(6)->create(['status' => 'active', 'presence' => 'onsite', 'last_seen' => now()]);
+        $home = null;
+
+        $this->assertQueryBudget(
+            ['mount_cold' => 14, 'stats_changed' => 7, 'presence_changed' => 0, 'open_team' => 0],
+            [
+                '_flush' => function () { Cache::flush(); },
+                'mount_cold' => function () use (&$home, $me) {
+                    Livewire::withoutLazyLoading();
+                    $home = Livewire::actingAs($me)->test(Home::class);
+                },
+                'stats_changed' => function () use (&$home) { $home->call('refreshStats'); },
+                'presence_changed' => function () use (&$home) { $home->call('refreshTeamPulse'); },
+                'open_team' => function () use (&$home) { $home->call('openTeamSearch', 5); },
+            ],
+        );
+    }
+
+    public function test_live_events_redraw_only_their_own_part_until_the_colleague_panel_was_opened()
+    {
+        $me = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $colleague = User::factory()->create(['status' => 'active', 'presence' => 'onsite', 'last_seen' => now()]);
+        $colleague->createToken('agent', ['contact:read'], now()->addDay())->accessToken->forceFill(['last_used_at' => now()])->save();
+        Cache::flush();
+        Livewire::withoutLazyLoading();
+        $home = Livewire::actingAs($me)->test(Home::class);
+
+        $home->call('refreshTeamPulse');
+        $pulse = implode('', $home->effects['islandFragments'] ?? []);
+        $this->assertStringContainsString('home-team-agent-' . $colleague->id, $pulse);
+        $this->assertArrayNotHasKey('html', $home->effects);
+        $this->assertStringContainsString('home-team-pulse-' . $colleague->id, $pulse);
+        $this->assertStringNotContainsString('home-stat-tile-', $pulse);
+
+        $home->call('refreshStats');
+        $stats = implode('', $home->effects['islandFragments'] ?? []);
+        $this->assertArrayNotHasKey('html', $home->effects);
+        $this->assertStringContainsString('home-stat-tile-tickets', $stats);
+        $this->assertStringContainsString('home-team-agent-' . $colleague->id, $stats);
+
+        $home->call('openTeamSearch', 0)->call('refreshTeamPulse');
+        $this->assertArrayHasKey('html', $home->effects);
+    }
+
+    public function test_a_live_event_before_the_lazy_load_still_lets_home_draw_and_update()
+    {
+        $me = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        SupportLazyLoading::$disableWhileTesting = false;
+        $home = Livewire::actingAs($me)->test(Home::class);
+        $this->assertFalse($home->snapshot['memo']['lazyLoaded']);
+
+        $home->call('refreshTeamPulse');
+        $this->assertArrayHasKey('html', $home->effects);
     }
 
     public function test_team_pulse_shows_the_quiet_chip_only_when_nobody_else_is_online()
@@ -612,7 +693,9 @@ class HomeTest extends TestCase
         Cache::flush();
         Livewire::withoutLazyLoading();
         $home = Livewire::actingAs($me)->test(Home::class);
+        $home->assertDontSeeHtml('wire:key="home-team-search-' . app(TabPresenter::class)->teamPulse()->last()->id . '"');
         $home->call('openTeamSearch', 3);
+        $home->assertSeeHtml('wire:key="home-team-search-' . app(TabPresenter::class)->teamPulse()->last()->id . '"');
 
         $fullPulse = app(TabPresenter::class)->teamPulse();
         $expected = $fullPulse->skip(3)->values()->pluck('id')->all();

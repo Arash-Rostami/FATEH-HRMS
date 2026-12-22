@@ -36,6 +36,11 @@ class FAQ extends Model
         return static::cached('categories', fn () => static::query()->whereNotNull('category')->where('category', '!=', '')->distinct()->pluck('category'));
     }
 
+    public static function cachedTotal(): int
+    {
+        return static::cached('total', fn () => static::count());
+    }
+
     public static function cachedCategoryFilter(): array
     {
         return static::cached('category_filter', fn () => static::distinct()->orderBy('category')->pluck('category', 'category')->toArray());

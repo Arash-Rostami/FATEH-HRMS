@@ -2,13 +2,13 @@
     <section wire:key="links-internal" class="relative group/section" x-data="{
             hasOverflow: false,
             checkScroll() {
-                const el = this.$el.querySelector('[data-rail]');
+                const el = this.$root.querySelector('[data-rail]');
                 this.hasOverflow = !!el && el.scrollWidth > el.clientWidth;
             },
-            scrollLeft() { this.$el.querySelector('[data-rail]').scrollBy({ left: -300, behavior: 'smooth' }); },
-            scrollRight() { this.$el.querySelector('[data-rail]').scrollBy({ left: 300, behavior: 'smooth' }); }
+            scrollLeft() { this.$root.querySelector('[data-rail]').scrollBy({ left: -300, behavior: 'smooth' }); },
+            scrollRight() { this.$root.querySelector('[data-rail]').scrollBy({ left: 300, behavior: 'smooth' }); }
         }"
-             x-init="checkScroll()"
+             x-effect="view === 'rail' && {{ $this->internalLinks->count() }} && $nextTick(() => requestAnimationFrame(() => checkScroll()))"
              @resize.window="checkScroll">
 
         {{-- Header --}}
@@ -45,14 +45,12 @@
             @foreach($this->internalLinks as $link)
                 @php
                     $d = $linkPresenter->cardData($link, 'internal', $ip);
-                    $resolved = $d['resolved'];
-                    $internal = $d['internal'];
                     $pickedIcon = $d['pickedIcon'];
                 @endphp
                 <div wire:key="link-{{ $link->id }}" class="relative md:snap-start w-full md:shrink-0 md:w-40 group group/card">
                     <a data-rf="links-{{ $link->id }}"
-                       href="{{ $resolved }}"
-                       target="{{ $internal ? '_self' : '_blank' }}"
+                       href="{{ $d['resolved'] }}"
+                       target="{{ $d['target'] }}"
                        @click="recordClick({{ $d['clickPayload'] }})"
                        @if($link->url_description) title="{{ $link->url_description }}" @endif
                        class="block cursor-pointer focus:outline-none"
@@ -63,13 +61,16 @@
                             {{-- Card Content --}}
                             <div class="absolute inset-0 flex items-center justify-center bg-[var(--md-sys-color-surface-variant)]/30">
                                 @if($link->image)
-                                    <img src="{{ $link->image_url }}"
+                                    <img src="{{ $link->image_url }}" loading="lazy"
                                          alt="{{ $link->image_description ?: $link->url_title }}"
                                          class="w-full h-full object-contain transition-transform duration-700 group-hover/card:scale-110"
                                          onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex');"
                                     >
+                                    <div class="hidden p-4 rounded-2xl bg-[var(--md-sys-color-primary-container)]/50 text-[var(--md-sys-color-primary)]">
+                                        <span class="material-symbols-rounded text-xl leading-none">{{ $d['glyph'] }}</span>
+                                    </div>
                                 @elseif($link->icon)
-                                    <img src="{{ $link->icon_url }}"
+                                    <img src="{{ $link->icon_url }}" loading="lazy"
                                          alt="{{ $link->icon_description ?: $link->url_title }}"
                                          class="w-16 h-16 object-contain transition-transform duration-700 group-hover/card:scale-110"
                                     >
@@ -82,7 +83,7 @@
                                 @else
                                     <div class="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[var(--md-sys-color-primary)]">
                                         <div class="p-4 rounded-2xl bg-[var(--md-sys-color-primary-container)]/50 group-hover/card:bg-[var(--md-sys-color-primary-container)] transition-colors duration-300">
-                                            <span class="material-symbols-rounded text-xl leading-none">link</span>
+                                            <span class="material-symbols-rounded text-xl leading-none">{{ $d['glyph'] }}</span>
                                         </div>
                                     </div>
                                 @endif
@@ -109,22 +110,16 @@
                         @click.stop.prevent
                         x-show="!$store.focus.hideTools"
                         x-cloak
-                        class="absolute top-3 right-3 w-8 h-8 bg-[var(--md-sys-color-surface)]/90 rounded-lg flex items-center justify-center opacity-0 group-hover/card:opacity-100 translate-y-2 group-hover/card:translate-y-0 transition-all duration-300 shadow-sm"
+                        class="absolute top-3 right-3 w-8 h-8 bg-[var(--md-sys-color-surface)]/90 rounded-lg flex items-center justify-center opacity-0 group-hover/card:opacity-100 translate-y-2 group-hover/card:translate-y-0 [@media(hover:none)]:!opacity-100 [@media(hover:none)]:!translate-y-0 transition-all duration-300 shadow-sm"
                     >
-                        <x-ui.buttons.copy :text="$resolved" message="لینک کپی شد" class="!p-0 w-full h-full"/>
+                        <x-ui.buttons.copy :text="$d['resolved']" message="لینک کپی شد" class="!p-0 w-full h-full"/>
                     </div>
                 </div>
             @endforeach
         </div>
     </section>
-@else
-    @if($search !== '')
-        <div wire:key="links-internal-empty-filtered" class="mt-6">
-            <x-ui.empty icon="search_off" title="نتیجه‌ای یافت نشد" description="عبارت جستجو را تغییر دهید." variant="list" />
-        </div>
-    @else
-        <div wire:key="links-internal-empty" class="mt-6">
-            <x-ui.empty icon="link_off" title="هیچ سامانه داخلی تعریف نشده" description="سامانه‌های درون‌سازمانی توسط مدیر تعریف می‌شوند." variant="list" />
-        </div>
-    @endif
+@elseif($empty = $linkPresenter->emptyState('internal', $search, $open))
+    <div wire:key="{{ $empty['key'] }}" class="mt-6">
+        <x-ui.empty :icon="$empty['icon']" :title="$empty['title']" :description="$empty['description']" variant="list" />
+    </div>
 @endif

@@ -7,10 +7,12 @@ use App\Models\Photo;
 use App\Services\Cache\ModelCacheVersion;
 use App\Traits\Livewire\FocusOnRecord;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Isolate;
 use Livewire\Attributes\Lazy;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 use Livewire\Component;
 
 #[Isolate]
@@ -25,60 +27,37 @@ class Gallery extends Component
     #[Locked]
     public string $view = 'filmstrip';
 
-    public ?int $selectedPhotoId = null;
-
+    #[Locked]
     public int $perPage = 5;
+
     public bool $hasMorePages = true;
+
+    private ?Collection $loaded = null;
 
     public function loadInitialPhotos(): void
     {
-        $ids = $this->getBaseQuery()->take($this->perPage + 1)->pluck('id')->toArray();
-
-        $this->hasMorePages = count($ids) > $this->perPage;
-        $this->photoIds = array_slice($ids, 0, $this->perPage);
-
-        if (!empty($this->photoIds) && !$this->selectedPhotoId) {
-            $this->selectedPhotoId = $this->photoIds[0];
-        }
-
-        unset($this->photos);
+        $this->loadPhotos($this->perPage);
     }
 
     public function loadMore(): void
     {
-        if (!$this->hasMorePages) {
-            return;
+        if ($this->hasMorePages) {
+            $this->loadPhotos(count($this->photoIds) + $this->perPage);
         }
-
-        $ids = $this->getBaseQuery()
-            ->skip(count($this->photoIds))
-            ->take($this->perPage + 1)
-            ->pluck('id')
-            ->toArray();
-
-        $this->hasMorePages = count($ids) > $this->perPage;
-
-        $newIds = array_slice($ids, 0, $this->perPage);
-
-        if (empty($newIds)) {
-            return;
-        }
-
-        $this->photoIds = array_values(array_unique(array_merge($this->photoIds, $newIds)));
-        unset($this->photos);
     }
 
     public function mount(): void
     {
-        $view = session('gallery_view_mode', 'filmstrip');
-        $this->view = in_array($view, ['filmstrip', 'wall'], true) && !tenantOff("gallery:{$view}") ? $view : 'filmstrip';
+        $this->view = session('gallery_view_mode') === 'wall' && !tenantOff('gallery:wall') && !preg_match('/Mobi/i', (string) request()->userAgent())
+            ? 'wall'
+            : 'filmstrip';
 
         // FOCUS MODE: when arriving from the command palette with ?open={id},
         // show nothing but that single photo (respecting department visibility).
-        if ($this->open && $this->getBaseQuery()->whereKey($this->open)->exists()) {
+        if ($this->open && $photo = $this->getBaseQuery()->whereKey($this->open)->first()) {
             $this->view = 'filmstrip';
-            $this->photoIds = [$this->open];
-            $this->selectedPhotoId = $this->open;
+            $this->loaded = $photo->newCollection([$photo]);
+            $this->photoIds = [$photo->id];
             $this->hasMorePages = false;
             return;
         }
@@ -87,6 +66,7 @@ class Gallery extends Component
         $this->loadInitialPhotos();
     }
 
+    #[Renderless]
     public function toggleView(string $view): void
     {
         if (!in_array($view, ['filmstrip', 'wall'], true) || tenantOff("gallery:{$view}")) {
@@ -100,13 +80,17 @@ class Gallery extends Component
     #[Computed]
     public function photos()
     {
+        if ($this->loaded !== null) {
+            return $this->loaded;
+        }
+
         if (empty($this->photoIds)) {
             return collect();
         }
 
         $idsString = implode(',', array_map('intval', $this->photoIds));
 
-        return Photo::with('department')
+        return Photo::query()
             ->whereIn('id', $this->photoIds)
             ->orderByRaw("FIELD(id, {$idsString})")
             ->get();
@@ -114,7 +98,12 @@ class Gallery extends Component
 
     public function render()
     {
-        return view('livewire.dashboard.tab.gallery', ['presenter' => new GalleryPresenter()]);
+        $presenter = new GalleryPresenter();
+
+        return view('livewire.dashboard.tab.gallery', [
+            'presenter' => $presenter,
+            'months' => $presenter->months($this->photos, 'event_date'),
+        ]);
     }
 
     public function placeholder(): \Illuminate\View\View
@@ -135,6 +124,17 @@ class Gallery extends Component
         $dept = auth()->user()?->profile?->department_id;
 
         return ModelCacheVersion::remember(Photo::class, "total_count:{$dept}", now()->addMinutes(15), fn () => Photo::forViewer()->count());
+    }
+
+    private function loadPhotos(int $limit): void
+    {
+        $photos = $this->getBaseQuery()->take($limit + 1)->get();
+
+        $this->hasMorePages = $photos->count() > $limit;
+        $this->loaded = $photos->take($limit);
+        $this->photoIds = $this->loaded->modelKeys();
+
+        unset($this->photos);
     }
 
     private function getBaseQuery(): Builder

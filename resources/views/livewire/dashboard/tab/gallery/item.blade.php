@@ -1,10 +1,4 @@
-@php
-    $c = $presenter->collageData($photo);
-    $visibleImages = $c['visibleImages'];
-    $hiddenImages = $c['hiddenImages'];
-    $hiddenImageCount = $c['hiddenImageCount'];
-    $scope = $presenter?->scopeMeta($photo) ?? ['icon' => 'photo_library', 'label' => ''];
-@endphp
+@php($item = $presenter->itemData($photo))
 
 <div
     data-rf="gallery-{{ $photo->id }}"
@@ -24,7 +18,7 @@
                 :style="titleExpanded ? ('max-height:' + $el.scrollHeight + 'px') : 'max-height: 2.4rem'">
                 {{ $photo->title }}
             </h3>
-            @if(mb_strlen($photo->title ?? '') > 40)
+            @if($item['longTitle'])
                 <button type="button" @click="titleExpanded = !titleExpanded" class="text-[var(--md-sys-color-primary)] text-[11px] font-medium flex items-center gap-0.5 select-none rounded-lg px-2 py-0.5 -mx-2 transition-colors duration-200 hover:bg-[var(--md-sys-color-primary-container)]/50">
                     <span class="material-symbols-rounded text-[12px] transition-transform duration-300" :class="titleExpanded ? 'rotate-180' : ''">expand_more</span>
                     <span x-text="titleExpanded ? 'بستن' : 'مشاهده بیشتر'"></span>
@@ -37,9 +31,9 @@
         <div class="flex items-center gap-1 shrink-0">
             <x-ui.buttons.bookmark :id="$photo->id" scope="gallery"/>
             <div
-                title="{{ $scope['label'] }}"
+                title="{{ $item['scope']['label'] }}"
                 class="w-8 h-8 rounded-lg bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] flex items-center justify-center shadow-sm cursor-help">
-                <span class="material-symbols-rounded text-base">{{ $scope['icon'] }}</span>
+                <span class="material-symbols-rounded text-base">{{ $item['scope']['icon'] }}</span>
             </div>
         </div>
     </div>
@@ -47,18 +41,13 @@
     {{-- Collage --}}
     <div
         class="flex-1 relative flex items-center justify-center min-h-[216px] md:min-h-[232px] w-full perspective-1000 py-2">
-        @foreach($visibleImages as $index => $url)
-            @php
-                $cell = $presenter->collageCellData($index, $url);
-                $t = $cell['transform'];
-                $video = $cell['isVideo'];
-            @endphp
-            <a href="{{ $url }}"
-               @if($video) data-type="html5video" @endif
+        @foreach($item['cells'] as $cell)
+            <a href="{{ $cell['url'] }}"
+               @if($cell['isVideo']) data-type="html5video" @endif
                data-fancybox="gallery-{{ $photo->id }}"
-               class="collage-item absolute w-44 h-44 md:w-64 md:h-64 rounded-xl overflow-hidden cursor-pointer {{ $t['z'] }} {{ $t['rotate'] }} {{ $t['hover'] }} bg-[var(--md-sys-color-surface-container-highest)]"
+               class="collage-item absolute w-44 h-44 md:w-64 md:h-64 rounded-xl overflow-hidden cursor-pointer {{ $cell['transform']['z'] }} {{ $cell['transform']['rotate'] }} {{ $cell['transform']['hover'] }} bg-[var(--md-sys-color-surface-container-highest)]"
             >
-                @if($video)
+                @if($cell['isVideo'])
                     <div
                         x-data="{ duration: null }"
                         @mouseenter="galleryPreviewPlay($refs.vid)"
@@ -67,10 +56,11 @@
                     >
                         <video
                             x-ref="vid"
-                            preload="metadata"
+                            preload="none"
+                            :preload="view === 'filmstrip' ? 'metadata' : 'none'"
                             muted
                             playsinline
-                            src="{{ $url }}#t=0.1"
+                            src="{{ $cell['url'] }}#t=0.1"
                             class="w-full h-full object-cover"
                             @loadedmetadata="duration = $el.duration"
                         ></video>
@@ -91,39 +81,38 @@
                         ></span>
                     </div>
                 @else
-                    <img src="{{ $url }}" alt="{{ $photo->title }}" class="w-full h-full object-cover" loading="lazy">
+                    <img src="{{ $cell['url'] }}" alt="{{ $photo->title }}" class="w-full h-full object-cover" loading="lazy" fetchpriority="{{ $priority }}">
                 @endif
             </a>
         @endforeach
 
-        @if($hiddenImageCount > 0)
+        @if($item['hiddenImageCount'] > 0)
             <div
                 class="absolute bottom-4 right-4 z-30 bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] rounded-lg px-3 py-1 text-xs font-bold shadow-lg">
-                +{{ convertToPersian($hiddenImageCount) }}
+                +{{ convertToPersian($item['hiddenImageCount']) }}
             </div>
         @endif
     </div>
 
     {{-- Hidden items for Fancybox --}}
     <div class="hidden">
-        @foreach($hiddenImages as $url)
-            <a href="{{ $url }}"
-               @if(isVideo($url)) data-type="html5video" @endif
+        @foreach($item['hiddenLinks'] as $link)
+            <a href="{{ $link['url'] }}"
+               @if($link['isVideo']) data-type="html5video" @endif
                data-fancybox="gallery-{{ $photo->id }}"></a>
         @endforeach
     </div>
 
-    @if(!empty($photo->description))
-        @php $captionText = $presenter->captionText($photo); @endphp
+    @if($item['caption'] !== null)
         <div class="mt-auto shrink-0 relative z-20 px-4 pb-4 pt-3 border-t border-[var(--md-sys-color-outline-variant)]/20">
             <div class="relative overflow-hidden transition-[max-height] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
                  :style="captionExpanded ? ('max-height:' + $el.scrollHeight + 'px') : 'max-height: 2.6rem'">
-                <p class="text-[var(--md-sys-color-on-surface-variant)] text-xs leading-relaxed font-light opacity-80">{{ $captionText }}</p>
-                @if(mb_strlen($captionText) > 80)
+                <p class="text-[var(--md-sys-color-on-surface-variant)] text-xs leading-relaxed font-light opacity-80">{{ $item['caption'] }}</p>
+                @if($item['longCaption'])
                     <div x-show="!captionExpanded" x-transition.opacity.duration.200ms class="absolute bottom-0 inset-x-0 h-6 pointer-events-none bg-gradient-to-t from-[var(--md-sys-color-surface)] to-transparent"></div>
                 @endif
             </div>
-            @if(mb_strlen($captionText) > 80)
+            @if($item['longCaption'])
                 <button type="button" @click="captionExpanded = !captionExpanded" class="text-[var(--md-sys-color-primary)] text-[11px] font-medium mt-2 flex items-center gap-0.5 select-none rounded-lg px-2 py-0.5 -mx-2 transition-colors duration-200 hover:bg-[var(--md-sys-color-primary-container)]/50">
                     <span class="material-symbols-rounded text-[12px] transition-transform duration-300" :class="captionExpanded ? 'rotate-180' : ''">expand_more</span>
                     <span x-text="captionExpanded ? 'بستن' : 'مشاهده بیشتر'"></span>

@@ -278,7 +278,8 @@ class LinksTest extends TestCase
         Livewire::withoutLazyLoading();
         Livewire::actingAs($user)
             ->test(Links::class)
-            ->assertSee($link->icon_url, false);
+            ->assertSee($link->icon_url, false)
+            ->assertSeeHtml('src="' . $link->icon_url . '" loading="lazy"');
     }
 
     public function test_card_falls_back_to_generic_glyph_when_no_image_or_icon()
@@ -355,16 +356,16 @@ class LinksTest extends TestCase
         $this->assertSame([$int->id], $component->instance()->internalLinks->pluck('id')->all());
     }
 
-    public function test_switch_tab_sets_mobile_section_and_ignores_unknown_value()
+    public function test_mobile_section_switches_in_the_browser_without_a_server_call()
     {
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
 
         Livewire::withoutLazyLoading();
-        Livewire::actingAs($user)->test(Links::class)
-            ->call('switchTab', 'external')
-            ->assertSet('mobileSection', 'external')
-            ->call('switchTab', 'bogus')
-            ->assertSet('mobileSection', 'external');
+        $html = Livewire::actingAs($user)->test(Links::class)->html();
+
+        $this->assertStringContainsString("showSection(&#039;external&#039;)", $html);
+        $this->assertStringNotContainsString("switchTab(&#039;external&#039;)", $html);
+        $this->assertFalse(method_exists(Links::class, 'switchTab'));
     }
 
     public function test_updated_search_clears_open_focus()
@@ -424,6 +425,8 @@ class LinksTest extends TestCase
 
         $this->assertSame('launch', $component->instance()->view);
         $this->assertSame('launch', session('links_view_mode'));
+        $this->assertArrayNotHasKey('html', $component->effects);
+        $this->assertArrayNotHasKey('islandFragments', $component->effects);
     }
 
     public function test_toggle_view_ignores_invalid_value()
@@ -527,5 +530,83 @@ class LinksTest extends TestCase
         $this->assertStringContainsString('placeholder="جستجو در عنوان یا توضیح لینک..."', $html);
         $this->assertStringNotContainsString('setFilter', $html);
         $this->assertStringNotContainsString('x-ref="container"', $html);
+    }
+
+    public function test_open_on_an_external_link_selects_the_external_section_without_a_not_defined_message(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $link = Link::factory()->create(['link' => 'external', 'sequence' => 1]);
+
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs($user)->withQueryParams(['open' => $link->id])->test(Links::class)
+            ->assertSet('mobileSection', 'external')
+            ->assertDontSeeHtml('wire:key="links-internal-empty"')
+            ->set('open', null)
+            ->set('search', 'zz-' . uniqid())
+            ->assertSee('نتیجه‌ای یافت نشد')
+            ->assertDontSee('هیچ سامانه داخلی تعریف نشده');
+    }
+
+    public function test_open_on_a_deleted_link_falls_back_to_the_full_list(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs($user)->withQueryParams(['open' => 999999999])->test(Links::class)
+            ->assertSet('open', null);
+    }
+
+    public function test_addresses_without_a_scheme_are_opened_over_http(): void
+    {
+        $presenter = new LinkPresenter();
+        $cases = [
+            'example.com' => 'http://example.com',
+            '192.168.1.5:8080/app' => 'http://192.168.1.5:8080/app',
+            'intranet:8080' => 'http://intranet:8080',
+            'https://example.com' => 'https://example.com',
+            'tel:118' => 'tel:118',
+            'mailto:a@example.com' => 'mailto:a@example.com',
+            '/inside/path' => '/inside/path',
+            '?tab=x' => '?tab=x',
+        ];
+
+        foreach ($cases as $stored => $expected) {
+            $link = Link::factory()->make(['url' => $stored, 'internal_url' => '', 'extra' => []]);
+
+            $this->assertSame($expected, $presenter->cardData($link, 'external')['resolved']);
+        }
+    }
+
+    public function test_query_budget_per_link_action_stays_at_the_recorded_ceiling(): void
+    {
+        Link::query()->delete();
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Link::factory()->count(6)->create(['link' => 'internal']);
+        $external = Link::factory()->count(6)->create(['link' => 'external']);
+        $component = null;
+
+        $this->assertQueryBudget(
+            ['mount_cold' => 4, 'mount_warm' => 0, 'search_cold' => 3, 'search_warm' => 0, 'toggle_view' => 0, 'open_record' => 0, 'clear_focus' => 0],
+            [
+                '_flush_mount' => function () { Cache::flush(); },
+                'mount_cold' => function () use (&$component, $user) {
+                    Livewire::withoutLazyLoading();
+                    $component = Livewire::actingAs($user)->test(Links::class);
+                },
+                'mount_warm' => function () use (&$component, $user) {
+                    Livewire::withoutLazyLoading();
+                    $component = Livewire::actingAs($user)->test(Links::class);
+                },
+                '_flush_search' => function () { Cache::flush(); },
+                'search_cold' => function () use (&$component) { $component->set('search', 'a'); },
+                'search_warm' => function () use (&$component) { $component->set('search', 'b'); },
+                'toggle_view' => function () use (&$component) { $component->call('toggleView', 'launch'); },
+                'open_record' => function () use (&$component, $user, $external) {
+                    Livewire::withoutLazyLoading();
+                    $component = Livewire::actingAs($user)->withQueryParams(['open' => $external[0]->id])->test(Links::class);
+                },
+                'clear_focus' => function () use (&$component) { $component->call('clearFocus'); },
+            ],
+        );
     }
 }

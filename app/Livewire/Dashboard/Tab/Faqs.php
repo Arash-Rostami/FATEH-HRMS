@@ -24,6 +24,8 @@ class Faqs extends Component
     public string $search = '';
     public ?string $selectedCategory = null;
     public ?string $selectedDepartment = null;
+
+    #[Locked]
     public int $perPage = 10;
 
     #[Locked]
@@ -48,10 +50,15 @@ class Faqs extends Component
     }
 
     #[Computed]
+    public function presenter(): FaqPresenter
+    {
+        return new FaqPresenter();
+    }
+
+    #[Computed]
     public function faqs()
     {
         return FAQ::query()
-            ->with(['department', 'user'])
             ->when(
                 $this->open,
                 // FOCUS MODE: pin the listing to the single record chosen in the command palette.
@@ -62,7 +69,7 @@ class Faqs extends Component
                     ->when($this->selectedDepartment, fn($q, $d) => $q->where('department_id', 'like', "%{$d}%"))
                     ->latest()
             )
-            ->paginate($this->perPage);
+            ->simplePaginate($this->perPage);
     }
 
     public function filterByCategory(?string $category): void
@@ -90,7 +97,6 @@ class Faqs extends Component
         $this->view = in_array($view, ['card', 'list'], true) && !tenantOff("faq:{$view}") ? $view : 'list';
 
         if ($this->open && !tenantOff('faq:card')) {
-            $this->perPage = max($this->perPage, 50);
             $this->view = 'card';
         }
     }
@@ -112,9 +118,7 @@ class Faqs extends Component
 
     public function render()
     {
-        return view('livewire.dashboard.tab.faqs', [
-            'presenter' => new FaqPresenter(),
-        ]);
+        return view('livewire.dashboard.tab.faqs');
     }
 
     public function resetFilters(): void
@@ -127,7 +131,7 @@ class Faqs extends Component
     #[Computed]
     public function totalFaqs(): int
     {
-        return FAQ::count();
+        return FAQ::cachedTotal();
     }
 
     public function updatedSearch(): void

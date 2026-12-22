@@ -3,16 +3,87 @@
 namespace App\Livewire\Dashboard\Tab\Presentation;
 
 use App\Models\FAQ;
+use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 
 class FaqPresenter
 {
+    public function categoryChips(iterable $categories): array
+    {
+        $tabs = [$this->chip('cat-all', null, 'همه', 'selectedCategory', 'filterByCategory')];
+
+        foreach (collect($categories)->values() as $index => $category) {
+            $tabs[] = $this->chip("cat-{$index}", $category, $category, 'selectedCategory', 'filterByCategory');
+        }
+
+        return $tabs;
+    }
+
+    public function departmentChips(array $departments, array $tooltips): array
+    {
+        $tabs = [$this->chip('dep-all', null, 'همه', 'selectedDepartment', 'filterByDepartment')];
+
+        foreach (array_keys($departments) as $index => $code) {
+            $tabs[] = $this->chip("dep-{$index}", (string) $code, $departments[$code], 'selectedDepartment', 'filterByDepartment')
+                + ['description' => $tooltips[$code] ?? ''];
+        }
+
+        return $tabs;
+    }
+
+    public function department(FAQ $faq, array $departments, array $tooltips): ?array
+    {
+        $code = (string) $faq->department_id;
+
+        return isset($departments[$code])
+            ? ['label' => $departments[$code], 'tooltip' => $tooltips[$code] ?? '']
+            : null;
+    }
+
+    public function showsCards(string $view): bool
+    {
+        return $view === 'card' && !tenantOff('faq:card');
+    }
+
+    public function focusView(): string
+    {
+        return tenantOff('faq:card') ? 'list' : 'card';
+    }
+
+    public function listClass(): string
+    {
+        return tenantOff('faq:list') ? 'md:hidden' : '';
+    }
+
+    public function questionHtml(FAQ $faq): string
+    {
+        return renderInline($faq->question ?: 'بدون عنوان', 300);
+    }
+
+    public function answerHtml(FAQ $faq, string $linkClass): string
+    {
+        return str_replace('<a ', "<a target='_blank' class='{$linkClass}' ", (string) $faq->answer);
+    }
+
+    private function chip(string $id, ?string $value, string $label, string $property, string $action): array
+    {
+        $js = Js::from($value);
+
+        return [
+            'id' => $id,
+            'label' => $label,
+            'alpine' => "\$wire.\$island('faqs').{$action}({$js})",
+            'activeExpr' => "\$wire.{$property} === {$js}",
+        ];
+    }
+
     public function badge(FAQ $faq): array
     {
         $isUpdated = $faq->updated_at?->gt($faq->created_at);
 
         return [
             'isUpdated' => $isUpdated,
+            'iconClass' => $isUpdated ? 'text-[var(--md-sys-color-secondary)]' : '',
             'icon' => $isUpdated ? 'edit_calendar' : 'calendar_today',
             'label' => $isUpdated ? 'به‌روزرسانی' : 'ثبت',
             'date' => toJalali($isUpdated ? $faq->updated_at : $faq->created_at, 'j F Y'),

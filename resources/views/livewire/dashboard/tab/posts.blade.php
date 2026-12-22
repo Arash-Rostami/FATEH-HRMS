@@ -7,9 +7,7 @@
 >
     <x-ui.title icon="campaign" title="اعلانات" :count="$this->totalPosts">
         <x-slot:actions>
-            <x-ui.buttons.module-links :tabs="[
-                ['id' => 'feed', 'icon' => 'rss_feed', 'label' => 'اخبار و فیدها', 'condition' => !tenantOff('feed'), 'click' => '$dispatch(\'switch-tab\', { tab: \'feed\' })'],
-            ]"/>
+            <x-ui.buttons.module-links :tabs="$presenter->moduleLinks()"/>
             <x-ui.buttons.title-more guide="announce">
             <x-slot:actions>
             <x-ui.buttons.view-toggle module="announce" />
@@ -78,7 +76,9 @@
         @endunless
 
         @if($this->selectedPost)
-            @include('livewire.dashboard.tab.posts.details')
+            <div wire:key="posts-details" class="contents">
+                @include('livewire.dashboard.tab.posts.details')
+            </div>
         @endif
     </div>
 </div>

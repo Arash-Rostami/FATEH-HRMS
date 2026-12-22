@@ -22,7 +22,7 @@ class LinkFormPresenter
 {
     use FilamentFormDivider;
 
-    private const URL_HOST_REGEX = '/^((?:mailto|tel):[A-Za-z0-9._~:\/?#\[\]@!$&()*+,;=%-]+|[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[A-Za-z0-9._~:\/?#\[\]@!$&()*+,;=%-]+|[A-Za-z0-9][A-Za-z0-9._-]+(:[0-9]{1,5})?([\/?#][A-Za-z0-9._~:\/?#@!$&()*+,;=%-]*)?)$/';
+    private const URL_HOST_REGEX = '/^(?!(?i:javascript|data|vbscript):)((?:mailto|tel):[A-Za-z0-9._~:\/?#\[\]@!$&()*+,;=%-]+|[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[A-Za-z0-9._~:\/?#\[\]@!$&()*+,;=%-]+|[A-Za-z0-9][A-Za-z0-9._-]+(:[0-9]{1,5})?([\/?#][A-Za-z0-9._~:\/?#@!$&()*+,;=%-]*)?)$/';
 
     public static function companyIps(): TagsInput
     {
@@ -124,7 +124,7 @@ class LinkFormPresenter
         return Textarea::make('image_description')
             ->label(__('resources/link/strings.fields.image_description'))
             ->rows(2)
-            ->maxLength(500)
+            ->maxLength(191)
             ->helperText(__('resources/link/strings.hints.image_description'));
     }
 
@@ -133,7 +133,7 @@ class LinkFormPresenter
         return TextInput::make('internal_url')
             ->label(__('resources/link/strings.fields.internal_url'))
             ->rules(['string', 'regex:' . self::URL_HOST_REGEX])
-            ->maxLength(2048)
+            ->maxLength(191)
             ->live(onBlur: true)
             ->helperText(__('resources/link/strings.fields.internal_url_hint'))
             ->rule(self::extraRequiresInternalUrl());
@@ -166,7 +166,7 @@ class LinkFormPresenter
             ->label(__('resources/link/strings.fields.url'))
             ->required()
             ->rules(['string', 'regex:' . self::URL_HOST_REGEX])
-            ->maxLength(2048)
+            ->maxLength(191)
             ->placeholder('//:https')
             ->helperText(__('resources/link/strings.fields.url_hint'));
     }
@@ -176,7 +176,7 @@ class LinkFormPresenter
         return Textarea::make('url_description')
             ->label(__('resources/link/strings.fields.url_description'))
             ->rows(2)
-            ->maxLength(1000)
+            ->maxLength(191)
             ->helperText(__('resources/link/strings.hints.url_description'));
     }
 

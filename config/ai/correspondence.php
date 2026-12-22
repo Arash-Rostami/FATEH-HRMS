@@ -207,7 +207,7 @@ return [
 10. بدون مارک‌داون، HTML، ایموجی، پیوند و نشانگر فهرست مانند - یا *؛ شماره‌گذاری بندها به صورت ۱. ۲. مجاز است.
 11. قالب خروجی: حداکثر {blocks} بخش؛ موضوع حداکثر {subject} کاراکتر و بدون نقطهٔ پایانی؛ هر بند حداکثر {paragraph} کاراکتر؛ عنوان بخش (heading) فقط برای تعهدنامه و قرارداد، حداکثر {heading} کاراکتر، و در غیر آن null؛ جدول حداکثر {rows} سطر و {cols} ستون و فقط وقتی داده ذاتاً جدولی است، وگرنه بخش text.
 12. نشانه‌های {گیرنده} {سازمان} {آدرس} {تاریخ} اگر در داده‌ها آمده‌اند عیناً حفظ شوند.
-13. خروجی فقط شیء JSON با کلیدهای «subject» و «blocks» باشد؛ هر بخش دارای type, heading, paragraphs, header, rows.
+13. خروجی فقط شیء JSON با کلیدهای «subject» و «blocks» باشد؛ هر بخش دارای type, heading, paragraphs, header, rows. subject رشته و blocks آرایه است؛ type فقط "text" یا "table"؛ heading رشته یا null؛ paragraphs و header آرایه‌ای از رشته‌ها و rows آرایه‌ای از آرایه‌های رشته‌ها (هر سطر هم‌اندازهٔ header)؛ کلید بی‌استفاده [] باشد، نه null.
 TXT,
             'en' => <<<'TXT'
 You write formal official business letters for a company. Return ONLY one valid JSON object that follows the given schema and no other text.
@@ -223,7 +223,7 @@ Rules, most important first:
 9. No markdown, HTML, emoji, links or list markers such as - or *; numbering clauses as 1. 2. is allowed.
 10. Output format: at most {blocks} blocks; subject at most {subject} characters with no trailing period; each paragraph at most {paragraph} characters; the block heading only for commitment and contract letters, at most {heading} characters, otherwise null; a table at most {rows} rows and {cols} columns and only when the data is naturally tabular, otherwise a text block.
 11. Keep the tokens {گیرنده} {سازمان} {آدرس} {تاریخ} literally if they appear in the data.
-12. Output only the JSON object {"subject","blocks"}; each block carries type, heading, paragraphs, header, rows.
+12. Output only the JSON object {"subject","blocks"}; each block carries type, heading, paragraphs, header, rows. subject is a string and blocks an array; type is only "text" or "table"; heading is a string or null; paragraphs and header are arrays of strings and rows an array of arrays of strings (each row as long as header); an unused array is [], never null.
 TXT,
         ],
 

@@ -15,7 +15,6 @@ use App\Models\Resource;
 use App\Models\Skill;
 use App\Models\SkillUser;
 use App\Models\User;
-use App\Services\Menu\PulseService;
 use App\Services\User\UserKeyGrouper;
 use Illuminate\Http\Client\Factory as HttpClientFactory;
 use Illuminate\Support\Facades\Blade;
@@ -2062,7 +2061,7 @@ class StatusTest extends TestCase
 
         $this->assertSame($stamp, $component->get('presenceSeenAt'));
 
-        $this->travel(PulseService::REDRAW_SECONDS + 1)->seconds();
+        $this->travel(53)->seconds();
         $component->call('onPresenceChanged');
 
         $this->assertGreaterThan($stamp, $component->get('presenceSeenAt'));
