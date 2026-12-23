@@ -1,4 +1,8 @@
 <x-ui.scroll-panel gap="gap-0" dir="rtl" role="status" aria-label="در حال بارگذاری گالری">
+    @foreach($preload as $url)
+        <link rel="preload" as="image" href="{{ $url }}" fetchpriority="high">
+    @endforeach
+
     <x-ui.title icon="photo_library" title="گالری">
         <x-slot:actions>
             <div class="hidden md:flex items-center gap-2">

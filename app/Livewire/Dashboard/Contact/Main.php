@@ -272,6 +272,7 @@ class Main extends Component
         unset($this->activeContact);
     }
 
+    #[Renderless]
     public function downloadAttachment(int $messageId, int $index): ?Response
     {
         $message = Message::withoutTrashed()->find($messageId);
@@ -601,6 +602,7 @@ class Main extends Component
     }
 
     #[Async]
+    #[Renderless]
     public function markRead(int $userId): void
     {
         app(MarkMessagesAsReadAction::class)->execute($userId, auth()->id());

@@ -50,6 +50,8 @@ class ForwardMessageAction
 
     public function execute(string $sourceType, int $sourceId, string $destinationType, int $destinationId, string $note = ''): Message|ChannelMessage
     {
+        abort_if(tenantOff($destinationType), 403);
+
         $source = $this->source($sourceType, $sourceId);
         $userId = (int) auth()->id();
         $channel = null;

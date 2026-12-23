@@ -9,6 +9,7 @@ use App\Models\Photo;
 use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportLazyLoading\SupportLazyLoading;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -73,6 +74,21 @@ class GalleryTest extends TestCase
                 'clear_focus' => function () use (&$component) { $component->call('clearFocus'); },
             ],
         );
+    }
+
+    public function test_only_mov_links_get_a_playable_format_and_hidden_images_get_a_thumbnail(): void
+    {
+        Photo::query()->delete();
+        Department::firstOrCreate(['code' => 'IT'], ['name' => 'IT']);
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Profile::factory()->create(['user_id' => $user->id, 'department_id' => 'IT']);
+        Photo::factory()->create(['department_id' => 'IT', 'departments' => null, 'path' => ['gallery/a.MOV', 'gallery/b.mp4', 'gallery/c.jpg', 'gallery/d.jpg', 'gallery/e.mov']]);
+
+        $html = Livewire::actingAs($user)->test(Gallery::class)->html();
+
+        $this->assertSame(4, substr_count($html, 'data-html5video-format="video/mp4"'));
+        $this->assertSame(3, substr_count($html, 'data-thumb='));
+        $this->assertMatchesRegularExpression('/data-thumb="[^"]*gallery\/d\.jpg"/', $html);
     }
 
     public function test_wall_shows_a_video_cover_and_marks_every_video_lightbox_link()
@@ -324,7 +340,7 @@ class GalleryTest extends TestCase
         Photo::factory()->count(12)->create(['department_id' => 'IT', 'departments' => null, 'event_date' => '2026-05-01']);
 
         $component = Livewire::actingAs($user)->test(Gallery::class);
-        $component->call('loadMore')->call('loadMore');
+        $component->call('loadMore')->call('loadMore')->call('loadMore');
         $ids = $component->get('photoIds');
 
         $this->assertCount(12, $ids);
@@ -342,14 +358,14 @@ class GalleryTest extends TestCase
 
         Livewire::withoutLazyLoading();
         $component = Livewire::actingAs($user)->test(Gallery::class);
-        $this->assertCount(5, $component->get('photoIds'));
+        $this->assertCount(3, $component->get('photoIds'));
         $this->assertTrue($component->get('hasMorePages'));
 
         $component->call('loadMore');
-        $this->assertCount(10, $component->get('photoIds'));
+        $this->assertCount(6, $component->get('photoIds'));
         $this->assertTrue($component->get('hasMorePages'));
 
-        $component->call('loadMore');
+        $component->call('loadMore')->call('loadMore');
         $this->assertCount(12, $component->get('photoIds'));
 
         $component->call('loadMore');
@@ -381,16 +397,16 @@ class GalleryTest extends TestCase
         Department::firstOrCreate(['code' => 'IT'], ['name' => 'IT']);
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
         Profile::factory()->create(['user_id' => $user->id, 'department_id' => 'IT']);
-        Photo::factory()->count(5)->create(['department_id' => 'IT', 'departments' => null]);
+        Photo::factory()->count(3)->create(['department_id' => 'IT', 'departments' => null]);
 
         Livewire::withoutLazyLoading();
         $component = Livewire::actingAs($user)->test(Gallery::class);
-        $this->assertCount(5, $component->get('photoIds'));
+        $this->assertCount(3, $component->get('photoIds'));
         $this->assertFalse($component->get('hasMorePages'));
 
         $component->call('loadMore');
         $this->assertFalse($component->get('hasMorePages'));
-        $this->assertCount(5, $component->get('photoIds'));
+        $this->assertCount(3, $component->get('photoIds'));
     }
 
     public function test_initial_load_lists_the_newest_photo_first()
@@ -436,7 +452,7 @@ class GalleryTest extends TestCase
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
         Profile::factory()->create(['user_id' => $user->id, 'department_id' => 'IT']);
 
-        Photo::factory()->count(5)->create(['department_id' => 'IT', 'departments' => null, 'event_date' => '2026-01-01']);
+        Photo::factory()->count(3)->create(['department_id' => 'IT', 'departments' => null, 'event_date' => '2026-01-01']);
         $hidden = Photo::factory()->create(['department_id' => 'HR', 'departments' => null, 'event_date' => '2026-02-01']);
 
         $component = Livewire::withQueryParams(['open' => $hidden->id])
@@ -444,7 +460,7 @@ class GalleryTest extends TestCase
             ->test(Gallery::class);
 
         $this->assertNull($component->get('open'));
-        $this->assertCount(5, $component->get('photoIds'));
+        $this->assertCount(3, $component->get('photoIds'));
         $this->assertFalse($component->get('hasMorePages'));
     }
 
@@ -455,14 +471,14 @@ class GalleryTest extends TestCase
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
         Profile::factory()->create(['user_id' => $user->id, 'department_id' => 'IT']);
 
-        Photo::factory()->count(5)->create(['department_id' => 'IT', 'departments' => null, 'event_date' => '2026-01-01']);
+        Photo::factory()->count(3)->create(['department_id' => 'IT', 'departments' => null, 'event_date' => '2026-01-01']);
 
         $component = Livewire::withQueryParams(['open' => 999999])
             ->actingAs($user)
             ->test(Gallery::class);
 
         $this->assertNull($component->get('open'));
-        $this->assertCount(5, $component->get('photoIds'));
+        $this->assertCount(3, $component->get('photoIds'));
         $this->assertFalse($component->get('hasMorePages'));
     }
 
@@ -484,7 +500,7 @@ class GalleryTest extends TestCase
 
         $component->call('clearFocus');
         $this->assertNull($component->get('open'));
-        $this->assertCount(5, $component->get('photoIds'));
+        $this->assertCount(3, $component->get('photoIds'));
         $this->assertTrue($component->get('hasMorePages'));
     }
 
@@ -588,16 +604,42 @@ class GalleryTest extends TestCase
             ->assertSee('>public<', false);
     }
 
+    public function test_skeleton_preloads_only_the_first_visible_card_images(): void
+    {
+        Photo::query()->delete();
+        Department::firstOrCreate(['code' => 'IT'], ['name' => 'IT']);
+        Department::firstOrCreate(['code' => 'HR'], ['name' => 'HR']);
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        Profile::factory()->create(['user_id' => $user->id, 'department_id' => 'IT']);
+        Photo::factory()->create(['department_id' => 'IT', 'departments' => null, 'event_date' => '2026-02-01', 'path' => ['gallery/mine.jpg', 'gallery/clip.mp4']]);
+        Photo::factory()->create(['department_id' => 'HR', 'departments' => null, 'event_date' => '2026-03-01', 'path' => ['gallery/theirs.jpg']]);
+
+        SupportLazyLoading::$disableWhileTesting = false;
+        $html = Livewire::actingAs($user)->test(Gallery::class)->html();
+
+        $this->assertStringContainsString('rel="preload"', $html);
+        $this->assertStringContainsString('gallery/mine.jpg', $html);
+        $this->assertStringNotContainsString('gallery/clip.mp4', $html);
+        $this->assertStringNotContainsString('gallery/theirs.jpg', $html);
+
+        SupportLazyLoading::$disableWhileTesting = false;
+        $focused = Livewire::withQueryParams(['open' => 1])->actingAs($user)->test(Gallery::class)->html();
+
+        $this->assertStringNotContainsString('rel="preload"', $focused);
+    }
+
     public function test_toggle_view_to_wall_sets_view_and_persists_session()
     {
         Department::firstOrCreate(['code' => 'IT'], ['name' => 'IT', 'description' => 'IT']);
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
         Profile::factory()->create(['user_id' => $user->id, 'department_id' => 'IT']);
+        Photo::factory()->count(6)->create(['department_id' => 'IT', 'departments' => null]);
 
         Livewire::withoutLazyLoading();
         $component = Livewire::actingAs($user)->test(Gallery::class)
             ->call('toggleView', 'wall');
 
+        $this->assertCount(5, $component->get('photoIds'));
         $this->assertSame('wall', $component->instance()->view);
         $this->assertSame('wall', session('gallery_view_mode'));
     }

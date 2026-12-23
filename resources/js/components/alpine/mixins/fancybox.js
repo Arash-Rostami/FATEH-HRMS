@@ -42,6 +42,9 @@ function bind(Fancybox, options) {
             destroy: (instance) => { instance._release?.(); },
         },
     });
+    Fancybox.bind(document.documentElement, "[data-calm-lightbox] [data-fancybox]", {
+        Carousel: { Thumbs: { showOnStart: false } },
+    });
     document.addEventListener("livewire:navigating", () => closeAll(Fancybox));
 }
 

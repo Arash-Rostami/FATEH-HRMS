@@ -23,6 +23,7 @@ export default function gallery() {
         init() {
             this._isDestroyed = false;
             this.view = this.$wire.get('view') || 'filmstrip';
+            this.activeId = String(this.$wire.get('photoIds')?.[0] ?? '') || null;
             this.watchMonth();
             this.$watch('onlySaved', () => this.$nextTick(() => { this.refreshVisible(); this.updateActiveItem(); }));
             this.$watch('view', () => this.$nextTick(() => { this.refreshVisible(); this.updateActiveItem(); }));

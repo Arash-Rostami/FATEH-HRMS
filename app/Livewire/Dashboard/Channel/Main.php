@@ -1328,6 +1328,7 @@ class Main extends Component
         return messagingAiQuota('channel');
     }
 
+    #[Renderless]
     public function downloadAttachment(int $messageId, int $index): ?Response
     {
         return app(DownloadChannelAttachmentAction::class)->execute(
@@ -1338,6 +1339,7 @@ class Main extends Component
     }
 
     #[Async]
+    #[Renderless]
     public function markRead(int $channelId): void
     {
         app(MarkChannelReadAction::class)->execute($channelId, auth()->id());

@@ -42,7 +42,8 @@
     <div
         class="flex-1 relative flex items-center justify-center min-h-[216px] md:min-h-[232px] w-full perspective-1000 py-2">
         @foreach($item['cells'] as $cell)
-            <a href="{{ $cell['url'] }}"
+            <a href="{{ $cell['url'] }}" draggable="false"
+               @if(str_ends_with(strtolower($cell['url']), '.mov')) data-html5video-format="video/mp4" @endif
                @if($cell['isVideo']) data-type="html5video" @endif
                data-fancybox="gallery-{{ $photo->id }}"
                class="collage-item absolute w-44 h-44 md:w-64 md:h-64 rounded-xl overflow-hidden cursor-pointer {{ $cell['transform']['z'] }} {{ $cell['transform']['rotate'] }} {{ $cell['transform']['hover'] }} bg-[var(--md-sys-color-surface-container-highest)]"
@@ -81,7 +82,7 @@
                         ></span>
                     </div>
                 @else
-                    <img src="{{ $cell['url'] }}" alt="{{ $photo->title }}" class="w-full h-full object-cover" loading="lazy" fetchpriority="{{ $priority }}">
+                    <img src="{{ $cell['url'] }}" alt="{{ $photo->title }}" class="w-full h-full object-cover" draggable="false" loading="lazy" decoding="async" fetchpriority="{{ $priority }}">
                 @endif
             </a>
         @endforeach
@@ -98,7 +99,8 @@
     <div class="hidden">
         @foreach($item['hiddenLinks'] as $link)
             <a href="{{ $link['url'] }}"
-               @if($link['isVideo']) data-type="html5video" @endif
+               @if(str_ends_with(strtolower($link['url']), '.mov')) data-html5video-format="video/mp4" @endif
+               @if($link['isVideo']) data-type="html5video" @else data-thumb="{{ $link['url'] }}" @endif
                data-fancybox="gallery-{{ $photo->id }}"></a>
         @endforeach
     </div>

@@ -544,7 +544,7 @@ export default function channel() {
             this.cancelPoll();
             this.roomSwap(true);
             this._switchBegin(seq);
-            return this._afterSend().then(() => this._isl().selectChannel(id))
+            return this._afterSend().then(() => seq === selectSeq && this._isl().selectChannel(id))
                 .finally(() => this._switchEnd(seq))
                 .then(() => {
                     if (seq !== selectSeq) return;
@@ -639,6 +639,7 @@ export default function channel() {
             this.cancelPoll();
             this._epochBump();
             if (this.holdDraft('back', ta(), wire)) return;
+            ++selectSeq;
             this.searchMessages = false;
             this.bookmarksOpen = false;
             this.daysOpen = false;
@@ -689,13 +690,13 @@ export default function channel() {
             this.deletingId = null;
             this.openActionsId = null;
 
-            this.$wire.replyTo(id);
-            this.$wire.cancelEdit();
+            this.$wire.composer.replyToId = id;
+            this.cancelEdit();
             this.$nextTick(() => ta()?.focus());
         },
 
         startEdit(id, body) {
-            if (!id) return;
+            if (!id || this._savingEdit || (this.sending && this.isEditing)) return;
             this.replyingTo = null;
             this.deletingId = null;
             this.editingMsgId = id;
@@ -704,7 +705,7 @@ export default function channel() {
             this.resetAiEdit();
 
             this.$wire.cancelReply();
-            return this.$wire.editMessage(id);
+            this.$wire.editingMsg = { id, body: this.editingOriginal };
         },
 
         cancelEdit() {
@@ -727,6 +728,7 @@ export default function channel() {
                 this.toast('متن تغییری نکرده است؛ چیزی برای ذخیره نبود.', 'warning');
                 return this.cancelEdit();
             }
+            if (!body.trim()) return this.toast('متن پیام نباید خالی باشد.', 'warning');
             if (this._overLimit(body)) return;
 
             const wire = this.$wire;

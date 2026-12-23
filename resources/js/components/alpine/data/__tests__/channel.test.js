@@ -370,6 +370,24 @@ describe('channel() island-scoped action wiring — wire-capture correctness', (
         expect(c.sendMessage).toHaveBeenCalledOnce();
     });
 
+    test('backToList cancels a room switch still waiting for a send', async () => {
+        const c = channel();
+        c.$wire = createWireMock({ composer: { attachments: [] } });
+        c.$nextTick = (cb) => cb();
+        c.resetAutoResize = vi.fn();
+        c._repollNow = vi.fn();
+        let settle;
+        c._sendInflight = new Promise((resolve) => { settle = resolve; });
+
+        const switching = c.selectChannel(5);
+        c.backToList();
+        settle();
+        await switching;
+
+        expect(c.$wire._islands.messages.backToList).toHaveBeenCalledOnce();
+        expect(c.$wire._islands.messages.selectChannel).not.toHaveBeenCalled();
+    });
+
     test('backToList asks for a second press before dropping an unsaved inline edit', () => {
         const c = channel();
         c.$wire = createWireMock({ composer: { attachments: [] } });
@@ -413,6 +431,7 @@ describe('channel() island-scoped action wiring — wire-capture correctness', (
         };
 
         c.selectChannel(5);
+        await flush();
         await c.selectChannel(6);
         await flush();
 
@@ -427,20 +446,19 @@ describe('channel() island-scoped action wiring — wire-capture correctness', (
 });
 
 describe('channel() edit flow', () => {
-    test('startEdit populates local edit state and requests the server-authoritative reload', () => {
+    test('startEdit populates local edit state and marks the edit without a request', () => {
         const c = channel();
         c.$wire = createWireMock();
-        const sent = Promise.resolve('done');
-        c.$wire.editMessage = vi.fn(() => sent);
 
-        expect(c.startEdit(7, 'original body')).toBe(sent);
+        c.startEdit(7, 'original body');
 
         expect(c.isEditing).toBe(true);
         expect(c.editingMsgId).toBe(7);
         expect(c.editingBody).toBe('original body');
         expect(c.editingOriginal).toBe('original body');
         expect(c.$wire.cancelReply).toHaveBeenCalledOnce();
-        expect(c.$wire.editMessage).toHaveBeenCalledWith(7);
+        expect(c.$wire.editingMsg).toEqual({ id: 7, body: 'original body' });
+        expect(c.$wire.editMessage).not.toHaveBeenCalled();
     });
 
     test('cancelEdit clears all four edit fields and notifies the server', () => {
@@ -455,6 +473,36 @@ describe('channel() edit flow', () => {
         expect(c.editingBody).toBe('');
         expect(c.editingOriginal).toBe('');
         expect(c.$wire.cancelEdit).toHaveBeenCalledOnce();
+    });
+
+    test('startEdit is ignored while a save is pending, or a send is pending with a box already open', () => {
+        const c = channel();
+        c.$wire = createWireMock();
+
+        c._savingEdit = true;
+        c.startEdit(7, 'a');
+        expect(c.editingMsgId).toBeNull();
+
+        c._savingEdit = false;
+        c.sending = true;
+        c.startEdit(7, 'a');
+        expect(c.editingMsgId).toBe(7);
+
+        c.startEdit(8, 'b');
+        expect(c.editingMsgId).toBe(7);
+    });
+
+    test('saveEdit refuses a blank text and keeps the box open', async () => {
+        const c = channel();
+        c.$wire = createWireMock();
+        Object.assign(c, { isEditing: true, editingMsgId: 7, editingBody: '   ', editingOriginal: 'old' });
+        c.toast = vi.fn();
+
+        await c.saveEdit(7);
+
+        expect(c.$wire.$island).not.toHaveBeenCalled();
+        expect(c.isEditing).toBe(true);
+        expect(c.toast).toHaveBeenCalledOnce();
     });
 
     test('saveEdit on an unchanged body cancels the editor without calling the server', async () => {
@@ -637,7 +685,8 @@ describe('channel() reply/delete/sender-filter state', () => {
         c.startReply(3, 'Ali', 'hello');
 
         expect(c.replyingTo).toEqual({ id: 3, sender: { name: 'Ali' }, body: 'hello' });
-        expect(c.$wire.replyTo).toHaveBeenCalledWith(3);
+        expect(c.$wire.composer.replyToId).toBe(3);
+        expect(c.$wire.replyTo).not.toHaveBeenCalled();
         expect(c.$wire.cancelEdit).toHaveBeenCalledOnce();
         expect(ta.focus).toHaveBeenCalledOnce();
     });

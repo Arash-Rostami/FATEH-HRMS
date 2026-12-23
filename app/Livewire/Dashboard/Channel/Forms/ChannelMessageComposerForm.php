@@ -12,7 +12,7 @@ class ChannelMessageComposerForm extends Form
 
     public array $attachments = [];
 
-    #[Validate('nullable|exists:channel_messages,id')]
+    #[Validate('nullable|exists:channel_messages,id', onUpdate: false)]
     public ?int $replyToId = null;
 
     protected function rules(): array

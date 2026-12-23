@@ -34,6 +34,7 @@ trait ForwardsMessages
     {
         $source = $action->source($this->forwardSourceType(), $messageId);
         $this->reset('forwardDestinationType', 'forwardDestinationId', 'forwardSearch', 'forwardNote', 'forwardLimit');
+        if (tenantOff('contact')) $this->forwardDestinationType = 'channel';
         $this->resetValidation(['forwardDestinationId', 'forwardNote', 'forwardMessage']);
         $this->forwardSourceId = $messageId;
         $this->forwardPreview = [
@@ -71,7 +72,7 @@ trait ForwardsMessages
     #[Computed]
     public function forwardCandidates(): array
     {
-        if (!$this->isForwardOpen) return [];
+        if (!$this->isForwardOpen || tenantOff($this->forwardDestinationType)) return [];
 
         $userId = (int) auth()->id();
         $query = $this->forwardDestinationType === 'contact'

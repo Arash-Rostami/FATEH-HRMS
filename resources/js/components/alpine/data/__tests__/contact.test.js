@@ -373,6 +373,7 @@ describe('contact() island-scoped action wiring — wire-capture correctness', (
         };
 
         c.selectContact(5);
+        await flush();
         await c.selectContact(6);
         await flush();
 
@@ -398,7 +399,8 @@ describe('contact() reply/edit/delete state', () => {
 
         expect(c.replyingTo).toEqual({ id: 3, sender: { name: 'Ali' }, body: 'hello' });
         expect(c.editingMsg).toBeNull();
-        expect(c.$wire.replyTo).toHaveBeenCalledWith(3);
+        expect(c.$wire.composer.replyToId).toBe(3);
+        expect(c.$wire.replyTo).not.toHaveBeenCalled();
         expect(c.$wire.cancelEdit).toHaveBeenCalledOnce();
         expect(ta.focus).toHaveBeenCalledOnce();
     });
@@ -429,7 +431,7 @@ describe('contact() reply/edit/delete state', () => {
 
         expect(c.editingMsg).toEqual({ id: 4, body: 'body text' });
         expect(c.$wire.cancelReply).toHaveBeenCalledOnce();
-        expect(c.$wire.set).toHaveBeenCalledWith('edit.editingBody', 'body text');
+        expect(c.$wire.set).toHaveBeenCalledWith('edit.editingBody', 'body text', false);
     });
 
     test('cancelEdit clears editingMsg and notifies the server', () => {
@@ -956,6 +958,24 @@ describe('contact() _bindViewport — re-binds across conversation switches inst
         c.backToList();
         expect(c.$wire.set).toHaveBeenCalledWith('mobileShowChat', false, false);
         expect(c.editingMsg).toBeNull();
+    });
+
+    test('backToList cancels a room switch still waiting for a send', async () => {
+        const c = contact();
+        c.$wire = createWireMock({ composer: { attachments: [] } });
+        c.$nextTick = (cb) => cb();
+        c.resetAutoResize = vi.fn();
+        c._repollNow = vi.fn();
+        let settle;
+        c._sendInflight = new Promise((resolve) => { settle = resolve; });
+
+        const switching = c.selectContact(5);
+        c.backToList();
+        settle();
+        await switching;
+
+        expect(c.$wire._islands.messages.backToList).toHaveBeenCalledOnce();
+        expect(c.$wire._islands.messages.selectContact).not.toHaveBeenCalled();
     });
 
     test('backToList closes at once when there is no draft and the inline edit is unchanged', () => {

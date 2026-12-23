@@ -30,6 +30,7 @@ use App\Livewire\Dashboard\Channel\Actions\ToggleChannelMessageReactionAction;
 use App\Livewire\Dashboard\Channel\Actions\ToggleChannelPinAction;
 use App\Livewire\Dashboard\Channel\Presentation\ChannelPresenter;
 use App\Livewire\Dashboard\Messaging\Actions\ForwardMessageAction;
+use App\Livewire\Dashboard\Project\TeamChat;
 use App\Livewire\Dashboard\Tab\Actions\SendSmsAction;
 use App\Livewire\Dashboard\Tab\Presentation\TabPresenter;
 use App\Models\Project;
@@ -67,6 +68,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Async;
+use Livewire\Attributes\Renderless;
 use Livewire\Livewire;
 use ReflectionMethod;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -96,6 +98,19 @@ class ChannelTest extends TestCase
         $forwarded = Message::where('sender_id', $me->id)->where('recipient_id', $target->id)->sole();
         $this->assertSame(ForwardMessageAction::HEADING . "\n\nChannel announcement", $forwarded->body);
         $component->assertSet('isForwardOpen', false)->assertDispatched('toast');
+    }
+
+    public function test_forward_opens_on_groups_when_direct_chat_is_switched_off(): void
+    {
+        $me = User::factory()->create(['status' => 'active', 'type' => 'employee']);
+        $channel = Channel::factory()->ownedBy($me)->create();
+        $source = ChannelMessage::create(['channel_id' => $channel->id, 'sender_id' => $me->id, 'body' => 'Announcement']);
+        config(['app.off' => ['contact']]);
+
+        Livewire::actingAs($me)->test(Main::class)
+            ->call('selectChannel', $channel->id)
+            ->call('openForward', $source->id)
+            ->assertSet('forwardDestinationType', 'channel');
     }
 
     public function test_forward_picker_only_lists_other_joined_channels_and_rechecks_membership_before_sending(): void
@@ -3067,6 +3082,18 @@ class ChannelTest extends TestCase
         Cache::forget("typing:ch:{$channel->id}");
     }
 
+    public function test_mark_read_and_download_never_redraw_and_the_search_chip_hides_in_the_browser(): void
+    {
+        foreach (['markRead', 'downloadAttachment'] as $method) {
+            $this->assertCount(1, (new ReflectionMethod(Main::class, $method))->getAttributes(Renderless::class), $method);
+        }
+
+        $this->assertCount(1, (new ReflectionMethod(TeamChat::class, 'downloadAttachment'))->getAttributes(Renderless::class));
+
+        Livewire::actingAs(User::factory()->create(['status' => 'active']))->test(Main::class)
+            ->assertSeeHtml('wire:key="channel-focus-chip" class="contents" x-show="$wire.open"');
+    }
+
     public function test_ping_typing_is_async_so_it_never_queues_behind_a_reply(): void
     {
         $this->assertCount(1, (new ReflectionMethod(Main::class, 'pingTyping'))->getAttributes(Async::class));
@@ -3977,6 +4004,24 @@ class ChannelTest extends TestCase
         Http::assertSent(fn ($request) => !str_contains($request['messages'][1]['content'], 'QUESTION:') && !str_contains($request['messages'][1]['content'], 'leftover'));
     }
 
+    public function test_channel_assistant_refuses_without_charging_when_every_shared_slot_is_taken(): void
+    {
+        [$member, $channel] = $this->aiMember();
+        Http::fake(['*' => Http::response($this->aiReply('ok'))]);
+        config(['ai.channel.slots' => 1, 'ai.channel.cooldown' => 0]);
+        $component = Livewire::actingAs($member)->test(Main::class)->call('selectChannel', $channel->id);
+
+        $slot = Cache::lock('channel:ai:slots1', 60);
+        $this->assertTrue($slot->get());
+        $component->call('askAi', 'day')->assertReturned(fn (array $r) => $r['error'] === 'busy' && $r['soft'] === true);
+        $this->assertSame(0, Channel::quotaUsed($member->id));
+        Http::assertNothingSent();
+        $slot->release();
+
+        $component->call('askAi', 'day')->assertReturned(fn (array $r) => $r['answer'] === 'ok');
+        $component->call('askAi', 'day')->assertReturned(fn (array $r) => $r['answer'] === 'ok');
+    }
+
     public function test_channel_assistant_puts_every_bullet_on_its_own_line_even_when_the_model_runs_them_together(): void
     {
         [$member, $channel] = $this->aiMember();
@@ -4352,5 +4397,28 @@ class ChannelTest extends TestCase
 
         Http::assertNothingSent();
         $this->assertSame(0, ChannelMessage::quotaUsed($member->id));
+    }
+
+    public function test_query_budget_per_channel_action_stays_at_the_recorded_ceiling(): void
+    {
+        [$owner, $channel, $ids] = $this->anchorChannel(40);
+        $peer = User::factory()->create(['status' => 'active']);
+        $channel->memberUsers()->attach($peer->id);
+        $component = null;
+
+        $this->assertQueryBudget(
+            ['mount' => 13, 'open_room' => 8, 'idle_tick' => 3, 'load_older' => 2, 'mark_read' => 4, 'send' => 6],
+            [
+                'mount' => function () use (&$component, $owner) { $component = Livewire::actingAs($owner)->test(Main::class); },
+                'open_room' => function () use (&$component, $channel) { $component->call('selectChannel', $channel->id); },
+                '_prime_stamp' => function () use (&$component) { $component->call('refreshActive'); },
+                'idle_tick' => function () use (&$component) { $component->call('pollDigest')->call('refreshActive'); },
+                'load_older' => function () use (&$component) { $component->call('loadOlder'); },
+                '_incoming' => function () use ($channel, $peer) { ChannelMessage::create(['channel_id' => $channel->id, 'sender_id' => $peer->id, 'body' => 'new']); },
+                'mark_read' => function () use (&$component, $channel) { $component->call('markRead', $channel->id); },
+                '_type' => function () use (&$component) { $component->set('composer.body', 'hi'); },
+                'send' => function () use (&$component) { $component->call('send'); },
+            ],
+        );
     }
 }

@@ -44,7 +44,9 @@
 
         @include('livewire.dashboard.messaging.legends')
 
-        @include('components.dashboard.header.focus-chip')
+        <div wire:key="channel-focus-chip" class="contents" x-show="$wire.open">
+            @include('components.dashboard.header.focus-chip')
+        </div>
 
         <x-ui.modals.max-backdrop/>
         @include('livewire.dashboard.channel.manage-members')

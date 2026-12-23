@@ -12,7 +12,7 @@ class MessageComposerForm extends Form
 
     public array $attachments = [];
 
-    #[Validate('nullable|exists:messages,id')]
+    #[Validate('nullable|exists:messages,id', onUpdate: false)]
     public ?int $replyToId = null;
 
     protected function rules(): array

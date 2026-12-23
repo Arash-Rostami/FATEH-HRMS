@@ -17,6 +17,7 @@ use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Symfony\Component\HttpFoundation\Response;
@@ -237,6 +238,7 @@ class TeamChat extends Component
         $this->chatComposer->attachments = array_values($attachments);
     }
 
+    #[Renderless]
     public function downloadAttachment(int $messageId, int $index): ?Response
     {
         return app(DownloadChannelAttachmentAction::class)->execute(

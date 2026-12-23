@@ -1,5 +1,6 @@
 <x-ui.scroll-panel
     x-data="gallery()"
+    data-calm-lightbox
     ax-load="visible"
     class="animate-fade-page"
     gap="gap-0"

@@ -343,7 +343,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             this.cancelPoll();
             this.roomSwap(true);
             this._switchBegin(seq);
-            return this._afterSend().then(() => this._isl().selectContact(id))
+            return this._afterSend().then(() => seq === selectSeq && this._isl().selectContact(id))
                 .finally(() => this._switchEnd(seq))
                 .then(() => {
                     if (seq !== selectSeq) return;
@@ -371,6 +371,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             this.cancelPoll();
             this._epochBump();
             if (this.holdDraft('back', ta(), wire)) return;
+            ++selectSeq;
             this.searchMessages = false;
             this.bookmarksOpen = false;
             this.daysOpen = false;
@@ -393,7 +394,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             this.quoteChip.visible = false;
             this.openActionsId = null;
 
-            this.$wire.replyTo(id)?.catch?.(() => {});
+            this.$wire.composer.replyToId = id;
             this.$wire.cancelEdit()?.catch?.(() => {});
             this.$nextTick(() => ta()?.focus());
         },
@@ -439,7 +440,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             this.resetAiEdit();
 
             this.$wire.cancelReply();
-            this.$wire.set('edit.editingBody', body);
+            this.$wire.set('edit.editingBody', body, false);
         },
 
         cancelEdit() {

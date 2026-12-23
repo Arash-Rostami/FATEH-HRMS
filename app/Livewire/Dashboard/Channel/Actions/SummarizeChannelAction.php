@@ -66,7 +66,8 @@ class SummarizeChannelAction
             return $this->result('', 'question', $userId);
         }
 
-        $lock = Cache::lock("channel:ai:busy:{$userId}", 3 * ((int) AiClient::setting('channel', 'timeout') + (int) AiClient::setting('channel', 'connect_timeout')));
+        $ttl = 3 * ((int) AiClient::setting('channel', 'timeout') + (int) AiClient::setting('channel', 'connect_timeout'));
+        $lock = Cache::lock("channel:ai:busy:{$userId}", $ttl);
 
         $cooldown = "channel:ai:cooldown:{$userId}";
 
@@ -82,7 +83,14 @@ class SummarizeChannelAction
                 return $this->result('', 'busy', $userId);
             }
 
-            return $this->generate($channelId, $userId, $config, $mode === 'ask' ? $question : '');
+            return Cache::funnel('channel:ai:slots')
+                ->limit((int) config('ai.channel.slots', 3))
+                ->releaseAfter($ttl)
+                ->block(0)
+                ->then(
+                    fn () => $this->generate($channelId, $userId, $config, $mode === 'ask' ? $question : ''),
+                    fn () => $this->result('', 'busy', $userId),
+                );
         } finally {
             if ($this->called) {
                 Cache::put($cooldown, 1, (int) AiClient::setting('channel', 'cooldown'));

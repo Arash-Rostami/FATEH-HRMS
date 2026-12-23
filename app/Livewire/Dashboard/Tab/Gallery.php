@@ -12,7 +12,6 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Isolate;
 use Livewire\Attributes\Lazy;
 use Livewire\Attributes\Locked;
-use Livewire\Attributes\Renderless;
 use Livewire\Component;
 
 #[Isolate]
@@ -28,7 +27,7 @@ class Gallery extends Component
     public string $view = 'filmstrip';
 
     #[Locked]
-    public int $perPage = 5;
+    public int $perPage = 3;
 
     public bool $hasMorePages = true;
 
@@ -36,13 +35,13 @@ class Gallery extends Component
 
     public function loadInitialPhotos(): void
     {
-        $this->loadPhotos($this->perPage);
+        $this->loadPhotos($this->pageSize());
     }
 
     public function loadMore(): void
     {
         if ($this->hasMorePages) {
-            $this->loadPhotos(count($this->photoIds) + $this->perPage);
+            $this->loadPhotos(count($this->photoIds) + $this->pageSize());
         }
     }
 
@@ -66,7 +65,6 @@ class Gallery extends Component
         $this->loadInitialPhotos();
     }
 
-    #[Renderless]
     public function toggleView(string $view): void
     {
         if (!in_array($view, ['filmstrip', 'wall'], true) || tenantOff("gallery:{$view}")) {
@@ -75,6 +73,14 @@ class Gallery extends Component
 
         $this->view = $view;
         session(['gallery_view_mode' => $view]);
+
+        if ($view === 'wall' && $this->hasMorePages && count($this->photoIds) < $this->pageSize()) {
+            $this->loadPhotos($this->pageSize());
+
+            return;
+        }
+
+        $this->skipRender();
     }
 
     #[Computed]
@@ -108,7 +114,9 @@ class Gallery extends Component
 
     public function placeholder(): \Illuminate\View\View
     {
-        return view('livewire.dashboard.tab.gallery.placeholder');
+        return view('livewire.dashboard.tab.gallery.placeholder', [
+            'preload' => $this->focusQueryParam('open') ? [] : $this->firstCardImages(),
+        ]);
     }
 
     /** Called by FocusOnRecord::clearFocus() when the user taps "show all". */
@@ -135,6 +143,20 @@ class Gallery extends Component
         $this->photoIds = $this->loaded->modelKeys();
 
         unset($this->photos);
+    }
+
+    private function firstCardImages(): array
+    {
+        $dept = auth()->user()?->profile?->department_id;
+
+        $urls = ModelCacheVersion::remember(Photo::class, "first_card:{$dept}", now()->addMinutes(15), fn () => $this->getBaseQuery()->first()?->image_urls ?? []);
+
+        return array_filter(array_slice($urls, 0, session('gallery_view_mode') === 'wall' ? 1 : 3), fn ($url) => !isVideo($url));
+    }
+
+    private function pageSize(): int
+    {
+        return $this->view === 'wall' ? 5 : $this->perPage;
     }
 
     private function getBaseQuery(): Builder

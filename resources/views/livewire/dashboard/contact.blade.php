@@ -48,7 +48,9 @@
 
         @include('livewire.dashboard.messaging.legends')
 
-        @include('components.dashboard.header.focus-chip')
+        <div wire:key="contact-focus-chip" class="contents" x-show="$wire.open">
+            @include('components.dashboard.header.focus-chip')
+        </div>
 
         <x-ui.modals.max-backdrop/>
         <div class="chat-widget flex-1 min-h-0" :class="{ 'max-widget': max || maxLeaving, 'max-widget-leaving': maxLeaving }">

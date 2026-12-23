@@ -17,6 +17,7 @@ use App\Livewire\Dashboard\Contact\Main;
 use App\Livewire\Dashboard\Contact\Presentation\ContactPresenter;
 use App\Livewire\Dashboard\Messaging\Actions\ForwardMessageAction;
 use App\Livewire\Dashboard\Tab\Actions\SendSmsAction;
+use App\Models\Channel;
 use App\Models\Message;
 use App\Models\NotifyLog;
 use App\Models\Profile;
@@ -38,6 +39,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Async;
+use Livewire\Attributes\Renderless;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use ReflectionMethod;
@@ -81,6 +83,25 @@ class ContactTest extends TestCase
 
         $component->call('forwardMessage');
         $this->assertSame(1, Message::where('sender_id', $me->id)->where('recipient_id', $target->id)->count());
+    }
+
+    public function test_forwarding_into_a_switched_off_module_lists_nothing_and_is_refused(): void
+    {
+        [$me, $peer] = User::factory()->count(2)->create(['status' => 'active', 'type' => 'employee'])->all();
+        $source = Message::create(['sender_id' => $peer->id, 'recipient_id' => $me->id, 'body' => 'Request']);
+        $channel = Channel::factory()->ownedBy($me)->create();
+        config(['app.off' => ['channel']]);
+
+        $component = Livewire::actingAs($me)->test(Main::class)
+            ->call('openForward', $source->id)
+            ->call('setForwardDestinationType', 'channel');
+        $this->assertSame([], $component->instance()->forwardCandidates);
+
+        $component->set('forwardDestinationId', $channel->id)
+            ->set('forwardDestinationType', 'channel')
+            ->call('forwardMessage')
+            ->assertHasErrors('forwardMessage');
+        $this->assertDatabaseMissing('channel_messages', ['channel_id' => $channel->id]);
     }
 
     public function test_forward_destination_is_required_and_search_clears_an_existing_selection(): void
@@ -155,6 +176,16 @@ class ContactTest extends TestCase
         $peer->update(['status' => 'inactive']);
         $component->call('undoDelete');
         $this->assertNotNull(Message::withTrashed()->find($message->id)->deleted_at);
+    }
+
+    public function test_mark_read_and_download_never_redraw_and_the_search_chip_hides_in_the_browser(): void
+    {
+        foreach (['markRead', 'downloadAttachment'] as $method) {
+            $this->assertCount(1, (new ReflectionMethod(Main::class, $method))->getAttributes(Renderless::class), $method);
+        }
+
+        Livewire::actingAs(User::factory()->create(['status' => 'active']))->test(Main::class)
+            ->assertSeeHtml('wire:key="contact-focus-chip" class="contents" x-show="$wire.open"');
     }
 
     public function test_only_the_recipient_download_marks_a_file_seen_once(): void
@@ -2946,5 +2977,27 @@ class ContactTest extends TestCase
 
         Http::assertNothingSent();
         $this->assertSame(Message::quotaCap(), Message::quotaUsed($me->id));
+    }
+
+    public function test_query_budget_per_contact_action_stays_at_the_recorded_ceiling(): void
+    {
+        [$me, $peer, $ids] = $this->anchorThread(40);
+        $component = null;
+
+        $this->assertQueryBudget(
+            ['mount' => 10, 'open_room' => 9, 'idle_tick' => 2, 'load_older' => 2, 'mark_read' => 1, 'send' => 8],
+            [
+                'mount' => function () use (&$component, $me) { $component = Livewire::actingAs($me)->test(Main::class); },
+                'open_room' => function () use (&$component, $peer) { $component->call('selectContact', $peer->id); },
+                '_prime_stamp' => function () use (&$component) { $component->call('refreshActive'); },
+                'idle_tick' => function () use (&$component) { $component->call('pollDigest')->call('refreshActive'); },
+                'load_older' => function () use (&$component) { $component->call('loadMoreMessages'); },
+                '_incoming' => function () use ($me, $peer) { Message::create(['sender_id' => $peer->id, 'recipient_id' => $me->id, 'body' => 'new']); },
+                'mark_read' => function () use (&$component, $peer) { $component->call('markRead', $peer->id); },
+                '_reply' => function () use (&$component, $ids) { $component->set('composer.replyToId', $ids[38]); },
+                '_type' => function () use (&$component) { $component->set('composer.body', 'hi'); },
+                'send' => function () use (&$component) { $component->call('send'); },
+            ],
+        );
     }
 }
