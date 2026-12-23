@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasDepartment;
 use App\Models\Concerns\HasUser;
-use App\Services\Cache\ModelCacheVersion;
+use App\Models\Concerns\Hooks\HasReviewHooks;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,13 +14,8 @@ class Review extends Model
 {
     use HasDepartment,
         HasUser,
-        HasFactory;
-
-    protected static function booted(): void
-    {
-        static::saved(fn () => ModelCacheVersion::bump(Suggestion::class));
-        static::deleted(fn () => ModelCacheVersion::bump(Suggestion::class));
-    }
+        HasFactory,
+        HasReviewHooks;
 
     public const FEEDBACKS = [
         'agree' => 'موافق',

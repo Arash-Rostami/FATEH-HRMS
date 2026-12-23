@@ -1,7 +1,17 @@
-# Module locks and the position lock (admin panel)
+# Module locks and the position lock
+
+## Rules
+
+- The user panel is never locked. This gate is admin only.
+- No row means open. Any row means locked. Any set slot's code unlocks. An empty master slot does not open the module.
+- Codes are only ever hashed. Never show, log, cache, or put a code in the session.
+- Holders bypass locks. A holder manages only their own slot. A developer manages all.
+- Do not mention the manager page, the credentials card, or these rules in a user legend or a release note.
+- Open the heading below for the slot, record lock, or position rule you are changing.
+
+## Story
 
 An extra gate on top of `Permission`: a holder sets a secret code per admin module; an ordinary admin must enter any valid code once per session. The user panel is never locked.
-## Rules
 - Table `locks` (`database/migrations/migrated/2026_11_12_000001_create_locks_table.php`): `lockable_type` = module key (`AuthorizesByPermission::moduleKey()`, e.g. `contact`), `lockable_id` 0 = whole module, > 0 = one record of `Lock::RECORD_MODULES` (`channel` today), `slot` = `master` (developer) / `ceo` / `chairman` / `owner` (per-record only, set by the record's owner), `secret_hash` (bcrypt), `extra` json (spare). Unique `(lockable_type, lockable_id, slot)`.
 - No row for a module = open. Any row = locked; ANY set slot's code unlocks; an unset master slot does not open the module.
 - Holders (developer role, or profile position chairman/ceo) bypass every lock but still need their normal permissions. A holder manages only their own slot; a developer manages all (`Lock::slotFor($user, $requested)` is the single resolver and allow-list; `LockPolicy::manages()` is its yes/no form).
@@ -42,3 +52,7 @@ Not used on purpose: request middleware (the panel auth middleware is not persis
 
 ## Never
 Mention the manager page, the credentials-tab card or this doc's rules in a user legend, admin guide or release note (non-holders must not know it exists).
+
+### Notes
+
+None. The decisions above are still binding. They are not old notes.

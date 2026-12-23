@@ -33,7 +33,7 @@ class TabPresenter
     {
         return implode('.', [
             StateService::version(),
-            ModelCacheVersion::version(Reminder::class),
+            StateService::generation($userId),
             ModelCacheVersion::version(Event::class),
             ModelCacheVersion::version("channel-read:{$userId}"),
             PollDigestService::version("dm:sv:{$userId}"),

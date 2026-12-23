@@ -412,7 +412,7 @@
                                 @unless(tenantOff('reminder'))
                                 <button type="button"
                                         data-player-hide
-                                        @click="$dispatch('open-reminders'); closeMenu()"
+                                        @click="$dispatch('open-reminders-top'); closeMenu()"
                                         title="یادآوری‌ها"
                                         class="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[color-mix(in_srgb,var(--md-sys-color-surface-variant)_60%,transparent)] active:scale-95 bg-[var(--md-sys-color-surface-container-highest)]">
                                     <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">alarm</span>

@@ -85,9 +85,9 @@ class TicketInsightsService
         $ticket->loadMissing('assignee');
         $strings = fn(string $key, array $replace = []) => __("resources/ths/strings.insight.timeline.{$key}", $replace);
 
-        $firstAt = Reply::query()
-            ->where('repliable_type', $ticket->getMorphClass())
-            ->where('repliable_id', $ticket->id)
+        $firstAt = ($ticket->relationLoaded('replies')
+            ? $ticket->replies
+            : Reply::query()->where('repliable_type', $ticket->getMorphClass())->where('repliable_id', $ticket->id))
             ->whereNotNull('user_id')
             ->where('user_id', '!=', $ticket->requester_id)
             ->min('created_at');

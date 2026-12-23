@@ -1,16 +1,23 @@
-# AI UI Pattern — the smart-feature signature
+# AI look
 
-The single source of truth for how every AI / smart feature of the user panel looks and behaves. Approved by the owner on 2026-11-23 via the interactive catalog `AI-UI-PREVIEW.html` (repo root, to be deleted after implementation). viewPattern §8.38 (amethyst tokens, `variant="ai"`, `auto_awesome` reserved for AI) stays in force; this doc adds the shape rules on top.
+## Rules
 
-**Colour note (2026-11-24):** wherever this doc and the linked pattern docs say "amethyst" for an AI element, read `--ai-color` / `--ai-bg` / `--ai-text`, which now derive from the theme tertiary (§1); the element recipes are unchanged.
+- AI colour is `--ai-color`, `--ai-bg`, `--ai-text`, from the theme tertiary. The star is full strength. Never a muted blend, except the dark header glyph.
+- An AI control is `x-ui.buttons.form variant="ai"` or `x-ui.buttons.ai-corner`. No bare star. Never the word «AI».
+- Menu tiles and rail tabs get the halo and a small star inside the top-left. They do not get a purple fill.
+- A daily cap shows `x-ui.quota-meter`. Cap 0 stops the feature. A negative cap is the demo-off sentence.
+- Numbers live only in the limits heading below. Other docs point here. Do not restate them.
+- Open a heading below only for the button, tile, halo or limit you are changing.
 
-**Status: implemented 2026-11-23.** The rules below describe the code as it now stands. The design was approved via an interactive catalog artifact (deleted after implementation).
+## Story
 
-## 1. The signature and its one color rule
+This file is the source for how every AI or smart feature looks. `viewPattern.md` §8.38 still holds: `variant="ai"`, `auto_awesome` reserved for AI. Where an older note says "amethyst", read `--ai-color`, `--ai-bg` and `--ai-text`. The recipes are unchanged.
+
+### 1. The signature and its one color rule
 
 The AI look is the theme's own accent + sparkle (2026-11-24, owner call, replaces the per-theme amethyst): `--ai-color` / `--ai-bg` / `--ai-text` are derived once in `resources/css/core/theme.css` from `--md-sys-color-tertiary` (`--ai-color` = tertiary, `--ai-bg` = 16% of it over the surface, `--ai-text` = 22% over `on-surface`), so the colour follows every theme and mode and is not purple by rule; one guard token `--ai-dim` darkens it toward `on-surface` where a light theme's tertiary is too pale (Obsidian light, 50%: the gold measured 1.65:1 on the surface). The `auto_awesome` glyph, never anything else. The same tokens colour AI with an LLM and the smart features without one. **The star is always `--ai-color`, full strength** — never a muted blend (`color-mix(... 55%, white)` on the old right-rail star is exactly what is banned), never primary, in light and dark alike. One documented exception: the top-navbar assistant glyph keeps its 55%-white blend because every theme's header is dark (viewPattern §8.38 item 3).
 
-## 2. Buttons — one model, everywhere
+### 2. Buttons — one model, everywhere
 
 Every AI **control** is one shape: the amethyst tonal button (`x-ui.buttons.form variant="ai"`), star on the right, text on the left. In compact contexts (inside a form field, a message row) the same button renders small; standalone panel actions render at normal size. **No bare-star controls exist anywhere** — the label rule (owner, 2026-11-23): a cramped space gets ONE word without «هوشمند»; a roomy space gets a verb + «هوشمند». Never the literal word «AI».
 
@@ -21,7 +28,7 @@ Every AI **control** is one shape: the amethyst tonal button (`x-ui.buttons.form
 - Correspondence: generate `ساخت هوشمند` (+ the viewer's per-block «اصلاح بند»).
 - «منشی هوشمند» (channel header/panel — a noun) and «ارسال هوشمند» (SMS modal) unchanged.
 
-## 3. Navigation exception — menu tiles and rail tabs
+### 3. Navigation exception — menu tiles and rail tabs
 
 Menu tiles (`menu.js` `BASE_ITEMS`) and right-rail tab icons do **not** get text or a purple fill. An AI-capable tile is a normal tile plus:
 
@@ -32,11 +39,11 @@ The word «AI» never appears in the menu. On hover an AI tile gets an amethyst 
 
 **In-page tabs (2026-11-29, owner call):** the Profile «دستیار» tab that connects the user's own AI agent (since 2026-11-30 a sidebar tab of its own, `ProfilePresenter::tabs()` entry flag `'ai' => true` rendered by `profile/tabs.blade.php` with the same `--ai-*` fill and hover recipe below; it used to be a Settings sub-tab) wears the signature on the WHOLE tab (owner call, same day, replaces the icon-only first version): the former `x-ui.buttons.tab-selector` entry carried per-tab overrides, `idleClass` (`!bg-[var(--ai-bg)] !text-[var(--ai-text)]` plus the generic hover washed toward `--ai-color`), `idleIconClass` (`!text-[var(--ai-color)]`) and `activeClass` (`!bg-[var(--ai-color)] !text-[var(--md-sys-color-surface)]`, the solid-chip recipe of the AI tiles' hover and the rail tile: solid `--ai-color` fill, the light `surface` colour for icon and label, never `on-primary`). The `!` bindings keep the component's generic utilities from winning. No star, no halo, no `auto_awesome`: those belong to AI-capable menu/rail tiles (this tab connects an external agent, it is not an on-platform AI feature). The tab is hidden entirely by `tenantOff('mcp')`.
 
-## 4. Smart features without an LLM
+### 4. Smart features without an LLM
 
 Heuristic features wear the same signature but **always with text, never a lone star**: chips like «✨ هوشمند (خودپنهان)» (bottom-bar auto-hide preset — «نوار» dropped from the label, 2026-11-23), «✨ چینش خودکار» (home shortcuts), «✨ پیشنهادها» (status skill suggestions), and «✨ یادآوری» for status occasions — a reminder chip whose person's name sits BESIDE it, outside the chip, never a bare pulsing star next to a name. The home «دسترسی سریع سازمانی» card (the smart-arrangement container) carries the shimmer halo instead of its old primary shimmer strip.
 
-## 5. The shimmer halo — a state, not decoration
+### 5. The shimmer halo — a state, not decoration
 
 The rotating border light (ported from the AI sibling's `#thinking-mode-btn`): a `::before` ring of masked `conic-gradient(from var(--shimmer-angle), ...)` in `--ai-color`, 1px (thinner reads more elegant on large cards; 1.5px was tried first and felt heavy), `mask-composite: exclude`, `--shimmer-angle` declared via `@property` and animated `0→360deg`, **one revolution per 5 seconds** (3s reads busy, 8s reads dead), `pointer-events: none`, inherits the element's radius.
 
@@ -47,24 +54,24 @@ It applies to two things only:
 
 The CSS class is `.ai-halo` (conic ring box in `resources/css/core/dashboard.css`, `aiHaloSpin 5s linear infinite` + `@property --ai-shimmer-angle` + the reduced-motion kill in `resources/css/core/animation.css` — 2026-12-01 split, motion-only doctrine).
 
-## 6. Quota — the meaningful bar
+### 6. Quota — the meaningful bar
 
 Every AI feature with a daily cap (caps in §9) shows the `x-ui.quota-meter` bar (`«سهمیهٔ …» + fill + used/cap in Persian digits`) above or beside its trigger surface. The «N بار دیگر امروز» remaining-chip style is retired.
 
 **Messaging smart edit exception (2026-12-21):** in the Contact and Channel composers and edit boxes the meter is temporary (shown about 6 s after each use, cleared on save/cancel, only where the user works: `aiEditFor` = `'draft'` or the message id), the composer ✨ hides when the quota is used up (`out` flag from `MessageEnhancer::result()`, initial value fetched lazily), and the permanent live count lives in the «اطلاعات همکار» / «اطلاعات گروه» panels (`aiQuota`). Nothing is read on ordinary renders: the composer ✨ and the details row call the `#[Renderless]` `aiEditQuota()` on `Contact\Main` / `Channel\Main` once per page (`loadAiQuota()` in `mixins/aiEdit.js`, guarded by `_aiQuotaLoaded`; any AI reply also fills `aiQuota`/`aiOut` and marks it loaded). The method returns `messagingAiQuota($scope)` (`['meter' => html, 'out' => bool]`, `app/Helpers/index.php`), which returns `['meter' => '', 'out' => true]` when `contactAiOn()` / `channelAiOn()` is false, so the tenant switch is gated at the shared source.
 
-## 7. Loading
+### 7. Loading
 
 In-flight AI work uses the existing `x-ui.loaders.ai-shimmer` placeholder skeleton; when the parent also carries the halo (§5.2) both show together.
 
-## 8. Rules of engagement
+### 8. Rules of engagement
 
 - No new colors, sizes or radii beyond the tokens and the two button scales; the halo's 1px ring and 5s pace are fixed constants.
 - `auto_awesome` stays reserved for AI (ViewConventionTest guards this).
 - Tenancy gates at the shared source unchanged: `feedAiOn()`-style helpers, `tenantOff('<module>:ai')`, `ai.assistant.access`; the look of a feature never advertises AI where the switch is off.
 - Implementation must mirror this doc exactly; when the design evolves, this doc changes first, then the code.
 
-## 9. Limits — defaults and per-module values (2026-11-24)
+### 9. Limits — defaults and per-module values
 
 This section is the ONLY place the numbers live; every other pattern doc points here instead of restating them.
 
@@ -88,4 +95,10 @@ This section is the ONLY place the numbers live; every other pattern doc points 
 - **Cooldown** is per user and starts only after a call that reached the gateway; a second try inside it returns the soft `busy` result without calling the model. **`down_for`** is the circuit breaker after a 5xx / 429 / connection failure.
 - **Max output** must leave room for the model's hidden thinking tokens, so it is sized well above the visible answer (the 900-token cut-off story is in `channelPattern.md` §27, not repeated here).
 - **Long generators.** The HTTP call of correspondence and AI report is capped at 45 s while their queue jobs allow longer (`app/Jobs/jobsPattern.md`); if real generations hit the cap, raise only that module's `timeout` in its own file.
-- **Where each rule is explained:** the shared AI layer and the `<module>:ai` convention → `app/Services/AiReport/aiReportPattern.md`; the quota trait and its holders → `app/Models/modelPattern.md`; module flows → `contactPattern.md` §20, `channelPattern.md` §27–28, `thsPattern.md`, `correspondencePattern.md` §11, `reportPattern.md`; the meter look → §6 above.
+- **Where each rule is explained:** the shared AI layer and the `<module>:ai` convention → `app/Services/AiReport/aiReportPattern.md`; the quota trait and its holders → `app/Models/modelPattern.md`; module flows → `contactPattern.md` §20, `channelPattern.md` §27–28, `thsPattern.md`, `correspondencePattern.md` §11, `reportPattern.md`; the meter look → the quota section above.
+
+### Notes
+
+The look was approved on 2026-11-23 from a catalog file that was deleted after the code shipped. The colour moved from a fixed amethyst to the theme tertiary on 2026-11-24. The recipes did not change.
+
+On 2026-12-22 the gateway started rejecting strict `json_schema` with a bare 400. The fallback ladder in the limits section is the fix. Do not remove it.

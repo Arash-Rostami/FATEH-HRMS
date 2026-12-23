@@ -108,6 +108,7 @@ class EventSyncService
         Event::syncingTask(fn() => Event::query()
             ->where('description', $description)
             ->when($excludeUserId, fn($q, $id) => $q->where('user_id', '!=', $id))
+            ->with('shares')
             ->get()
             ->each(fn(Event $event) => $event->delete()));
     }

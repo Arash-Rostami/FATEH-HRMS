@@ -66,7 +66,7 @@ class AssignTicketAction
     public function markLinkedTaskDone(Ticket $ticket): void
     {
         DB::transaction(function () use ($ticket) {
-            $task = $this->findLinkedTask($ticket, ['id', 'project_id', 'assigned_to', 'user_id', 'priority', 'status']);
+            $task = $this->findLinkedTask($ticket, ['id', 'ticket_id', 'project_id', 'assigned_to', 'user_id', 'priority', 'status']);
 
             if (!$task || $task->status === 'done') {
                 return;

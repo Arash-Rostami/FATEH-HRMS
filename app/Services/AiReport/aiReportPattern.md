@@ -1,10 +1,20 @@
-# AI Report — AI-generated management report (engine + behaviour)
+# AI Report engine
+
+## Rules
+
+- The screen rules live in `reportPattern.md`. This file is the engine.
+- A new AI feature inside a module is a `<module>:ai` view, not a new module. Settings go in `config/ai/<module>.php`.
+- Never log the gateway URL, the key, or the prompt body.
+- Quota is charged once and refunded at most once, except the `no_refund` codes.
+- Open the heading below for the flow, the block spec, or the shared client.
+
+## Story
 
 Governing doc for `app/Services/AiReport/`, `GenerateReportJob`, the `AiReport` model and its admin resource. UI structure and Livewire gotchas live in `app/Livewire/Dashboard/AiReport/reportPattern.md`.
 
 A user writes a request (and may attach files). A queued job asks an AI model to turn it into a structured management report. The answer is validated, stored, and rendered as a clean A4-ready document that can be refined, shared and printed.
 
-## The flow
+### The flow
 
 1. **Compose** — the user types a prompt (length limits in `config/ai/report.php` `prompt`) and optionally attaches PDF, image, Word, Excel, CSV, MD or TXT files. File count, allowed types and every upload SIZE (per file, per inline PDF/image, all inline files together, grand total) live in `ai.report.upload.{max_files,mimes,accept,per_file_kb,inline_kb,inline_total_kb,total_kb}` and sizes are read directly from `config('ai.report.upload.*')`, the master source (no tier fallback, no `uploads.php` involvement).
 2. **Generate** — `GenerateReportAction` takes a per-user lock, checks the user has no run in progress and has daily quota left, creates the row as `generating`, consumes one quota unit, and dispatches `GenerateReportJob` (payload is the report id plus a run token). A failed run still records the tokens it spent (`ReportAiService::$spent`). Text/CSV uploads in UTF-16 (BOM) or Windows-1256 are transcoded before being skipped as corrupt, and `BlockCatalog::retotal` keeps the column's own separators.
@@ -14,7 +24,7 @@ A user writes a request (and may attach files). A queued job asks an AI model to
 6. **Store** — the job writes spec, title, model and token count, marks the row `ready`, and deletes the temporary upload folder. Any failure goes through `AiReport::markFailed`, which maps to a closed set of fail codes and refunds the quota exactly once (except user-caused codes listed in `no_refund`).
 7. **Render** — Blade components draw the spec: title, KPI tiles, summary, table, callout, section.
 
-## Report content (the block spec)
+### Report content (the block spec)
 
 A report is `lang` (`fa` or `en`), a `title`, and `pages[].blocks[]`. Block types:
 
@@ -34,7 +44,7 @@ Caps (all `config('ai.report.spec.*')`): `pages` 6, `blocks` 8 per page (`one_pa
 
 Persian reports use Jalali dates and Persian digits. Unknown figures are written as a dash, never invented. `BlockCatalog::validate()` guarantees an assumptions `section` (the localized config heading) exists: when the reply has none it appends the config fallback section before a trailing callout (or at the end; on a new page when the last page is full) — which is also why even a ONE-block block-mode reply comes back with a second, fallback assumptions section. Its exact heading is pinned on every write path — block refine, manual block edit, rename and revert all preserve it.
 
-## What users can do
+### What users can do
 
 - **Refine** in chat — each request creates a new version (the last N are kept; the original prompt is labelled when older ones were trimmed). Refining uses the current report as context.
 - **Refine one block** — the per-block button sets `form.block` (`p:b`); the job then sends ONLY that block as `CURRENT_BLOCK` with a block-mode system prompt (no `REPORT TYPE:`/`LENGTH:` lines, audience kept, parent `lang` forced onto the reply), and `GenerateReportJob::mergeBlock()` splices back the first reply block whose type matches the original, skipping an inserted assumptions section (type mismatch = `invalid_spec` with a refund; an assumptions section keeps its exact heading; a title block also updates spec title and row title; presets untouched). Costs one quota unit like a full refine; on a shared report it forks identically to a full refine; retry restores the same block target.
@@ -44,17 +54,17 @@ Persian reports use Jalali dates and Persian digits. Unknown figures are written
 - **Share** with chosen colleagues. Sharing replaces the recipient list, notifies recipients, and gives a signed link valid for a configured number of days. A shared report is frozen: refining it creates a new private copy. An inactive report cannot be shared (button hidden; the action re-authorizes).
 - **Copy** the report as plain text, or **print** it (A4, one page per report page, dark theme restored afterwards). The print header (owner · Jalali date, first printed page only) comes from the dispatcher's `author` prop; the inline `@page @bottom-center` rule (rendered with the document itself) numbers every page in Chromium ≥131 (Firefox/Safari print without them — accepted; Latin digits — accepted). There is ONE print button; PDF is the browser print dialog with «ذخیره به‌صورت PDF» as destination (the old separate PDF button was removed).
 
-## Prompt contract (`config('ai.report.rules')`, the system prompt, + per-request lines)
+### Prompt contract
 
 - Placeholders `{blocks}`, `{one_page_blocks}`, `{columns}`, `{kpi}`, `{kpi_min}`, `{facts}`, `{chart_labels}`, `{chart_series}`, `{pie_slices}`, `{assume_fa}`, `{assume_en}` are substituted with `strtr` from `config('ai.report.spec.*')` / `assumptions.heading` — in the system prompt (`ReportAiService` reads it from `ai.report.rules`; it is no longer a class constant) AND in the `rules` text of the chosen type, length and audience (`REPORT TYPE:`, `LENGTH:`, `AUDIENCE:` lines), so a number in the rule text is never hard-coded: edit the config cap and every prompt follows.
 - Rule intent worth not breaking: **0** output shape (one JSON object, parts live in `pages[i].blocks[]` with a `type` key, never top-level keys, no fences or text around it, always a non-empty top-level `title`, extra pages only when LENGTH asks); **3** every block has ALL keys (null when not applicable), the per-type required fields, and a total equals the sum only for additive columns (averages, rates, variance percentages get "—"); **4** units stay in cell text, `percent_column` only for a share-of-total column, `status_column`, at most `{columns}` columns (wider data is split into two tables, because `BlockCatalog` rejects instead of truncating); **6** never invent, estimate or round figures, unknown → "—" and the gap named in the assumptions section, `SYSTEM NOTES` honoured; **9** relative periods are Jalali and resolved against the "Today in Asia/Tehran" line of the user message, a missing period defaults per REPORT TYPE and is declared in the assumptions, a too-vague request yields a minimal all-"—" report; **11** precedence — output shape, field rules and rule 10 win (except in BLOCK MODE), REPORT TYPE/LENGTH/AUDIENCE override the default structure, the USER REQUEST decides only content, language and focus.
 - Block mode (`options['block']`) drops the `REPORT TYPE:` and `LENGTH:` lines and appends `BLOCK MODE:` (exactly one block, same type, full keys, no assumptions section, no title); the AUDIENCE line stays. `GenerateReportJob::mergeBlock()` splices back the FIRST reply block whose `type` equals the original's, skipping an assumptions `section` unless the original itself is that section (decode appended a fallback assumptions section even to the one-block reply, so block 0 of the reply is not always the revised one); none found → `invalid_spec`.
 
-## Notifications
+### Notifications
 
 Sharing is the only event that notifies. Recipients get an in-app bell notification ("a report in Smart Report Builder was shared with you") with a View button that opens the report through the signed link. A menu dot next to «گزارش ساز هوشمند» also lights until the recipient opens the report (`seen_by`, `UnseenAiReports` indicator); the bell clears when closed. There is no notification when the page is closed during generation; while the page is open, a toast announces the finish of a run the user is not currently looking at (`Main::announceFinished`). Its explanation lives in the badge legend (`BadgeLegendCatalog`, entry `ai-report-controller`, group compliance) and is shown beside the user legend.
 
-## Limits and safety
+### Limits and safety
 
 - **Daily quota** per user (cache counter, key per user per day, cap `config('ai.report.daily_cap')`, trait `HasDailyQuota`, key `ai-report:quota:{uid}:{Y-m-d}`). One unit is charged by each generate, refine (whole report or one block) and retry; manual edit, revert, share, print and copy are free. Charged once at start, refunded at most once on infrastructure failures (not for `too_large` / `blocked`); the refund lands on the day recorded in the version's `quota_day`.
 - **Stale runs** — a run stuck in `generating` past the configured minutes is failed and refunded the next time a list or report loads.
@@ -64,18 +74,18 @@ Sharing is the only event that notifies. Recipients get an in-app bell notificat
 - **Secrets** — the gateway address and key live only in `.env` and are never logged, thrown or shown.
 - **Attachments** are deleted after generation; their content is not stored.
 
-## Shared AI layer and the `<module>:ai` convention
+### Shared AI layer and the `<module>:ai` convention
 
 - `App\Services\Ai\AiClient` owns the gateway call for every AI feature: `isConfigured()`, `json(messages, schema, feature)` returning `['content' => ?string, 'tokens' => int]` (errors `unreachable`, `too_large`, `blocked` as `DomainException`; an HTTP 4xx/5xx surfaces as `Illuminate\Http\Client\RequestException`, not mapped by the client, so callers that must degrade gracefully catch it, as `SuggestTicketTextAction` does), `lastTokens()` (token total of the last call, set before any throw so a cut-off or filtered reply is still counted; 0 on a connection failure; a 200 body that is not a JSON object is treated as an empty reply, i.e. the repair/`empty` path), static `parseJson()`, static `cleanText(text, multiline, max, bullets = false)` (the shared output cleaner: invisible/bidi/control characters, markdown markers, Persian digits, cap; `bullets` keeps list markers and puts every «•» on its own line even when the model runs them together on one line; used by Ths and Channel) and `setting(feature, key)` = `config("ai.{feature}.{key}") ?? config("ai.gateway.{key}")` for `timeout`/`connect_timeout`/`max_output`, FAILING LOUD: when neither key exists it throws a `RuntimeException` naming both keys and telling to run `php artisan config:clear` (a stale config cache would otherwise silently yield a 0 timeout); key and url always come from the gateway, and so does `model`: the accuracy master `gateway.model` unless the feature config links to the speed master `gateway.fast_model` (channel, channel.enhance, contact, feed and ticket do; `config/ai/aiPattern.md` §9), so call `AiClient::setting($feature, 'model')` wherever the model is recorded. `GenerateReportJob` sizes its timeout from `AiClient::setting('report', ...)`.
 - A new AI feature inside an existing module is a `<module>:ai` VIEW, not a new module: add `ai` as the LAST entry of the module's `views` in `config/modules.php` (the first view stays the default and can never be hidden), gate every surface with `tenantOff('<module>:ai')` (`tenantOff('<module>')` also hides it), put ALL its settings in its own file `config/ai/<module>.php` (loaded as `ai.<module>`; see "AI config layout" below), give the model `HasDailyQuota` with its own `quotaFeature()` (key `ai-{feature}:quota:{uid}:{Y-m-d}`, cap `ai.{feature}.daily_cap`) and add `aiView: '<module>:ai'` to the module's `BASE_ITEMS` entry in `menu.js`. `ths:ai` is the first one (`app/Livewire/Dashboard/Ths/thsPattern.md`); `ai-report` and `ai-assistant` stay whole modules.
 - **AI config layout and the rule for future modules.** `config/ai.php` holds the SHARED gateway only (`gateway`: `key`/`url` from env `AI_API_KEY`/`AI_API_URL` (old `AI_REPORT_API_KEY`/`AI_REPORT_API_URL` still read as fallbacks), `model` from env `AI_MODEL_ACCURACY` (old `AI_REPORT_MODEL` fallback) with fallback `Gemini-3-Flash-Preview`, `response_format` (config-only, default `json_object`; `strict` sends the full json_schema — see the AiClient hardening note in `config/ai/aiPattern.md`), `timeout`, `connect_timeout`, `max_output`, plus the shared defaults `daily_cap`, `cooldown`, `down_for`, `retry_within`; the table and the override rule are `config/ai/aiPattern.md` §9) and must not define module keys. Each AI module owns exactly ONE file `config/ai/<module>.php` with every setting of that module and nothing elsewhere: `config/ai/report.php` (`daily_cap`, `timeout`, `connect_timeout`, `max_output`, the `rules` system prompt, types/lengths/audiences, `prompt`, `upload`, `extract`, `spec`, `provider`, `job`, `lock`, stale/share/version limits, `no_refund`), `config/ai/correspondence.php` (the `correspondence:ai` view: `daily_cap`, `model`, `timeout`, `connect_timeout`, `max_output`, the Smart-mode `prompt` texts, fonts, types, upload and lock limits) `config/ai/channel.php` (the `channel:ai` view: `daily_cap`, `timeout`, `connect_timeout`, `max_output`, `answer_max`, `max_messages`, `max_chars`, `question_max`, `modes`, `errors`, `rules`; see `channelPattern.md` §27), `config/ai/contact.php` (the `contact:ai` view: `daily_cap`, timings, `input_max`, `answer_max`, `down_for`, `retry_within`, `cooldown`, `errors`, `rules`, `applied_note`/`cut_note`; see `contactPattern.md` §20) and `config/ai/ticket.php` (`daily_cap`, `timeout`, `connect_timeout`, `max_output`, `down_for`, `cooldown`, `input_max`, `no_refund`, `subject_max`, `description_max`, `rules`, `skeleton`), and `config/ai/feed.php` (the `feed:ai` view: `daily_cap`, `reply_max`, `max_chars`, `timeout`, `connect_timeout`, `max_output`, `down_for`, `errors`, `rules`; `SuggestFeedReplyAction` never throws to the user: any failure refunds the quota and returns a soft `message` toast; an unreachable gateway, a 5xx or a 429 also trips the `feed:ai:down` breaker for `down_for` seconds, a 4xx or a malformed reply does not). Laravel loads the folder file as `ai.<module>` merged under `ai`. Tenant on/off stays in `tenants.php` via the `<module>:ai` view and the module registry in `modules.php`. `config/ai_report.php` and the `ai` group of `uploads.php` no longer exist.
 - Deploy: after the release that introduced `config/ai.php` and `config/ai/`, run `php artisan config:clear` (and re-cache where cached); delete the old `config/ai_report.php` on the server.
 
-## Admin
+### Admin
 
 A read-only Filament resource (`AiReportResource`) reached from the Reports resource through switch buttons. Admins can view, toggle `active`, and delete (not while a report is generating).
 
-## Where things live
+### Where things live
 
 | Concern | Location |
 |---|---|
@@ -91,3 +101,9 @@ A read-only Filament resource (`AiReportResource`) reached from the Reports reso
 | Report components | `resources/views/components/dashboard/ai-report/` |
 | Browser behaviour | `resources/js/components/alpine/data/aiReport.js` |
 | Admin | `app/Filament/Resources/AiReportResource.php` |
+
+### Notes
+
+`config/ai_report.php` and the `ai` group of `uploads.php` are gone. After a server that still has the old file, run `php artisan config:clear` and delete `config/ai_report.php`. Do not recreate either file.
+
+The separate PDF button was removed. Print is the browser print dialog, with «ذخیره به‌صورت PDF» as the destination.

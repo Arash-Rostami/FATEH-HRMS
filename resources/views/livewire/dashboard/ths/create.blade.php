@@ -70,7 +70,7 @@
                 </div>
 
                 <div class="w-full md:flex-[1.3] min-w-0 space-y-1.5 [&_.md3-input-group>p]:sr-only">
-                    <x-ui.forms.radio label="اولویت" name="ticket.priority" wire:model.live="ticket.priority"
+                    <x-ui.forms.radio label="اولویت" name="ticket.priority" wire:model="ticket.priority"
                                       :options="[
                                           'low' => \App\Enums\TicketPriority::Low->getLabel(),
                                           'medium' => \App\Enums\TicketPriority::Medium->getLabel(),

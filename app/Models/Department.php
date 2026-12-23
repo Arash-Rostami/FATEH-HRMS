@@ -112,7 +112,7 @@ class Department extends Model
 
     public static function getCachedModels(): Collection
     {
-        return Cache::remember(ModelCacheVersion::key(self::class, 'department_models'),
+        return Cache::memo()->remember(ModelCacheVersion::key(self::class, 'department_models'),
             now()->addYear(),
             fn() => self::all()->keyBy('code')
         );

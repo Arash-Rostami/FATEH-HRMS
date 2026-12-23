@@ -32,6 +32,7 @@
     $isIcon = $size === 'icon';
     $isSmIcon = $size === 'sm-icon';
     $isSm = $size === 'sm';
+    $isXsIcon = $size === 'xs-icon';
     $spinnerSize = $isSm ? 'h-3.5 w-3.5' : ($isSmIcon ? 'h-[18px] w-[18px]' : 'h-5 w-5');
 
     $tag = $href ? 'a' : 'button';
@@ -51,7 +52,7 @@
     @endif
     @if($loading) wire:loading.attr="disabled" wire:target="{{ $loading }}" @endif
     {{ $attributes->merge([
-        'class' => "$structuralClasses $baseClasses" . ($isIcon ? ' w-10 h-10 p-0 rounded-xl gap-0' : ($isSmIcon ? ' !w-8 !h-8 !p-0 !rounded-lg gap-0' : ($isSm ? ' !h-7 !px-2 !rounded-lg !text-[11px] gap-1 font-bold' : ' gap-2')))
+        'class' => "$structuralClasses $baseClasses" . ($isIcon ? ' w-10 h-10 p-0 rounded-xl gap-0' : ($isSmIcon ? ' !w-8 !h-8 !p-0 !rounded-lg gap-0' : ($isSm ? ' !h-7 !px-2 !rounded-lg !text-[11px] gap-1 font-bold' : ($isXsIcon ? ' w-6 h-6 p-0 rounded-lg gap-0' : ' gap-2'))))
     ]) }}
 >
     @if($loading && $showSpinner)
@@ -64,7 +65,7 @@
     @if($icon)
         <span
             @if($loading) wire:loading.remove wire:target="{{ $loading }}" @endif
-        class="material-symbols-rounded {{ $isSm ? '!text-[14px]' : ($isSmIcon ? 'text-[18px]' : 'text-[20px]') }} leading-none shrink-0{{ ($isIcon || $isSmIcon) ? '' : ' transition-transform group-not-disabled:group-hover:-translate-x-0.5 motion-reduce:translate-none motion-reduce:transition-none' }}"
+        class="material-symbols-rounded {{ $isSm ? '!text-[14px]' : ($isSmIcon ? 'text-[18px]' : ($isXsIcon ? 'text-[14px] scale-75' : 'text-[20px]')) }} leading-none shrink-0{{ ($isIcon || $isSmIcon || $isXsIcon) ? '' : ' transition-transform group-not-disabled:group-hover:-translate-x-0.5 motion-reduce:translate-none motion-reduce:transition-none' }}"
         >
             {{ $icon }}
         </span>

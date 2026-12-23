@@ -1,5 +1,14 @@
 # View Layer Architecture
 
+## Rules
+
+- If a shared `x-ui` or `x-dashboard` piece exists, use it. A hand-built button, modal, empty state, or loader is a defect.
+- No invented size, colour, or radius. No border on a button, chip, or badge. No `rounded-full` pill.
+- Persian copy. Jalali dates. Persian digits. Never `whereMonth` or a raw `format()` in a view.
+- Open "5. Decision Matrix" before choosing a piece. Open the `8.` heading only for the piece you are using.
+
+## Story
+
 Structural organization of the view layer: boundaries between reusable UI primitives, domain components, and page-level compositions.
 
 ---
@@ -852,5 +861,5 @@ Use it before any overhaul, before calling a new module done, and as the brief f
 A development (module, tab, form, shared component) counts as a successful build only when both reviews report zero real findings; cosmetic nits are parked for the owner.
 1. **Review 1, general module review:** a fresh `claude-reviewer` over the changed files, correctness/security then performance/pattern-consistency (the NEVER OVERLOOK box in `.claude/skills/code-reviewer/SKILL.md`).
 2. **Review 2, app and user-panel review:** a second fresh read-only `claude-reviewer` runs §9.1 lenses A–H and the §9.3 greps over the changed views, styles and scripts, and compares the result with the sibling modules (shared components, one hover/reveal effect, phone, RTL, compact, Jalali and Persian digits, legend).
-**Scope of Review 2 (owner, 2026-12-15):** user-panel work (livewire dashboard views, `app/Livewire/Dashboard`, `resources/css`, `resources/js`, shared `x-ui`/`x-dashboard` components) gets Review 2 COMPLETELY: every lens A–H, all §9.3 greps and the sibling comparison. Admin-side work (Filament resources, admin guides, `app/Filament`) gets Review 2 SELECTIVELY: only the lenses and greps relevant to what changed (for example reuse, forms, copy, performance and the guide in sync), no user-panel browser or phone/panel-recipe checks that cannot apply. A change touching both sides is reviewed completely for its user-panel part. Backend-only work (services, models, no view) needs Review 1 only.
+**Scope of Review 2 (owner, 2026-12-15):** user-panel work (livewire dashboard views, `app/Livewire/Dashboard`, `resources/css`, `resources/js`, shared `x-ui`/`x-dashboard` components) gets Review 2 COMPLETELY: every lens A–H, all §9.3 greps and the sibling comparison. Admin-side work (Filament resources, admin guides, `app/Filament`) gets Review 2 SELECTIVELY: only the lenses and greps relevant to what changed (for example reuse, forms, copy, performance and the guide in sync), no user-panel browser or phone/panel-recipe checks that cannot apply. A change touching both sides is reviewed completely for its user-panel part. **How many reviews (owner, 2026-12-24; this line is the one definition, hooks and skills point here):** NONE for a tiny change (exactly one view, style or script file, 15 changed lines or fewer, no access check added or removed; the Lead reviews it); ONE (Review 1) for backend-only work (services, models, `app/Livewire` PHP with no view, style or script change); TWO for every other user-panel view, style or script change. Item 3's review lines follow the same count.
 3. The end-stage doc sweep is done, `npm run build` ran, and the final report carries one line per review («Review 1: clean», «Review 2: clean») plus the list of §9.2 browser checks only the owner can do. Missing either line = not done.

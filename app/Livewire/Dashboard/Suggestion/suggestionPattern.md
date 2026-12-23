@@ -1,5 +1,13 @@
 # Suggestions Module Pattern Guide
 
+## Rules
+
+- `SuggestionAccessPolicy` is the only place eligibility and review rows are computed. Neither panel reimplements it.
+- Self-fill and normal are two pipelines. They share one stage machine.
+- Open the heading below for the stage or pipeline you are editing.
+
+## Story
+
 Employee suggestion-box workflow: submit → team remark → department remarks → CEO/chairman decision → (accepted → optional referral implementation → closed). Two submission pipelines (**self-fill** vs **normal**) that converge on the same stage machine and the same access-control rules. Livewire v4.1 user panel + Filament v5 admin resource, Laravel 12, PHP 8.2. MySQL 5.7/8-compatible baseline.
 
 This doc is the **single source of truth** for the module's access rules, stage machine, and both pipelines. General Livewire conventions live in `app/Livewire/livewirePattern.md`; this doc covers Suggestion-specific architecture.

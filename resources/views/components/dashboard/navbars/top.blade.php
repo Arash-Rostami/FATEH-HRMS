@@ -127,7 +127,7 @@
                     </div>
                     @unless(tenantOff('reminder'))
                     <div class="sm:hidden absolute inset-0 flex items-center justify-center transition-all duration-500" :class="cls('reminder')">
-                        <button type="button" x-on:click="$dispatch('open-reminders')" aria-label="یادآوری‌ها"
+                        <button type="button" x-on:click="$dispatch('open-reminders-top')" aria-label="یادآوری‌ها"
                                 class="group relative w-10 h-10 active:scale-95 transition-all duration-200 flex items-center justify-center">
                             <span class="material-symbols-rounded text-[22px] opacity-70 group-hover:opacity-100 transition-opacity">alarm</span>
                             <span x-show="due > 0" x-cloak class="absolute top-2 right-2 w-2 h-2 rounded-full bg-[var(--toolbar-error,var(--md-sys-color-error))] animate-pulse"></span>

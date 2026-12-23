@@ -1,5 +1,13 @@
 # Search Service
 
+## Rules
+
+- Navigation search and content search are two engines. Do not mix their result shapes.
+- A new searchable module follows the section the map names. Do not add a third engine.
+- Open §3 to make a module searchable. Open §5 for a deep-link action string.
+
+## Story
+
 The global search behind the **Command Palette** (`App\Livewire\Dashboard\Navbar\CommandPalette`).
 Two independent engines, both exposing `->search(string $query): array`:
 

@@ -1,8 +1,20 @@
-# HTTP Middleware Layer — app/Http/Middleware
+# HTTP layer
+
+## Rules
+
+- An inactive user cannot hold a session. The check is at login and on every request.
+- Inside `withMiddleware` registration, call only `env()`. Never `config()`.
+- A stored file is grade 1, 2 or 3. Do not invent a fourth way.
+- Grade 3 writes go through the module's own writers, never `StoresAttachedFiles`. Serve them only through the download action.
+- A public letter link returns the same empty 404 for every miss. Do not check the tenant switch there.
+- `sendBeacon` routes exclude CSRF and answer JSON, never a redirect.
+- Open a heading below only for the middleware or grade you are editing.
+
+## Story
 
 Five middlewares (`UpdateLastSeen`, `EnsureHasPermission`, `EnsureUserModulePermission`, `EnsureTenantModuleOn`, `SecureLetterLink`), each one behavioral rule, plus `AdaptLazyLoading` (2026-12-18, appended to the `web` group, inert unless `ADAPTIVE_LAZY=true` / `config('app.adaptive_lazy')`: flips Livewire's lazy-loading switch per request from the JS-written `net-slow` cookie, restores it in `finally`, skips `admin/*`; rules in `resources/js/scriptPattern.md` «Slow-link cookie»; test folded into `tests/Feature/Middleware/MiddlewareTest.php`), plus `MeasureRequest` (2026-12-17, a `Server-Timing` probe prepended to the `web` group, inert unless `SERVER_TIMING=true`; rules in `bootstrap/bootstrapPattern.md`, test folded into `tests/Feature/Middleware/MiddlewareTest.php`) (§2 documents the inactive-user gate that spans them, §6 is the public-letter-link stack). (Controllers live in `app/Http/Controllers/`: single-action JSON endpoints — `ToggleCalendarController`, `POST /broadcasting/auth` (Reverb private-channel auth, `web,auth,throttle:30,1`, own `chat.{id}` channel only; contract in `contactPattern.md` §6.3d), `ChatController` (merged from `ChatSendController` + `ChatPulseController` on 2026-12-17, one class and one `tests/Feature/Http/ChatControllerTest.php`; routes, limiters and middleware stay per route: `send()` = `POST /chat/send` → `chat.send`, idempotent Contact/Channel text send, `throttle:chat-send`, `UpdateLastSeen` removed, contract in `app/Livewire/Dashboard/Contact/contactPattern.md` §6.3b; `pulse()` = `GET /chat/pulse` → `chat.pulse`, one-cache-read incoming-message hint, `throttle:chat-pulse`, `UpdateLastSeen` removed, contract in `contactPattern.md` §6.3c), `IconMissController` (`POST /icon-miss`, public icon-font miss report: string-only name, once-a-day log line, `icon-miss` limiter = 20/min per IP + 60/min global; see `resources/icons/iconsPattern.md`; test `IconMissTest.php`) and `ProjectPulseController`, the latter documented in `app/Livewire/Dashboard/Project/projectPattern.md` "Performance pass 2026-08-28"; tests: `tests/Feature/Http/ProjectPulseControllerTest.php` and `tests/Feature/Http/ToggleCalendarControllerTest.php`, one dedicated file per controller.)
 
-## 1. `UpdateLastSeen` — presence throttle + inactive-session boot (2026-10-02)
+### 1. `UpdateLastSeen` — presence throttle and inactive-session boot
 
 - Registered twice: `bootstrap/app.php` `appendToGroup('web', ...)` (user panel) and the admin panel's `->middleware([...])` in `AdminPanelProvider` — so it runs for **both panels**.
 - Two jobs, in order:
@@ -10,7 +22,7 @@ Five middlewares (`UpdateLastSeen`, `EnsureHasPermission`, `EnsureUserModulePerm
   2. **last_seen throttle.** Otherwise `touchLastSeen()` at most once per `User::TOUCH_MINUTES` (3), keyed `last_seen:{id}` in cache. All "online" derivation reads `last_seen` through ONE window, `User::ONLINE_MINUTES` (10) — `isOnline()`, `scopeOnline()`, the Contacts "online" filter, Home's team pulse, the admin Users stats and HR analytics all use `User::onlineSince()` (2026-10-14; before this it was 5 min in the user panel and 15 min in admin/HR) — never a boolean column. The touch interval stays well under the window (3 vs 10) so an active user can never flicker offline. `User::markOffline()` (Logout listener) backdates `last_seen` to `ONLINE_MINUTES + 1` minutes, so sign-out is instant under any window value. 2026-12-21: the touch is deadlock-hardened — `touchLastSeen()` retries a deadlocked write 3× (50 ms apart), swallows a final failure (returns `false`; the throttle key is then left unset so the very next request retries, and one lost touch can never fail the request), and the middleware marks the throttle key only after a successful touch.
 - Guard nuance: it logs out `Auth::guard('web')` because both panels' guards resolve to `web` (Filament default guard); do not switch to `$request->user()->logout()`-style calls here.
 
-## 2. The inactive-user gate — three seals, one source (2026-10-02)
+### 2. The inactive-user gate — three seals, one source
 
 A user with `status` other than `active` cannot hold a session anywhere. Enforced at three independent points so no path slips through:
 
@@ -20,23 +32,23 @@ A user with `status` other than `active` cannot hold a session anywhere. Enforce
 
 Tests: `tests/Feature/Auth/LoginTest.php` (user panel), `tests/Feature/Filament/AdminLoginTest.php` (admin panel). `UserFactory` defaults `status => 'active'` deterministically — a random default silently made any login-asserting test flaky once this gate existed; tests that need an inactive user pin it.
 
-## 3. `EnsureHasPermission` — admin-panel route gate
+### 3. `EnsureHasPermission` — admin-panel route gate
 
 Role-first permission model with developer bypass. Full model: `app/Providers/Filament/adminPanelPermissionLogicPattern.md`.
 
-## 4. `EnsureUserModulePermission` — alias `module:{name}` (user panel)
+### 4. `EnsureUserModulePermission` — alias `module:{name}`
 
 Per-module view gate on user-panel routes (`bootstrap/app.php` alias): guests → login, developers → always pass, everyone else needs a `Permission::forUser()` row with `can($module, 'view')`, else 403. This is the user-panel counterpart of the admin panel's `EnsureHasPermission`.
 
-## 5. `EnsureTenantModuleOn` — alias `tenant.on:{key}` (2026-11-02)
+### 5. `EnsureTenantModuleOn` — alias `tenant.on:{key}`
 
 Per-company switch gate: `abort_if(tenantOff($key), 404)`, so a route can be turned off per tenant in `config/tenants.php` `modules` without an `if` in the routes file. First user: `Route::middleware(['guest', 'tenant.on:password-reset'])` around the forgot/reset pages (Fateh off, Persol on; full list of what the switch touches in `config/tenants/tenantPattern.md`). The key is read at request time, so it works with a cached route table. Test: `tests/Feature/Http/HttpRoutesTest.php`.
 
-## 6. `SecureLetterLink` — alias `letter.link`, the public letter-link stack (2026-11-09)
+### 6. `SecureLetterLink` — alias `letter.link`
 
 The only unauthenticated, non-JSON controllers: `CorrespondenceLinkController` (`GET /c/{id}-{token}` → `correspondence.link`, `/pdf` → `correspondence.link.pdf`, an outside recipient's private view/PDF of an approved letter) and, for contrast, the authenticated `CorrespondencePdfController` (`GET /correspondence/{id}/pdf` → `correspondence.pdf`, in the `auth` group, `canView`, `private, no-store`) and `CorrespondenceAttachmentController` (`GET /correspondence/{id}/attachment/{index}` → `correspondence.attachment`, same `auth` group, delegates to `DownloadAttachmentAction`: `canView`, path under `correspondence/{id}/`, file must exist, 404 on any miss; PDF inline, other types download). The link routes sit in ONE group in `routes/web.php`: middleware `letter.link` + `throttle:letter-link` (`RateLimiter::for('letter-link')` in `FortifyServiceProvider`: 20/min per IP + 120/min global), `withoutMiddleware` of `EncryptCookies`, `AddQueuedCookiesToResponse`, `StartSession`, `ShareErrorsFromSession`, `ValidateCsrfToken` and `UpdateLastSeen` (no session, no cookies, no CSRF, no presence touch), and route constraints `id = [1-9][0-9]{0,9}`, `token = [A-Za-z0-9_-]{43}`. `SecureLetterLink` stamps `SecureLetterLink::HEADERS` on every response (`X-Robots-Tag: noindex, nofollow`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `nosniff`, `X-Frame-Options: DENY`, `frame-ancestors 'none'`); the controller reuses the same constant for downloads, and the `bootstrap/app.php` renderer turns any 404/429 under `c/*` into an empty body with those headers. Rules: identical empty 404 for every miss (missing, wrong token, revoked, expired, unapproved, confidential); only the sha256 of the token is stored (`parties[].token_hash` / `token_hash_next`, `hash_equals`); a GET records the open under a row lock through `SendCorrespondenceJob::writeQuiet`, HEAD never does; the tenant switch is NOT checked here (links already sent keep working). `TRUSTED_PROXIES` must be set or the per-IP limiter sees the proxy. Full contract: `app/Livewire/Dashboard/Correspondence/correspondencePattern.md` §12.
 
-## 7. File protection grades — pick one per module, no fourth pattern (2026-11-10)
+### 7. File protection grades — pick one per module, no fourth pattern
 
 Every stored file belongs to exactly one of three grades. A new module chooses one; do not invent another mechanism (no per-module signed routes, caches or ad-hoc rewrites).
 
@@ -55,26 +67,32 @@ Every stored file belongs to exactly one of three grades. A new module chooses o
 
 Where things sit today (as far as the code shows): DMS = 2; Launchpad = 2 (path-token variant, `launchpad/files/...`); Correspondence = 3; avatars, feed, gallery, link icons, onboarding, letterheads, post images = 1; chat files (`messages/`, `channel_messages/`) = 1 as well, accepted by the owner on 2026-12-23. Media (2026-11-21) is grade 1 on the public disk (`media/files`, `media/covers`, plus transcript/chapter paths); writes and deletes go through `CleansAttachedFiles` in `HasMediaHooks`, never a raw `Storage::delete`. Business folders `task/attachments`, `ticket/*`, `release_request/attachments`, `reports/files`, suggestions, `profiles/docs`, resources are currently grade 1 (unguarded) and are candidates for grade 2 later. Related: `app/Livewire/livewirePattern.md` (upload/disk rules, DMS section), `app/Support/supportPattern.md` §5, `app/Livewire/Dashboard/Launchpad/launchpadPattern.md`, `temp/winterra/paas-setup.md` §5.
 
-## 8. `LaunchpadGoController` SSO handoff page (2026-11-19)
+### 8. `LaunchpadGoController` SSO handoff page
 
 `GET /launchpad/{launchpad}/go` answers an SSO sibling with a standalone page (`livewire.dashboard.launchpad.go`) that carries the signed assertion in a hidden form field, so the response is locked down: `Cache-Control: no-store`, `Referrer-Policy: strict-origin` (not `no-referrer`, which would send `Origin: null` to the receiver), `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; form-action {receiver origin}; base-uri 'none'; frame-ancestors 'self'` (no scripts at all; `<meta http-equiv="refresh" content="50">` re-mints it while the page waits). The route stays in the auth group with `throttle:30,1`; every failed check is the same empty 404; a user without a verified email gets the notice page instead of an assertion, decided by `User::hasTrustedEmail()` (the same fact agent keys use, 2026-11-30). The page is framed only by Fateh itself (the pinned pane); the sibling must allow Fateh as a frame ancestor on ITS pages. Fateh sends no global `X-Frame-Options` from app code; confirm the server config does not either. Details: `launchpadPattern.md` §7.
 
-## 9. Media progress and notes (2026-11-21)
+### 9. Media progress and notes
 
 `MediaProgressController` and `MediaNoteController` are invokable and share `GuardsJsonEndpoint`: no user is JSON `401`, a missing or mismatched `_token` is JSON `419`, a malformed body is JSON `422`. Success is `204` (progress, and note delete) or `201` `{id, position, body}` (note add). Never a redirect. Both POST routes (`media.progress`, `media.notes`) sit in `routes/web.php` OUTSIDE the `auth` group (otherwise an unauthenticated beacon would get a login redirect instead of the JSON `401`) with `throttle:media-progress` (120/min per user + 600/min per IP) and `throttle:media-notes` (30/min per user + 300/min per IP), defined in `FortifyServiceProvider::boot()`. They are excluded from the framework CSRF middleware in `bootstrap/app.php` (`validateCsrfTokens(except: ['media/progress', 'media/notes'])`), because `navigator.sendBeacon()` cannot set the `X-CSRF-TOKEN` header: the controllers read `_token` from the body themselves and answer the JSON `419`. The page is `GET /knowledge` (route `knowledge`, the Livewire shell `Knowledge\Main`) inside the `auth` group; `GET /media[?open=&t=]` is an UNNAMED 302 to `/knowledge?tab=media` (unnamed so it never re-claims a tenant slot) and the two POST routes carry `tenant.on:knowledge:media`, because the route-name guard only covers the whole `knowledge` module, not its `media` view.
 
-## 10. Push subscription endpoint (2026-11-23)
+### 10. Push subscription endpoint
 
 `PushSubscriptionController` (invokable, `GuardsJsonEndpoint`: JSON `401`/`419`/`422`, success `204`) sits INSIDE the `auth` group as `push.subscription` (`POST /push/subscription`, `throttle:20,1`), unlike §9: it needs a real session, and the body must carry `_token` as well as the CSRF header. It validates `endpoint` (https, no userinfo, port 443 or none, host exactly `fcm.googleapis.com` or a strict suffix `.push.services.mozilla.com` / `.notify.windows.com` / `.push.apple.com`, characters `[a-z0-9.-]` only — the server later POSTs to this URL, so this is the SSRF guard), `keys.p256dh` (base64url, 65 bytes starting `0x04`), `keys.auth` (base64url, 16 bytes) and the two scope booleans. Both scopes false deletes the row; an endpoint owned by ANOTHER account can be taken over or deleted only with the same `p256dh`/`auth` keys (`PushSubscription::keysMatch`), so an endpoint string alone is never authority; `sync` locks the user row and retries deadlocks. See `resources/js/scriptPattern.md` §9 "Web Push layer".
 
-## 11. Public `/offline` page (2026-11-23)
+### 11. Public `/offline` page
 
 `GET /offline` (route `offline`, view `errors/offline.blade.php`) is the page the service worker serves when a navigation fails for lack of network. It sits OUTSIDE the session stack on purpose, with the same `withoutMiddleware` list as the launchpad-file route (cookies, `StartSession`, `ShareErrorsFromSession`, CSRF, `UpdateLastSeen`), answers `Cache-Control: public, max-age=3600` and needs no login, so a cached copy is identical for everyone. The view uses inline CSS and system colours only (no `@vite`, no JS, no hashed asset) because the app's tokens and bundles are not available offline. See `resources/js/scriptPattern.md` §4.1.
 
-## 13. `POST /chat/rewrite` — composer draft rewrite (2026-12-21)
+### 13. `POST /chat/rewrite` — composer draft rewrite
 
 `ChatRewriteController` (invokable, `GuardsJsonEndpoint`; route `chat.rewrite`, inside the `auth` group beside `chat.send`, named limiter `chat-rewrite` (30/min per user, own bucket), no `UpdateLastSeen`) serves the «بازنویسی» button of both messengers. It exists so the rewrite response never carries a Livewire snapshot that could roll back attachments or the reply target while the AI is thinking. Same guard as `chat.send` (`GuardsJsonEndpoint`: `401`/`419`, body `_token`, `uid` must equal the user id or `409 identity`), body `{scope: contact|channel, room (channel only, int), text}`, malformed `422`, an action `abort` becomes a JSON error with the same status, any other exception is reported and answered as JSON `500` `reason: error`, success returns the action array (`answer`, `message`, `soft`, `note`, `cut`, `meter`, `error`) with `Cache-Control: no-store`. All authorisation, quota charge and refund stay inside `EnhanceMessageAction::draft` / `EnhanceChannelMessageAction::draft`, unchanged. The client never retries it (a retry could charge twice). The old `Main::enhanceDraft` Livewire methods were removed on 2026-12-21 after the owner's browser check passed; their action rules are tested by calling the actions directly.
 
-## 12. `/mcp` route and the Sanctum token path (2026-11-29)
+### 12. `/mcp` route and the Sanctum token path
 
 `POST /mcp` (`routes/ai.php`, `Mcp::web`) adds a fourth auth path beside the session logins and the SSO handoff: a Sanctum personal access token (`auth:sanctum`), not a session. It carries `tenant.on:mcp` (unlisted = on, §5) and `throttle:30,1,mcp`: the `mcp` prefix is its own limiter bucket, keyed per authenticated user. The inactive-user seals of §2 do not cover tokens, so `AgentTool::allowed()` re-checks `isActive()` per call. Abilities, expiry, write throttle and audit: `app/Services/Mcp/mcpPattern.md`.
+
+### Notes
+
+`ChatController` used to be two classes, `ChatSendController` and `ChatPulseController`. They were merged on 2026-12-17. Do not recreate them. The routes stayed per method.
+
+`Main::enhanceDraft` on Contact and Channel was removed on 2026-12-21 after the browser check. The rewrite goes through `ChatRewriteController`. Do not put it back on the Livewire component.

@@ -57,6 +57,17 @@ class StateServiceTest extends TestCase
         config(['database.default' => 'mysql']);
     }
 
+    public function test_query_budget_per_menu_rebuild_stays_at_the_recorded_ceiling(): void
+    {
+        $this->actingAs(User::factory()->create(['status' => 'active', 'role' => 'user']));
+        app(StateService::class)->get();
+
+        $this->assertQueryBudget(['menu_rebuild' => 18], [
+            '_flush' => fn () => StateService::flush(),
+            'menu_rebuild' => fn () => app(StateService::class)->get(),
+        ]);
+    }
+
     public function test_lit_peeks_the_cached_map_and_defaults_to_true_when_unknown(): void
     {
         $this->assertTrue(StateService::lit(7, 'media-controller'));
@@ -79,10 +90,10 @@ class StateServiceTest extends TestCase
     {
         $user = User::factory()->create(['role' => 'user', 'status' => 'active']);
         $this->actingAs($user);
-        $key = 'menu_state:v' . StateService::version() . ":u{$user->id}";
-        Cache::put($key, ['ths-controller' => false], 60);
-
         $state = app(StateService::class);
+        $state->get();
+        $key = 'menu_state:v' . StateService::version() . ':g' . StateService::generation($user->id) . ":u{$user->id}";
+        Cache::put($key, ['ths-controller' => false], 60);
 
         $this->assertArrayHasKey('ths-controller', $state->get());
         $this->assertIsArray($state->revs());
@@ -131,7 +142,7 @@ class StateServiceTest extends TestCase
 
         $this->assertSame($state->get(), $snapshot['map']);
         $this->assertSame($state->revs(), $snapshot['revs']);
-        $this->assertSame(Cache::get('menu_state:v' . StateService::version() . ':u' . auth()->id()), $snapshot);
+        $this->assertSame(Cache::get('menu_state:v' . StateService::version() . ':g' . StateService::generation(auth()->id()) . ':u' . auth()->id()), $snapshot);
     }
 
     public function test_a_second_alert_on_a_lit_row_changes_that_rows_rev_after_a_flush(): void

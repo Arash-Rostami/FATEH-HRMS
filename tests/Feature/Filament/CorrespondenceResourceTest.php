@@ -5,6 +5,7 @@ namespace Tests\Feature\Filament;
 use App\Filament\Resources\CorrespondenceResource;
 use App\Filament\Resources\CorrespondenceResource\Pages\ListCorrespondences;
 use App\Filament\Resources\CorrespondenceResource\Pages\ViewCorrespondence;
+use App\Filament\Resources\CorrespondenceResource\Schemas\CorrespondenceTablePresenter;
 use App\Models\Correspondence;
 use App\Models\Permission;
 use App\Models\User;
@@ -48,6 +49,16 @@ class CorrespondenceResourceTest extends TestCase
         }
         DB::purge('mysql');
         config(['database.default' => 'mysql']);
+    }
+
+    public function test_admin_user_names_follow_a_rename_in_the_same_process(): void
+    {
+        $user = User::factory()->create(['name' => 'Table Name Before']);
+        $this->assertSame('Table Name Before', CorrespondenceTablePresenter::names()->get($user->id));
+
+        $user->update(['name' => 'Table Name After']);
+
+        $this->assertSame('Table Name After', CorrespondenceTablePresenter::names()->get($user->id));
     }
 
     private function developer(): User

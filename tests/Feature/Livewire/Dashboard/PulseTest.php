@@ -8,6 +8,7 @@ use App\Livewire\Dashboard\Pulse;
 use App\Models\Reminder;
 use App\Models\User;
 use App\Services\Menu\PulseService;
+use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -82,7 +83,14 @@ class PulseTest extends TestCase
         $known = PulseService::fingerprint($user);
         $component = Livewire::actingAs($user)->test(Pulse::class);
 
+        DB::connection()->setTransactionManager(new class extends DatabaseTransactionsManager {
+            public function afterCommitCallbacksShouldBeExecuted($level)
+            {
+                return $level <= 1;
+            }
+        });
         Reminder::create(['user_id' => $user->id, 'title' => 'pulse', 'due_at' => now(), 'recurs' => 'none', 'channels' => ['inapp:badge']]);
+        DB::connection()->setTransactionManager(app('db.transactions'));
         $fresh = PulseService::fingerprint($user);
 
         $component->call('pulse', $known)->assertReturned(['events' => ['reminder-changed', 'home-stats-changed'], 'fingerprint' => $fresh]);

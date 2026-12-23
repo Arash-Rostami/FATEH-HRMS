@@ -103,9 +103,14 @@ class StateService
         }
     }
 
+    public static function generation(int $userId): string
+    {
+        return (string) Cache::get("menu_state:ugen:{$userId}", '0');
+    }
+
     private static function userGeneration(int $userId): string
     {
-        $generation = (string) Cache::get("menu_state:ugen:{$userId}", '0');
+        $generation = self::generation($userId);
 
         return $generation === '0'
             ? self::writeFreshUserGeneration($userId)
@@ -128,7 +133,7 @@ class StateService
     public static function lit(int $userId, string $key): bool
     {
         $version = Cache::get(self::VERSION_KEY);
-        $generation = (string) Cache::get("menu_state:ugen:{$userId}", '0');
+        $generation = self::generation($userId);
 
         if ($version === null || $generation === '0') {
             return true;

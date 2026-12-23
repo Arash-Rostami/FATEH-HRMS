@@ -1,5 +1,14 @@
 # MCP — app-wide agent access (`App\Services\McpService`)
 
+## Rules
+
+- One door: `POST /mcp`. Sanctum token, `tenant.on:mcp`, 30 per minute per user.
+- The agent acts as that user. It does not get a blanket admin view.
+- Abilities are `<key>:read` and `<key>:write` from `McpService`. Do not invent a third.
+- Open the heading below for the tool or token rule you are changing.
+
+## Story
+
 One MCP front door so a user's own agent can act as that user inside Fateh. `laravel/mcp` is pinned to 1.3.0 and tokens are Sanctum 4.5 personal access tokens. The single endpoint is `POST /mcp`, registered in `routes/ai.php` as `Mcp::web('/mcp', AppServer::class)` with middleware `auth:sanctum`, `tenant.on:mcp`, `throttle:30,1,mcp` (own limiter prefix, 30/min per user). Contact is the first module. Route and auth path: `app/Http/httpPattern.md` §12.
 
 ## Folder layout (servicePattern §4g)

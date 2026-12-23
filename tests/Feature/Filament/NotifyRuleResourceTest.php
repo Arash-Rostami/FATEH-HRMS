@@ -82,6 +82,16 @@ class NotifyRuleResourceTest extends TestCase
         return $user;
     }
 
+    public function test_the_log_user_name_follows_a_rename_in_the_same_process(): void
+    {
+        $user = User::factory()->create(['name' => 'Log Name Before']);
+        $this->assertSame('Log Name Before', NotifyLogTablePresenter::userName($user->id));
+
+        $user->update(['name' => 'Log Name After']);
+
+        $this->assertSame('Log Name After', NotifyLogTablePresenter::userName($user->id));
+    }
+
     private function makeRule(array $overrides = []): NotifyRule
     {
         return NotifyRule::create(array_merge([

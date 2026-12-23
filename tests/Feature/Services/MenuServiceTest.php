@@ -2314,7 +2314,14 @@ class MenuServiceTest extends TestCase
 
         $this->assertSame([], PulseService::changedEvents($before, PulseService::fingerprint($user)));
 
+        DB::connection()->setTransactionManager(new class extends DatabaseTransactionsManager {
+            public function afterCommitCallbacksShouldBeExecuted($level)
+            {
+                return $level <= 1;
+            }
+        });
         Reminder::create(['user_id' => $user->id, 'title' => 'pulse', 'due_at' => now(), 'recurs' => 'none', 'channels' => ['inapp:edge,badge,nudge']]);
+        DB::connection()->setTransactionManager(app('db.transactions'));
         Edge::create(['user_id' => $user->id, 'edge_key' => 'reminders-controller:due-today-edge', 'subject_type' => Reminder::class, 'subject_id' => '1', 'title' => 'pulse']);
 
         $this->assertSame(['edges-changed', 'reminder-changed', 'home-stats-changed'], PulseService::changedEvents($before, PulseService::fingerprint($user)));

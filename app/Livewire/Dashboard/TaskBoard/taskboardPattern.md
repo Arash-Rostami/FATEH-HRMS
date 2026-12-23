@@ -1,5 +1,13 @@
 # TaskBoard module pattern
 
+## Rules
+
+- The task modal is `ManagesTaskModal`, shared with Project. Do not build a second modal.
+- Who may move, edit, or delete a task is `TaskAccessPolicy`. The Action re-checks it.
+- General Livewire rules stay in `livewirePattern.md`. Open a heading below only for the board rule you are changing.
+
+## Story
+
 The TaskBoard ("برد وظایف") is the user-panel kanban: a four-column board (todo / in-progress / pending / done) with fractional-index drag-reorder, a rich create/edit/view modal shared with Project's Kanban tab via the `ManagesTaskModal` trait, weighted-checklist progress, ambient urgency, archive, calendar sync, and a full admin Filament mirror. This doc is the single source for every TaskBoard-specific rule; the general Livewire/Filament conventions live in `app/Livewire/livewirePattern.md` and `app/Filament/filamentPattern.md`.
 
 Route: `routes/web.php` line 54 — `Route::get('/tasks', TaskBoard::class)->name('tasks')` where `TaskBoard = App\Livewire\Dashboard\TaskBoard\Main`. Module registration: `config/modules.php` line 182 — `'id' => 'taskboard'`.
@@ -463,7 +471,7 @@ Lives in `ManagesTaskModal` (shared by `TaskBoard\Main` and `Project\Main` — a
 
 ## 18. Due-soon edge toast (`TaskDueSoonToast`) — event-driven AND time-swept, matching the overdue nudge
 
-`app/Services/Menu/Toasts/TaskDueSoonToast.php` fires within 24h of deadline (tighter than the ambient `TasksImminent` badge's 3-day window — see `statePattern.md` §1, a deliberately different, coexisting signal). Event trigger alone (`Task::class => ['created', 'updated']`) misses a task that silently ages into the ≤24h window with no accompanying save — the exact gap `TaskNudge('overdue')` already solved via an hourly sweep (`tasks:sweep-overdue`, `SweepOverdueTasks` command). Fixed 2026-08-29 by folding a second query into that same command (no new command class): after the existing overdue-nudge sweep, a second `chunkById` pass over tasks with `deadline BETWEEN now() AND now()+24h` dispatches `ReconcileEdgeJob::dispatch($dueSoonKey, Task::class, $task->id)` per task — same hourly/06:00–22:00 schedule (`routes/console.php`), same job-dispatch shape as the Nudge sweep, just the Edge-side reconciler. Test: `ConsoleCommandsTest::test_nudge_overdue_tasks_also_sweeps_the_due_soon_edge_toast_for_tasks_entering_the_window_without_a_save`.
+`app/Services/Menu/Toasts/TaskDueSoonToast.php` fires within 24h of deadline (tighter than the ambient `TasksImminent` badge's 3-day window — see `statePattern.md` "Signal 1 — Badge / dot", a deliberately different, coexisting signal). Event trigger alone (`Task::class => ['created', 'updated']`) misses a task that silently ages into the ≤24h window with no accompanying save — the exact gap `TaskNudge('overdue')` already solved via an hourly sweep (`tasks:sweep-overdue`, `SweepOverdueTasks` command). Fixed 2026-08-29 by folding a second query into that same command (no new command class): after the existing overdue-nudge sweep, a second `chunkById` pass over tasks with `deadline BETWEEN now() AND now()+24h` dispatches `ReconcileEdgeJob::dispatch($dueSoonKey, Task::class, $task->id)` per task — same hourly/06:00–22:00 schedule (`routes/console.php`), same job-dispatch shape as the Nudge sweep, just the Edge-side reconciler. Test: `ConsoleCommandsTest::test_nudge_overdue_tasks_also_sweeps_the_due_soon_edge_toast_for_tasks_entering_the_window_without_a_save`.
 
 ## 19. Project settings + approval lifecycle + universal meta + deadline cap (2026-08-29 v2 plan)
 

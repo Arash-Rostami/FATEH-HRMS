@@ -92,6 +92,7 @@ class ThsReplyNudge implements MenuNudge
             ->where('notifiable_type', User::class)
             ->where('data->menu_key', $this->getKey())
             ->whereIn('data->item_id', $replyIds)
+            ->when($ticket->created_at, fn($query, $since) => $query->where('created_at', '>=', $since))
             ->when($keep, fn($query) => $query->whereNotIn('notifiable_id', $keep))
             ->delete();
     }

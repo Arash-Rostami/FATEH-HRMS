@@ -1,12 +1,22 @@
-# Profile module — tab registry, and the Settings tab's shared-state gotcha
+# Profile
 
-## Tab registry — single source, no routing
+## Rules
+
+- Tabs come only from `ProfilePresenter::tabs()`. Adding a tab is one array entry, one class, one view, and one placeholder. No new route.
+- A Livewire view that depends on component state does not get a composer.
+- A blank national ID is stored as null, never an empty string.
+- Settings import writes only the allowlist. A crafted file cannot set other keys.
+- Open the heading below for the tab you are changing.
+
+## Story
+
+### Tab registry — single source, no routing
 
 `ProfilePresenter::tabs()` is the ONLY place tabs are declared — a keyed array (`label`, `icon`, `sub`, `title`, `component`, `key`, `lazy`). `tabs.blade.php` renders the sidebar from it; `profile.blade.php` renders the active one via `<livewire:dynamic-component :component="$tabs[$activeTab]['component']" ... :lazy="$tabs[$activeTab]['lazy']" />`, keyed on `Main::$activeTab` (`#[Url(as: 'tab')]`). Adding a tab is exactly: one array entry + one component class + one blade view + one `#[Lazy]` placeholder — no route changes, ever. A tab whose tenancy flag differs from its tab name (`tickets` → `ths`, `agent` → `mcp`) is listed in `ProfilePresenter::TENANT_FLAGS` (2026-11-30); the header's completion percentage and missing-field list both read the single `FIELDS` constant and count a field as filled only when it is neither null nor an empty string (a whitespace-only value still counts).
 
 Sub-tabbed modules (Notifications, Tickets, Settings) layer a SECOND, internal switcher on top of this: a public `activeSection` property + a whitelist-guarded `switchTab(string $section)` method + `wire:key="profile-{module}-section-{name}"` on every branch (never a row id in the key — see `livewirePattern.md` Morph-safety).
 
-## Settings tab — Focus Mode is server-backed, everything else is browser-only
+### Settings tab
 
 `app/Livewire/Dashboard/Profile/Settings.php` and the navbar's `QuickSettings.php` are two separate Livewire components that both `use App\Traits\Livewire\HasFocusMode` — the ONLY piece of this feature that touches the database. Everything else the Settings tab surfaces (theme, density, background/pattern, font size, reading ruler, double-click-copy, notification mutes, column visibility) is pure `localStorage`/Alpine store state, unique per browser, with zero server round-trip. The Settings tab does not introduce a new storage location for any of these — it's a second UI pointed at the exact same global stores the navbar's quick-settings/palette dropdowns already read/write, so a toggle changed from either place is the same setting.
 
@@ -47,11 +57,11 @@ The background-pattern `$watch`es in `data/settings.js` predate this convention 
 
 `deactivateFocus()` starts with `if (!this.$store.focus.active) return;` — this is what makes it safe for all three mounted components' `focus-mode-expired` listeners to fire on the same timer expiry: the first to run flips the flag and does the real restore + `$wire` call; the rest see it already `false` and no-op. Removing this guard reintroduces the exact bug it fixes (the server presence getting redundantly overwritten by the second/third listener).
 
-## Cross-tab sync is per-store, not automatic
+### Cross-tab sync is per store
 
 Two distinct sync problems exist and only one has a general fix. The multi-mount problem above (same tab, several components) is solved by moving shared state into a store. Cross-TAB sync (same browser, two separate tabs/windows) is NOT solved by that — each tab has its own JS execution context and its own in-memory copy of every store, hydrated once from `localStorage` at that tab's `init()`. `theme.js`/`theme-manager.js` already solved this for theme/mode via a `window.addEventListener('storage', ...)` listener; `sound.js` now does the same for mute state (`chat-muted-channels`/`-contacts`/`-projects`) since a stale mute state across tabs is a correctness issue users notice immediately. `density`, `background`, `colVisibility`, `accessibility`, and `push` do NOT have this listener — toggling one of those in one tab won't visually update another already-open tab until it reloads (the underlying `localStorage` value is still correct either way). Add the same `storage` listener to any of those stores if this becomes a reported problem for them too; don't add it speculatively to all of them at once.
 
-## Teammate-visible focus signal — `User::isFocusing()` is the single source
+### Teammate-visible focus signal
 
 The admin panel's read-only "متمرکز تا HH:MM" indicator (`UserTablePresenter`/`UserInfolistPresenter`) only reaches admins, not the teammates a user actually works with day to day. `App\Livewire\Dashboard\Tab\Presentation\StatusPresenter::nodeData()`/`gridData()` (the org-chart and directory-grid views everyone uses to glance at colleagues' presence) now carry the same signal — the small presence dot swaps to a `self_improvement` icon with a "متمرکز تا HH:MM" tooltip, and the grid card's existing native `title` tooltip gets the same text appended after a "·" divider alongside the normal presence sublabel, instead of replacing it.
 
@@ -61,23 +71,23 @@ Do NOT add a new animation for the focus indicator anywhere — `PresenceStatus:
 
 The profile header (2026-11-30) shows the same signal without a new query: while `isFocusing()`, a chip prints `focusLabel()` and «پایان» calls `Main`'s `HasFocusMode::deactivateFocusMode`, restoring the presence saved in `focus-snapshot` (or the default when there is none) and clearing the same client hush/background the settings stop clears. The completion bar is the same jump for the first of those fields. Each missing completion field that has an input is a button: it calls `Main::jumpToMissing`, which calls `setTab('info')` and then dispatches the existing `profile-invalid` event (`step` + `form.*` id from `InfoPresenter::$stepFields`) so `profile.js` `jumpToError` scrolls to that input. `department_id` has no input here, so it stays plain text. Birth date jumps to `form.birthYear`.
 
-## Custom-upload modal clears its browser-side state after a save (2026-12-05)
+### Custom-upload modal clears its browser state after a save
 
 `resetCustom()` empties the server-side form, but the modal's Alpine state (`fileName`, `previewUrl`) and the hidden file input live in the browser and survive it, so reopening «افزودن مدرک دیگر» showed the previous file. `handleUploadResult` now dispatches `custom-upload-done` on a successful custom save and the modal's `x-data` runs `clear()` on it. The modal's ✕ calls the same `clear()` plus `$wire.set('form.customFile', null)`, so the pending file is dropped on both sides (saved attachments are never touched). Any new reset of the server form must be mirrored on the browser side the same way.
 
-## Custom-document filenames are human-readable (Persian included), replacement matching keys on identity, never the filename
+### Custom-document filenames
 
 `UploadCustomDocumentAction` builds the stored filename from the raw `customType` text — `doc_custom_{type-text}_{timestamp}.{ext}` — with only filesystem-hostile characters stripped (`/ \ : * ? " < > |` + control chars, trimmed, capped at 60 chars, `'doc'` fallback). **History**: `Str::slug()` was the original approach and returns an empty string for pure non-Latin input — every Farsi custom type slugged to the same empty key, so uploads silently collided; the md5-hash interim fixed uniqueness but made filenames unreadable, which broke admins' ability to identify a file by its name. The raw-text approach was only safe AFTER replacement matching moved off the filename (see below) — the filename now has zero behavioral duties except uniqueness on disk and the trailing `_{timestamp}` that `DocumentPresenter::parseAttachments()` regex-parses as the uploaded-at time (`uploaded_at` is never written), so it can be as human-friendly as the filesystem allows. **Second lesson (2026-10-02): never match "the old file to replace" by filename prefix** — the hash migration instantly orphaned every legacy-named file (`str_contains(path, "doc_custom_{$hash}_")` can't see `doc_custom_doc_…` rows). Both upload actions replace by identity — `category === 'custom' && key === $form->customType` (standard: `category === 'standard' && key === $key`) — because every attachment row has carried its type verbatim in `key` since the beginning. Identity matching is naming-scheme-independent, so legacy rows are found and cleaned lazily on their next re-upload, and any future filename change can never break replacement again.
 
-## Standard-document cards: the 3px status line owns the top edge (2026-12-15)
+### Standard-document cards
 
 The line is grey (`empty`), tertiary/amber (`pending`), error/red (`rejected`, never produced by `DocumentPresenter::docStatus` today) or primary (`approved`). The hover `<x-ui.card-bar/>` draws on the same pixels, so it is skipped for `pending`/`rejected` (`@unless(in_array($status, ['pending', 'rejected']))`) or the status colour would flip to primary on hover. Legend row «سه وضعیت مدرک» and the admin guide (`profile/guide/user.blade.php`) explain the colours.
 
-## `Info::updated('form.image')` must reset the property on a failed re-validate
+### A failed image re-validate must reset the property
 
 Livewire only re-runs validation on write (`updateProperty` set), not automatically on every `updated()` hook. `Info.php` explicitly calls `$this->form->validateOnly('image')` inside `updated()` so an invalid re-uploaded avatar (wrong mime, oversize) is rejected before render — but on catch it must also reset `$this->form->image = null` before re-throwing, or the invalid `TemporaryUploadedFile` stays bound to the property and the next render's `<img>`/preview binding 500s trying to resolve a file Livewire already rejected. This was a genuine crash (not cosmetic), caught only because the regression test (`ProfileTest::test_info_rejects_non_image_avatar_file_without_crashing`) uploads a non-image file end-to-end rather than asserting the validation message alone.
 
-## Info tab — a failed save must point at the missing field (2026-11-26)
+### A failed save must point at the missing field
 
 The avatar is staged by `form.image` but only persisted by the single «ذخیره نهایی» save, which validates every required field across steps 2–3. A client who picked a photo on step 1 was refused by errors sitting on steps he was not looking at (invisible on a phone, where the step rail shows only numbers). Three small levers, all in the Info tab:
 - **`*` marker**: the shared `x-ui.forms.input|select|textarea` take an optional `mark` prop (visual `*` after the label, error colour; default false = visually identical for every other consumer). It is NOT the native `required` attribute on purpose: an invalid control inside an `x-show` hidden step cannot be focused, so the browser would block the submit with no message. Mark exactly the fields whose `ProfileForm` rule is `required` (gender, marital status, children, booklet number, mobile, zip, emergency phone + relationship, address, degree, field, insurance, work experience); a new required rule needs its `mark` in `info.blade.php`.
@@ -85,15 +95,15 @@ The avatar is staged by `form.image` but only persisted by the single «ذخیر
 - **Step rail badge**: the tiny pulsing dot became a red count badge (`InfoPresenter::toView()` `stepErrors`, built from the component's error-bag keys), keyed `profile-step-error-{step}`; the Info fields use deferred `wire:model`, so the badges only move on the next round trip (normally the save itself), and `Info::updated()` must NOT `resetErrorBag` (it would wipe an error `#[Validate]` just set during an upload request). A hint under the photo says it is saved with the final button after the starred fields.
 Tests (`ProfileTest`): `test_info_failed_save_points_to_the_first_incomplete_step_field_with_an_error_toast`, `test_info_failed_save_keeps_the_staged_image_for_the_retry`, `test_info_presenter_first_invalid_orders_by_step_then_field_and_counts_every_error`; Vitest `profile.test.js` `profile jumpToError`.
 
-## A blank national ID is stored as `null`, never `''` (2026-12-01, production incident)
+### A blank national ID is stored as null, never an empty string
 
 `profiles.id_card_number` has a unique index (`profiles_id_card_number_unique`), and MySQL treats two `''` values as a duplicate. `ProfileForm::$id_card_number` defaults to `''`, the rule `nullable|string|unique` is skipped by Laravel for an empty string, and Livewire never applies `ConvertEmptyStringsToNull`, so the first user who saved with the field blank stored `''` and every later blank save threw `1062 Duplicate entry ''` (the generic «خطایی رخ داد» toast). `getProfileData()` now sends `$this->id_card_number ?: null`. Any new nullable column with a unique index in a Livewire form object needs the same blank-to-null step (`filled($x) ? $x : null`, so a literal "0" survives). Hardening in the same pass: `number_of_children` is capped at 50 (the column is `unsigned int`; an absurd value used to crash the save), and `SaveProfileAction` turns a `UniqueConstraintViolationException` (two users saving the same national ID or booklet number at the same instant, past the validation check) into a field error on `form.id_card_number` / `form.id_booklet_number` with the existing Persian unique message, cleaning up a freshly stored image first, instead of the generic toast; only those two index names (`profiles_id_card_number_unique`, `profiles_id_booklet_number_unique`) are mapped, any other unique violation (e.g. `personnel_id`) is rethrown untouched so it is never mis-keyed. `ProfileForm::validationAttributes()` gives every field its Persian label (the same text as the view label), so generic rules (`max`, `integer`, `in`) read «تعداد فرزندان نباید بزرگ‌تر از ۵۰ باشد» instead of a raw `form.number_of_children`; a new form field needs its label there. `ProfileTest::test_info_every_required_field_carries_the_red_star_and_no_optional_field_does` pins the `*` markers against the view, so a new required rule without `mark` (or an optional field with one) fails the test. Not covered on purpose: a first-time profile is saved with department `HR`, which must exist in `departments` (FK `fk_profiles_department`); on a server without that row every first save fails, so verify it with `SELECT code FROM departments WHERE code = 'HR'`. Production needs a one-time cleanup, run AFTER the code deploy: `UPDATE profiles SET id_card_number = NULL WHERE id_card_number = ''` (backup first; the server DB is edited by hand, never `artisan migrate`). Test: `ProfileTest::test_info_save_stores_a_blank_id_card_number_as_null_even_when_another_profile_holds_an_empty_string`.
 
-## Sign-code card (Credentials tab, 2026-11-09)
+### Sign-code card
 
 The secret code that lets a colleague sign a letter on someone's behalf (Correspondence module, `correspondencePattern.md` §6) is set, replaced and cleared by its owner in `Credentials` (`credentials/sign-code.blade.php`, rendered only while the tenant has `correspondence` on). Only `Credentials::saveSignCode()` validates `Forms\SignCodeForm`; `clearSignCode()` takes no password and no form validation (state-based card since 2026-11-18: no code yet = password + code inputs + save; code set = locked `••••` field + «حذف کد» only, no save button; `clearSignCode()` needs NO password, only the shared confirmation, `SaveSignCodeAction::clear()` just aborts 403 for an inactive user / tenant off; `validationAttributes()` gives the fields Persian names; saving still requires the current password; code `min = ai.correspondence.sign_code_min_length` (6), `max:72` characters AND ≤72 BYTES because bcrypt truncates silently) and delegate to `Actions\SaveSignCodeAction`, which never returns or shows a code or hash. The action: `guard()` rejects an inactive user or `tenantOff('correspondence')`, applies the limiter `sign-code:profile:{id}` (`sign_code_attempts` per `sign_code_minutes` — the same 5 / 15 as sign-on-behalf, one uniform «رمز اشتباه است یا تلاش‌ها بیش از حد» message for a wrong password AND for a locked limiter), counts every attempt and clears the counter only on a correct password; a code equal to the account password is refused; the write is `Hash::make` into `users.extra.admin.sign_code_hash` under `lockForUpdate` (`Arr::set`/`Arr::forget`), then `$user->extra` is refreshed. The form is reset after every outcome, success or failure, so a typed code never lingers in the component state. The card shows only «تعیین شده / تعیین نشده» (`hasSignCode` computed reads `filled(getExtraValue('admin.sign_code_hash'))`). The key lives in the admin bucket and is listed in `User::PROTECTED_ADMIN_KEYS` (`signature`, `sign_code_hash`, `correspondence_registry`), so the admin KeyValue field can neither show nor wipe it (`filamentPattern.md`, "`extra` two-bucket protection"); an admin changes or clears another user's code in the user form, which asks for the ADMIN's own password. The signature IMAGE is admin-only.
 
-## Profile audit hardening (2026-12-15)
+### Audit hardening
 
 - **Uploads:** stored document extensions come from the file's real content (`extension() ?: 'bin'`), never the client name; `showUploadConfirmation` drops a slot key that is not in `DocumentPresenter::standardTypes()`; `removeFile` no longer re-indexes `form.files`, so other staged slots keep their keys.
 - **Client-forgeable state:** Tickets / Notifications clamp `perPage` (10–100); About saves only the answer keys loaded at mount (`#[Locked] extraKeys`); `Settings::resolveMuted('contact')` is limited to `visibleOnBoard()` users.
@@ -104,6 +114,12 @@ The secret code that lets a colleague sign a letter on someone's behalf (Corresp
 - **Quote strip:** the dashboard typing-quote widget now lives at the bottom of the hero card in `profile/header.blade.php` (`profile-header-quote`), not as its own card; the Onboarding tab has no hero, so it shows no quote.
 - **Style round:** Settings boxes `surface-container-highest`, option pills and reset buttons on `x-ui.buttons.form`, status chip partial `settings/status-chip.blade.php`; credentials, sign-code and agent guide use `x-ui.tools-panel` (the old `signCodeCard` factory was deleted 2026-12-15); Tickets / Notifications tables share the daily-table cell recipe; Onboarding has one section-header style. Onboarding rich text stays plain `{!! !!}` (admin-only column).
 
-## Backup/restore and resets — allowlist-only
+### Backup, restore and resets are allowlist-only
 
 `exportSettings()`/`importSettings()` in `data/settings.js` operate on a fixed `EXPORT_KEYS` allowlist (theme/density/background/`bg-tone` page-colour tone/font/ruler/copy/column-visibility/mute keys; an imported `bg-tone` is re-validated by `prefs-manager.js` and the store before it can reach the DOM, so only `snow|pearl|mist|ash` or `hue:0-359` ever applies) — deliberately excludes `focus-snapshot`, pins, tags, taskboard/menu/recent-item keys (personal content curation and transient UI state, not "settings"). `importSettings()` ignores any key in the uploaded file that isn't in that same allowlist — a crafted import file cannot write arbitrary `localStorage` keys. `resetApp()` (full wipe) is gated by the shared confirmation modal (it dispatches `open-confirmation` and wipes on the matching `confirmation-confirmed`; the Profile root listener only forwards `confirmAction`); `resetAppearance()`/`resetNotifications()`/`resetTables()` are scoped resets calling only the relevant store methods, added specifically so the one destructive full-wipe button isn't the only reset option.
+
+### Notes
+
+On 2026-12-01 a blank national ID was stored as `''` and collided with the unique index. Store `null`. Do not store an empty string.
+
+The old `signCodeCard` Alpine factory was deleted on 2026-12-15. The card is `x-ui.tools-panel`. Do not bring the factory back.

@@ -1,7 +1,13 @@
 # Ads user panel
 
-- `Main` is the lazy, read-only listing. It defaults to active ads and accepts only `active` or `archived` as status filters. The status control is the shared `x-ui.forms.radio` (counts inside the option text); changing it runs `updatedActiveFilter()` and the filter reset calls `setFilter()`, both exiting single-ad focus. Editing the search also exits focus.
-- Search checks the trimmed query against the position, skill, and certificate. `0` is a searchable value. Status counts reflect the full listing, independent of the current search, and display Persian digits.
-- The global search result opens the matching card through `FocusOnRecord`. The shared details and close buttons move focus to the visible face. The hidden face is inert, including its copy controls. The back face shows the full position title.
-- Card entry animations are staggered by 50 ms up to 250 ms. The grid loads 12 ads at a time with the shared `x-ui.buttons.load-more`. The query fetches one extra row to decide whether to show the button, and sorts by creation time and ID for stable ordering. Search, status changes, and clearing a focused ad return to the first batch.
-- `AdPresenter` (passed as `$presenter` from `Main::render()`) owns the card view logic: `isFresh()` (48 hours), `extraFields()` (filled pairs, tags stripped) and `enterDelay()`; the grid only prints values.
+## Rules
+
+- `Main` is lazy and read-only. It opens on active ads. Status accepts only `active` or `archived`. The control is `x-ui.forms.radio`. Changing status, resetting the filter, or editing search exits single-ad focus.
+- Search matches the trimmed query on position, skill, and certificate. `0` is searchable. Status counts ignore the search and use Persian digits.
+- Global search opens the card through `FocusOnRecord`. Shared details and close buttons move focus to the visible face. The hidden face is inert, including its copy controls. The back face shows the full position title.
+- The grid loads 12 at a time with `x-ui.buttons.load-more`, fetches one extra row, and sorts by creation time then ID. Search, status change, and clearing focus return to the first batch.
+- `AdPresenter` owns `isFresh()` (48 hours), `extraFields()`, and `enterDelay()`. The grid only prints values. Card entry staggers by 50 ms up to 250 ms.
+
+## Story
+
+None.

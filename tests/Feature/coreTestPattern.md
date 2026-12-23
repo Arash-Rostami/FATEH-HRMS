@@ -1,5 +1,14 @@
 # Core (Jobs / Support / Rules / Services / Models) Feature-Test Pattern
 
+## Rules
+
+- One master test file per target class. Do not split one class across files. Do not write one file for a whole folder.
+- Run only the single method a change touches, with `--filter`, one at a time, in the background.
+- Livewire DB wiring wins where the two guides overlap. Do not copy it here.
+- Open §1a first, then only the section for the kind of test you are writing.
+
+## Story
+
 This is the canonical guide for the unit/feature tests that sit **outside** the Livewire dashboard and the admin Filament panel — the project's "core logic" layer under `tests/Feature/{Jobs,Support,Rules,Services,Models}/`. It complements `tests/Feature/Livewire/Dashboard/livewireTestPattern.md` (user-panel components) and `app/Filament/filamentPattern.md` (admin resources); it does not duplicate them. When a convention here overlaps with that guide, the Livewire guide's §1 (DB wiring) and §11 (direct tests) win and are referenced rather than copied.
 
 **Who this is for:** any AI agent or human writing a test for a Job, a Support policy, a validation Rule, a Service, or an Eloquent Model. Read this first, then look at `Services/NudgeServiceTest.php`, `Services/ValidationServiceTest.php`, `Services/ExceptionPresenterTest.php` (the flat multi-panel service — also pins the `bootstrap/app.php` renderable lanes: debug-off non-Livewire 500 view data, 404 passthrough; sets `setLocale('fa')` in setUp because `.env.testing` pins `en`), `Models/UserModelTest.php`, `Models/TicketModelTest.php`, `Rules/SuperAdminExclusionTest.php`, and `Support/SuggestionAccessPolicyTest.php` as reference implementations.

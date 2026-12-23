@@ -7,6 +7,7 @@ use App\Models\Media;
 use App\Models\Project;
 use App\Models\Reminder;
 use App\Models\Reservation;
+use App\Models\Suggestion;
 use App\Models\Task;
 use App\Models\Ticket;
 use App\Traits\Livewire\RiskEscalationChip;
@@ -115,6 +116,7 @@ class ReminderPresenter
             DMS::class => 'description',
             Reservation::class => 'event',
             Media::class => 'video_library',
+            Suggestion::class => 'lightbulb',
             default => 'public',
         };
     }
@@ -134,6 +136,7 @@ class ReminderPresenter
             DMS::class => 'سند',
             Reservation::class => 'رزرو',
             Media::class => 'رسانه',
+            Suggestion::class => 'پیشنهاد',
             default => 'مورد',
         };
 
@@ -166,7 +169,7 @@ class ReminderPresenter
         if ($due->isPast()) {
             return $due->isToday()
                 ? 'دیرکرد امروز، ' . toJalali($due, 'H:i')
-                : 'دیرکرد ' . convertToPersian((int) floor($due->diffInDays())) . ' روز';
+                : 'دیرکرد ' . convertToPersian((int) $due->copy()->startOfDay()->diffInDays(today())) . ' روز';
         }
 
         if ($due->isToday()) {
@@ -177,7 +180,7 @@ class ReminderPresenter
             return 'فردا، ' . toJalali($due, 'H:i');
         }
 
-        if ($due->diffInDays() <= 7) {
+        if ($due->lte(now()->addDays(7))) {
             return toJalali($due, 'l j F');
         }
 

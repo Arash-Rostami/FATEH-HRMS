@@ -12,7 +12,9 @@
                     <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>
                 </div>
                 <x-ui.loaders.skeleton.bar width="w-8" height="h-8" class="md:hidden"/>
-                <x-ui.loaders.skeleton.bar width="w-16" height="h-6" class="max-md:hidden"/>
+                @if($tab === 'log')
+                    <x-ui.loaders.skeleton.bar width="w-16" height="h-6" class="max-md:hidden"/>
+                @endif
             </x-slot:actions>
         </x-ui.title>
 

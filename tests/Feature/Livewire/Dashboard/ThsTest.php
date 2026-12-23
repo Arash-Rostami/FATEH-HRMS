@@ -10,6 +10,7 @@ use App\Livewire\Dashboard\Ths\Actions\RerouteTicketAction;
 use App\Livewire\Dashboard\Ths\Main;
 use App\Livewire\Dashboard\Ths\Presentation\TicketPresenter;
 use App\Livewire\Dashboard\Ths\Workspace;
+use App\Livewire\Dashboard\Tab\Presentation\TabPresenter;
 use App\Livewire\Dashboard\TaskBoard\Main as TaskBoardMain;
 use App\Livewire\Dashboard\UnreadNotifications;
 use App\Models\Department;
@@ -27,6 +28,7 @@ use App\Services\Menu\StateService;
 use App\Services\ProjectTask\RankGenerator;
 use App\Support\TicketAccessPolicy;
 use Filament\Notifications\Notification as FilamentNotification;
+use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as HttpClientFactory;
 use Illuminate\Http\UploadedFile;
@@ -3558,6 +3560,7 @@ class ThsTest extends TestCase
     public function test_ticket_assistant_writes_the_ai_text_into_the_form_and_reports_the_remaining_quota(): void
     {
         $user = $this->aiUser();
+        config(['ai.gateway.response_format' => 'strict']);
         Http::fake(['*' => Http::response($this->aiReply([
             'subject' => 'مشکل VPN 12',
             'description' => "خط یک\n\n**خط دو** 12 دستگاه: «____»",
@@ -3576,7 +3579,7 @@ class ThsTest extends TestCase
         Http::assertSent(fn($request) => $request->hasHeader('Authorization', 'apikey test-key')
             && $request->url() === 'https://gateway.test/v1/chat/completions'
             && $request['model'] === 'Gemini-3-Flash-Preview'
-            && $request['max_tokens'] === 2048
+            && $request['max_tokens'] === 8192
             && $request['temperature'] === 0.2
             && $request['messages'][0]['role'] === 'system'
             && $request['response_format']['type'] === 'json_schema'
@@ -3710,7 +3713,7 @@ class ThsTest extends TestCase
     {
         $user = $this->aiUser();
 
-        foreach ([[401, 2, false], [500, 1, true]] as [$status, $sent, $down]) {
+        foreach ([[401, 2, false], [500, 2, true]] as [$status, $sent, $down]) {
             $this->forgetAiKeys($user);
             Http::swap(new HttpClientFactory);
             Http::fake(['*' => Http::response([], $status)]);
@@ -3750,7 +3753,7 @@ class ThsTest extends TestCase
         });
 
         $component = $this->aiForm($user)->call('suggestTicketText');
-        $this->assertSame(1, $calls);
+        $this->assertSame(2, $calls);
         $this->assertTrue(Cache::has('ths:ai:down'));
 
         Cache::forget("ths:ai:busy:{$user->id}");
@@ -3758,7 +3761,7 @@ class ThsTest extends TestCase
             ->assertReturned(['source' => 'skeleton', 'question' => null, 'blanks' => 5, 'left' => Ticket::quotaCap()])
             ->assertDispatched('toast', message: 'دستیار هوشمند در دسترس نیست؛ یک الگوی آماده درج شد.', type: 'error');
 
-        $this->assertSame(1, $calls);
+        $this->assertSame(2, $calls);
         $this->assertSame(0, Ticket::quotaUsed($user->id));
         Log::shouldHaveReceived('debug')->with('ths-ai', ['user' => $user->id, 'outcome' => 'down', 'tokens' => 0])->once();
         Log::shouldHaveReceived('warning')->with('ths-ai', ['user' => $user->id, 'outcome' => 'unreachable', 'tokens' => 0])->once();
@@ -3767,7 +3770,7 @@ class ThsTest extends TestCase
         Cache::forget("ths:ai:busy:{$user->id}");
         $component->call('suggestTicketText');
 
-        $this->assertSame(2, $calls);
+        $this->assertSame(4, $calls);
     }
 
     public function test_ai_client_setting_throws_an_actionable_error_only_when_both_values_are_missing(): void
@@ -3816,7 +3819,7 @@ class ThsTest extends TestCase
         $this->travelTo(now()->startOfDay()->addHours(10));
         Http::fake(function () use (&$inside, $key, $window, $cooldown) {
             $inside['held'] = Cache::has($key);
-            $this->travelTo(now()->addSeconds($window - $cooldown - 1));
+            $this->travelTo(now()->addSeconds(intdiv($window - $cooldown, 2) - 1));
             $inside['still'] = Cache::has($key);
 
             throw new ConnectionException('down');
@@ -4429,5 +4432,160 @@ class ThsTest extends TestCase
         $html = $component->html();
         $this->assertStringContainsString('تیکتینگ (تاریخچه)', $html);
         $this->assertStringContainsString('$wire.switchTab(&#039;new&#039;)', $html);
+    }
+
+    public function test_a_new_or_moved_ticket_refreshes_menu_state_only_for_the_people_it_concerns(): void
+    {
+        [$own, $first, $second] = array_map(fn () => 'T' . Str::upper(Str::random(3)), range(1, 3));
+        array_map(fn (string $code) => Department::create(['code' => $code, 'name' => $code, 'description' => $code]), [$own, $first, $second]);
+        $requester = $this->deptUser($own, 'expert');
+        $member = $this->deptUser($first, 'expert');
+        $other = $this->deptUser($second, 'expert');
+        $seed = fn () => array_map(fn (User $user) => Cache::forever("menu_state:ugen:{$user->id}", 'seed'), [$requester, $member, $other]);
+        $refreshed = fn (User $user) => Cache::get("menu_state:ugen:{$user->id}") !== 'seed';
+        $version = StateService::version();
+
+        $connection = DB::connection();
+        $connection->setTransactionManager(new class extends DatabaseTransactionsManager {
+            public function addCallback($callback)
+            {
+                $callback();
+            }
+        });
+
+        try {
+            $seed();
+            $ticket = Ticket::factory()->create([
+                'requester_id' => $requester->id,
+                'status' => 'open',
+                'assigned_to' => null,
+                'extra' => ['target_department' => $first],
+            ]);
+
+            $this->assertSame([true, true, false], array_map($refreshed, [$requester, $member, $other]));
+
+            $seed();
+            $homeStamp = TabPresenter::statStamp($requester->id);
+            $ticket->fresh()->update(['extra' => ['target_department' => $second]]);
+            $this->assertNotSame($homeStamp, TabPresenter::statStamp($requester->id));
+
+            $this->assertSame([true, true, true], array_map($refreshed, [$requester, $member, $other]));
+            $this->assertSame($version, StateService::version());
+        } finally {
+            $connection->setTransactionManager(app('db.transactions'));
+        }
+    }
+
+    public function test_every_ticket_action_including_delete_leaves_bystanders_untouched(): void
+    {
+        [$own, $first, $second] = array_map(fn () => 'T' . Str::upper(Str::random(3)), range(1, 3));
+        array_map(fn (string $code) => Department::create(['code' => $code, 'name' => $code, 'description' => $code]), [$own, $first, $second]);
+        $requester = $this->deptUser($own, 'expert');
+        $member = $this->deptUser($first, 'expert');
+        $next = $this->deptUser($first, 'expert');
+        $bystander = $this->deptUser($second, 'expert');
+        $this->actingAs($requester);
+        $seed = fn () => array_map(fn (User $user) => Cache::forever("menu_state:ugen:{$user->id}", 'seed'), [$requester, $bystander]);
+        $refreshed = fn (User $user) => Cache::get("menu_state:ugen:{$user->id}") !== 'seed';
+        $version = StateService::version();
+
+        $connection = DB::connection();
+        $connection->setTransactionManager(new class extends DatabaseTransactionsManager {
+            public function addCallback($callback)
+            {
+                $callback();
+            }
+        });
+
+        try {
+            $ticket = null;
+            $steps = [
+                'create' => function () use (&$ticket, $requester, $first) {
+                    $ticket = Ticket::factory()->create([
+                        'requester_id' => $requester->id,
+                        'status' => 'open',
+                        'assigned_to' => null,
+                        'completion_deadline' => now()->addWeek(),
+                        'extra' => ['target_department' => $first],
+                    ]);
+                },
+                'assign' => function () use (&$ticket, $member) {
+                    $ticket->fresh()->update(['assigned_to' => $member->id]);
+                    app(AssignTicketAction::class)->syncForAdmin($ticket, $member->id);
+                },
+                'release' => function () use (&$ticket) {
+                    $ticket->fresh()->update(['assigned_to' => null, 'status' => 'open']);
+                },
+                'reassign' => function () use (&$ticket, $next) {
+                    $ticket->fresh()->update(['assigned_to' => $next->id]);
+                    app(AssignTicketAction::class)->syncForAdmin($ticket, $next->id);
+                },
+                'close' => function () use (&$ticket) {
+                    $ticket->fresh()->update(['status' => 'closed']);
+                    app(AssignTicketAction::class)->markLinkedTaskDone($ticket);
+                },
+                'delete' => function () use (&$ticket) {
+                    $ticket->fresh()->delete();
+                },
+            ];
+
+            foreach ($steps as $name => $step) {
+                $seed();
+                $step();
+
+                $this->assertSame($version, StateService::version(), "{$name} flushed everyone");
+                $this->assertTrue($refreshed($requester), "{$name} skipped the requester");
+                $this->assertFalse($refreshed($bystander), "{$name} touched an outsider");
+            }
+        } finally {
+            $connection->setTransactionManager(app('db.transactions'));
+        }
+    }
+
+    public function test_query_budget_per_ths_action_stays_at_the_recorded_ceiling(): void
+    {
+        $requester = $this->deptUser('PS', 'expert');
+        $assignee = $this->deptUser('PS', 'expert');
+        $ticket = Ticket::factory()->count(12)->create([
+            'requester_id' => $requester->id,
+            'status' => 'in-progress',
+            'assigned_to' => $assignee->id,
+        ])->last();
+        $component = null;
+        $workspace = null;
+
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs($assignee)->test(Workspace::class, ['ticketId' => $ticket->id])
+            ->set('replyForm.body', 'در حال بررسی هستم.')
+            ->call('postReply')
+            ->assertHasNoErrors();
+
+        $this->assertQueryBudget(
+            ['mount' => 5, 'select_type' => 0, 'submit_ticket' => 5, 'history_tab' => 3, 'open_ticket' => 10, 'workspace_open' => 10, 'post_reply' => 27, 'badge_check' => 1],
+            [
+                'mount' => function () use (&$component, $requester) {
+                    Livewire::withoutLazyLoading();
+                    $component = Livewire::actingAs($requester)->test(Main::class);
+                },
+                'select_type' => function () use (&$component) { $component->set('ticket.requestType', 'support'); },
+                '_fill' => function () use (&$component) {
+                    $component->set('ticket.priority', 'medium')
+                        ->set('ticket.subject', 'Query budget probe')
+                        ->set('ticket.description', 'Minimal description for the query budget probe.')
+                        ->set('ticket.requestArea', 'vpn');
+                },
+                'submit_ticket' => function () use (&$component) { $component->call('submitTicket')->assertHasNoErrors(); },
+                'history_tab' => function () use (&$component) { $component->call('switchTab', 'log'); },
+                'open_ticket' => function () use (&$component, $ticket) { $component->call('viewTicket', $ticket->id); },
+                'workspace_open' => function () use (&$workspace, $requester, $ticket) {
+                    Livewire::withoutLazyLoading();
+                    $workspace = Livewire::actingAs($requester)->test(Workspace::class, ['ticketId' => $ticket->id]);
+                },
+                'post_reply' => function () use (&$workspace) {
+                    $workspace->set('replyForm.body', 'متشکرم.')->call('postReply')->assertHasNoErrors();
+                },
+                'badge_check' => function () use ($requester) { Ticket::hasUnclosedActionFor($requester->id); },
+            ],
+        );
     }
 }

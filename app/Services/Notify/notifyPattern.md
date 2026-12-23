@@ -1,5 +1,14 @@
 # Notify — admin-configured notification rules (`App\Services\Notify`)
 
+## Rules
+
+- This is admin mail and SMS. It is not the menu badge, the bell nudge, or the edge toast.
+- A send job is `tries = 1`. A retry would send the message again.
+- A new trackable model uses `HasNotifyEvents`. Do not call the mailer from the model.
+- Open "The model hook" or "Extension recipes" only when you add a model or a channel.
+
+## Story
+
 The single reference for the rule-driven mail/SMS system: an admin defines a `NotifyRule` in the
 admin panel ("when a `Task` is created/updated/deleted, send this message to these users and these
 extra contacts"), and every save of a tracked model fans out to the live matching rules. Admin-only

@@ -16,11 +16,9 @@ use Illuminate\Support\Collection;
 
 class CorrespondenceTablePresenter
 {
-    private static ?Collection $names = null;
-
     public static function names(): Collection
     {
-        return self::$names ??= User::getCachedAllOptions();
+        return User::getCachedAllOptions();
     }
 
     public static function approved(): TextColumn

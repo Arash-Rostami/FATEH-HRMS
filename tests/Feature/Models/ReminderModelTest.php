@@ -246,6 +246,17 @@ class ReminderModelTest extends TestCase
         $this->assertNull($fresh->notified_at);
     }
 
+    public function test_a_new_due_time_cancels_the_snooze_and_a_title_edit_keeps_it(): void
+    {
+        $reminder = $this->makeReminder($this->activeUser(), ['snoozed_until' => now()->addWeek()]);
+
+        $reminder->update(['title' => 'Renamed probe']);
+        $this->assertNotNull($reminder->fresh()->snoozed_until);
+
+        $reminder->update(['due_at' => now()->addDay()]);
+        $this->assertNull($reminder->fresh()->snoozed_until);
+    }
+
     public function test_suggested_titles_ranks_by_frequency_descending_and_is_scoped_per_user(): void
     {
         $userA = $this->activeUser();

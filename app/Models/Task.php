@@ -155,6 +155,24 @@ class Task extends Model
         return self::getStatusCounts($userId)['todo'];
     }
 
+    public function stateParticipants(?string $event = null): array
+    {
+        $loaded = $event === 'created' ? $this->getAttributes() : $this->getRawOriginal();
+        $required = $event === 'created' ? ['ticket_id', 'user_id', 'assigned_to'] : ['ticket_id', 'user_id', 'assigned_to', 'project_id'];
+
+        if (array_diff($required, array_keys($loaded)) || ! $this->ticket_id) {
+            return [];
+        }
+
+        return [
+            $this->user_id,
+            $this->assigned_to,
+            $this->getOriginal('assigned_to'),
+            ...($this->detail()->value('collaborators') ?? []),
+            $this->project_id ? $this->project()->value('owner_id') : null,
+        ];
+    }
+
     public static function notifyFields(): array
     {
         return [

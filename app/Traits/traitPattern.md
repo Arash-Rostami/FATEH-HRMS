@@ -1,10 +1,20 @@
-# Trait Pattern Guide
+# Traits
+
+## Rules
+
+- A trait exists only when the logic must run inside the class and needs `$this`. Otherwise it is a Service.
+- Livewire-only traits live in `app/Traits/Livewire/`. Filament-only traits live in `app/Traits/Filament/`. Shared traits live in `app/Traits/`. Model-only traits live in `app/Models/Concerns/`.
+- Do not put a trait inside a module folder.
+- Do not write `$open` from JavaScript for a local UI state. That property is the search chip.
+- Open "Livewire-component behavior traits" or "Model traits" only for the trait you are changing.
+
+## Story
 
 The single source of truth for **when shared logic becomes a trait instead of a Service**, and which of the three trait categories in this codebase a new one belongs to. Read this before adding any file to `app/Traits/`, and read `app/Services/servicePattern.md` first if the question is "trait or service" — they are complementary, not competing.
 
 ---
 
-## 1. The one rule that decides everything
+### 1. The one rule that decides everything
 
 > **A trait exists because the shared logic must execute *inside* the consuming class — it needs `$this` to already be that class.** If the logic could run standing alone, given plain arguments, it is a Service, not a trait.
 
@@ -17,7 +27,7 @@ This is a hard boundary, not a style preference:
 
 ---
 
-## 2. Three trait categories in this codebase — know which one you're writing
+### Three trait categories
 
 ### 2.1 Livewire-component behavior traits
 Mixed directly into a `Livewire\Component` class. Hold `#[Computed]` properties, `dispatch()` calls, `#[Js]` methods, or lifecycle hooks (`updated()`, `mount...()`). **Cannot be Services** — see §1.
@@ -90,7 +100,7 @@ Sometimes a trait exists purely to DRY two Actions in the *same* module without 
 
 ---
 
-## 3. Where traits live (convention differs from Actions/Services)
+### 3. Where traits live
 
 Unlike Actions (nested per-module under `app/Livewire/Dashboard/{Module}/Actions/`) and Services (grouped per-domain under `app/Services/{Domain}/`), **traits live in three homes under `app/Traits/`** regardless of how many modules consume them — even a trait used by exactly one module today (e.g. a future TaskBoard-only Livewire mixin) still goes in its home, not inside the module folder. Don't nest a new trait under a Livewire module folder to "match" the Actions pattern.
 
@@ -108,7 +118,7 @@ Unlike Actions (nested per-module under `app/Livewire/Dashboard/{Module}/Actions
 
 ---
 
-## 4. Do / Don't
+### Do and don't
 
 **DO**
 - Ask "does this need `$this` to already be the consuming class" before reaching for a trait — if no, it's a Service (`servicePattern.md`).
@@ -125,7 +135,13 @@ Unlike Actions (nested per-module under `app/Livewire/Dashboard/{Module}/Actions
 
 ---
 
-## See also
+### See also
 - `app/Services/servicePattern.md` — Action vs Service, the interface pattern, and the layering rule these traits sit alongside.
 - `app/Livewire/livewirePattern.md` — `@island`/`#[Computed]` scope rules that Livewire-component traits (§2.1) must respect.
 - `app/Livewire/Dashboard/Contact/contactPattern.md` §16C.5 — the worked example of a Presenter mixin's assumptions NOT transferring to a new consumer.
+
+### Notes
+
+`ChatComposer::lastMessageId()` was removed on 2026-10-09. Edit and delete now show on every own message inside the 600-second window, not only the last one. Do not restore that computed.
+
+On 2026-09-15 Reservation wrote `$open` from JavaScript to track the big card. The search chip then lied. The fix pattern in the FocusOnRecord section is the rule. Do not write `$open` from JavaScript for a local UI state.

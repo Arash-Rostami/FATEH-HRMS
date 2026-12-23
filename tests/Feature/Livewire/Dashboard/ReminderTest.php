@@ -5,9 +5,13 @@ namespace Tests\Feature\Livewire\Dashboard;
 use App\Enums\ReminderRecurrence;
 use App\Livewire\Dashboard\Reminder\Main;
 use App\Livewire\Dashboard\Reminder\Presentation\ReminderPresenter;
+use App\Livewire\Dashboard\Tab\Presentation\TabPresenter;
 use App\Models\Reminder;
+use App\Models\Suggestion;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\Menu\Toasts\ReminderDueTodayEdge;
+use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -85,6 +89,23 @@ class ReminderTest extends TestCase
             ->call('open')
             ->assertSet('activeTab', 'form')
             ->assertSet('editingId', null);
+    }
+
+    public function test_only_the_unscoped_widget_hears_the_menu_and_top_bar_shortcut(): void
+    {
+        $user = $this->activeUser();
+        $task = Task::factory()->ownedBy($user)->create();
+        $listener = 'x-on:open-reminders-top.window';
+
+        Livewire::actingAs($user)->test(Main::class)->assertSeeHtml($listener);
+        Livewire::actingAs($user)->test(Main::class, ['for' => $task])->assertDontSeeHtml($listener);
+        Livewire::actingAs($user)->test(Main::class, ['variant' => 'embedded'])->assertDontSeeHtml($listener);
+
+        foreach (['components/dashboard/modal/menu', 'components/dashboard/navbars/top'] as $view) {
+            $source = file_get_contents(resource_path("views/{$view}.blade.php"));
+            $this->assertStringContainsString("\$dispatch('open-reminders-top')", $source);
+            $this->assertStringNotContainsString("\$dispatch('open-reminders')", $source);
+        }
     }
 
     public function test_open_from_shortcut_opens_the_unscoped_widget_but_never_a_scoped_one(): void
@@ -781,6 +802,118 @@ class ReminderTest extends TestCase
         config(['app.off' => ['notify:sms']]);
         $this->assertContains('ایمیل', $labels());
         $this->assertNotContains('پیامک', $labels());
+    }
+
+    public function test_tonight_snooze_after_eighteen_hundred_still_lands_in_the_future(): void
+    {
+        Carbon::setTestNow('2026-01-15 20:00:00');
+        $user = $this->activeUser();
+        $reminder = $this->makeReminder($user, ['title' => 'Late snooze probe']);
+
+        Livewire::actingAs($user)->test(Main::class)->call('snooze', $reminder->id, 'tonight');
+
+        $this->assertSame('2026-01-15 21:00:00', $reminder->fresh()->snoozed_until->format('Y-m-d H:i:s'));
+    }
+
+    public function test_a_day_that_does_not_exist_is_a_field_error(): void
+    {
+        Livewire::actingAs($this->activeUser())->test(Main::class)
+            ->call('openCreate')
+            ->set('form.title', 'Bad date probe')
+            ->set('form.dueYear', 1405)
+            ->set('form.dueMonth', 7)
+            ->set('form.dueDay', 31)
+            ->call('create')
+            ->assertHasErrors('form.dueDay');
+    }
+
+    public function test_due_labels_count_calendar_days_late_and_date_far_reminders_with_the_year(): void
+    {
+        Carbon::setTestNow('2026-01-10 08:00:00');
+        $label = fn (Carbon $due) => (new ReminderPresenter($this->makePresenterReminder(['due_at' => $due])))->dueLabel();
+
+        $this->assertSame('دیرکرد ۱ روز', $label(Carbon::parse('2026-01-09 23:00:00')));
+        $this->assertSame(toJalali(Carbon::parse('2027-01-10 09:00:00'), 'j F Y'), $label(Carbon::parse('2027-01-10 09:00:00')));
+    }
+
+    public function test_the_embedded_list_offers_no_edit_button_and_reopening_the_form_clears_old_errors(): void
+    {
+        $user = $this->activeUser();
+        $this->makeReminder($user);
+
+        Livewire::actingAs($user)->test(Main::class, ['variant' => 'embedded'])
+            ->assertDontSeeHtml('wire:click="edit(');
+
+        Livewire::actingAs($user)->test(Main::class)
+            ->call('openCreate')
+            ->call('create')
+            ->assertHasErrors('form.title')
+            ->call('openCreate')
+            ->assertHasNoErrors();
+    }
+
+    public function test_a_suggestion_reminder_links_back_and_a_snoozed_toast_returns_on_the_snooze_day(): void
+    {
+        Carbon::setTestNow('2026-01-15 10:00:00');
+        $user = $this->activeUser();
+        $linked = $this->makePresenterReminder(['remindable_type' => Suggestion::class, 'remindable_id' => 7]);
+        $snoozed = $this->makeReminder($user, [
+            'due_at' => now()->subDay(),
+            'snoozed_until' => now()->subMinute(),
+            'channels' => ['inapp:edge'],
+        ]);
+
+        $this->assertSame(route('suggestion', ['open' => 7]), $linked->hostUrl());
+        $this->assertTrue((new ReminderDueTodayEdge())->show($snoozed, $user));
+    }
+
+    public function test_one_persons_reminder_leaves_other_peoples_home_stamp_alone(): void
+    {
+        $bystander = $this->activeUser();
+        $owner = $this->activeUser();
+        $before = TabPresenter::statStamp($bystander->id);
+        $ownerBefore = TabPresenter::statStamp($owner->id);
+
+        DB::connection()->setTransactionManager(new class extends DatabaseTransactionsManager {
+            public function afterCommitCallbacksShouldBeExecuted($level)
+            {
+                return $level <= 1;
+            }
+        });
+        $this->makeReminder($owner)->complete();
+        DB::connection()->setTransactionManager(app('db.transactions'));
+
+        $this->assertSame($before, TabPresenter::statStamp($bystander->id));
+        $this->assertNotSame($ownerBefore, TabPresenter::statStamp($owner->id));
+    }
+
+    public function test_query_budget_per_reminder_action_stays_at_the_recorded_ceiling(): void
+    {
+        $user = $this->activeUser();
+        foreach (range(1, 8) as $i) {
+            $this->makeReminder($user, ['title' => "Budget probe $i", 'due_at' => now()->addHours($i)]);
+        }
+        [$snoozed, $completed] = Reminder::where('user_id', $user->id)->orderBy('id')->take(2)->pluck('id')->all();
+        $component = null;
+
+        $this->assertQueryBudget(
+            ['mount' => 2, 'open' => 1, 'list_tab' => 1, 'create' => 3, 'snooze' => 4, 'complete' => 4],
+            [
+                'mount' => function () use (&$component, $user) { $component = Livewire::actingAs($user)->test(Main::class); },
+                'open' => function () use (&$component) { $component->call('open'); },
+                'list_tab' => function () use (&$component) { $component->call('switchTab', 'list'); },
+                '_fill' => function () use (&$component) {
+                    $component->call('openCreate')
+                        ->set('form.title', 'Budget probe new')
+                        ->set('form.dueYear', (int) jNow() + 1)
+                        ->set('form.dueMonth', 1)
+                        ->set('form.dueDay', 15);
+                },
+                'create' => function () use (&$component) { $component->call('create')->assertHasNoErrors(); },
+                'snooze' => function () use (&$component, $snoozed) { $component->call('snooze', $snoozed, '1h'); },
+                'complete' => function () use (&$component, $completed) { $component->call('complete', $completed); },
+            ],
+        );
     }
 
     public function test_overdue_today_uses_the_time_branch_not_the_day_count(): void

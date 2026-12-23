@@ -41,13 +41,11 @@ class ListDepartments extends ListRecords
 
     private function getStats(): object
     {
-        return once(function () {
-            $departments = Department::getCachedModels();
+        $departments = Department::getCachedModels();
 
-            return (object) [
-                'with_ticket_options_count' => $departments->filter(fn($d) => !empty($d->ticket_options))->count(),
-                'no_ticket_options_count' => $departments->filter(fn($d) => empty($d->ticket_options))->count(),
-            ];
-        });
+        return (object) [
+            'with_ticket_options_count' => $departments->filter(fn($d) => !empty($d->ticket_options))->count(),
+            'no_ticket_options_count' => $departments->filter(fn($d) => empty($d->ticket_options))->count(),
+        ];
     }
 }

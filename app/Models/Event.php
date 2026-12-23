@@ -6,6 +6,7 @@ use App\Models\Concerns\HasUser;
 use App\Models\Concerns\HasCountdown;
 use App\Models\Concerns\HasMenuState;
 use App\Models\Concerns\Hooks\HasEventHooks;
+use App\Services\Cache\ModelCacheVersion;
 use App\Services\ProjectTask\EventSyncService as TaskEventSyncService;
 use App\Services\Reservation\EventSyncService;
 use Carbon\Carbon;
@@ -131,6 +132,19 @@ class Event extends Model
             });
     }
 
+    public static function anyReminderWindowOpen(): bool
+    {
+        $opensAt = ModelCacheVersion::rememberGlobal(
+            ModelCacheVersion::key(self::class, 'next_alert_at'),
+            fn () => (string) static::whereNotNull('remind_hours')
+                ->where('date', '>', now())
+                ->selectRaw('MIN(DATE_SUB(date, INTERVAL remind_hours HOUR)) as opens_at')
+                ->value('opens_at'),
+        );
+
+        return $opensAt !== '' && Carbon::parse($opensAt)->lte(now());
+    }
+
     public static function nextReminderFor(User $user): ?array
     {
         $event = static::reminderDueFor($user)
@@ -155,11 +169,13 @@ class Event extends Model
 
     public function stateParticipants(?string $event = null): array
     {
-        if ($event === 'deleted') {
+        if ($event === 'deleted' && ! $this->relationLoaded('shares')) {
             return [];
         }
 
-        return [$this->user_id, ...$this->shares()->pluck('user_id')->all()];
+        $shares = $event === 'deleted' ? $this->shares : $this->shares();
+
+        return [$this->user_id, ...$shares->pluck('user_id')->all()];
     }
 
     protected function casts(): array

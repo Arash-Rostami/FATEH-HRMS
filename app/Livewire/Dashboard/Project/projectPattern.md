@@ -1,5 +1,16 @@
 # Project module — patterns & conventions
 
+## Rules
+
+- Who may view or manage a project is `ProjectAccessPolicy`. The Action re-checks it.
+- A template or a rerun creates a draft. It does not start the work.
+- Archive is not delete. Approval comes before completion.
+- The task modal is the shared `ManagesTaskModal`. Do not build a second one.
+- Labels use `x-ui.forms.tags`. Do not bring back the blur-to-add field.
+- Open a heading below only for the pane you are changing.
+
+## Story
+
 Persian copy review (2026-11-18): preserve app-wide module headers/shared controls. Module helpers use «واحدهای دارای دسترسی»، «مهلت پیش‌فرض وظیفه»، «اطلاعات دلخواه وظایف» and «مسئول پیگیری». Explain owner transfer and department-derived access, approval before completion, the difference between archiving and deletion, and queued/manual workflow steps. Creating from a template or rerunning creates a draft; it does not start execution. Force-skip/cancel stops the unfinished current-step task. Legend filters must match the real Report controls (no action-source filters); Tasksheet opens a whole-user report. Auto-archive ages from the later of approval and last update. Analytics «زمان معمول انجام» is median elapsed creation-to-completion time, not logged effort. Legends/admin guides and validation copy must remain aligned with actions and policies.
 
 Project form labels (2026-12-09): the hand-built Alpine labels field is the shared `x-ui.forms.tags` with `Main::addProjectLabel`/`removeProjectLabel(string $value)` (removal by value; `addProjectLabel` returns bool: a duplicate is `true`, a blank or full cap is `false` and the cap sets «حداکثر تعداد برچسب پر است» on `projectForm.labels`, cleared by the next add/remove; trim, 30 chars, cap 30, de-duplicate; `ProjectForm` validation/save unchanged, error on `projectForm.labels`) and suggestions from `Main::projectLabelOptions` (the project's task labels via `ReportingService::labelOptions`, same cache key as the kanban tab). The old blur-to-add behaviour is gone; Enter and the add button add.

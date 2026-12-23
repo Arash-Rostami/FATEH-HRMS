@@ -282,6 +282,6 @@ class NotifyLogTablePresenter
 
     public static function userName(mixed $id): string
     {
-        return $id ? (once(fn () => User::getCachedAllOptions())->get($id) ?? '#'.$id) : '-';
+        return $id ? (User::getCachedAllOptions()->get($id) ?? '#'.$id) : '-';
     }
 }

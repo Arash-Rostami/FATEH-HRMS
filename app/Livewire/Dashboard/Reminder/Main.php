@@ -15,7 +15,7 @@ use App\Models\Reservation;
 use App\Models\Task;
 use App\Models\Ticket;
 use Carbon\Carbon;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
@@ -103,7 +103,7 @@ class Main extends Component
     }
 
     #[Computed]
-    public function reminders(): LengthAwarePaginator
+    public function reminders(): Paginator
     {
         $query = Reminder::forUser(auth()->id())
             ->when($this->remindableType, fn ($q) => $q
@@ -112,14 +112,14 @@ class Main extends Component
             );
 
         if ($this->filter === 'completed') {
-            return $query->whereNotNull('completed_at')->orderByDesc('completed_at')->paginate(max(1, min($this->perPage, 100)));
+            return $query->whereNotNull('completed_at')->orderByDesc('completed_at')->simplePaginate(max(1, min($this->perPage, 100)));
         }
 
         if ($this->filter === 'snoozed') {
             return $query->whereNull('completed_at')
                 ->where('snoozed_until', '>', now())
                 ->orderBy('snoozed_until')
-                ->paginate(max(1, min($this->perPage, 100)));
+                ->simplePaginate(max(1, min($this->perPage, 100)));
         }
 
         $query = match ($this->filter) {
@@ -129,7 +129,7 @@ class Main extends Component
             default => $query->active(),
         };
 
-        return $query->orderBy('due_at')->paginate(max(1, min($this->perPage, 100)));
+        return $query->orderBy('due_at')->simplePaginate(max(1, min($this->perPage, 100)));
     }
 
     public function loadMore(): void
@@ -163,6 +163,7 @@ class Main extends Component
     public function openCreate(): void
     {
         $this->form->reset();
+        $this->resetValidation();
         $this->editingId = null;
 
         if ($due = $this->hostDueDate()) {
@@ -189,6 +190,7 @@ class Main extends Component
 
         abort_if($reminder->user_id !== (int) auth()->id(), 403);
 
+        $this->resetValidation();
         $this->form->title = $reminder->title;
         $this->form->notes = $reminder->notes ?? '';
         $this->seedDueFields($reminder->due_at);
@@ -241,7 +243,7 @@ class Main extends Component
     {
         $until = match ($preset) {
             '1h' => now()->addHour(),
-            'tonight' => now()->setTime(18, 0),
+            'tonight' => now()->hour < 18 ? now()->setTime(18, 0) : now()->addHour(),
             'tomorrow' => now()->addDay()->setTime(9, 0),
             'nextweek' => now()->addWeek(),
             default => now()->addHour(),

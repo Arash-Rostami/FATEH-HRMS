@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Services\Cache\ModelCacheVersion;
 use App\Services\Menu\StateService;
 use App\Services\Messaging\PollDigestService;
+use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +71,20 @@ class HomeTest extends TestCase
         $entry = collect($stats)->firstWhere('key', $key);
 
         return $entry['value'] ?? -1;
+    }
+
+    private function committed(callable $write): void
+    {
+        DB::connection()->setTransactionManager(new class extends DatabaseTransactionsManager {
+            public function afterCommitCallbacksShouldBeExecuted($level)
+            {
+                return $level <= 1;
+            }
+        });
+
+        $write();
+
+        DB::connection()->setTransactionManager(app('db.transactions'));
     }
 
     private function eventsStatFor(User $user): int
@@ -406,7 +421,7 @@ class HomeTest extends TestCase
         $second = Livewire::actingAs($user)->test(Home::class);
         $this->assertSame(0, $this->statValue($second->viewData('stats'), 'tasks'));
 
-        Reminder::create(['user_id' => $user->id, 'title' => 'stamp flip', 'due_at' => now(), 'recurs' => 'none', 'channels' => ['inapp:badge']]);
+        $this->committed(fn() => Reminder::create(['user_id' => $user->id, 'title' => 'stamp flip', 'due_at' => now(), 'recurs' => 'none', 'channels' => ['inapp:badge']]));
 
         Livewire::withoutLazyLoading();
         $third = Livewire::actingAs($user)->test(Home::class);
@@ -430,7 +445,7 @@ class HomeTest extends TestCase
         $this->assertSame($strangerIdle, TabPresenter::statStamp($stranger->id), 'a channel message must not wake a non-member home stamp');
 
         $afterMessage = TabPresenter::statStamp($user->id);
-        Reminder::create(['user_id' => $user->id, 'title' => 'stamp', 'due_at' => now(), 'recurs' => 'none', 'channels' => ['inapp:badge']]);
+        $this->committed(fn() => Reminder::create(['user_id' => $user->id, 'title' => 'stamp', 'due_at' => now(), 'recurs' => 'none', 'channels' => ['inapp:badge']]));
         $this->assertNotSame($afterMessage, TabPresenter::statStamp($user->id));
 
         $afterReminder = TabPresenter::statStamp($user->id);

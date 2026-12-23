@@ -1,5 +1,14 @@
 # Filament 5 Module Structure Guide
 
+## Rules
+
+- A resource composes. It does not hold the form, table, or infolist inline.
+- A new resource asks `permits()` and carries `tenantOff()` where the module can be off.
+- Uploads follow rules 40, 67, 68, and 78. Do not invent a fourth file path.
+- Open "Core idea", "Key structural rules", "Design rules" and "Final rules" first. Open one numbered rule only when the task names it.
+
+## Story
+
 Preferred module structure for a Filament PHP 5 resource — each concern isolated, reusable, and consistent with the Livewire module pattern used elsewhere.
 
 > Before implementing, study the latest Filament PHP 5 docs: https://filamentphp.com/docs/5.x/resources/overview

@@ -1,14 +1,24 @@
-# Model Pattern — traits, hooks, and the V / T / L caching tiers
+# Models
+
+## Rules
+
+- Classify a new cache as V, T, or L before writing it. Record the slot here in the same change.
+- Tier V uses `HasModelCache` / `ModelCacheVersion`. Never a bare key. Never `once()` around it.
+- A bulk or raw write bumps the version once. A `saveQuietly` field is Tier T.
+- Hooks live in `Concerns/Hooks` and are declared last. Enums live flat in `app/Enums`.
+- Open "The lever" through "The cache rules" only when you add a cache. Open "Enums" only when you add or merge one.
+
+## Story
 
 Governing guide for every model in `App\Models`: where shared logic lives (Concerns traits), where lifecycle hooks live (Hooks traits), and how derived data is cached (three tiers). Read `cachePattern.md` first — it documents the versioned-key primitive (`ModelCacheVersion`) this builds on. A model is classified into a tier **at the moment it gains a cache**, and the classification is recorded here.
 
-## Trait layout
+### Trait layout
 
 - **`app/Models/Concerns/Has*.php`** — every Eloquent-only model trait: namespace `App\Models\Concerns`, `Has*` name. Non-`Has` model traits are legacy; rename on touch. Cross-domain traits shared with Filament/Livewire/Presenter classes (`CleansAttachedFiles`, `StoresAttachedFiles`) stay in `app/Traits/` (see `traitPattern.md` §3).
 - **`app/Models/Concerns/Hooks/Has<Model>Hooks.php`** — lifecycle hooks, one trait per hooked model, declared **last** in the model's trait list (details at the bottom).
 - **Trait list shape:** one `use` statement per model, one trait per line, comma-terminated, hooks trait last (the `Task`/`User` shape) — never a one-line list, never several `use` statements.
 
-## Shared concerns registry (2026-10-30)
+### Shared concerns registry
 
 Cross-model duplicates live as traits in `app/Models/Concerns/`. Composition is pinned by `ModelHooksTest::test_shared_model_concerns_are_composed_by_their_expected_models` — extend that map when adding a trait or a consumer.
 
@@ -31,6 +41,7 @@ Cross-model duplicates live as traits in `app/Models/Concerns/`. Composition is 
 | `HasGenerationLifecycle` | AiReport, Correspondence (`stale_minutes`/`no_refund` via `config('ai.{quotaFeature()}.*')`; `tempDirectory()` = `ai-{feature}/tmp/{id}`, AiReport unchanged at `ai-report/tmp/{id}`) | `isStale`, `scopeFreshGenerating($userId)` (owner + `generating` + `updated_at` within `stale_minutes`; the one "is a run in progress" query shared by `GenerateReportAction::assertIdle` and `Main`), `markFailed` (conditional update, the only refund path; refunds the day in the last version's `quota_day`, re-reading `versions` from the DB when the instance came from a column-limited list select), `tempDirectory` |
 | `HasLetterheadNumbering` | Letterhead | letter-number allocation: `nextNumber($context)` (must run inside the caller's transaction; locks the ROOT letterhead row — a child with `parent_id` shares its parent's pattern, counters and prefix), read-only `preview()`/`lastNumber()`, token helpers (`numberValues`, `formatNumber`, `counterTokens`, `counterKey`, `nextSequence`, `hasSequence`). Counter scope = the values of the tokens present in the pattern (Jalali `{YYYY}/{YY}/{MM}` from Asia/Tehran, so Nowruz resets), `start_at` only moves forward, a taken number (soft-deleted letters included) advances the sequence up to 25 tries. See `app/Livewire/Dashboard/Correspondence/correspondencePattern.md` §7 |
 | `HasReachableUnread` | Post (needs `HasNudgeTracking` + `HasAudience`) | `hasReachableUnreadFor` (menu-dot rule: unread nudge row counts only for an active, in-audience post that is unpinned or the shown pin), `unreadPageFor` (pages the Posts list must preload to show the oldest unread card, cap 10) |
+| `HasTicketRouting` | Ticket | who handles a ticket: target department (`defaultTargetDepartment()` is deliberately not `once()`-wrapped), action recipients, `actionableBy`/`awaitingRatingBy`/`targetedAt` scopes, `hasUnclosedActionFor`, `stateParticipants` |
 | `HasUser` | 24 models (see the pin test) | plain `user(): BelongsTo` — default `user_id` FK, byte-identical across consumers |
 | `HasDepartment` | 8 models (see the pin test) | `department(): BelongsTo` on `department_id` → owner key `code` |
 
@@ -42,7 +53,7 @@ Rules for adding to this registry:
 - **Explicit-FK copies stay per-model.** `Read::user()` passes `'user_id'` explicitly; it was deliberately left out of `HasUser` (verbatim rule) even though the FK is the default.
 - **Relation traits are single-purpose.** One trait per relation shape (`HasUser`, `HasDepartment`) — never a bundle trait, or models gain relations pointing at columns they don't have.
 
-## The lever — `HasModelCache` + `ModelCacheVersion::remember()`
+### The lever — `HasModelCache`
 
 ```php
 use App\Models\Concerns\HasModelCache;
@@ -67,7 +78,7 @@ class Post extends Model
 
 Caching lives at the **model layer**. Livewire `#[Computed]` is per-request memoization only — never a cross-request cache. Livewire's cached-computed path has three structural failures (fixed-string key with no invalidation path; argument-unaware key generation → per-user/dept contamination; direct method calls bypassing the magic-get path so `cache: true` silently never engages) — which is why cross-request caching is model-owned.
 
-## Tier V — versioned, auto-invalidate on write
+### Tier V — versioned, auto-invalidate on write
 
 **Use when:** read-heavy, rare-change, owned by one model — the default for content/catalog/directory/option-list data.
 
@@ -79,21 +90,21 @@ Caching lives at the **model layer**. Livewire `#[Computed]` is per-request memo
 - **Cross-model drift rule:** when the state change writes a DIFFERENT model than the versioned one, the acting code adds one targeted `Cache::forget(key)` (see `ConfirmReadAction` — forgets only the acting user's key, never a flush-style bump), or — when the write goes through the writing model's own lifecycle — a `booted()` hook on the writer bumps the versioned class (see `Profile::booted()` → `bump(User::class)`). Full bump is correct when writes are rare and rebuilds are cheap pluck queries.
 - Raw/bulk writes (`insert`/`upsert`/`query()->update`/`DB::table`) bypass events → add one explicit `ModelCacheVersion::bump()` after the write (`HasProjectFollowUps::syncTaskDetailProjectName()` bumps `TaskDetail`; `presence:reset-stale` bumps `User`).
 
-## Tier T — TTL-only, default 300s
+### Tier T — TTL-only, default 300 seconds
 
 **Use when:** no single model to version-key on (cross-model joins/aggregates), **or** the underlying field is written via `saveQuietly` (version never bumps → versioning silently incomplete), **or** an ERP analytics SLA where short staleness is accepted.
 
-- `NotifyRule` (`notify:rules`, 1 day, manual flush on save/delete), `User` presence/`last_seen` (60s), `Suggestion` stage aggregates (300s — `stage` written via `saveQuietly`) + `Suggestion::cachedAttention($user)` (per-user viewer-scoped Tier T, 2026-12-21 — consumed by the `PendingSuggestions` badge; one aggregate answers `isActive` + `rev`; a Review save/delete bumps `Suggestion::class` via `Review::booted()` — the cross-model drift rule, `Profile::booted()` precedent — so a feedback write clears the badge on the next recompute, not on the slot's TTL), `DMS` document counts (900s + manual flush), `Permission::availableModules` (1 day, filesystem rebuild), `Review`, `Onboarding`, HR analytics (`HrAnalyticsService` via `rememberGlobal('hr:…')`), `StructuralChart`/`OperationalChart` module aggregates, `ModuleAnalyticsWidget` (the one tolerated `#[Computed(seconds: N, cache: true)]` no-key no-param shape), `TabPresenter::teamPulse()` (`home_team_pulse:{presence stamp}`, 60s, dept-free — rebuilt when `PulseService::presenceStamp()` changes; profile edits wait for the TTL), admin Contact tab badges (`contact_stats_badges`, 300s, `once()`-wrapped, deliberate TTL lag).
+- `NotifyRule` (`notify:rules`, 1 day, manual flush on save/delete), `User` presence/`last_seen` (60s), `Suggestion` stage aggregates (300s — `stage` written via `saveQuietly`) + `Suggestion::cachedAttention($user)` (per-user viewer-scoped Tier T, 2026-12-21 — consumed by the `PendingSuggestions` badge; one aggregate answers `isActive` + `rev`; a Review save/delete bumps `Suggestion::class` via `HasReviewHooks` — the cross-model drift rule, `Profile::booted()` precedent — so a feedback write clears the badge on the next recompute, not on the slot's TTL), `DMS` document counts (900s + manual flush), `Permission::availableModules` (1 day, filesystem rebuild), `Review`, `Onboarding`, HR analytics (`HrAnalyticsService` via `rememberGlobal('hr:…')`), `StructuralChart`/`OperationalChart` module aggregates, `ModuleAnalyticsWidget` (the one tolerated `#[Computed(seconds: N, cache: true)]` no-key no-param shape), `TabPresenter::teamPulse()` (`home_team_pulse:{presence stamp}`, 60s, dept-free — rebuilt when `PulseService::presenceStamp()` changes; profile edits wait for the TTL), admin Contact tab badges (`contact_stats_badges`, 300s, `once()`-wrapped, deliberate TTL lag).
 - **Per-user TTL override:** the preferences slider stores seconds in `users.extra.preferences.cache_ttl`; `ModelCacheVersion::viewerSeconds()` = `max(config default, min(3600, pref))` — viewer can only raise, up to 60 min. Applies to `cachedForUser()` only; global/shared aggregates keep the config default (a per-user TTL would race on the shared key).
 - **Parameterized Tier T:** bake the argument into the key — `ModelCacheVersion::rememberGlobal("{$widget}:module_{$x}:{$dept}", …)`. Genuinely org-global aggregates use a dept-free key AND a closure that does not `use $departmentCode`.
 
-## Tier L — live / per-request memo only
+### Tier L — live, per request only
 
 **Use when:** high-churn append stream (version flips on nearly every request) or cheap indexed queries where caching costs more than it saves. Plain `#[Computed]` (per-request memo), never `cache: true`, never `Cache::remember`.
 
-`NotifyLog`, `Read`, `Reaction`, `Comment`, `Reply`, `Message`, `ChannelMessage`, `ChannelMember`, `SkillUser`, `EventShare`, `TaskDetail`, DMS thread mutation, `Task` board, `Reservation` calendar, `AiReport` (generation status is live and polled), `Correspondence` and `Letterhead` (letters are polled/locked rows; the only caches are the quota counter and the generate lock — the letterhead pickers read live), `Ticket` (list + reply counts live), `Poll` (live relation query), `Channel` list, the `FAQ`/`Feed` **lists** (only their categories are Tier V), `Reminder` (zero cache code by design; one per-request static memo `openForUser()` cleared on write — see `reminderPattern.md`), `Launchpad` (badge/status live, zero cache code; `Prunable` on expired rows — `prunable()` = `expire_at < today`, swept by the nightly `model:prune`; cross-request freshness only via `StateService::flush()` from `HasLaunchpadHooks` — see `app/Livewire/Dashboard/Launchpad/launchpadPattern.md`). `Media`, `KnowledgeProgress` and `MediaNote` (2026-11-21, library reads are one query per page open; zero cache code, no `HasModelCache`, no `HasNotifyEvents`).
+`NotifyLog`, `Read`, `Reaction`, `Comment`, `Reply`, `Message`, `ChannelMessage`, `ChannelMember`, `SkillUser`, `EventShare`, `TaskDetail`, DMS thread mutation, `Task` board, `Reservation` calendar, `AiReport` (generation status is live and polled), `Correspondence` and `Letterhead` (letters are polled/locked rows; the only caches are the quota counter and the generate lock — the letterhead pickers read live), `Ticket` (list + reply counts live; its two exceptions are Tier V under `Ticket::class`: the distinct type/area values in `HasTicketOptions` and the `TicketInsightsService` statistics), `Poll` (live relation query), `Channel` list, the `FAQ`/`Feed` **lists** (only their categories are Tier V), `Reminder` (zero cache code by design; one per-request static memo `openForUser()` cleared on write — see `reminderPattern.md`), `Launchpad` (badge/status live, zero cache code; `Prunable` on expired rows — `prunable()` = `expire_at < today`, swept by the nightly `model:prune`; cross-request freshness only via `StateService::flush()` from `HasLaunchpadHooks` — see `app/Livewire/Dashboard/Launchpad/launchpadPattern.md`). `Media`, `KnowledgeProgress` and `MediaNote` (2026-11-21, library reads are one query per page open; zero cache code, no `HasModelCache`, no `HasNotifyEvents`).
 
-## The rules
+### The cache rules
 
 1. **Classify before you cache.** Tier V/T/L is recorded here at the time the cache is written; "not yet cached" models are "not yet classified".
 2. **Livewire `#[Computed]` = per-request memo.** Plain, delegating to a model `cached*()` (V) or service (T). Never `cache: true` with a literal `key:`; never `cache: true` on a parameterized method. Tolerated shape: `#[Computed(seconds: N, cache: true)]`, no key, no params. The local guard test enforces both bans.
@@ -102,20 +113,20 @@ Caching lives at the **model layer**. Livewire `#[Computed]` is per-request memo
 5. **Bulk/raw writes ⇒ one manual `bump()`.**
 6. **Never wrap a versioned cache in `once()`** — the in-process memo survives the version bump until the worker recycles.
 
-## Gotchas
+### Gotchas
 
 - **Relation ordering.** A relation that bakes `orderBy(...)` in (`HasReplies::replies()`) makes any later `->latest('id')` a third sort key — `first()` returns the earliest row. Override a relation's default orders with `->reorder()` first (fixed 2026-09-10 in `ProjectNudge`/`ProjectToast`/`TaskInfolistPresenter`).
 - **Prunable collision.** `prunable()`/`prune()` must stay in the model class — see the registry rules above.
 - **Jalali month buckets.** Any month-scoped model query uses `jalaliMonthBounds()`, never `whereMonth` (Gregorian months are wrong for Jalali-only business rules).
 
-## Verification shape
+### Verification shape
 
 - A pin/edit on a Tier V model changes `ModelCacheVersion::key(...)` — assert the key differs, not that the old key is deleted.
 - A parameterized cache with two argument values produces two different keys/results.
 - `php artisan optimize:clear` once post-deploy to drop orphaned literal keys.
 - Trait extraction: composition pinned by `ModelHooksTest`; per-trait behavior stays in each `<Model>ModelTest`.
 
-## Lifecycle hooks live in `Concerns/Hooks/Has<Model>Hooks` (2026-10-29)
+### Lifecycle hooks
 
 A model never registers `static::creating/…/forceDeleted` inline — hook bodies live in `App\Models\Concerns\Hooks\Has<Model>Hooks`.
 
@@ -127,7 +138,7 @@ A model never registers `static::creating/…/forceDeleted` inline — hook bodi
 - **Typing clear before the version bump (2026-12-19).** The bump callbacks of `HasMessageHooks` / `HasChannelMessageHooks` clear the sender's typing flag (`TypingStore::clear`, best-effort try/catch) inside the same afterCommit closure, just before `PollDigestService::bump`, only when the `created` listener passes its explicit `$created` flag (never `wasRecentlyCreated`: it stays true on the same instance when attachments trigger an `updated`). Clearing after the bump let the recipient refresh on the new version and still see «typing». No new listener; `ChatController` and both Livewire `send()` methods no longer clear (a later clear could wipe a fresh typing ping).
 - **Verification.** Snapshot listener counts per model per event before/after any hook refactor and require them identical; `ModelHooksTest` pins the structure (no inline hooks, one model per hooks trait, hooks trait last).
 
-## Current staff, termination lifecycle and hook couplings (2026-11-14)
+### Current staff and termination
 
 **One rule, four spellings — keep them in sync.** "Current staff" = active, `users.type != guest`, profile not `terminated` (no profile = current).
 - `User::scopeVisibleOnBoard()` (whereDoesntHave a terminated profile); `scopeVisibleOnBoardOr($keep)` is the Filament-select form (an already-saved id stays selectable); `Profile::scopeCurrent()` delegates to it.
@@ -143,7 +154,7 @@ Change the rule in all four together. New code uses one of them instead of an in
 - Hook errors use `data.*` keys so they surface on the Filament form.
 - `ProfileFactory` never emits `terminated` (it would auto-deactivate the user); a fixture needing it pins it, and "terminated but still active" is built raw with `Profile::whereKey()->update()` + `ModelCacheVersion::bump(User::class)`.
 
-**Other couplings (private static methods in the hooks traits).** Reservation: status -> cancelled stamps `cancelled_by_id`/`cancelled_at`, -> active clears them, -> released trims a started range's future `end_time` to now. Reminder: `due_at` change clears `notified_at`. Feed: poll votes deleted when the category leaves Poll or the choice list changes (packed settings keep votes). Channel: a new owner is attached only if not already a member (join dates kept). Skill: `is_active` un-ghosts. Department: `code` locked after creation (`data.code`); delete blocked (`ValidationException`, key `department`) while referenced by profiles/authorities/faqs/photos/reports/media/reviews/task_details, sub-departments, tickets (`extra->target_department`), or JSON audiences (feeds/photos/posts/projects/reports/suggestions `departments`, `dms.owners`, `notify_rules.extra.departments`). Report: `expires_at >= report_date`; `ReportNudge` hides expired reports; the form's `department` and `departments` stay independent. Media (`HasMediaHooks`, 2026-11-21): the same expiry guard; description is sanitized on save; replacing or deleting `cover_image` / `file_path` / `transcript_path` / `chapters_path` cleans the old public-disk file; a series delete removes episodes through the model so their files are cleaned; a new file saved without a duration is probed server-side (`getID3`) in the `saving` hook; a viewer's client-sent duration is never written to the row (it only clamps that viewer's own progress when none is stored); reorder is Filament `reorderable()` plus a model-cache version bump; the model uses `HasModelCache` (the library catalog is Tier V via `Media::cachedCatalog`, 1 h TTL, department + day + version key, no per-user data) and `HasReminders`, plus `HasMenuState` (create/update/delete refresh the cached menu badge like Post and Feed) and the new/unplayed badge is `UnseenMedia` over `Media::newFor()`, not a nudge; there is no seen column.
+**Other couplings (private static methods in the hooks traits).** Reservation: status -> cancelled stamps `cancelled_by_id`/`cancelled_at`, -> active clears them, -> released trims a started range's future `end_time` to now. Reminder: `due_at` change clears `notified_at` and `snoozed_until`. Feed: poll votes deleted when the category leaves Poll or the choice list changes (packed settings keep votes). Channel: a new owner is attached only if not already a member (join dates kept). Skill: `is_active` un-ghosts. Department: `code` locked after creation (`data.code`); delete blocked (`ValidationException`, key `department`) while referenced by profiles/authorities/faqs/photos/reports/media/reviews/task_details, sub-departments, tickets (`extra->target_department`), or JSON audiences (feeds/photos/posts/projects/reports/suggestions `departments`, `dms.owners`, `notify_rules.extra.departments`). Report: `expires_at >= report_date`; `ReportNudge` hides expired reports; the form's `department` and `departments` stay independent. Media (`HasMediaHooks`, 2026-11-21): the same expiry guard; description is sanitized on save; replacing or deleting `cover_image` / `file_path` / `transcript_path` / `chapters_path` cleans the old public-disk file; a series delete removes episodes through the model so their files are cleaned; a new file saved without a duration is probed server-side (`getID3`) in the `saving` hook; a viewer's client-sent duration is never written to the row (it only clamps that viewer's own progress when none is stored); reorder is Filament `reorderable()` plus a model-cache version bump; the model uses `HasModelCache` (the library catalog is Tier V via `Media::cachedCatalog`, 1 h TTL, department + day + version key, no per-user data) and `HasReminders`, plus `HasMenuState` (create/update/delete refresh the cached menu badge like Post and Feed) and the new/unplayed badge is `UnseenMedia` over `Media::newFor()`, not a nudge; there is no seen column.
 
 **Enum-select gotcha.** Filament dehydrates `Select::options(SomeEnum::class)` to the enum OBJECT; a model attribute without a cast holds that instance, so `=== 'string'` and `isDirty()` in hooks are wrong on admin saves (votes dropped, reservations cancelled, end dates filled on every edit). Any attribute edited through an enum Select needs the `set:` mutator that stores a `BackedEnum`'s `->value` (as `Task` does; now on `User.status`/`type`/`role`, `Profile.employment_status`/`position`, `Reservation.status`, `Feed.category`; the holder guard's `isDirty(['role', …, 'extra'])` (a non-developer admin cannot change a holder account's role/status/type/email/password or its `extra` bucket: signature image, sign code, registry permission) and the User cache bump on `position` depend on it).
 
@@ -151,7 +162,7 @@ Change the rule in all four together. New code uses one of them instead of an in
 
 **Deploy.** No migrations. Bump the `User` cache version once (`php artisan optimize:clear` / cache flush); reset OPcache and restart plain queue workers. On EVERY install run `SELECT COUNT(*) FROM users u JOIN profiles p ON p.user_id=u.id WHERE p.employment_status='terminated' AND u.status='active'`; a non-zero count must be deactivated through a model save (channel owners reassigned first) before or right after deploy, because those people are hidden from lists but can still log in (Fateh production is clean).
 
-## Correspondence and Letterhead (2026-11-09)
+### Correspondence and Letterhead
 
 Full contract: `app/Livewire/Dashboard/Correspondence/correspondencePattern.md`. Model-layer facts:
 
@@ -160,7 +171,7 @@ Full contract: `app/Livewire/Dashboard/Correspondence/correspondencePattern.md`.
 - **`HasLetterheadHooks`**: allow-lists (kind, size, lang, sign_layout, `start_at`), pattern validity (tokens only, `{SEQ}` required on a root), image paths under `letterheads/` and unique per letterhead, parent rules (one level, same kind, no children when it gets a parent, no kind change once it has letters/children), borrow rules (`config.header_from`/`footer_from` = an active `head` letterhead that borrows nothing and is not itself), delete guard (no letters incl. trashed, no children, not borrowed), image clean-up after commit.
 - **Quiet writes are part of the model contract.** Delivery bookkeeping on an approved letter (`parties`, `events`, `pdf_path`, `pdf_hash`) is written with `SendCorrespondenceJob::writeQuiet()` — a raw `toBase()->update()` that skips casts, hooks and `updated_at` (so the frozen guard, the menu flush and the list order are not triggered). Do not "fix" it into `save()`.
 
-## Enums
+### Enums
 
 - **Home.** All enums live flat in `app/Enums` (`App\Enums`); there are no per-resource `Enums/` folders. A new enum is a new file there, never under `app/Filament/Resources/<X>/` or a Livewire module.
 - **One enum per concept.** A set of cases that differs between uses only in presentation (label, icon, colour, font) is ONE enum with methods (`getLabel()`/`getIcon()`/`getColor()`, or Filament `HasLabel`/`HasIcon`/`HasColor`), never two near-identical enums.
@@ -168,3 +179,7 @@ Full contract: `app/Livewire/Dashboard/Correspondence/correspondencePattern.md`.
 - **DB-backed.** `ResourceType` (a `final class` that mimics an enum from a table) overrides `tryFrom()`/`cases()` and keeps one entry point with `forgetCache()`; do not split it.
 - **Merging is its own step.** Merging two enums needs identical backing values AND identical meaning, and touches stored values and model casts, so it is a separately reviewed change, never part of a move or rename.
 - **Tests.** One master test per enum that carries logic, in `tests/Feature/Enums/<Name>EnumTest.php`.
+
+### Notes
+
+None. The dates on the old headings were when the sections were written. The rules are still binding.

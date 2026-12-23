@@ -1,5 +1,13 @@
 # Admin Panel (Filament) Design System & CSS Architecture
 
+## Rules
+
+- Admin CSS masks Filament so it matches the user panel. Do not restyle one page in a new look.
+- Light, dark, and the colour theme come from the user panel. Do not hardcode a Filament palette.
+- Open the heading below only for the Filament part you are styling.
+
+## Story
+
 ## 1. Design Vision & Integration Philosophy
 **Goal: completely mask Filament's default aesthetic** so the user cannot tell they've crossed from the custom Livewire User Panel into the Filament Admin Panel.
 

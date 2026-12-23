@@ -1,7 +1,6 @@
                 @php
                     $tdBase = 'border-b border-[var(--md-sys-color-outline-variant)] px-4 py-2.5 align-middle';
                     $tdCenter = "whitespace-nowrap {$tdBase} text-center";
-                    $iconBtn = 'w-6 h-6 inline-flex items-center justify-center rounded-lg transition-colors';
                 @endphp
 
                 <div class="flex flex-wrap items-end justify-between gap-3">
@@ -39,27 +38,27 @@
                                         <td class="{{ $tdBase }} text-right">
                                             <p class="text-sm font-bold {{ $reminder->completed_at ? 'line-through opacity-60' : '' }}">{{ $reminder->title }}</p>
                                             <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                                                <span class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]">
+                                                <x-ui.badge compact class="gap-1">
                                                     <span class="material-symbols-rounded text-[12px]">{{ $presenter->hostIcon() }}</span>
                                                     {{ $presenter->hostLabel() }}
-                                                </span>
+                                                </x-ui.badge>
                                             </div>
                                         </td>
                                         <td class="{{ $tdCenter }}">
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold {{ $presenter->toneClasses() }}">
+                                            <x-ui.badge variant="bare" class="gap-1.5 !text-[11px] !font-bold {{ $presenter->toneClasses() }}">
                                                 <span class="material-symbols-rounded text-[13px]">{{ $presenter->statusIcon() }}</span>
                                                 {{ $presenter->dueLabel() }}
-                                            </span>
+                                            </x-ui.badge>
                                             @if($presenter->statusTimingLabel())
                                                 <p class="text-[10px] text-[var(--md-sys-color-on-surface-variant)] opacity-70 mt-1">{{ $presenter->statusTimingLabel() }}</p>
                                             @endif
                                         </td>
                                         <td class="{{ $tdCenter }}">
                                             @if($reminder->recurs->value !== 'none')
-                                                <span wire:key="reminder-recur-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">
+                                                <x-ui.badge wire:key="reminder-recur-badge" variant="tertiary" compact class="gap-1 !font-bold">
                                                     <span class="material-symbols-rounded text-[12px]">autorenew</span>
                                                     {{ $presenter->recurLabel() }}
-                                                </span>
+                                                </x-ui.badge>
                                             @else
                                                 <span wire:key="reminder-recur-none" class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-outline)]" title="بدون تکرار">close</span>
                                             @endif
@@ -74,13 +73,9 @@
                                         <td class="{{ $tdCenter }}">
                                             <div class="flex items-center justify-center gap-0.5">
                                                 @unless($reminder->completed_at)
-                                                    <button wire:click="complete({{ $reminder->id }})" title="انجام شد" class="{{ $iconBtn }} text-[var(--md-sys-color-success)] hover:bg-[var(--md-sys-color-success-container)]">
-                                                        <span class="material-symbols-rounded text-[14px] scale-75">check_circle</span>
-                                                    </button>
+                                                    <x-ui.buttons.form variant="none" size="xs-icon" icon="check_circle" wire:click="complete({{ $reminder->id }})" title="انجام شد" class="transition-colors text-[var(--md-sys-color-success)] hover:bg-[var(--md-sys-color-success-container)]"/>
                                                     <div x-data="{ open: false, top: 0, left: 0, toggle(e) { if (this.open) { this.open = false; return } const r = e.currentTarget.getBoundingClientRect(); this.top = r.bottom + 4; this.left = r.left; this.open = true } }" class="relative flex">
-                                                        <button @click="toggle($event)" title="تعویق اعلان، بدون تغییر سررسید" class="{{ $iconBtn }} text-[var(--md-sys-color-secondary)] hover:bg-[var(--md-sys-color-secondary-container)]">
-                                                            <span class="material-symbols-rounded text-[14px] scale-75">snooze</span>
-                                                        </button>
+                                                        <x-ui.buttons.form variant="none" size="xs-icon" icon="snooze" @click="toggle($event)" title="تعویق اعلان، بدون تغییر سررسید" class="transition-colors text-[var(--md-sys-color-secondary)] hover:bg-[var(--md-sys-color-secondary-container)]"/>
                                                         <template x-teleport="body">
                                                             <div x-show="open" x-cloak @click.outside="open = false" x-data="{ hours: '' }"
                                                                  :style="{ position: 'fixed', top: top + 'px', left: left + 'px' }"
@@ -105,18 +100,14 @@
                                                             </div>
                                                         </template>
                                                     </div>
-                                                    <button wire:click="edit({{ $reminder->id }})" title="ویرایش" class="{{ $iconBtn }} text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)]">
-                                                        <span class="material-symbols-rounded text-[14px] scale-75">edit</span>
-                                                    </button>
+                                                    @unless($variant === 'embedded')
+                                                        <x-ui.buttons.form wire:key="reminder-edit" variant="none" size="xs-icon" icon="edit" wire:click="edit({{ $reminder->id }})" title="ویرایش" class="transition-colors text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)]"/>
+                                                    @endunless
                                                     @if($reminder->recurs->value !== 'none')
-                                                        <button wire:key="reminder-stop-recurrence" wire:click="stopRecurrence({{ $reminder->id }})" title="توقف تکرار" class="{{ $iconBtn }} text-[var(--md-sys-color-warning)] hover:bg-[var(--md-sys-color-warning-container)]">
-                                                            <span class="material-symbols-rounded text-[14px] scale-75">block</span>
-                                                        </button>
+                                                        <x-ui.buttons.form wire:key="reminder-stop-recurrence" variant="none" size="xs-icon" icon="block" wire:click="stopRecurrence({{ $reminder->id }})" title="توقف تکرار" class="transition-colors text-[var(--md-sys-color-warning)] hover:bg-[var(--md-sys-color-warning-container)]"/>
                                                     @endif
                                                 @endunless
-                                                <button x-on:click="{{ confirmDialog('delete-' . $this->getId(), 'حذف', 'یادآوری حذف شود؟', $reminder->id, 'dispatch', 'danger') }}" title="حذف" class="{{ $iconBtn }} text-[var(--md-sys-color-error)] hover:bg-[var(--md-sys-color-error-container)]">
-                                                    <span class="material-symbols-rounded text-[14px] scale-75">delete</span>
-                                                </button>
+                                                <x-ui.buttons.form variant="none" size="xs-icon" icon="delete" x-on:click="{{ confirmDialog('delete-' . $this->getId(), 'حذف', 'یادآوری حذف شود؟', $reminder->id, 'dispatch', 'danger') }}" title="حذف" class="transition-colors text-[var(--md-sys-color-error)] hover:bg-[var(--md-sys-color-error-container)]"/>
                                             </div>
                                         </td>
                                     </tr>

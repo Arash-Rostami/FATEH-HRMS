@@ -1,5 +1,14 @@
 # Contact Module Pattern Guide
 
+## Rules
+
+- There is no membership gate. Every active user can reach every other active user.
+- Who may do something in a shared helper is the same policy the Channel side uses. Do not fork it.
+- Island rules live in `livewirePattern.md`. This file is the Contact contract only.
+- Open the heading below only for the contact rule you are changing.
+
+## Story
+
 The internal **one-to-one messenger** (`/contacts`). Every active user is reachable by every other active user — there is **no membership gate** (unlike the sibling `channels` module, which is one-to-many broadcast with a `channel_members` gate). Built with Livewire v4.1 islands, Filament v5 admin, Laravel 12, PHP 8.2. MySQL 5.7-compatible baseline (production 8+).
 
 This doc is the **single source of truth** for every file, contract, rule, and gotcha in the module. Read it before touching anything contact-related. The canonical **general** rules for `@island` scope/memoization live in `app/Livewire/livewirePattern.md`; this doc covers the Contact-specific architecture, contracts, and the island-migration history (with the concrete island instance retained in §3 as the lesson that motivated those general rules).

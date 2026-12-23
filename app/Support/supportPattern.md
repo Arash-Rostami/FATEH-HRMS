@@ -1,10 +1,19 @@
-# `app/Support` — the access policies and upload helpers
+# Access policies and upload names
 
-Static, framework-light rule classes. Every screen, action, bulk path, report, calendar, badge and the admin panel asks THESE, never a hand-rolled check. Authorization lives here; lifecycle lives in model hooks (`Task::booted`, `TaskDetail`, `Project::booted`); metrics live in `App\Services\ProjectTask\TaskMetrics`.
+## Rules
 
-Files: `TaskAccessPolicy`, `ProjectAccessPolicy`, `TicketAccessPolicy`, `SuggestionAccessPolicy` (unchanged, review-stage gate), `AiReportAccessPolicy` (§3b), `CorrespondenceAccessPolicy` (§3d), `LockPolicy` + `TopPositionPolicy` (§3e), `ChannelAccessPolicy` (§3f), `LaunchpadAccessPolicy` (§3g), `TasksheetAccessPolicy` (§3h), `FileNamer` (§5).
+- These classes are static and framework-light. Every screen, action, bulk path, report, calendar, badge and the admin panel asks them. Never a hand-rolled check.
+- Authorization lives here. Lifecycle lives in model hooks (`Task::booted`, `TaskDetail`, `Project::booted`). Metrics live in `App\Services\ProjectTask\TaskMetrics`.
+- Do not put these back here: `CorrespondencePdf` and `CorrespondenceFonts` live in `app/Services/Correspondence/`; `ProjectCharter` lives in `app/Services/ProjectTask/`; `FaultTolerantGlobalSearchProvider` lives in `app/Services/Search/`; `FilamentPanelCustomizer` lives in `app/Providers/Filament/`.
+- A new "who may do X" question becomes a policy verb here first. Every caller uses it: Livewire action, Kanban, bulk action, Filament page or action, search. A Filament action also needs the panel's `update` permission (`filamentPattern.md`).
+- Never read `settings.deadline`, `sla`, `labels` or `auto_archive_days` directly. Go through the charter.
+- Keep policies side-effect free and query-light. They run per card. Use already-loaded relations (`relationLoaded('project')`, `detail`) and `CycleLinkResolver::prime` for the cycle flag.
 
-Moved out (2026-11-10): `CorrespondencePdf` + `CorrespondenceFonts` -> `app/Services/Correspondence/` (`servicePattern.md` §4d); `ProjectCharter` -> `app/Services/ProjectTask/` (`servicePattern.md` §4e); `FaultTolerantGlobalSearchProvider` -> `app/Services/Search/` (`filamentPattern.md` rule 65); `FilamentPanelCustomizer` -> `app/Providers/Filament/` (`providersPattern.md`).
+- Open the verb table below only for the policy you are editing.
+
+## Story
+
+Files, each with its verb table below: `TaskAccessPolicy`, `ProjectAccessPolicy`, `TicketAccessPolicy`, `SuggestionAccessPolicy` (review-stage gate, unchanged), `AiReportAccessPolicy`, `CorrespondenceAccessPolicy`, `LockPolicy` and `TopPositionPolicy`, `ChannelAccessPolicy`, `LaunchpadAccessPolicy`, `TasksheetAccessPolicy`, `FileNamer`.
 
 ## 1. `TaskAccessPolicy` (final, all static, user nullable -> false)
 
@@ -60,8 +69,6 @@ Cycle lock (`Task::isCycleLocked()`): the CURRENT step task of an ACTIVE cycle c
 ## 5. `FileNamer` (2026-10-14) — the one upload-naming standard
 
 `FileNamer::prefix()` = `strtoupper(config('app.tenant'))` (the `config/tenants.php` array key, never a hardcoded brand). `FileNamer::stored($module, $file)` returns `{PREFIX}-{MODULE}-{Ymd}-{random12}-{time}.{ext}` with the ext mime-guessed (`extension()`, client ext only as fallback) — the variables are defined first, the return composes them, and callers pass it as the `$fileName` closure of `storeAttachment()`/`storeAttachments()` (resolved BEFORE `storeAs()`, per livewirePattern.md's metadata-before-store rule) or from a Filament `getUploadedFileNameForStorageUsing`. `FileNamer::download($ext, ...$parts)` builds the ASCII-safe name a user receives (`PERSOL-CODE-v2-excel-2.xlsx`), derived at serve time so old files get it too. Adopted by DMS (prefix only — `DmsFormPresenter::forgeFileName` keeps its own variable block plus slug), THS, release request, report, suggestion, task, resource, feed, gallery, post, link, onboarding. Deliberately NOT applied to private uploads (profile docs/images, chat attachments). Never rename or rewrite stored paths: old records keep their old names.
-## 6. Rules
+### Notes
 
-- A new "who may do X" question becomes a policy verb here first, then every caller (Livewire action, Kanban, bulk action, Filament page/action, search) uses it. Filament actions additionally require the panel's `update` permission (`filamentPattern.md`).
-- Never read `settings.deadline|sla|labels|auto_archive_days` directly; go through the charter.
-- Keep policies side-effect free and query-light: they run per card on boards; use already-loaded relations (`relationLoaded('project')`, `detail`) and `CycleLinkResolver::prime` for the cycle flag.
+On 2026-11-10 the PDF helpers, the charter, the search provider and the Filament customizer left this folder. The homes are in the rules above. Do not look for them here.

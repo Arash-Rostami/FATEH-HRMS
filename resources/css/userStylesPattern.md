@@ -1,4 +1,17 @@
+## Rules
+
+- The uniformity programme is closed. Do not reopen it. Follow the checklist below for every new or touched user-panel piece.
+- No border on a panel, button, chip, badge, or tab. Floating panels may keep a hairline.
+- Page panel is `rounded-2xl`, `surface`, `shadow-sm`. A small box is `rounded-xl` and `surface-container-highest`.
+- No pill. 24–32px is `rounded-lg`. 36px and up is `rounded-xl`.
+- Two badge sizes only: `px-2 py-0.5 text-[10px]`, or `px-2.5 py-1 text-[11px]`.
+- Open "ALWAYS-APPLY CHECKLIST", then §7 and the §15.7 paragraph for the kind of piece you are building. Do not read the whole file.
+
+## Story
+
 > **STATUS 2026-12-12: the button/chip/badge and page-panel uniformity programme is COMPLETE and owner-approved in the browser. Do not reopen it; follow these rules for all new UI.**
+
+### ALWAYS-APPLY CHECKLIST
 
 > **ALWAYS-APPLY CHECKLIST (owner: "I must never teach this again") — every new or touched user-panel UI:**
 > 1. **Shadow:** page panels, rails, search input, filter FAB, footer cards rest on `shadow-sm`; floating panels keep their own elevation; never stack `shadow-sm` on `modal-lift`/layered shadows.

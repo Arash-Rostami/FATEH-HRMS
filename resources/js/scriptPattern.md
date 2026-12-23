@@ -1,5 +1,15 @@
 # JavaScript Architecture & PWA Strategy
 
+## Rules
+
+- No new Alpine component. Extend the one that already exists.
+- No JavaScript logic in a Blade file. It lives in the hub, a store, or a factory.
+- A hand-rolled `$wire` chain that can be fired twice needs the sequence check only when Livewire's own queue and `wire:loading` do not already cover it.
+- The service worker caches fonts, CSS, and JS. It does not cache HTML.
+- Open §1, §5, and §6 first. Open one other section only when the task names it.
+
+## Story
+
 ## 1. Core Philosophy
 A highly interactive PWA powered by Laravel Livewire and Alpine.js.
 

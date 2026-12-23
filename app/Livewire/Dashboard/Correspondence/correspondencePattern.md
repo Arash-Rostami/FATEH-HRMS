@@ -1,5 +1,13 @@
 # Correspondence Module Pattern Guide (مکاتبات)
 
+## Rules
+
+- Wording is Persian only.
+- Reuse the AI Report concerns and the two-styles list. Write only the letter differences here.
+- Open the numbered heading below for the part you are editing. Do not read the whole file.
+
+## Story
+
 Official letters (`/correspondence`): outgoing and incoming, written simple or with AI (Smart mode), routed to approvers (sign) and readers (FYI), numbered on approval, printed on a letterhead, delivered to outside people by private link and/or PDF. Livewire v4, Filament v5 (read-only letters + letterhead CRUD), Laravel 12, PHP 8.2. General rules: `app/Livewire/livewirePattern.md`. Sibling to AI Report (`reportPattern.md`): it reuses the same AI concerns and the same two-styles/one-query list; only the differences are written here. Wording is Persian only.
 
 ## 1. Files

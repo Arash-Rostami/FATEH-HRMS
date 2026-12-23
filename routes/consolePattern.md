@@ -1,18 +1,20 @@
 # Scheduler — `routes/console.php`
 
-Every scheduled task in this app lives in `routes/console.php` (no Kernel, no provider, no Horizon schedule). The schedule timezone is `Asia/Tehran` (`config/app.php`, no `schedule_timezone` override), so every daily task fires at its stated wall-clock time in Tehran local time. The server cron runs `schedule:run` every minute; tasks run serially on the default queue worker (no `runInBackground`), single scheduler host assumed.
+## Rules
 
-## Logic of the layout
+- Every scheduled task lives in `routes/console.php`. No Kernel, no provider, no Horizon schedule. Timezone is `Asia/Tehran`. Cron runs `schedule:run` every minute. Tasks run serially on one scheduler host.
+- Nothing shares 00:00. Each daily task has its own minute. Hourly tasks sit at :00, :15 or :45, and no two share a minute.
+- DB prunes (01:10 through 03:25) finish before the file sweeps (03:35, 04:05, 04:35). Everything lands before 06:00. No daily task shares a minute with an hourly task.
+- `withoutOverlapping()` on every task. The three hourly tasks use `withoutOverlapping(55)`, so one killed run costs at most one missed hour. `focus:send-summary` uses `withoutOverlapping(5)`: the default lock lives 24 hours, and one crash would otherwise silence a per-minute command for a day.
+- The seven destructive tasks log `schedule failed: <command>` on failure: the six DB prunes, including `sanctum:prune-expired`, plus `storage:prune-tmp`. The launchpad planner is not one of them. Other tasks self-report or are not destructive. Those log lines are the hook if alerting is added later.
+- `when(fn () => !tenantOff(...))` gates the taskboard sweep, the reminder sweep, `launchpad:refresh-plan`, and `focus:send-summary` (contact or channel on). Prunes are not tenant-gated. `livewire-tmp` is global.
+- No `onOneServer()` until a second scheduler host exists. No `runInBackground()` except `presence:reset-stale`, whose re-pass can sleep 2 minutes. `model:prune` gets it only if it ever exceeds a minute.
+- `reminders:sweep-due` stays at :00. Its windows are sliding (`due_at <= now()` and `due_at > now() - 1 day`). Delivery is idempotent. It is a safety net behind each reminder's own due job. Tests call the command, not the schedule time. Do not move it without re-reading `ConsoleCommandsTest`.
+- The time table and the temp sweeper are below. Open them only when you change a schedule line.
 
-1. **Nothing piles on 00:00.** Before the 2026-11-06 rebalance, seven tasks all fired at midnight — the heaviest delete (`model:prune`, per-row deletes with events) beside the job-fanning edge sweep and the mail-sending reminder sweep, serially on one worker. Every daily task now has its own minute.
-2. **Hourly tasks sit at :00 / :15 / :45** so no two fire on the same minute, and the business-hour sweeps stay inside their windows.
-3. **DB prunes run first, file-IO last.** The row deletions (01:10 → 03:15) finish before the file sweeps (03:35, 04:05, 04:35), and everything lands before business hours (06:00+). No daily task shares a minute with the hourly :00/:15/:45 tasks.
-4. **`->withoutOverlapping()` on every task** — a slow run never doubles up with the next tick. Exceptions (2026-11-30): the three hourly tasks (`suggestions:auto-resolve-stale`, `tasks:sweep-overdue`, `reminders:sweep-due`) use `->withoutOverlapping(55)` so one killed run costs at most one missed hour instead of 23; and the every-minute `focus:send-summary` uses `->withoutOverlapping(5)`: the default lock lives 24 hours, so one killed run (crash, deploy, server restart) would otherwise silence that per-minute command for a whole day; 5 minutes frees the lock soon after a crash and is far longer than the command's normal runtime.
-5. **`->onFailure(fn () => Log::error('schedule failed: <command>'))` on the six DB prunes (incl. `sanctum:prune-expired`) plus `storage:prune-tmp`** — the seven destructive tasks (the launchpad planner is not one: it deletes nothing). A silent failure of a prune otherwise goes unnoticed until the table/disk grows; this writes one error line per failed run to the log (`grep "schedule failed"` next morning). The other tasks either self-report (the temp pruner prints counts and exits non-zero) or are non-destructive.
-6. **`->when(fn () => !tenantOff(...))`** — the two taskboard/reminder sweeps and the `launchpad:refresh-plan` planner skip entirely on tenants with that module off; nothing else is tenant-gated (prunes must clean data of any tenant state, and `livewire-tmp` is global).
-7. **Known hygiene gaps, left deliberately:** no `onOneServer()` anywhere (matters only the day a second scheduler host appears — add it then, not before); no `runInBackground()` except `presence:reset-stale` (2026-12-21: its deadlock re-pass can sleep 2 minutes, so it must not hold the sequential scheduler; `model:prune` gets it only if it ever exceeds a minute); and before this rebalance NO task had failure alerting, which was the real gap — a nightly prune could fail silently until the table/disk grew. The seven destructive tasks now log; if a log aggregation/alerting channel ever lands, those `schedule failed:` lines are the hook to wire it to. `reminders:sweep-due` staying at :00 is hour-aligned by its due-today/last-hour logic but was never re-verified against its tests — if it ever moves inside the hour, re-check `ConsoleCommandsTest`'s due-timing tests first.
+## Story
 
-## Times (2026-11-06 rebalance)
+### Times
 
 | Time | Command | Kind | Failure log |
 |---|---|---|---|
@@ -32,11 +34,9 @@ Every scheduled task in this app lives in `routes/console.php` (no Kernel, no pr
 | 04:35 daily | `storage:prune-tmp` | file prune (temp uploads; see below) | yes |
 | 05:01 daily | `launchpad:refresh-plan` (`Schedule::call`, `RefreshLaunchpadAction::plan()`, `when` tenant `launchpad`) | job planner: one query, queues one delayed `RefreshLaunchpadJob` per due Launchpad item, never calls an API itself | yes |
 
-`launchpad:refresh-plan` sits at 05:01 because 05:00 used to collide with the hourly :00 task; the jobs it queues run delayed 1, 2, 3… minutes (limit 43), so the window 05:02-05:44 lies between the :00 and :45 hourly tasks and one item runs per minute on the default worker. `config('launchpad.refresh.at')` drives the time and `limit` must stay at 43 or lower to keep the window closed before :45.
+`launchpad:refresh-plan` sits at 05:01 so it does not collide with the hourly :00 task. Queued jobs run delayed 1, 2, 3… minutes. `limit` stays at 43 or lower so the window closes before :45. `config('launchpad.refresh.at')` drives the time.
 
-`reminders:sweep-due` stays at :00 by owner decision (2026-11-30, after trying :01 and :02): nothing else in the app's schedule uses minute 0. Re-read the same day: its windows are sliding (`due_at <= now()` and `due_at > now() - 1 day`) and delivery is idempotent (`deliverDue()` stamps `notified_at` in one conditional UPDATE), so the old "hour-aligned" worry does not hold; the only reason to move it would be the top-of-hour crowd (hosting crons, log rotation, sibling apps). The earlier note called it hour-aligned; re-read 2026-11-30: its windows are sliding (`due_at <= now()` and `due_at > now() - 1 day`), the email/SMS delivery is idempotent (`deliverDue()` stamps `notified_at` in one conditional UPDATE and skips a still-future due time), and it is only a safety net behind each reminder's own precise due job, so a one-minute shift only means a reminder due in the first minute of an hour is caught at :01 instead of waiting for the next hour. Its tests call the command directly, not the schedule time.
-
-## `storage:prune-tmp` — the app-wide temp sweeper
+### `storage:prune-tmp`
 
 `app/Console/Commands/PruneTmpStorage.php`. One generic daily command for all temp files, not per-module.
 
@@ -51,3 +51,9 @@ Every scheduled task in this app lives in `routes/console.php` (no Kernel, no pr
 **First-deploy runbook.** Deploy the command + `config/filesystems.php` + `routes/console.php`; `php artisan optimize`; `storage:prune-tmp --dry` should report `0 failed; 0 invalid roots` (any invalid count means a bad config — fix first); then run it for real; `schedule:list` shows `storage:prune-tmp` at 04:35.
 
 **Tests.** `tests/Feature/Console/ConsoleCommandsTest.php`, 14 `test_prune_tmp_*` tests, `Storage::fake('local')` — stale/fresh folders, empty folders, livewire-tmp, outside-allowlist survival, future mtimes, symlinks incl. a folder containing one (skip without privilege), refused roots, missing root no-op, dry run, per-run cap, idempotency.
+
+### Notes
+
+Before 2026-11-06, seven tasks fired together at midnight, including `model:prune` beside the edge sweep and the reminder mail sweep. That is why each daily task now has its own minute. Failure logging was added in that same rebalance.
+
+`reminders:sweep-due` was tried at :01 and :02 and put back at :00 on 2026-11-30. Nothing else in this schedule uses minute 0. A one-minute move would only change which hour-boundary reminder waits.

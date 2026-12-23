@@ -2802,9 +2802,22 @@ class CalendarTest extends TestCase
         $this->assertStringNotContainsString('event-reminder-none', $html);
     }
 
-    public function test_event_reminder_placeholder_is_a_zero_cost_hidden_div(): void
+    public function test_event_reminder_skips_the_event_query_when_no_alert_is_near(): void
     {
-        $this->assertSame('<div class="hidden"></div>', (new EventReminder)->placeholder());
+        $user = User::factory()->create(['status' => 'active']);
+        Event::whereNotNull('remind_hours')->update(['remind_hours' => null]);
+        Livewire::actingAs($user)->test(EventReminder::class)->assertViewHas('reminder', null);
+
+        $this->assertQueryBudget(
+            ['quiet_page' => 0],
+            ['quiet_page' => function () use ($user) {
+                Livewire::actingAs($user)->test(EventReminder::class)->assertViewHas('reminder', null);
+            }],
+        );
+
+        Event::factory()->create(['user_id' => $user->id, 'date' => now()->addHour(), 'private' => true, 'remind_hours' => 2]);
+
+        Livewire::actingAs($user)->test(EventReminder::class)->assertViewHas('reminder', fn ($reminder) => $reminder !== null);
     }
 
     public function test_event_reminder_stays_error_free_when_the_pulse_event_fires(): void

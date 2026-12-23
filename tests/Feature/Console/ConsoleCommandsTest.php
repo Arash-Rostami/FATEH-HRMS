@@ -616,11 +616,13 @@ class ConsoleCommandsTest extends TestCase
         $user = User::factory()->create(['status' => 'active']);
         $dueToday = $this->makeReminder($user, ['due_at' => now()]);
         $overdue = $this->makeReminder($user, ['due_at' => now()->subDay()]);
+        $snoozeEnded = $this->makeReminder($user, ['due_at' => now()->subDays(3), 'snoozed_until' => now()->subHours(2)]);
 
         Queue::fake();
 
         Artisan::call('reminders:sweep-due');
 
+        Queue::assertPushed(ReconcileEdgeJob::class, fn(ReconcileEdgeJob $job) => $job->subjectId === $snoozeEnded->id);
         Queue::assertPushed(ReconcileEdgeJob::class, fn(ReconcileEdgeJob $job) => $job->subjectId === $dueToday->id);
         Queue::assertNotPushed(ReconcileEdgeJob::class, fn(ReconcileEdgeJob $job) => $job->subjectId === $overdue->id);
     }

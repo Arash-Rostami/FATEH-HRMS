@@ -1,5 +1,13 @@
 # Tasksheet module — patterns & conventions
 
+## Rules
+
+- This page reports one user's work across TaskBoard and Project. Do not invent a second activity store.
+- Share and export go through the existing actions. A signed link re-checks access.
+- General Livewire rules stay in `livewirePattern.md`. Open a heading below only for the Tasksheet decision you are changing.
+
+## Story
+
 Consolidates conventions for the user-panel `App\Livewire\Dashboard\Tasksheet\Main`, its
 `App\Services\ProjectTask\TasksheetService` data layer, and the export/share flow around it.
 Cross-panel/general rules (`#[Lazy]`, `dynamic-component`, `#[Url]`-bound state) stay in

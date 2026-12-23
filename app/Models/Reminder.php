@@ -7,10 +7,12 @@ use App\Jobs\ReconcileEdgeJob;
 use App\Jobs\ReconcileNudgeJob;
 use App\Jobs\ReconcileReminderDueJob;
 use App\Jobs\SendReminderSmsJob;
+use App\Models\Concerns\HasMenuState;
 use App\Models\Concerns\HasNotifyEvents;
 use App\Models\Concerns\HasUser;
 use App\Models\Concerns\Hooks\HasReminderHooks;
 use App\Notifications\ReminderDueNotification;
+use App\Services\Menu\StateService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -24,6 +26,7 @@ use Illuminate\Support\Facades\Notification;
 class Reminder extends Model
 {
     use HasFactory,
+        HasMenuState,
         HasNotifyEvents,
         HasUser,
         HasReminderHooks;
@@ -35,6 +38,7 @@ class Reminder extends Model
         DMS::class => 'dms',
         Reservation::class => 'reservation',
         Media::class => 'knowledge',
+        Suggestion::class => 'suggestion',
     ];
 
     protected $attributes = [
@@ -63,13 +67,23 @@ class Reminder extends Model
             return;
         }
 
-        $at = $this->snoozed_until !== null && $this->snoozed_until->gt($this->due_at) ? $this->snoozed_until : $this->due_at;
+        $at = $this->alertAt();
 
         $deliverable = $at->isFuture() || ($at->gte(now()->subDay()) && array_intersect(['email', 'sms'], (array) $this->channels) !== []);
 
         if ($at->lte(now()->addDay()) && $deliverable && Cache::add("reminder-due-queued:{$this->getKey()}:{$at->timestamp}", true, $at->isFuture() ? $at : now()->addMinute())) {
             dispatch(new ReconcileReminderDueJob($this->getKey()))->delay($at)->afterCommit();
         }
+    }
+
+    public function alertAt(): Carbon
+    {
+        return $this->snoozed_until !== null && $this->snoozed_until->gt($this->due_at) ? $this->snoozed_until : $this->due_at;
+    }
+
+    public function stateParticipants(): array
+    {
+        return [(int) $this->user_id, (int) $this->getOriginal('user_id')];
     }
 
     public function deliverDue(): void
@@ -271,6 +285,8 @@ class Reminder extends Model
             static::$openByUser = [];
 
             $this->completed_at = $now;
+
+            DB::afterCommit(fn () => StateService::refreshUsersOrFlush([(int) $this->user_id]));
 
             dispatch(new ReconcileNudgeJob('reminders-controller:due-nudge', static::class, $this->getKey()))->afterCommit();
             dispatch(new ReconcileEdgeJob('reminders-controller:due-today-edge', static::class, $this->getKey()))->afterCommit();

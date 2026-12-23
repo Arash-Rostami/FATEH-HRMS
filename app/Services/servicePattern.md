@@ -1,10 +1,20 @@
-# Service Layer Pattern Guide
+# Services
+
+## Rules
+
+- Default is an Action. A Service needs a second real caller, or no Livewire dependency, or a real interface.
+- A Service does not know about Livewire, Forms, or toasts. It does not call an Action.
+- A trait is for logic that must run inside the class. Do not move that into a Service.
+- A master file sits outside its same-name folder. See "Folder convention".
+- Open "The one rule that decides everything" before adding a class. Open "`ProjectCharter`" or "`CorrespondencePdf`" only when you touch those.
+
+## Story
 
 The single source of truth for **when logic becomes a Service class**, where it lives, and how it relates to Livewire `Actions/` and `app/Traits/`. Read this before adding any class to `app/Services/*` or before deciding "does this need its own class at all."
 
 ---
 
-## 1. The one rule that decides everything
+### 1. The one rule that decides everything
 
 > **A Service holds logic that doesn't need to be inside a specific Livewire component and is (or will genuinely be) used by more than one caller.** If neither is true, it isn't a Service yet.
 
@@ -26,7 +36,7 @@ Promoting prematurely is not "cleaner architecture" — it is an indirection wit
 
 ---
 
-## 2. The Action → Service layering (this already exists, keep doing it)
+### 2. Action, then Service
 
 An Action is the Livewire-facing glue: it validates/shapes input from a Form object, calls a Service (or a Model directly) for the actual write, then handles the Livewire-specific side effects (`dispatch()`, toast messages). A Service never wraps that back around — Services do not call Actions, and Services do not know about Livewire, Forms, or `#[Computed]` properties.
 
@@ -38,7 +48,7 @@ Livewire Main.php  →  Action (Livewire glue, one module)  →  Service (portab
 
 ---
 
-## 3. Interface-based Services — when a Service needs polymorphism
+### 3. Interface-based Services
 
 Use an interface **inside** a Service namespace only when the same operation has genuinely different implementations selected by a runtime value (an enum, a type flag) — not just because "interfaces are good practice."
 
@@ -59,7 +69,7 @@ Sixteen implementations under `App\Services\ProjectTask\Renderers\` — `Comment
 
 ---
 
-## 4. Worked example: `App\Services\ProjectTask\*` — read this before assuming a Service is module-private
+### 4. `App\Services\ProjectTask` is not module-private
 
 **Most files under `App\Services\ProjectTask\` are consumed by both `TaskBoard\Main.php` and `Project\Main.php`** (grep-verified) — the namespace is named after the shared domain (Task + Project activity/reporting logic), not either module, precisely so its name doesn't mislead about scope the way `App\Services\TaskBoard\` used to (renamed 2026-08-29, see the former "known naming debt" note this section used to carry). Do not assume a class here is single-module-private without checking consumers first.
 
@@ -101,19 +111,19 @@ Sixteen implementations under `App\Services\ProjectTask\Renderers\` — `Comment
 
 ---
 
-## 4b. `App\Services\TenantService` — a flat stateful service bound `scoped` (2026-10-24)
+### 4b. `TenantService` is bound `scoped`
 
 Holds the tenant module on/off lookup, the off-link CSS and the default-theme CSS (`off()`, `offName()`, `lookup()`, `offCss()`, `themeCss()`). It is a Service, not a helper, because it carries memoized state (the lookup, the CSS) that must be reset per request/queue job: it is registered with `$this->app->scoped(TenantService::class)`, never `singleton` (a long-lived worker or the future per-request tenant must not reuse a stale lookup). Callers use the one-line helpers in `app/Helpers/index.php` (`tenantOff`, `tenantOffName`, `tenantOffKeys` (off module ids + raw `app.off` words like `radio`, handed to `menu.js` by `navbars/top.blade.php`), `tenantOffCss`, `tenantThemeCss`), which only resolve the service and forward — no logic lives in the helpers. Details and the `with` dependency policy: `config/tenants/tenantPattern.md`. Master test: `tests/Feature/Services/TenantServiceTest.php`.
 
-## 4c. `App\Services\Notify\*` — admin-configured notification rules (2026-10-27)
+### 4c. Notify services
 
 A domain namespace with an interface-based channel family (§3): `Contracts\NotifyChannel` implemented by `Channels\MailChannel` and `Channels\SmsChannel` (the former flat SMS service now lives in `SmsChannel`; the user-panel `SendSmsAction` calls `SmsChannel::text()`). `NotifyService::handle()` is the hot path called from the `HasNotifyEvents` model trait (watch filter, then the in-memory `NotifyConditions` record filter); `SendNotifyRuleJob` (queued) does the sending. Admin-only surface (`NotifyRuleResource`). Full map, hot-path/cache contract, recursion rules and deploy notes: `app/Services/Notify/notifyPattern.md`. Master tests: `tests/Feature/Services/NotifyServiceTest.php`, `tests/Feature/Services/SmsChannelTest.php`, `tests/Feature/Jobs/SendNotifyRuleJobTest.php`.
 
-## 4d. `App\Services\Correspondence\CorrespondencePdf` (final, all static; moved from `app/Support` 2026-11-10)
+### 4d. `CorrespondencePdf`
 
 The one PDF producer for an approved letter: `path($letter)` returns the relative `local`-disk path `correspondence/{id}/letter-{hash}.pdf` (hash = sha256 of `content_hash` + the letterhead snapshot signature + a renderer version), reusing the cached file when `pdf_hash` matches, otherwise rendering `livewire.dashboard.correspondence.paper` (`mode=pdf`) through mPDF under the cache lock `correspondence-pdf:{id}`; `absolute($relative)` resolves it to a real path inside the storage root or null; `renderColumns()` is the column list every PDF/link read must select. Throws `RuntimeException` with a closed code (`not_approved`, `pdf_unavailable`, `font_missing`, `too_large`, `pdf_failed`). Callers: `SendCorrespondenceJob`, `CorrespondencePdfController`, `CorrespondenceLinkController`. Needs `mpdf/mpdf` and a writable `storage/app/mpdf-tmp`; details in `correspondencePattern.md` §12.
 
-## 4e. `App\Services\ProjectTask\ProjectCharter` (final; `Project::charter()` memoizes one instance per Project, reset on save; moved from `app/Support` 2026-11-10)
+### 4e. `ProjectCharter`
 
 The project governs people, dates and labels for its tasks. Zero migrations: everything reads `projects.settings` JSON through the instance.
 
@@ -124,13 +134,13 @@ The project governs people, dates and labels for its tasks. Zero migrations: eve
 - `Project::KNOWN_SETTING_KEYS` = requires_approval, sla, deadline, custom_schema, labels, auto_archive_days; `Project::SETTING_LABELS` names the extra keys (`escalation_days`, `due_soon_hours`) for the settings chips; `Project::pruneSettings` drops empty values on save.
 - Null project (personal task) means the caller skips the charter entirely.
 
-## 4f. Other homes (moved from `app/Support` 2026-11-10)
+### 4f. Other homes moved out of Support
 
 `App\Services\Correspondence\CorrespondenceFonts` (letterhead font registry, sibling of `CorrespondencePdf`; see `correspondencePattern.md`) and `App\Services\Search\FaultTolerantGlobalSearchProvider` (admin global search; `filamentPattern.md` rule 65).
 
 `App\Services\SsoTokenService` (final, all static, neutral: no project words, needs `ext-sodium`): `sign(array $claims, string $secretKey)` and `verify(string $token, array $publicKeys, string $issuer, string $audience, int $skew = 30): ?array`. Token = `b64url({"alg":"EdDSA","typ":"JWT"}).b64url(claims).b64url(Ed25519 signature)`; `verify` checks alg, signature against any listed key, `iss`, `aud`, `iat`/`exp` with skew and `exp - iat <= 60`, and returns null on any failure. Fateh signs with it (Launchpad SSO handoff); sibling Laravel apps copy the file verbatim into their own `app/Services`. Keys are base64 strings. Five copies must stay behaviourally identical, so change all together: this class, BMS-CM and BMS-CX `app/Services/SsoTokenService.php` (PHP, byte-identical verbatim copies; `sign()` stays on purpose so the copies are byte-identical and the tests can mint tokens), porterra-lite `src/lib/ssoToken.js` and AI `utils/ssoToken.js` (JS, identical); the safe-`next` rule is identical in every receiver: relative path, one leading `/`, no `//`, `..`, backslash, `scheme:` prefix, `://` or control characters.
 
-## 4g. Folder convention: master file outside, same-name folder for its parts (owner decision, 2026-11-10)
+### 4g. Folder convention
 
 - **One class, no parts** → the file sits loose in its parent folder (`app/Services/HolidayService.php`); never a folder for a single file.
 - **A master class with related parts** → the master stays OUTSIDE as `Foo.php` and its parts live in a sibling folder with the same name, `Foo/` (`Foo/Bar.php`, namespace `App\Services\Foo`). The parts never repeat the master's name (`Foo/Bar.php`, not `Foo/FooBar.php`), and the master is the only entry point other code imports.
@@ -140,7 +150,7 @@ The project governs people, dates and labels for its tasks. Zero migrations: eve
 - **`Mcp` (2026-11-29) is the master-plus-extension-seam case.** `McpService` (master, the only module list) + `Mcp/` (`AppServer`, `Contracts/`) and one `Mcp/Modules/<Id>/` folder per module; a new module is that folder plus one line in `McpService::MODULES`. `routes/ai.php` imports `Mcp\AppServer` directly (required by `Mcp::web`), the one exception to "the master is the only import". See `app/Services/Mcp/mcpPattern.md`.
 - **Not yet applied:** the single-file folders `Ai`, `User`, `Ticket`, `Dms` and the loose services at the root predate this rule; flatten or regroup them in the services housekeeping job (`Messaging` is the shared home of Contact and Channel: `PollDigestService`, `MessageEnhancer` (the engine shared by smart edit; the modules' actions are the thin per-module callers), `ClientIdConflictException` (the duplicate-ticket error shared by both send actions and `ChatController`, moved here from Contact on 2026-12-17), `TypingStore` (the one place that builds the typing cache keys `typing:dm:{from}:{to}` / `typing:ch:{room}` and clears them after a fast send; values and TTLs stay per module: Contact a flag, Channel a map) and `Concerns/ResolvesClientId` (the shared duplicate-ticket lookup used by both send actions; each action keeps its own membership and permission rules)), with imports, master tests and docs updated in the same job.
 
-## 5. Do / Don't
+### 5. Do and don't
 
 **DO**
 - Start every new write operation as an Action in its own module's `Actions/` folder.
@@ -157,10 +167,14 @@ The project governs people, dates and labels for its tasks. Zero migrations: eve
 
 ---
 
-## See also
+### See also
 - `app/Traits/traitPattern.md` — when shared logic must be a trait instead of a Service.
 - `app/Livewire/livewirePattern.md` — `@island`/`#[Computed]` rules for the Livewire layer these Services are called from.
 - `app/Livewire/Dashboard/Channel/channelPattern.md`, `.../Contact/contactPattern.md`, `.../Project/projectPattern.md` — module docs that consume this layer.
 - `App\Services\ProjectTask\TasksheetService` — event-sourced (not current-status) two-method locked contract (`report()`/`activityFeed()`) shared by the Livewire page and its export action; see `app/Livewire/Dashboard/Tasksheet/tasksheetPattern.md`.
 - `app/Services/Notify/notifyPattern.md` — the Notify service family (rules, channels, `HasNotifyEvents`).
 - `App\Services\ProjectTask\TasksheetShareService` — manager-resolution + signed-link share notification, two callers (`Tasksheet\Main` and admin `UserResource`); see `app/Livewire/Dashboard/Tasksheet/tasksheetPattern.md`'s "My manager" section.
+
+### Notes
+
+`CorrespondencePdf`, `CorrespondenceFonts`, `ProjectCharter` and `FaultTolerantGlobalSearchProvider` used to live in `app/Support`. They moved on 2026-11-10. Do not look for them there.

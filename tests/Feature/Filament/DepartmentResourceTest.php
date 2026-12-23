@@ -91,6 +91,17 @@ class DepartmentResourceTest extends TestCase
             ->assertCanSeeTableRecords([$department]);
     }
 
+    public function test_list_tab_counts_follow_a_department_added_on_the_same_page()
+    {
+        $page = Livewire::actingAs($this->developer())->test(ListDepartments::class)->instance();
+        $count = fn () => (int) $page->getTabs()['no_ticket_options']->getBadge();
+        $before = $count();
+
+        Department::factory()->create(['code' => $this->uniqueCode(), 'name' => '0Tab Count Dept', 'ticket_options' => null]);
+
+        $this->assertSame($before + 1, $count());
+    }
+
     public function test_users_relation_manager_lists_only_the_departments_users()
     {
         $admin = $this->developer();

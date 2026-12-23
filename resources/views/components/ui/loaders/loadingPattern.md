@@ -1,4 +1,18 @@
-# Loading-state pattern — user panel (Dashboard) + admin panel (Filament)
+# Loading states
+
+## Rules
+
+- Four loading kinds only. No fifth. No hand-rolled spinner.
+- Load more uses `x-ui.buttons.load-more`. Inside an island, pass `island`.
+- A page change or an in-place refresh uses `x-ui.loaders.spin-badge`.
+- A fresh page open uses `#[Lazy]` plus `placeholder()`, shaped like the page. Channel and Contact are the only exclusions.
+- A save uses `x-ui.buttons.form`. Use `x-ui.loaders.bar` only when the action is slow, and wrap the bar. Never put `wire:loading` on the bar itself.
+- Do not put `x-ui.placeholder` inside a lazy module's own view.
+- An AI result uses `x-ui.loaders.ai-shimmer`. Do not paste the markup.
+- Before deleting a loader, grep PHP `view('components.ui.loaders` as well as Blade.
+- The table below is the detail. Open it only when the task needs that kind.
+
+## Story
 
 Mandatory, app-wide, four categories for the user-panel Livewire dashboard, plus two admin-panel rules further down. Every "something is happening" moment in the user panel maps to exactly one. No fifth category, no hand-rolled spinner, no per-module invention. Any reviewer (the `claude-reviewer` subagent, or self-review) checks new/changed loading UI against this table before approving.
 
@@ -11,7 +25,7 @@ Mandatory, app-wide, four categories for the user-panel Livewire dashboard, plus
 
 **Skeleton title rule (2026-11-28).** A page skeleton never draws the title as a plain grey bar: it renders the REAL `<x-ui.title icon title>` and puts grey `skeleton.bar` pills in its `actions` slot (link pill `w-24 h-7`, icon `w-8 h-8`, count chip `w-16 h-6`, only the ones the real page has), exactly like `knowledge/placeholder.blade.php`, so nothing jumps when the page loads. Every `placeholder.blade.php` under `livewire/dashboard` follows it. Where the real title wraps those actions in `title-more`, the pill cluster is `hidden md:flex` and the phone shows one `w-8 h-8` bar (the «ابزارهای بیشتر» button); the count chip stays `max-md:hidden`, matching the title. The body skeleton follows the saved view and the phone layout, not one desktop shape on both (right-rail tabs, 2026-12-14; Reservation, 2026-12-15, via `session('reservation_view_mode')`).
 
-## `#[Lazy]` policy — all modules, two exclusions (decided 2026-08-24)
+### `#[Lazy]` policy — all modules, two exclusions
 
 A `#[Lazy]` placeholder root must carry the same `x-data` as the real root. Right-rail tabs: Home `home(...)`, Posts `share()`, Feeds `feed`, Calendar `calendarView()`, Gallery `gallery()`, Links `links`, Faqs `faq`. DMS `dms()`. Project’s shell stays without `x-data`: `project()`’s `init()` reads `$wire` and is what scrolls a deep link once the real page mounts (`projectPattern.md`). Ticketing’s shell stays without it too: `ths()`’s `init()` calls `$wire.on` immediately. Reservation’s shell stays without it too: `reservation()`’s `init()` reads `$wire`. Without it, the lazy morph inits the new nodes before that Alpine scope exists, and expressions such as `view` / `onlySaved` throw and the list never appears (Faqs, 2026-12-14).
 
@@ -35,7 +49,7 @@ The bar's root is `fixed inset-0 … flex items-center justify-center`. `wire:lo
 
 That component's root carries an unscoped `wire:loading.flex` — it fires on EVERY request of the enclosing component, so any `wire:model.live` flow (energy survey checkboxes, etc.) flashes the full-page skeleton per toggle. The lazy initial load is already covered by the module's own `placeholder()` method (mandatory per the policy above); if a generic spinner is ever needed for a specific action, scope it with `wire:target` like the rest of the app. Removed from `energy.blade.php` 2026-08-31 for exactly this flash, and from the root of `suggestion.blade.php` the same day (it flashed on every `wire:model.live` form interaction there — its departments multi-select also dropped `.live` since nothing server-side depends on the selection until submit), and from `reservation.blade.php` + `profile.blade.php` 2026-09-23 (the last two missed sites — both `#[Lazy]` with their own `placeholder()`, so the lazy skeleton was unaffected; the bare tag flashed the full-screen skeleton on every `wire:click`, e.g. each date/sub-tab switch). The compliant inverse of that gotcha is `suggestion/placeholder.blade.php`'s in-flight swap (2026-08-31): a `wire:loading`/`wire:loading.remove` pair explicitly scoped to `wire:target="selectSuggestion"` swaps the empty-state panel for the detail skeleton during the click→lazy-mount gap — the zero-blank-moment technique for the gap a `#[Lazy]` submodule cannot cover itself, safe precisely because it is target-scoped.
 
-## Admin panel (Filament) — its own two-rule set
+### Admin panel (Filament)
 
 Filament's page lifecycle isn't a Livewire dashboard module, so it doesn't map onto the 4-category table above — but it still must stay visually consistent with it. Two rules, decided 2026-08-24:
 
@@ -44,9 +58,9 @@ Filament's page lifecycle isn't a Livewire dashboard module, so it doesn't map o
 | A | **Main/global page loader** — every admin page load and Filament-internal navigation | `components/ui/loaders/page-transition.blade.php` | Wired into `app/Providers/FilamentServiceProvider.php`'s `PanelsRenderHook::BODY_END` hook. A `.global-app-loader` fixed, full-viewport overlay (`resources/css/core/filament.css`, blurred backdrop, `pageFadeOut` animation, 400ms delay) wrapping `<x-ui.loaders.spin-badge text="بارگذاری صفحه ...">` — same conic-ring visual as category 2, not a bespoke admin spinner. This is the one and only "main page loader" for the admin panel. |
 | B | **Non-Livewire action button** (plain Alpine store + `fetch()`, no `wire:click` at all — e.g. the navbar's cache-reset icon in `filament/resources/dashboard/utilities.blade.php`) | Local Alpine-driven glyph swap: `:class="{ 'animate-spin': $store.x.busy }"` + conditional icon text | **Not** a violation, and **not** convertible to `spin-badge` or `x-ui.buttons.form` — both of those components animate exclusively via Livewire's `wire:loading`/`wire:target`, which never fires for a plain `fetch()` call outside any Livewire request cycle. Forcing `spin-badge` onto a non-Livewire trigger renders a ring that simply never spins. If a button like this is later rewired to go through an actual Livewire method, migrate it to rule A's sibling (category 4, `x-ui.buttons.form`) at that point — until then, the local Alpine boolean is the correct, deliberate exception. |
 
-Do not delete `page-transition.blade.php` or its render hook when doing dashboard-scoped loader cleanup — grep for `view('components.ui.loaders...` (PHP-side, not just Blade `x-ui.loaders.*` usages) before retiring any shared loader component, since a PHP `view()` call like this one won't show up in a `x-ui.loaders.*` Blade grep. This exact miss caused a full admin-panel outage on 2026-08-24 (spinner.blade.php deleted, FilamentServiceProvider's `view('components.ui.loaders.spinner')` call left dangling) — recovered by restoring the file from git history, then migrating the one real consumer to `page-transition.blade.php` and re-deleting it properly.
+Do not delete `page-transition.blade.php` or its render hook during a dashboard loader cleanup. Grep PHP `view('components.ui.loaders` before retiring any shared loader. A Blade-only grep misses it.
 
-## Retired (do not reintroduce)
+### Retired (do not reintroduce)
 
 - `components/ui/loaders/spinner.blade.php` — deleted 2026-08-24, briefly restored the same day after breaking the admin panel (see above — a PHP-side `view()` consumer was missed on first deletion), then permanently retired once `page-transition.blade.php` replaced its one remaining real use. Was the bare route-aware conic ring with no label. Its Blade-side consumers (`suggestion.blade.php`'s detail-panel fallback, `tab/posts/details.blade.php`'s slideover fallback, `suggestion/list.blade.php`'s search-loading state) were converted to `spin-badge`; its PHP-side admin consumer (`FilamentServiceProvider.php`) was migrated to `page-transition.blade.php`. Superseded by `spin-badge` (same visual, always paired with context text) for category 2, and by per-module skeletons for category 3.
 - The hand-rolled `border-b-2 animate-spin rounded-full` CSS ring (formerly duplicated independently in `dms/legend.blade.php` and `tab/faqs.blade.php`) — superseded by `spin-badge` (category 2).
@@ -54,7 +68,7 @@ Do not delete `page-transition.blade.php` or its render hook when doing dashboar
 - `wire:loading.attr="disabled"` with no visual spinner (TaskBoard, Ths) and `wire:loading.class` dimming with no spinner (TaskBoard's column) — both get a real spinner via category 4, dimming/disabling can stay as a *supplement*, never the only cue.
 - `messaging/files.blade.php`'s pane-level `progress_activity` + `animate-spin` + caption block (the «پیوست‌ها» tab pane of both info slideovers) — swapped to `<x-ui.loaders.spin-badge>` 2026-10-15 (category 2, in-place tab refresh; the one hand-rolled escape that slipped in with the two-tab slideover work).
 
-## Shared skeleton primitives (`components/ui/loaders/skeleton/`)
+### Shared skeleton primitives (`components/ui/loaders/skeleton/`)
 
 Composed per module, not copy-pasted per module. Each takes only sizing/count props — no page-specific logic.
 
@@ -68,6 +82,10 @@ Composed per module, not copy-pasted per module. Each takes only sizing/count pr
 
 **AI loader family (2026-11-08) — the `<x-ui.loaders.ai-shimmer>` component.** Every loader for an AI-generated result uses this one anonymous component: a decorative `aria-hidden` overlay (merging host `$attributes` onto `pointer-events-none absolute inset-0 overflow-hidden`) holding one `animate-shimmer` bar with the 18% `--tool-amethyst-color` gradient. The gradient and the reduced-motion rule (`motion-reduce:!animate-none motion-reduce:w-full` = static full-width tint; `.animate-shimmer` is unlayered `!important`, so the plain utility would lose) live ONLY in the component — never paste the markup. The host supplies the parent (`relative`) and, through attributes, the corner radius and visibility: `<x-ui.loaders.ai-shimmer x-show="aiLoading" style="display: none;" class="rounded-t-lg"/>`. Consumers: the Feeds comment composer and per-comment reply box (`wire:loading wire:target="suggestReply(feedId[, commentId])"` — always scope the target with the call's arguments, a bare method name lights every row's loader at once), both Ths ticket field wrappers (`livewire/dashboard/ths/create.blade.php`) and `skeleton/report` (`class="rounded-2xl"`; its root also mutes the shared bars' pulse with `[&_.animate-pulse]:!animate-none`, only inside itself, so the single amethyst sweep is the only motion). The AI Report generating headline «در حال تولید گزارش…» uses `--tool-amethyst-color`. Rule: every future AI loader reuses this family. List/table status chips and the legend rows stay neutral/tertiary by design.
 
-## Enforcement
+### Enforcement
 
-This doc is the reference for the "pattern-consistency" review lens (`.claude/skills/code-reviewer/SKILL.md` execution guideline 6, pass 3) on any diff touching a loading indicator anywhere in the app — `resources/views/livewire/dashboard/**` / `app/Livewire/Dashboard/**` for the 4-category table, `app/Providers/FilamentServiceProvider.php` + Filament resource/page views for the admin-panel rules. Cross-referenced from `app/Livewire/livewirePattern.md` and `app/Filament/filamentPattern.md`.
+This file is the check for any new or changed loading indicator. User panel: the 4-row table. Admin: the two rows above. Before deleting a shared loader, grep PHP `view('components.ui.loaders` as well as Blade `x-ui.loaders`. A Blade-only grep misses a PHP `view()` call.
+
+### Notes
+
+On 2026-08-24 `spinner.blade.php` was deleted while `FilamentServiceProvider` still called `view('components.ui.loaders.spinner')`. The admin panel went down. The file was restored, the one real consumer moved to `page-transition.blade.php`, then the spinner was deleted for good. That is why the PHP grep above is a rule.

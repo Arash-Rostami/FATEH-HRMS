@@ -18,7 +18,7 @@
         </div>
     @endif
     @if($count !== null)
-        <span class="title-count max-md:hidden text-[11px] font-bold px-2.5 py-1 rounded-lg group-has-[[data-unread]]/title:hidden
+        <span wire:key="ui-title-count" class="title-count max-md:hidden text-[11px] font-bold px-2.5 py-1 rounded-lg group-has-[[data-unread]]/title:hidden
                      bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-tertiary-container)]">
             {{ convertToPersian($count) }} {{ $countLabel }}
         </span>

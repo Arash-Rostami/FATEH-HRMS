@@ -1,4 +1,5 @@
-<div class="contents" x-data x-on:confirmation-confirmed.window="if ($event.detail.method === 'delete-{{ $this->getId() }}') $wire.call('delete', $event.detail.params)">
+<div class="contents" x-data x-on:confirmation-confirmed.window="if ($event.detail.method === 'delete-{{ $this->getId() }}') $wire.call('delete', $event.detail.params)"
+     @if($remindableType === null && $variant !== 'embedded') x-on:open-reminders-top.window="$wire.open()" @endif>
 
     @if($variant === 'embedded')
         <div wire:key="reminder-embedded" class="space-y-5" dir="rtl">

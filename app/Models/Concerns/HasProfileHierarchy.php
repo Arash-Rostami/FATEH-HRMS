@@ -6,6 +6,7 @@ use App\Services\Cache\ModelCacheVersion;
 use App\Support\TopPositionPolicy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 trait HasProfileHierarchy
 {
@@ -127,7 +128,7 @@ trait HasProfileHierarchy
 
     public static function headsOfDepartment(string $departmentCode): Collection
     {
-        return ModelCacheVersion::remember(static::class, "dept_heads:{$departmentCode}", now()->addHour(), function () use ($departmentCode) {
+        return Cache::memo()->remember(ModelCacheVersion::key(static::class, "dept_heads:{$departmentCode}"), now()->addHour(), function () use ($departmentCode) {
             $users = static::visibleOnBoard()->with('profile')
                 ->whereHas('profile', fn(Builder $q) => $q
                     ->where('department_id', $departmentCode)

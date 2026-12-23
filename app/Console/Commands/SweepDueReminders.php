@@ -13,7 +13,7 @@ class SweepDueReminders extends Command
 {
     protected $signature = 'reminders:sweep-due';
 
-    protected $description = 'Hourly safety net: reconcile the due bell nudge and due-today edge toast of every reminder whose due time has passed, deliver the due email and SMS of reminders due within the last 24 hours through Reminder::deliverDue(), and (re)queue the delayed due-time reconcile of every reminder that falls due within the next 24 hours.';
+    protected $description = 'Hourly safety net: reconcile the due bell nudge and due-today edge toast of every reminder whose due time has passed, deliver the due email and SMS of reminders due (or whose snooze ended) within the last 24 hours through Reminder::deliverDue(), and (re)queue the delayed due-time reconcile of every reminder that falls due within the next 24 hours.';
 
     public function handle(): int
     {
@@ -33,7 +33,7 @@ class SweepDueReminders extends Command
 
         Reminder::query()
             ->active()
-            ->where('due_at', '>', now()->subDay())
+            ->where(fn ($q) => $q->where('due_at', '>', now()->subDay())->orWhere('snoozed_until', '>', now()->subDay()))
             ->where('due_at', '<=', now())
             ->with('user')
             ->chunkById(200, function ($reminders) use ($dueTodayKey) {

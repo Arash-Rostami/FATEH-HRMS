@@ -41,11 +41,10 @@ class Workspace extends Component
         $this->ticketId = $ticketId;
         $this->embedded = $embedded;
 
-        $ticket = Ticket::findOrFail($ticketId);
+        abort_unless($this->ticket, 404);
+        abort_unless(TicketAccessPolicy::canView($this->ticket, auth()->user()), 403);
 
-        abort_unless(TicketAccessPolicy::canView($ticket, auth()->user()), 403);
-
-        $this->seenStatus = $ticket->status;
+        $this->seenStatus = $this->ticket->status;
     }
 
     #[Computed]
@@ -61,7 +60,7 @@ class Workspace extends Component
             return [];
         }
 
-        return $this->ticket ? (new TicketPresenter())->snapshot($this->ticket->loadCount('replies')) : [];
+        return $this->ticket ? (new TicketPresenter())->snapshot($this->ticket->setAttribute('replies_count', $this->ticket->replies->count())->syncOriginalAttribute('replies_count')) : [];
     }
 
     #[Computed]

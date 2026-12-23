@@ -24,6 +24,11 @@ class EventShare extends Model
         return $this->belongsTo(Event::class);
     }
 
+    public function stateParticipants(?string $event = null): array
+    {
+        return [$this->user_id, $this->shared_by, $this->event()->value('user_id')];
+    }
+
     public static function hasImminentFor(User $user): bool
     {
         return static::query()

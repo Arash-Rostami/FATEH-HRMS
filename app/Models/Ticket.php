@@ -11,11 +11,11 @@ use App\Models\Concerns\HasReminders;
 use App\Models\Concerns\HasReplies;
 use App\Models\Concerns\HasTicketCountHelpers;
 use App\Models\Concerns\HasTicketOptions;
+use App\Models\Concerns\HasTicketRouting;
 use App\Models\Concerns\HasUrgencyState;
 use App\Traits\CleansAttachedFiles;
 use BackedEnum;
 use Carbon\CarbonInterface;
-use Illuminate\Support\Collection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -32,6 +32,7 @@ class Ticket extends Model
         HasReplies,
         HasTicketCountHelpers,
         HasTicketOptions,
+        HasTicketRouting,
         CleansAttachedFiles,
         HasReminders,
         HasNotifyEvents,
@@ -64,78 +65,7 @@ class Ticket extends Model
         'extra',
     ];
 
-    protected array $actionRecipientsMemo = [];
-
     public function assignee(): BelongsTo { return $this->belongsTo(User::class, 'assigned_to'); }
-
-    public function effectiveTargetDepartment(): ?string
-    {
-        return $this->targetDepartmentId ?: static::defaultTargetDepartment();
-    }
-
-    public function assignableUsers(): Builder
-    {
-        $target = $this->effectiveTargetDepartment();
-
-        return User::visibleOnBoard()->when(
-            $target,
-            fn(Builder $q) => $q->whereHas('profile', fn(Builder $pq) => $pq->where('department_id', $target)),
-            fn(Builder $q) => $q->whereRaw('1 = 0'),
-        );
-    }
-
-    public function currentActionRecipient(): ?User
-    {
-        return $this->currentActionRecipients()->first();
-    }
-
-    public function currentActionRecipients(): Collection
-    {
-        return $this->actionRecipientsMemo[$this->actionRecipientsKey()] ??= match (true) {
-            $this->status === 'open' => $this->openActionRecipients(),
-            $this->status === 'in-progress' => collect([$this->assignee])->filter(),
-            $this->isAwaitingRating() => collect([$this->requester])->filter(),
-            default => collect(),
-        };
-    }
-
-    private function actionRecipientsKey(): string
-    {
-        return "{$this->status}:" . ($this->assigned_to ?? '-') . ':' . ($this->effectiveTargetDepartment() ?? '-') . ':' . (int) $this->isAwaitingRating();
-    }
-
-    private function openActionRecipients(): Collection
-    {
-        $target = $this->effectiveTargetDepartment();
-        $recipients = $target ? User::headsOfDepartment($target) : collect();
-
-        if ($recipients->isEmpty() && $target && Department::freeAssignment($target)) {
-            $recipients = User::whereIn('id', User::getCachedDepartmentOptions($target)->keys()->all())
-                ->get()
-                ->reject(fn($u) => $u->id === $this->requester_id)
-                ->values();
-        }
-
-        return $recipients;
-    }
-
-    public function isActionRecipient(User $user): bool
-    {
-        return $this->currentActionRecipients()->contains('id', $user->id);
-    }
-
-    public function isAwaitingRating(): bool
-    {
-        return $this->status === 'closed'
-            && $this->satisfaction_score === null
-            && $this->action_result !== static::WITHDRAWN_RESULT;
-    }
-
-    public static function defaultTargetDepartment(): ?string
-    {
-        return once(fn() => collect(['PS', 'BS'])
-            ->first(fn($dept) => User::headsOfDepartment($dept)->isNotEmpty()));
-    }
 
     protected static function quotaFeature(): string
     {
@@ -185,47 +115,12 @@ class Ticket extends Model
         return Attribute::make(get: fn(): ?Department => $this->departmentId ? Department::getCachedModels()->get($this->departmentId) : null);
     }
 
-    public static function hasUnclosedActionFor(int $userId): bool
-    {
-        $user = User::find($userId);
-
-        return $user ? static::query()->actionableBy($user)->exists() : false;
-    }
-
     public static function isClosingStatus(mixed $status): bool
     {
         return ($status instanceof BackedEnum ? $status->value : $status) === 'closed';
     }
 
     public function requester(): BelongsTo { return $this->belongsTo(User::class, 'requester_id'); }
-
-    public function scopeActionableBy(Builder $query, User $user): Builder
-    {
-        $deptCode = $user->profile?->department_id;
-        $isHead = $deptCode && $user->isHeadOfDepartment($deptCode);
-        $isFreeDept = $deptCode && $user->isVisibleOnBoard() && Department::freeAssignment($deptCode);
-
-        return $query->where(function (Builder $q) use ($user, $isHead, $isFreeDept, $deptCode) {
-            $q->where(fn(Builder $sq) => $sq->where('assigned_to', $user->id)->where('status', 'in-progress'))
-                ->orWhere(fn(Builder $sq) => $sq->awaitingRatingBy($user->id));
-
-            if ($isHead) {
-                $q->orWhere(fn(Builder $sq) => $sq->where('status', 'open')->targetedAt($deptCode));
-            }
-
-            if ($isFreeDept) {
-                $q->orWhere(fn(Builder $sq) => $sq->where('status', 'open')->targetedAt($deptCode)->where('requester_id', '!=', $user->id));
-            }
-        });
-    }
-
-    public function scopeAwaitingRatingBy(Builder $query, int $userId): Builder
-    {
-        return $query->where('requester_id', $userId)
-            ->where('status', 'closed')
-            ->whereNull('satisfaction_score')
-            ->where(fn(Builder $q) => $q->whereNull('action_result')->orWhere('action_result', '!=', static::WITHDRAWN_RESULT));
-    }
 
     public function scopeSearchTerm(Builder $query, ?string $term): Builder
     {
@@ -235,14 +130,6 @@ class Ticket extends Model
                 ->orWhere('description', 'like', $like)
                 ->orWhereRaw("CONCAT(UPPER(COALESCE(NULLIF(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(extra, '$.target_department')), ''), 'null'), 'T')), '-', DATE_FORMAT(created_at, '%y%m'), '-', LPAD(id, GREATEST(4, LENGTH(id)), '0')) LIKE ?", [$like]);
         }));
-    }
-
-    public function scopeTargetedAt(Builder $query, string $deptCode): Builder
-    {
-        return $query->whereRaw("COALESCE(JSON_UNQUOTE(JSON_EXTRACT(extra, '$.target_department')), ?) = ?", [
-            static::defaultTargetDepartment(),
-            $deptCode,
-        ]);
     }
 
     protected function targetDepartment(): Attribute

@@ -13,8 +13,16 @@ trait HasReminderHooks
 
     private static function rearmOnDueChangeOnSaving(self $reminder)
     {
-        if ($reminder->exists && $reminder->isDirty('due_at') && !$reminder->isDirty('notified_at')) {
+        if (!$reminder->exists || !$reminder->isDirty('due_at')) {
+            return;
+        }
+
+        if (!$reminder->isDirty('notified_at')) {
             $reminder->notified_at = null;
+        }
+
+        if (!$reminder->isDirty('snoozed_until')) {
+            $reminder->snoozed_until = null;
         }
     }
 

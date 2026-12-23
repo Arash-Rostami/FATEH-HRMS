@@ -1,5 +1,13 @@
 # Admin Panel Permission Logic
 
+## Rules
+
+- Role is the first gate. `user` cannot open the panel. `developer` bypasses every permission. `admin` needs a Permission row.
+- A new admin resource asks `permits()`. Do not hand-roll a role check.
+- Open "Mental model" and "Resource-level gating" below when you touch access. Do not read the whole file.
+
+## Story
+
 Reference for the role-first permission model used by the `admin` Filament panel.
 Read this before touching anything in the permission chain.
 

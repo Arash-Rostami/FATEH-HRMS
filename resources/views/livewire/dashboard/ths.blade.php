@@ -9,7 +9,7 @@
         <x-ui.title
             icon="support_agent"
             :title="match($activeTab) { 'rate' => 'تیکتینگ (ارزیابی)', 'log' => 'تیکتینگ (تاریخچه)', default => 'تیکتینگ' }" short="تیکتینگ"
-            :count="$this->totalTickets"
+            :count="$activeTab === 'log' ? $this->totalTickets : null"
         >
             <x-slot:actions>
                 <x-ui.buttons.module-links :active="$activeTab" :tabs="[

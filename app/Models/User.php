@@ -195,7 +195,7 @@ class User extends Authenticatable implements HasAvatar, FilamentUser, SkipsAuto
 
     public static function getCachedAllOptions(): Collection
     {
-        return Cache::remember(ModelCacheVersion::key(self::class, 'user_all_options'),
+        return Cache::memo()->remember(ModelCacheVersion::key(self::class, 'user_all_options'),
             now()->addHours(6),
             fn() => self::orderBy('name')->pluck('name', 'id')
         );
