@@ -4,7 +4,6 @@ namespace App\Livewire\Dashboard\TaskBoard\Actions;
 
 use App\Enums\TaskStatus;
 use App\Models\Task;
-use App\Services\Menu\StateService;
 use App\Services\ProjectTask\RankGenerator;
 use App\Support\TaskAccessPolicy;
 use Illuminate\Support\Facades\DB;
@@ -52,8 +51,6 @@ class BulkMoveTasksAction
                 $task->update(['status' => $status, 'rank' => $ranks[$key]]);
             }
         });
-
-        DB::afterCommit(fn() => StateService::flush());
 
         return ['moved' => $tasks->count(), 'skipped' => $skipped];
     }

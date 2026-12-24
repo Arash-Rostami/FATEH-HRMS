@@ -62,6 +62,7 @@ class Main extends Component
 
     private const DONE_WINDOW_DAYS = 45;
 
+    public array $staffMembers = [];
     public string $sort = '';
     public string $sortDir = 'asc';
     public array $tasks = ['todo' => [], 'in-progress' => [], 'pending' => [], 'done' => []];
@@ -71,6 +72,7 @@ class Main extends Component
     #[\Livewire\Attributes\Session]
     #[Url(as: 'tab')]
     public string $activeTab = 'my-tasks';
+    #[Locked]
     public int $perPage = TaskBoardPresenter::CARD_PER_PAGE;
     #[Url(as: 'view', except: 'card')]
     public string $viewMode = 'card';
@@ -97,8 +99,11 @@ class Main extends Component
     public bool $showAllDone = false;
     public bool $showArchived = false;
     public int $archivedCount = 0;
+    #[Locked]
     public array $columns = ['todo', 'in-progress', 'pending', 'done'];
+    #[Locked]
     public array $columnsToSelect = ['id', 'title', 'description', 'status', 'deadline', 'created_at', 'updated_at', 'archived_at', 'approved_at', 'user_id', 'assigned_to', 'ticket_id', 'project_id', 'labels', 'priority', 'rank'];
+    #[Locked]
     public array $relationsToLoad = ['assignee:id,name', 'creator:id,name', 'project:id,name,owner_id,settings', 'detail:id,task_id,checklist,attachments,state,collaborators,responsible_user_id,department_id,project,unit,section,meta,action_source,action_source_domain', 'detail.responsibleUser:id,name'];
     #[Url(as: 'q', except: '')]
     public string $search = '';
@@ -439,7 +444,7 @@ class Main extends Component
                 $this->page[$column] = $lastPage;
             }
 
-            if (!$boardMode) {
+            if (!$boardMode || !$this->totalCount[$column]) {
                 continue;
             }
 
@@ -648,12 +653,22 @@ class Main extends Component
 
         $this->viewMode = $this->clampViewMode($this->viewMode);
 
+        if ($this->viewMode === 'card' && request()->header('Sec-CH-UA-Mobile') === '?1' && !str_contains((string) request()->header('Referer'), 'view=')) {
+            $this->viewMode = 'list';
+        }
+
+        $this->staffMembers = User::getCachedActiveOptions()
+            ->map(fn($name, $id) => ['id' => $id, 'full_name' => $name])
+            ->values()
+            ->toArray();
         $this->ganttNav = Jalalian::now()->format('Y-m-d');
         $this->loadTasks();
     }
 
     public function nextPage(string $column): void
     {
+        if (!in_array($column, $this->columns, true)) return;
+
         if ($this->page[$column] < ceil($this->totalCount[$column] / $this->perPage)) {
             $this->page[$column]++;
             $this->loadTasks();
@@ -662,6 +677,8 @@ class Main extends Component
 
     public function prevPage(string $column): void
     {
+        if (!in_array($column, $this->columns, true)) return;
+
         if ($this->page[$column] > 1) {
             $this->page[$column]--;
             $this->loadTasks();
@@ -794,7 +811,10 @@ class Main extends Component
 
     public function updateTaskStatus(UpdateTaskStatusAction $action, int $taskId, string $newColumn, ?string $version = null): void
     {
-        if ($newColumn === TaskStatus::Done->value && empty(TaskDetail::where('task_id', $taskId)->value('state'))) {
+        if ($newColumn === TaskStatus::Done->value
+            && empty(TaskDetail::where('task_id', $taskId)->value('state'))
+            && ($task = Task::find($taskId))
+            && TaskAccessPolicy::canMove($task, auth()->user())) {
             $this->dispatch('toast', message: 'پیش از انتقال به «انجام‌شده»، در «اقدام و پیگیری» نتیجهٔ کار را انتخاب و ذخیره کنید.', type: 'error');
             return;
         }

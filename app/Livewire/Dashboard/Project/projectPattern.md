@@ -8,8 +8,13 @@
 - The task modal is the shared `ManagesTaskModal`. Do not build a second one.
 - Labels use `x-ui.forms.tags`. Do not bring back the blur-to-add field.
 - Open a heading below only for the pane you are changing.
+- A new project tab that reads by `activeProjectId` uses `GuardsProjectAccess`; a removed member keeps an open page.
 
 ## Story
+
+- 2026-12-24: `openProjectTask` had no view check, and with no active project `where('project_id', null)` matched everyone's personal tasks. It checks `TaskAccessPolicy::canView`. Kanban, Calendar, Analytics, Report and Workflow re-check visibility in a `rendering` trait hook (one query per render).
+- 2026-12-24: project archive uses `archived_at` (`Main::toggleArchive`, owner only, refused while a task is not `done`, an approval is pending or a workflow is active). An archived project takes no new task (`CreateTaskAction`) or workflow start, and its team chat is read-only. The sidebar has Contact-style chips (`Main::$listFilter`: all, done, archived; `done` runs one extra query only while selected; do not rename it `projectFilter`, the shared modal trait reads that name); task pickers skip archived projects except the one already on the task or in the board filter.
+- 2026-12-24: closed pop-ups and the archive list are built on open. A select whose options are gated needs a `wire:key` that flips on open, or it shows blank when the value did not change. A save dispatches the active tab's refresh event (`strtolower`, `projectCalendar` is `calendar`).
 
 Persian copy review (2026-11-18): preserve app-wide module headers/shared controls. Module helpers use «واحدهای دارای دسترسی»، «مهلت پیش‌فرض وظیفه»، «اطلاعات دلخواه وظایف» and «مسئول پیگیری». Explain owner transfer and department-derived access, approval before completion, the difference between archiving and deletion, and queued/manual workflow steps. Creating from a template or rerunning creates a draft; it does not start execution. Force-skip/cancel stops the unfinished current-step task. Legend filters must match the real Report controls (no action-source filters); Tasksheet opens a whole-user report. Auto-archive ages from the later of approval and last update. Analytics «زمان معمول انجام» is median elapsed creation-to-completion time, not logged effort. Legends/admin guides and validation copy must remain aligned with actions and policies.
 

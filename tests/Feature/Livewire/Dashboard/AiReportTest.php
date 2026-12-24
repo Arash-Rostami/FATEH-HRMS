@@ -4073,18 +4073,20 @@ JSON, true);
         $private = $this->report($owner);
 
         $version = StateService::version();
+        $idle = StateService::generation($recipient->id);
         $private->update(['active' => false]);
         $private->delete();
-        $this->assertSame($version, StateService::version());
+        $this->assertSame($idle, StateService::generation($recipient->id));
 
         usleep(2000);
         $shared->update(['active' => false]);
-        $afterToggle = StateService::version();
-        $this->assertNotSame($version, $afterToggle);
+        $afterToggle = StateService::generation($recipient->id);
+        $this->assertNotSame($idle, $afterToggle);
 
         usleep(2000);
         $shared->delete();
-        $this->assertNotSame($afterToggle, StateService::version());
+        $this->assertNotSame($afterToggle, StateService::generation($recipient->id));
+        $this->assertSame($version, StateService::version());
     }
 
     public function test_the_badge_key_goes_off_with_the_module_for_a_tenant(): void

@@ -590,7 +590,8 @@ class CorrespondenceModelTest extends TestCase
             $this->assertInstanceOf(Closure::class, $callback);
 
             $callback();
-            $this->assertNotSame(123, Cache::get('menu_state:version'));
+            $this->assertSame(123, Cache::get('menu_state:version'));
+            $this->assertNotSame('0', (string) Cache::get("menu_state:ugen:{$user->id}", '0'));
         } finally {
             DB::swap($database);
         }

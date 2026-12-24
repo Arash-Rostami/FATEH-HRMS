@@ -384,19 +384,33 @@ trait HasCorrespondenceHooks
             return;
         }
 
-        DB::afterCommit(fn () => StateService::flush());
+        self::refreshLetterParties($letter);
     }
 
     private static function flushCorrespondenceMenuStateOnDeleted(Correspondence $letter): void
     {
         if (!in_array($letter->status, Correspondence::DRAFT_LIKE, true)) {
-            DB::afterCommit(fn () => StateService::flush());
+            self::refreshLetterParties($letter);
         }
     }
 
     private static function flushCorrespondenceMenuStateOnRestored(Correspondence $letter): void
     {
-        DB::afterCommit(fn () => StateService::flush());
+        self::refreshLetterParties($letter);
+    }
+
+    private static function refreshLetterParties(Correspondence $letter): void
+    {
+        $ids = collect([...($letter->parties ?? []), ...($letter->getOriginal('parties') ?? [])])
+            ->pluck('user_id')
+            ->push($letter->awaiting_user_id, $letter->getOriginal('awaiting_user_id'))
+            ->map(fn ($id) => (int) $id)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        DB::afterCommit(fn () => StateService::refreshUsersOrFlush($ids));
     }
 
     private static function deleteStoredFilesOnForceDeleted(Correspondence $letter): void

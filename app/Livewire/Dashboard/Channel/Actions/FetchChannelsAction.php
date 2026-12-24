@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Dashboard\Channel\Actions;
 
+use App\Enums\ChannelRole;
 use App\Models\Channel;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +35,8 @@ class FetchChannelsAction
             ->groupBy('channel_id');
 
         return Channel::query()
-            ->select('channels.*', 'channel_members.entered_at', 'lm.last_message_id', DB::raw('COALESCE(uc.unread_count, 0) as unread_count'), DB::raw('COALESCE(mc.members_count, 0) as members_count'))
+            ->select('channels.*', 'channel_members.entered_at', 'lm.last_message_id', DB::raw('COALESCE(uc.unread_count, 0) as unread_count'), DB::raw('COALESCE(mc.members_count, 0) as members_count'), 'channel_members.role as viewer_role')
+            ->withProjectArchivedAt()
             ->join('channel_members', 'channels.id', '=', 'channel_members.channel_id')
             ->leftJoinSub($lastMsgSub, 'lm', 'channels.id', '=', 'lm.channel_id')
             ->leftJoinSub($unreadSub, 'uc', 'channels.id', '=', 'uc.channel_id')
@@ -42,6 +44,11 @@ class FetchChannelsAction
             ->where('channel_members.user_id', $viewerId)
             ->when(filled($search), fn($q) => $q->where(fn($g) => $g->where('channels.name', 'LIKE', "%{$search}%")->orWhere('channels.slug', 'LIKE', "%{$search}%")))
             ->when($filter === 'unread', fn($q) => $q->where('uc.unread_count', '>', 0))
+            ->when($filter === 'active', fn($q) => $q->projectArchived(false))
+            ->when($filter === 'archived', fn($q) => $q->projectArchived())
+            ->when($filter === 'readonly', fn($q) => $q->where('channel_members.role', ChannelRole::Viewer->value)
+                ->where(fn($g) => $g->whereNull('channels.owner_id')->orWhere('channels.owner_id', '!=', $viewerId))
+                ->projectArchived(false))
             ->orderByRaw('lm.last_message_id IS NULL')
             ->orderByDesc('lm.last_message_id')
             ->orderBy('channels.name')

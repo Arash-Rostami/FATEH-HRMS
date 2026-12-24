@@ -23,9 +23,18 @@ trait HasTaskDetailHooks
 
     private static function flushMenuStateOnSaved(self $detail)
     {
-        if ($detail->wasChanged('state')) {
-            DB::afterCommit(fn() => StateService::flush());
-        }
+        if (!$detail->wasChanged(['collaborators', 'state'])
+            && !($detail->wasRecentlyCreated && ($detail->collaborators || $detail->state))) return;
+
+        $task = Task::withTrashed()->find($detail->task_id, ['id', 'user_id', 'assigned_to']);
+        $ids = array_values(array_unique(array_filter(array_map('intval', [
+            $task?->user_id,
+            $task?->assigned_to,
+            ...($detail->collaborators ?? []),
+            ...($detail->getOriginal('collaborators') ?? []),
+        ]))));
+
+        DB::afterCommit(fn() => StateService::refreshUsersOrFlush($ids));
     }
 
     private static function guardDuplicateDetailOnCreating(self $detail)

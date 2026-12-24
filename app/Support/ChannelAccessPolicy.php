@@ -55,7 +55,7 @@ final class ChannelAccessPolicy
 
     public static function canPost(?Channel $channel, ?User $user): bool
     {
-        return self::allowsPost(self::role($channel, $user));
+        return self::allowsPost(self::role($channel, $user)) && !$channel?->isProjectArchived();
     }
 
     public static function canChangeType(Channel $channel, ?User $user): bool
@@ -97,8 +97,11 @@ final class ChannelAccessPolicy
         $manage = $owner || $role === ChannelRole::Admin->value;
         $free = $manage && !$channel->isProjectLinked();
 
+        $archived = (bool) $channel?->isProjectArchived();
+
         return [
-            'post' => self::allowsPost($role),
+            'archived' => $archived,
+            'post' => !$archived && self::allowsPost($role),
             'manageMembers' => $manage,
             'changeType' => $free,
             'manageAdmins' => $owner && $free,

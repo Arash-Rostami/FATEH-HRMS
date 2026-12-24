@@ -14,6 +14,7 @@ use App\Services\Search\Resources\EventResource;
 use App\Services\Search\Resources\FaqResource;
 use App\Services\Search\Resources\FeedResource;
 use App\Services\Search\Resources\GalleryResource;
+use App\Services\Search\Resources\LaunchpadResource;
 use App\Services\Search\Resources\LinkResource;
 use App\Services\Search\Resources\MediaResource;
 use App\Services\Search\Resources\MessageResource;
@@ -53,6 +54,7 @@ class ContentService
         TicketResource::class,
         TaskResource::class,
         ProjectResource::class,
+        LaunchpadResource::class,
         SuggestionResource::class,
         AdResource::class,
         ReservationResource::class,

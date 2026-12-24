@@ -24,6 +24,7 @@ use App\Services\ProjectTask\TaskMetrics;
 use App\Services\ProjectTask\UpdateTaskStatusAction;
 use App\Livewire\Dashboard\TaskBoard\Actions\UnarchiveTaskAction;
 use App\Support\TaskAccessPolicy;
+use App\Traits\Livewire\GuardsProjectAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\View\View;
@@ -36,7 +37,9 @@ use Livewire\Component;
 #[Defer]
 class Kanban extends Component
 {
-    private const KANBAN_COLUMNS = ['todo', 'in-progress', 'pending', 'done'];
+    use GuardsProjectAccess;
+
+    private const KANBAN_COLUMNS =['todo', 'in-progress', 'pending', 'done'];
     private const VIEWS = ['card', 'list'];
     private const KANBAN_COLUMNS_TO_SELECT = ['id', 'title', 'description', 'status', 'deadline', 'created_at', 'updated_at', 'archived_at', 'approved_at', 'user_id', 'assigned_to', 'ticket_id', 'project_id', 'labels', 'priority', 'rank'];
     private const KANBAN_RELATIONS = ['assignee:id,name', 'creator:id,name', 'project:id,name,owner_id,settings', 'detail:id,task_id,checklist,attachments,state,collaborators,responsible_user_id,department_id,meta,action_source,action_source_domain,project,unit,section', 'detail.responsibleUser:id,name'];
@@ -55,6 +58,7 @@ class Kanban extends Component
     public ?int $kanbanResponsibleFilter = null;
     public ?int $kanbanAssigneeFilter = null;
     public int $archivedCount = 0;
+    public bool $showArchive = false;
 
     #[Url(as: 'view', except: '')]
     public string $viewMode = '';
@@ -206,6 +210,10 @@ class Kanban extends Component
 
         foreach (self::KANBAN_COLUMNS as $column) {
             $this->page[$column] = max(1, min((int) ($this->page[$column] ?? 1), $this->lastPage($column)));
+
+            if (!($this->statusCounts[$column] ?? 0)) {
+                continue;
+            }
 
             $tasks = $tasks->concat($ordered()
                 ->where('status', $column)

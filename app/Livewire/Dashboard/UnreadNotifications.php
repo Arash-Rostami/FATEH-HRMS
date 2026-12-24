@@ -3,7 +3,6 @@
 namespace App\Livewire\Dashboard;
 
 use App\Models\DMS;
-use App\Services\Cache\ModelCacheVersion;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Notifications\DatabaseNotification as FilamentDatabaseNotification;
@@ -70,6 +69,11 @@ class UnreadNotifications extends DatabaseNotifications
             return;
         }
 
+        if (Filament::getCurrentPanel()?->getId() !== 'admin'
+            && $this->getNotificationsQuery()->where('id', $id)->where('data->menu_key', 'not like', '%nudge')->update(['read_at' => now()])) {
+            return;
+        }
+
         parent::removeNotification($id);
     }
 
@@ -124,6 +128,8 @@ class UnreadNotifications extends DatabaseNotifications
             $folded[] = $this->genericAggregateRow($key, $counts[$key], $n);
         }
 
+        $this->unreadCountCache = count($folded);
+
         return new DatabaseNotificationCollection($folded);
     }
 
@@ -139,67 +145,21 @@ class UnreadNotifications extends DatabaseNotifications
 
     private function computeUnreadCount(): int
     {
+        if (Filament::getCurrentPanel()?->getId() !== 'admin') {
+            return $this->getNotifications()->count();
+        }
+
         $total = parent::getUnreadNotificationsCount();
 
-        if (Filament::getCurrentPanel()?->getId() === 'admin') {
-            return $total && config('app.off')
-                ? max(0, $total - $this->getUnreadNotificationsQuery()
-                    ->reorder()
-                    ->selectRaw("JSON_UNQUOTE(JSON_EXTRACT(data, '$.menu_key')) as menu_key, COUNT(*) as cnt")
-                    ->groupBy('menu_key')
-                    ->get()
-                    ->filter(fn ($g) => $g->menu_key !== null && tenantOffName((string) $g->menu_key))
-                    ->sum('cnt'))
-                : $total;
-        }
-
-        if ($total === 0) {
-            return 0;
-        }
-
-        $groups = ModelCacheVersion::remember(
-            DatabaseNotification::class,
-            'unread_menu_groups:' . (int) auth()->id() . ':' . $total,
-            now()->addMinutes(15),
-            fn () => $this->getNotificationsQuery()
+        return $total && config('app.off')
+            ? max(0, $total - $this->getUnreadNotificationsQuery()
                 ->reorder()
                 ->selectRaw("JSON_UNQUOTE(JSON_EXTRACT(data, '$.menu_key')) as menu_key, COUNT(*) as cnt")
                 ->groupBy('menu_key')
                 ->get()
-                ->all()
-        );
-
-        $userId = null;
-
-        foreach ($groups as $g) {
-            $key = $g->menu_key;
-            $cnt = (int) $g->cnt;
-
-            if ($key !== null && tenantOffName((string) $key)) {
-                $total -= $cnt;
-                continue;
-            }
-
-            if ($key === null || $cnt <= self::AGGREGATE_THRESHOLD) {
-                continue;
-            }
-
-            if ($key === self::DMS_KEY) {
-                $userId ??= (int) auth()->id();
-                [$sign, $read] = $this->dmsCounts($userId);
-
-                if ($sign === 0 && $read === 0) {
-                    continue;
-                }
-
-                $aggregates = ($sign > 0 ? 1 : 0) + ($read > 0 ? 1 : 0);
-                $total += $aggregates - $cnt;
-            } else {
-                $total += 1 - $cnt;
-            }
-        }
-
-        return max(0, $total);
+                ->filter(fn ($g) => $g->menu_key !== null && tenantOffName((string) $g->menu_key))
+                ->sum('cnt'))
+            : $total;
     }
 
     public function markAllNotificationsAsReadAction(): Action

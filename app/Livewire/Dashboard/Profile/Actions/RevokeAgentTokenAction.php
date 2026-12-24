@@ -10,18 +10,18 @@ class RevokeAgentTokenAction
 {
     public function execute(User $user, int $tokenId): bool
     {
-        return $this->flushIfAny($user->mcpTokens()->whereKey($tokenId)->delete()) > 0;
+        return $this->flushIfAny($user, $user->mcpTokens()->whereKey($tokenId)->delete()) > 0;
     }
 
     public function all(User $user): int
     {
-        return $this->flushIfAny($user->mcpTokens()->delete());
+        return $this->flushIfAny($user, $user->mcpTokens()->delete());
     }
 
-    private function flushIfAny(int $revoked): int
+    private function flushIfAny(User $user, int $revoked): int
     {
         if ($revoked > 0) {
-            DB::afterCommit(fn () => StateService::flush());
+            DB::afterCommit(fn () => StateService::refreshUsersOrFlush([$user->id]));
         }
 
         return $revoked;

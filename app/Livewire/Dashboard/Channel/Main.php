@@ -145,7 +145,7 @@ class Main extends Component
     #[Computed]
     public function channels(): array
     {
-        $rows = app(FetchChannelsAction::class)->execute(auth()->id(), $this->search, $this->filter, $this->channelsLimit + 1, $this->allChannelIds);
+        $rows = app(FetchChannelsAction::class)->execute(auth()->id(), $this->search, $this->filter === 'all' ? 'active' : $this->filter, $this->channelsLimit + 1, $this->allChannelIds);
         $this->hasMoreChannels = $rows->count() > $this->channelsLimit;
         $rows = $rows->take($this->channelsLimit);
 
@@ -165,6 +165,11 @@ class Main extends Component
                 'slug' => $ch->slug,
                 'description' => $ch->description,
                 'type' => $ch->type->value,
+                'kind' => match (true) {
+                    $ch->isProjectArchived() => 'archived',
+                    ChannelAccessPolicy::role($ch, auth()->user()) === ChannelRole::Viewer->value => 'readonly',
+                    default => null,
+                },
                 'owner_id' => $ch->owner_id,
                 'is_entered' => !empty($ch->entered_at),
                 'members_count' => (int)($ch->members_count ?? 0),

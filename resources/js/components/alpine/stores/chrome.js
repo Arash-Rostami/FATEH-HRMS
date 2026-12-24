@@ -14,7 +14,7 @@ export default (Alpine) => {
             fragment.loading = true;
             fragment.failed = false;
 
-            pending[name] = fetch('/lazy/' + name, { credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' } })
+            pending[name] = fetch('/lazy/' + name, { credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
                 .then((response) => (response.ok ? response.text() : Promise.reject(new Error(name))))
                 .then((html) => { fragment.html = html; })
                 .catch(() => { fragment.failed = true; })

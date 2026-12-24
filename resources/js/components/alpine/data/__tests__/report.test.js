@@ -2,7 +2,7 @@ import { describe, expect, test, vi, beforeEach } from 'vitest'
 import report from '../report.js'
 import { installWireProbe } from '../../mixins/__tests__/_wireMock.js'
 
-const RECENT_KEY = 'fateh_reports_recent'
+const RECENT_KEY = 'recent:reports:'
 
 beforeEach(() => {
     localStorage.clear()

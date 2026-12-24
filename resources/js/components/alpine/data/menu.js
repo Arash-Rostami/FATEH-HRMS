@@ -57,7 +57,8 @@ const FOLD_MAP = {'ي': 'ی', 'ك': 'ک', '\u200c': ''};
 const foldChar = (c) => FOLD_MAP[c];
 
 function foldSearch(value) {
-    return String(value || '').trim().toLowerCase().replace(/[يك\u200c]/g, foldChar);
+    return String(value || '').trim().toLowerCase().replace(/[يك\u200c]/g, foldChar)
+        .replace(/[۰-۹٠-٩]/g, (digit) => digit.charCodeAt(0) & 15);
 }
 
 const HOME_TABS = [
@@ -478,6 +479,9 @@ export default function menu(options = {}) {
                 return;
             }
 
+            if (!inSearch && ((key === 'Enter' && this.focusIndex === null && e.target?.closest?.('a[href],button'))
+                || (key === ' ' && e.target?.closest?.('button')))) return;
+
             if (key === 'Enter') {
                 const body = this.$store?.chrome?.menu;
                 if (body?.failed && !body.html) return;
@@ -680,6 +684,9 @@ export default function menu(options = {}) {
                 this._saveState(VIEW_MODE_KEY, val);
                 this.focusIndex = null;
             });
+
+            const player = this._loadState('audio-player-state', {});
+            if (localStorage.getItem('audio_player_visible') === '1' && player?.playing && !player.custom) this.warmMenu();
         },
 
         destroy() {

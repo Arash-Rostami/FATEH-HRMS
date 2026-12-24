@@ -16,7 +16,6 @@ use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Lazy;
 use Livewire\Attributes\Locked;
-use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\Response;
@@ -49,6 +48,7 @@ class Main extends Component
     public bool $hasMorePages = true;
     #[Locked]
     public array $docIds = [];
+    private ?array $unfilteredIds = null;
 
     public function confirmRead(int $docId, ConfirmReadAction $action): void
     {
@@ -283,18 +283,6 @@ class Main extends Component
         $this->loadInitialDocs();
     }
 
-    #[On('confirmation-confirmed')]
-    public function onConfirmationConfirmed(string $method, int $params, ConfirmReadAction $action): void
-    {
-        if ($method !== 'confirmRead' || !$action->execute($params)) {
-            $this->dispatch('toast', message: 'سند دیگر در دسترس نیست', type: 'warning');
-            $this->resetAndReload();
-            return;
-        }
-
-        $this->refreshReadState();
-    }
-
     #[Computed]
     public function readDocs(): array
     {
@@ -309,7 +297,7 @@ class Main extends Component
     #[Computed]
     protected function visibleDocIds(): array
     {
-        return $this->visibleTabQuery()->pluck('id')->all();
+        return $this->unfilteredIds ?? $this->visibleTabQuery()->pluck('id')->all();
     }
 
     #[Computed]
@@ -502,14 +490,20 @@ class Main extends Component
         $tagGroups = array_diff_key($this->selectedFilters(), ['type' => true]);
 
         if (!$tagGroups) {
-            return $query->pluck('id')->all();
+            $ids = $query->pluck('id')->all();
+
+            if ($this->search === '' && !$this->selectedFilters() && !$this->dateSpan() && $this->pendingFilter === null) {
+                $this->unfilteredIds = $ids;
+            }
+
+            return $ids;
         }
 
         $ids = [];
 
         foreach ($query->select(['id', 'tags'])->cursor() as $doc) {
             foreach ($tagGroups as $key => $values) {
-                if (!self::tagMatches($doc->tags, array_unique([$key, ucfirst($key)]), $values)) {
+                if (!self::tagMatches($doc->tags, (string) $key, $values)) {
                     continue 2;
                 }
             }
@@ -520,12 +514,10 @@ class Main extends Component
         return $ids;
     }
 
-    private static function tagMatches(?array $tags, array $variants, array $values): bool
+    private static function tagMatches(?array $tags, string $key, array $values): bool
     {
-        foreach ($variants as $variant) {
-            $tagValue = $tags[$variant] ?? null;
-
-            if ($tagValue === null) {
+        foreach ($tags ?? [] as $tagKey => $tagValue) {
+            if (strtolower((string) $tagKey) !== strtolower($key)) {
                 continue;
             }
 

@@ -4,7 +4,7 @@ const FA_DIGITS = {'۱': '1', '۲': '2', '۳': '3', '۴': '4', '۵': '5', '۶': 
 
 export default function links() {
     return {
-        ...recentListMixin({key: 'fateh_links_recent', max: 6}),
+        ...recentListMixin({scope: 'links', max: 6}),
         view: 'rail',
         mobileSection: 'internal',
 
@@ -14,7 +14,7 @@ export default function links() {
             this.view = this.$wire.get('view') || 'rail';
             this.mobileSection = this.$wire.get('open')
                 ? this.$wire.get('mobileSection')
-                : (this._loadState('fateh_links_section') === 'external' ? 'external' : 'internal');
+                : (this._loadState('links-section') === 'external' ? 'external' : 'internal');
 
             this.$nextTick(() => {
                 this.recent = this.recent.map((item) => {
@@ -26,7 +26,7 @@ export default function links() {
 
         showSection(section) {
             this.mobileSection = section;
-            this._saveState('fateh_links_section', section);
+            this._saveState('links-section', section);
         },
 
         handleHotkey(event) {

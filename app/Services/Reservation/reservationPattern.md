@@ -8,6 +8,8 @@
 
 ## Story
 
+- 2026-12-24: `EventSyncService::purge()` no longer flushes the menu state; it loads `shares` so each deleted event refreshes only its own people, and `HasCountdown` clears `countdown:active`.
+
 ## `Main::historyReservations()` — SQL-level hard cap, not true pagination
 
 The user-panel history tabs (previous/cancelled/released/upcoming) fold recurring-series occurrences

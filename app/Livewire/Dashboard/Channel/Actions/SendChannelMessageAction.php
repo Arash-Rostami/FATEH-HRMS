@@ -83,7 +83,7 @@ class SendChannelMessageAction
 
     private function ensureMember(?Channel $channel): void
     {
-        abort_unless($channel, 403, 'شما عضو این گروه نیستید.');
+        abort_unless($channel, 403, 'امکان ارسال پیام در این گروه را ندارید.');
     }
 
     private function resolveReplyToId(?int $replyToId, int $channelId): ?int

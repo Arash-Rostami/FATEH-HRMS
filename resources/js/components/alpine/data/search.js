@@ -1,8 +1,8 @@
 import { prefetchModule } from '../module-runtime.js';
 import newTabMixin from '../mixins/newTab.js';
 
-const HISTORY_KEY = 'cmd_history';
 const MAX_HISTORY = 5;
+const historyKey = () => `command-history:${document.documentElement.dataset.uid ?? ''}`;
 
 export default function search() {
     return {
@@ -10,11 +10,11 @@ export default function search() {
         open: false,
         selectedIndex: 0,
         recentSearches: [],
-        resultsFresh: true,
 
         init() {
             try {
-                this.recentSearches = JSON.parse(localStorage.getItem(HISTORY_KEY)) || [];
+                localStorage.removeItem('cmd_history');
+                this.recentSearches = JSON.parse(localStorage.getItem(historyKey())) || [];
             } catch (e) {
                 this.recentSearches = [];
             }
@@ -28,8 +28,17 @@ export default function search() {
                 if (item) this.addToHistory(item);
             });
 
-            this.$watch('$wire.query', () => this.resultsFresh = false);
-            this.$watch('$wire.results', () => this.resultsFresh = true);
+            this.$watch('$wire.query', () => this.selectedIndex = 0);
+        },
+
+        resultsCurrent() {
+            return document.getElementById('command-palette-results')?.dataset.q === this.$wire.query;
+        },
+
+        shortcut(event) {
+            if (!(event.ctrlKey || event.metaKey) || event.code !== 'KeyK') return;
+            event.preventDefault();
+            this.toggle();
         },
 
         toggle() {
@@ -48,14 +57,14 @@ export default function search() {
             this.recentSearches = updated.slice(0, MAX_HISTORY);
 
             try {
-                localStorage.setItem(HISTORY_KEY, JSON.stringify(this.recentSearches));
+                localStorage.setItem(historyKey(), JSON.stringify(this.recentSearches));
             } catch (e) {}
         },
 
         clearHistory() {
             this.recentSearches = [];
             try {
-                localStorage.removeItem(HISTORY_KEY);
+                localStorage.removeItem(historyKey());
             } catch (e) {}
         },
 
@@ -64,6 +73,12 @@ export default function search() {
         },
 
         pick(action, event = null) {
+            if (action === 'event:logout') {
+                this.open = false;
+                document.querySelector('[wire\\:click=logout]')?.click();
+                return;
+            }
+
             const item = this.$wire.results.find(i => i.action === action) ?? this.recentSearches.find(i => i.action === action);
             if (this.wantsNewTab(event) && this.openNewTab(item?.href, event)) {
                 this.addToHistory(item);

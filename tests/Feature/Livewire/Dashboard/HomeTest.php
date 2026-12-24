@@ -3,6 +3,7 @@
 namespace Tests\Feature\Livewire\Dashboard;
 
 use App\Enums\ChannelType;
+use App\Livewire\Dashboard\Tab\Actions\DeleteEventAction;
 use App\Livewire\Dashboard\Tab\Home;
 use App\Livewire\Dashboard\Tab\Presentation\TabPresenter;
 use App\Models\Channel;
@@ -449,8 +450,18 @@ class HomeTest extends TestCase
         $this->assertNotSame($afterMessage, TabPresenter::statStamp($user->id));
 
         $afterReminder = TabPresenter::statStamp($user->id);
-        Event::factory()->create(['user_id' => $user->id, 'private' => false, 'date' => now()->addDays(2)]);
+        $bystander = TabPresenter::statStamp($stranger->id);
+        $this->committed(fn() => Event::factory()->create(['user_id' => $user->id, 'private' => true, 'date' => now()->addDays(2)]));
         $this->assertNotSame($afterReminder, TabPresenter::statStamp($user->id));
+        $this->assertSame($bystander, TabPresenter::statStamp($stranger->id), 'another persons private event must not wake my home stamp');
+
+        $this->committed(fn() => Event::factory()->create(['user_id' => $user->id, 'private' => false, 'date' => now()->addDays(2)]));
+        $this->assertNotSame($bystander, TabPresenter::statStamp($stranger->id), 'a public event must wake everyones home stamp');
+
+        $public = Event::where('user_id', $user->id)->where('private', false)->latest('id')->first();
+        $bystander = TabPresenter::statStamp($stranger->id);
+        $this->committed(fn() => app(DeleteEventAction::class)->execute($public->id, $user->id));
+        $this->assertNotSame($bystander, TabPresenter::statStamp($stranger->id), 'deleting a public event must wake everyones home stamp');
 
         $afterEvent = TabPresenter::statStamp($user->id);
         Comment::factory()->create();

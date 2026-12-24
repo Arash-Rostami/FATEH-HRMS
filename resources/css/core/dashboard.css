@@ -3855,7 +3855,10 @@ html.declutter .right-rail:hover button:not(.rail-home) {
 
 .header-scene.scene-nowruz { --sp: #fff3b0; }
 
+.header-scene.scene-newyear { --sp: #ffe9b0; }
+
 .header-scene:is(.scene-christmas,
+.scene-newyear,
 .scene-valentine,
 .scene-nowruz)::before {
     content: "";
@@ -4092,6 +4095,129 @@ html.declutter .right-rail:hover button:not(.rail-home) {
 .header-scene.scene-easter .scene-bunny {
     animation: figHop 14s ease-in-out infinite;
 }
+
+.header-scene.scene-christmas:is(.scene-xmas-gifts, .scene-xmas-globe) .scene-snowflake { display: none; }
+
+.header-scene.scene-xmas-gifts .scene-light:is(:nth-child(n)) {
+    top: calc(46.875% - 8px);
+    width: 16px;
+    height: 16px;
+    margin-left: -8px;
+    border-radius: 9999px;
+    clip-path: none;
+    background: radial-gradient(circle, #fff 0 9%, var(--o) 11% 32%, color-mix(in srgb, var(--o) 40%, transparent) 38%, transparent 70%);
+}
+
+.header-scene.scene-xmas-gifts .scene-light:is(:nth-child(n))::before { display: none; }
+
+.header-scene.scene-xmas-gifts .scene-light:is(:nth-child(34), :nth-child(41)) { --o: #ff4d5e; }
+.header-scene.scene-xmas-gifts .scene-light:is(:nth-child(35), :nth-child(43)) { --o: #4c9bff; }
+.header-scene.scene-xmas-gifts .scene-light:is(:nth-child(37), :nth-child(45)) { --o: #3ddc74; }
+.header-scene.scene-xmas-gifts .scene-light:is(:nth-child(39)) { --o: #ffc83d; }
+
+.header-scene.scene-newyear {
+    background: linear-gradient(to bottom, rgba(8, 12, 30, 0.55), transparent 62%);
+}
+
+.header-scene.scene-newyear::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: -2px;
+    width: 50%;
+    height: 24px;
+    background: radial-gradient(ellipse 150px 22px at 80% 100%, rgba(238, 245, 252, 0.6), rgba(228, 238, 250, 0.28) 55%, transparent 80%),
+    radial-gradient(ellipse 80px 14px at 40% 100%, rgba(244, 249, 254, 0.5), rgba(234, 242, 251, 0.22) 55%, transparent 80%),
+    radial-gradient(ellipse 45px 10px at 98% 100%, rgba(244, 249, 254, 0.45), transparent 78%);
+}
+
+.header-scene.scene-newyear .scene-glow {
+    display: block;
+    left: auto;
+    right: 0;
+    width: 30%;
+    background: radial-gradient(ellipse at center, rgba(255, 214, 130, 0.24), transparent 70%);
+}
+
+.header-scene .scene-newyear-text {
+    position: absolute;
+    right: 28px;
+    bottom: 8px;
+    text-align: center;
+    white-space: nowrap;
+    line-height: 1.05;
+    font-family: Georgia, "Times New Roman", serif;
+    background: linear-gradient(100deg, #d4a52a 15%, #fff3c4 40%, #fffdf2 50%, #fff3c4 60%, #d4a52a 85%) 0 0 / 220% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.header-scene .scene-newyear-text small {
+    display: block;
+    font-size: 9px;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+}
+
+.header-scene .scene-newyear-text i {
+    display: block;
+    font-style: normal;
+    font-size: 24px;
+    letter-spacing: 0.2em;
+    padding-left: 0.2em;
+}
+
+@media (min-width: 1024px) {
+    .header-scene .scene-newyear-text { bottom: 14px; }
+
+    .header-scene .scene-newyear-text small { font-size: 11px; }
+
+    .header-scene .scene-newyear-text i { font-size: 32px; }
+}
+
+.header-scene .scene-newyear-text::before,
+.header-scene .scene-newyear-text::after {
+    content: "✦";
+    position: absolute;
+    font-size: 11px;
+    color: #ffe9b0;
+}
+
+.header-scene .scene-newyear-text::before { left: -16px; top: 0; }
+
+.header-scene .scene-newyear-text::after { right: -16px; bottom: 2px; }
+
+.header-scene.scene-newyear:not(.scene-newyear-pm) .scene-particle:nth-child(-n+54) {
+    display: block;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    bottom: var(--b);
+    background: none;
+    box-shadow: 0 -9px 0 var(--f), 6px -6px 0 var(--f), 9px 0 0 var(--f), 6px 6px 0 var(--f),
+    0 9px 0 var(--f), -6px 6px 0 var(--f), -9px 0 0 var(--f), -6px -6px 0 var(--f),
+    0 -4px 0 -1px #fff3c4, 4px 0 0 -1px #fff3c4, 0 4px 0 -1px #fff3c4, -4px 0 0 -1px #fff3c4;
+}
+
+.header-scene.scene-newyear .scene-particle:nth-child(50) { --f: #ffd166; --b: 40px; }
+.header-scene.scene-newyear .scene-particle:nth-child(51) { --f: #ff6b6b; --b: 28px; }
+.header-scene.scene-newyear .scene-particle:nth-child(52) { --f: #4cc9f0; --b: 46px; }
+.header-scene.scene-newyear .scene-particle:nth-child(53) { --f: #b69cff; --b: 34px; }
+.header-scene.scene-newyear .scene-particle:nth-child(54) { --f: #ffd166; --b: 24px; }
+
+.header-scene.scene-newyear-pm .scene-particle {
+    display: block;
+    bottom: 0;
+    width: 4px;
+    height: 4px;
+    opacity: 0;
+    background: radial-gradient(circle at 32% 28%, #fff8e1 0 18%, rgba(255, 209, 102, 0.9) 40%, rgba(255, 209, 102, 0.12) 74%, transparent 80%);
+}
+
+.header-scene.scene-newyear-pm .scene-particle:nth-child(3n) { width: 6px; height: 6px; }
+
+.header-scene.scene-newyear-pm .scene-particle:nth-child(3n+1) { width: 3px; height: 3px; }
 
 html.scene-off .header-scene,
 html.declutter .header-scene,

@@ -30,6 +30,11 @@ class Read extends Model implements SkipsAutomaticCacheVersioning
         return $this->belongsTo(DMS::class, 'document_id');
     }
 
+    public function stateParticipants(): array
+    {
+        return [$this->user_id];
+    }
+
     public static function getUnreadDocumentsCount(): int
     {
         return static::query()

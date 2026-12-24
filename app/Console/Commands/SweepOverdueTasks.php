@@ -6,7 +6,6 @@ use App\Jobs\ReconcileEdgeJob;
 use App\Jobs\ReconcileNudgeJob;
 use App\Models\Task;
 use App\Services\Menu\Notifications\TaskNudge;
-use App\Services\Menu\StateService;
 use App\Services\Menu\Toasts\TaskDueSoonToast;
 use App\Services\ProjectTask\TaskMetrics;
 use Illuminate\Console\Command;
@@ -56,8 +55,6 @@ class SweepOverdueTasks extends Command
                     ReconcileNudgeJob::dispatch($approvalKey, Task::class, $task->id);
                 }
             });
-
-        StateService::flush();
 
         return self::SUCCESS;
     }

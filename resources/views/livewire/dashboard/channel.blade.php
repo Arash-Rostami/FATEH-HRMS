@@ -82,9 +82,9 @@
                             @if($this->abilities['post'])
                                 <div wire:key="channel-composer" class="contents">@include('livewire.dashboard.channel.composer')</div>
                             @else
-                                <footer wire:key="channel-readonly" @if(chatPulseOn('channel')) data-pulse="1" @endif class="flex-shrink-0 flex items-center justify-center gap-2 px-4 py-4 shadow-[0_-1px_3px_rgb(0_0_0/0.08)] bg-[var(--md-sys-color-surface-container-low)] text-xs text-[var(--md-sys-color-on-surface-variant)]">
-                                    <span class="material-symbols-rounded text-[18px]">visibility</span>
-                                    <span>خوشحالیم که در این گروه همراه ما هستید. در حال حاضر امکان مشاهده و جست‌وجوی پیام‌ها برای شما فراهم است</span>
+                                <footer wire:key="channel-readonly" x-init="uploading = 0" @if(chatPulseOn('channel')) data-pulse="1" @endif class="flex-shrink-0 flex items-center justify-center gap-2 px-4 py-4 shadow-[0_-1px_3px_rgb(0_0_0/0.08)] bg-[var(--md-sys-color-surface-container-low)] text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                                    <span class="material-symbols-rounded text-[18px]">{{ $this->abilities['archived'] ? 'archive' : 'podcasts' }}</span>
+                                    <span>{{ $this->abilities['archived'] ? 'پروژهٔ این گروه در آرشیو است. پیام‌های قبلی را می‌توانید بخوانید. ارسال پیام تازه در دسترس نیست.' : 'خوشحالیم که در این گروه همراه ما هستید. در حال حاضر امکان مشاهده و جست‌وجوی پیام‌ها برای شما فراهم است' }}</span>
                                 </footer>
                             @endif
                             @include('livewire.dashboard.channel.info')

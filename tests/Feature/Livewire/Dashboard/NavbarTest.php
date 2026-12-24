@@ -124,8 +124,9 @@ class NavbarTest extends TestCase
         Cache::put('weather.tehran', ['weather' => 'Clouds', 'temperature' => 21, 'description' => ''], 600);
         $this->assertSame('scene-cloudy', $this->headerScene());
 
-        $this->view('livewire.dashboard.navbar.top.weather', ['weatherData' => ['weather' => 'Clouds', 'temperature' => 21, 'description' => '']])
-            ->assertDontSee('header-scene', false);
+        $widget = new Weather();
+        $widget->weatherData = ['weather' => 'Clouds', 'temperature' => 21, 'description' => ''];
+        $this->assertStringNotContainsString('header-scene', $widget->render()->render());
 
         Cache::forget('header-scene.occasion');
         Carbon::setTestNow();
@@ -524,6 +525,44 @@ class NavbarTest extends TestCase
             ->assertSee('جستجو در کل تاریخ فعال است');
     }
 
+    public function test_command_palette_navigation_lists_the_tasksheet_page(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+
+        $results = Livewire::actingAs($user)->test(CommandPalette::class)->set('query', 'tasksheet')->get('results');
+
+        $this->assertContains('route:tasksheet', array_column($results, 'action'));
+    }
+
+    public function test_command_palette_offers_content_search_when_no_page_matches(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+
+        Livewire::actingAs($user)->test(CommandPalette::class)
+            ->set('query', 'zzqxv')
+            ->assertSee('جستجو در محتوا')
+            ->call('toggleMode')
+            ->assertSet('mode', 'content')
+            ->assertSet('query', 'zzqxv')
+            ->assertDontSeeHtml('palette-search-content');
+    }
+
+    public function test_command_palette_query_budget(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $component = Livewire::actingAs($user)->test(CommandPalette::class);
+
+        $this->assertQueryBudget(
+            ['navigate' => 0, 'content word' => 25, 'content one Persian letter' => 0],
+            [
+                'navigate' => fn () => $component->set('query', 'تیکت'),
+                '_warm' => fn () => $component->call('toggleMode')->set('query', 'پروژه'),
+                'content word' => fn () => $component->set('query', 'گزارش'),
+                'content one Persian letter' => fn () => $component->set('query', 'ت'),
+            ]
+        );
+    }
+
     public function test_command_palette_select_result_with_event_action_dispatches_event_and_resets_palette()
     {
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
@@ -612,10 +651,36 @@ class NavbarTest extends TestCase
             [2026, 3, 15, ''], [2026, 3, 16, 'scene-nowruz'], [2026, 3, 21, 'scene-nowruz'], [2026, 3, 24, 'scene-nowruz'], [2026, 3, 25, ''],
             [2026, 2, 14, 'scene-valentine'],
             [2026, 4, 3, ''], [2026, 4, 4, 'scene-easter'], [2026, 4, 5, 'scene-easter'], [2026, 4, 6, ''],
+            [2026, 12, 23, ''], [2026, 12, 24, 'scene-christmas'], [2027, 12, 27, 'scene-christmas'], [2027, 12, 28, ''],
+            [2027, 1, 1, 'scene-newyear'], [2028, 1, 1, 'scene-newyear'], [2027, 1, 2, ''],
         ] as [$year, $month, $day, $expected]) {
             Cache::forget('header-scene.occasion');
             Carbon::setTestNow(Carbon::create($year, $month, $day, 12));
             $this->assertSame($expected, app(FetchHolidayAction::class)->execute(), "{$year}-{$month}-{$day}");
+        }
+
+        Cache::forget('header-scene.occasion');
+        Carbon::setTestNow();
+    }
+
+    public function test_header_scene_festive_days_change_the_variant_picture_and_year(): void
+    {
+        foreach ([
+            ['2026-12-24 12:00', 'scene-christmas', 'xmas-tree', null],
+            ['2026-12-25 12:00', 'scene-christmas scene-xmas-gifts', 'gifts', null],
+            ['2026-12-26 12:00', 'scene-christmas scene-xmas-globe', 'snow-globe', null],
+            ['2027-01-01 09:00', 'scene-newyear', 'xmas-tree', 2027],
+            ['2028-01-01 15:00', 'scene-newyear scene-newyear-pm', 'xmas-tree', 2028],
+        ] as [$moment, $classes, $picture, $year]) {
+            Cache::forget('header-scene.occasion');
+            app()->forgetScopedInstances();
+            Carbon::setTestNow($moment);
+            $presenter = app(HeaderScenePresenter::class);
+
+            $this->assertSame($classes, $presenter->name(), $moment);
+            $this->assertStringContainsString("{$picture}.svg", $presenter->props()['scene-tree'], $moment);
+            $this->assertSame($year, $presenter->newYear(), $moment);
+            $this->assertFileExists(resource_path("assets/img/occasions/{$picture}.svg"));
         }
 
         Cache::forget('header-scene.occasion');
@@ -776,12 +841,13 @@ class NavbarTest extends TestCase
         config(['services.openweather.keys' => '']);
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
 
-        $payload = Livewire::actingAs($user)->test(Weather::class)->instance()->weatherData;
+        $widget = Livewire::actingAs($user)->test(Weather::class)->instance();
+        $payload = $widget->weatherData;
 
         $this->assertSame(['weather' => '', 'temperature' => 'N/A', 'description' => ''], $payload);
-        $this->view('livewire.dashboard.navbar.top.weather', ['weatherData' => $payload])
-            ->assertSee('دمای هوا مشخص نیست')
-            ->assertDontSee('N/A');
+        $html = $widget->render()->render();
+        $this->assertStringContainsString('دمای هوا مشخص نیست', $html);
+        $this->assertStringNotContainsString('N/A', $html);
     }
 
     public function test_account_dropdown_profile_link_uses_tab_query_key_not_active_tab(): void

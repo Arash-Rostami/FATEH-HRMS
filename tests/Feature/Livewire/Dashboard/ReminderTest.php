@@ -13,7 +13,9 @@ use App\Models\User;
 use App\Services\Menu\Toasts\ReminderDueTodayEdge;
 use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Morilog\Jalali\CalendarUtils;
 use Tests\TestCase;
@@ -94,11 +96,9 @@ class ReminderTest extends TestCase
     public function test_only_the_unscoped_widget_hears_the_menu_and_top_bar_shortcut(): void
     {
         $user = $this->activeUser();
-        $task = Task::factory()->ownedBy($user)->create();
         $listener = 'x-on:open-reminders-top.window';
 
         Livewire::actingAs($user)->test(Main::class)->assertSeeHtml($listener);
-        Livewire::actingAs($user)->test(Main::class, ['for' => $task])->assertDontSeeHtml($listener);
         Livewire::actingAs($user)->test(Main::class, ['variant' => 'embedded'])->assertDontSeeHtml($listener);
 
         foreach (['components/dashboard/modal/menu', 'components/dashboard/navbars/top'] as $view) {
@@ -108,7 +108,7 @@ class ReminderTest extends TestCase
         }
     }
 
-    public function test_open_from_shortcut_opens_the_unscoped_widget_but_never_a_scoped_one(): void
+    public function test_open_from_shortcut_always_opens_the_unscoped_list(): void
     {
         $user = $this->activeUser();
         $task = Task::factory()->ownedBy($user)->create();
@@ -118,9 +118,60 @@ class ReminderTest extends TestCase
             ->assertSet('show', true)
             ->assertSet('activeTab', 'form');
 
-        Livewire::actingAs($user)->test(Main::class, ['for' => $task])
+        $this->scoped($user, $task)
+            ->set('show', false)
             ->call('openFromShortcut')
-            ->assertSet('show', false);
+            ->assertSet('show', true)
+            ->assertSet('remindableType', null)
+            ->assertSet('remindableId', null);
+    }
+
+    public function test_a_forged_host_token_is_refused(): void
+    {
+        $user = $this->activeUser();
+        $task = Task::factory()->ownedBy($user)->create();
+        $forged = $task->getMorphClass() . '|' . $task->getKey() . '|' . str_repeat('0', 64);
+
+        Livewire::actingAs($user)->test(Main::class)
+            ->call('open', $forged)
+            ->assertForbidden();
+    }
+
+    public function test_row_trigger_is_a_plain_button_that_reflects_its_hosts_reminders(): void
+    {
+        $user = $this->activeUser();
+        $task = Task::factory()->ownedBy($user)->create();
+        $this->actingAs($user);
+        $render = fn () => Blade::render('<x-dashboard.reminder-trigger :for="$task" variant="inline"/>', ['task' => $task]);
+        $hidden = '/\sdata-tool-hide\s/';
+
+        $empty = $render();
+        $this->assertStringNotContainsString('wire:snapshot', $empty);
+        $this->assertStringContainsString(Reminder::hostToken($task->getMorphClass(), $task->getKey()), $empty);
+        $this->assertStringContainsString('x-data="{ due: null }"', $empty);
+        $this->assertMatchesRegularExpression($hidden, $empty);
+
+        $reminder = $this->makeReminder($user, [
+            'remindable_type' => $task->getMorphClass(),
+            'remindable_id' => $task->getKey(),
+            'due_at' => now()->subHour(),
+            'channels' => ['inapp:badge'],
+        ]);
+
+        $due = $render();
+        $this->assertStringContainsString('x-data="{ due: 1 }"', $due);
+        $this->assertDoesNotMatchRegularExpression($hidden, $due);
+
+        $reminder->update(['completed_at' => now()]);
+
+        $this->assertStringContainsString('x-data="{ due: null }"', $render());
+    }
+
+    public function test_embedded_pages_carry_the_reminder_host_for_their_row_triggers(): void
+    {
+        $layout = file_get_contents(resource_path('views/layouts/app.blade.php'));
+
+        $this->assertStringContainsString('wire:key="reminder-embed"', $layout);
     }
 
     public function test_open_lands_directly_on_a_prefilled_form_when_scoped(): void
@@ -130,8 +181,7 @@ class ReminderTest extends TestCase
         $task = Task::factory()->ownedBy($user)->create(['deadline' => $due]);
         $jDue = \Morilog\Jalali\Jalalian::fromCarbon($due);
 
-        Livewire::actingAs($user)->test(Main::class, ['for' => $task])
-            ->call('open')
+        $this->scoped($user, $task)
             ->assertSet('activeTab', 'form')
             ->assertSet('form.dueYear', (string) $jDue->getYear())
             ->assertSet('form.dueMonth', (string) $jDue->getMonth())
@@ -159,8 +209,7 @@ class ReminderTest extends TestCase
             'completed_at' => now(),
         ]);
 
-        Livewire::actingAs($user)->test(Main::class, ['for' => $task])
-            ->call('open')
+        $this->scoped($user, $task)
             ->assertSet('show', true)
             ->assertSet('editingId', $existing->id)
             ->assertSet('form.title', 'یادآوری پیگیری')
@@ -177,8 +226,8 @@ class ReminderTest extends TestCase
             'completed_at' => now(),
         ]);
 
-        Livewire::actingAs($user)->test(Main::class, ['for' => $task])
-            ->call('open')
+        $this->scoped($user, $task)
+            ->assertSet('remindableId', $task->getKey())
             ->assertSet('editingId', null)
             ->assertSet('activeTab', 'form');
     }
@@ -190,7 +239,7 @@ class ReminderTest extends TestCase
         $task = Task::factory()->ownedBy($user)->create(['deadline' => $due]);
         $jDue = \Morilog\Jalali\Jalalian::fromCarbon($due);
 
-        Livewire::actingAs($user)->test(Main::class, ['for' => $task])
+        $this->scoped($user, $task)
             ->call('openCreate')
             ->assertSet('form.dueYear', (string) $jDue->getYear())
             ->assertSet('form.dueMonth', (string) $jDue->getMonth())
@@ -205,7 +254,7 @@ class ReminderTest extends TestCase
         $task = Task::factory()->ownedBy($user)->create(['deadline' => $due]);
         $jDue = \Morilog\Jalali\Jalalian::fromCarbon($due);
 
-        Livewire::actingAs($user)->test(Main::class, ['for' => $task])
+        $this->scoped($user, $task)
             ->call('switchTab', 'form')
             ->assertSet('activeTab', 'form')
             ->assertSet('form.dueYear', (string) $jDue->getYear())
@@ -232,7 +281,7 @@ class ReminderTest extends TestCase
         $user = $this->activeUser();
         $task = Task::factory()->ownedBy($user)->create(['deadline' => null]);
 
-        Livewire::actingAs($user)->test(Main::class, ['for' => $task])
+        $this->scoped($user, $task)
             ->call('openCreate')
             ->assertSet('form.dueYear', '')
             ->assertSet('form.dueMonth', '')
@@ -272,7 +321,7 @@ class ReminderTest extends TestCase
         $othersOnSameTask = $this->makeReminder($stranger, ['remindable_type' => Task::class, 'remindable_id' => $task->id]);
         $unrelated = $this->makeReminder($user);
 
-        $ids = Livewire::actingAs($user)->test(Main::class, ['for' => $task])->instance()->reminders->pluck('id')->all();
+        $ids = $this->scoped($user, $task)->instance()->reminders->pluck('id')->all();
 
         $this->assertContains($mine->id, $ids);
         $this->assertNotContains($othersOnSameTask->id, $ids);
@@ -353,7 +402,7 @@ class ReminderTest extends TestCase
         $user = $this->activeUser();
         $task = Task::factory()->ownedBy($user)->create();
 
-        Livewire::actingAs($user)->test(Main::class, ['for' => $task])
+        $this->scoped($user, $task)
             ->set('form.title', 'Scoped create probe')
             ->set('form.dueYear', '1403')
             ->set('form.dueMonth', '1')
@@ -414,7 +463,7 @@ class ReminderTest extends TestCase
 
         $this->assertTrue(Reminder::channelEnabled($scopedRow->fresh()->channels, 'badge'));
 
-        Livewire::actingAs($user)->test(Main::class, ['for' => $task])
+        $this->scoped($user, $task)
             ->call('edit', $globalRow->id)
             ->set('form.title', 'Global row edited from scoped widget')
             ->set('form.dueYear', '1403')
@@ -647,25 +696,6 @@ class ReminderTest extends TestCase
         $this->assertSame(1, Livewire::actingAs($user)->test(Main::class)->instance()->dueCount);
     }
 
-    public function test_has_active_reminder_reflects_an_uncompleted_host_scoped_reminder(): void
-    {
-        $user = $this->activeUser();
-        $task = Task::factory()->ownedBy($user)->create();
-
-        $this->assertFalse(Livewire::actingAs($user)->test(Main::class, ['for' => $task])->instance()->hasActiveReminder);
-
-        $reminder = $this->makeReminder($user, [
-            'remindable_type' => $task->getMorphClass(),
-            'remindable_id' => $task->getKey(),
-        ]);
-
-        $this->assertTrue(Livewire::actingAs($user)->test(Main::class, ['for' => $task])->instance()->hasActiveReminder);
-
-        $reminder->update(['completed_at' => now()]);
-
-        $this->assertFalse(Livewire::actingAs($user)->test(Main::class, ['for' => $task])->instance()->hasActiveReminder);
-    }
-
     public function test_changing_the_filter_select_resets_the_visible_row_count(): void
     {
         $user = User::factory()->create(['status' => 'active', 'presence' => 'remote']);
@@ -759,12 +789,18 @@ class ReminderTest extends TestCase
         $user = $this->activeUser();
         $task = Task::factory()->ownedBy($user)->create();
 
-        $scoped = Livewire::actingAs($user)->test(Main::class, ['for' => $task])->instance()->hostUrl();
+        $scoped = $this->scoped($user, $task)->instance()->hostUrl();
         $unscoped = Livewire::actingAs($user)->test(Main::class)->instance()->hostUrl();
 
         $this->assertStringContainsString('/tasks', $scoped);
         $this->assertStringContainsString('open=' . $task->id, $scoped);
         $this->assertNull($unscoped);
+    }
+
+    private function scoped(User $user, Task $task): Testable
+    {
+        return Livewire::actingAs($user)->test(Main::class)
+            ->call('open', Reminder::hostToken($task->getMorphClass(), $task->getKey()));
     }
 
     private function makePresenterReminder(array $overrides = []): Reminder

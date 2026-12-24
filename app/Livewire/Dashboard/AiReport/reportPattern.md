@@ -10,6 +10,8 @@
 
 ## Story
 
+- 2026-12-24: share, unshare, open, delete and active changes refresh only the recipients concerned (`refreshUsersOrFlush`); read any later «flushes `StateService`» that way.
+
 Prompt (+ optional files) to a structured, printable report (`/ai-report`). One queued job calls an OpenAI-compatible gateway, the result is a validated JSON spec rendered by Blade block components. Owner-private by default; explicit save and replace-style share to colleagues. Livewire v4, Filament v5 (read-only admin), Laravel 12, PHP 8.2. General rules live in `app/Livewire/livewirePattern.md`; what the module does end to end is in `app/Services/AiReport/aiReportPattern.md`; this doc holds only what is specific to the UI/Livewire side and the non-obvious rules.
 
 ### Files

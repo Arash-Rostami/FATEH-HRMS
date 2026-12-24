@@ -15,12 +15,13 @@
     </x-ui.badge>
 
     <div x-data="{ open: false }" class="relative">
-        <button @click="open = !open"
-                @click.away="open = false"
-                class="flex items-center gap-1 px-3 py-1.5 text-xs font-bold transition-all duration-200 rounded-xl ripple-effect text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]">
-            <span class="text-base material-symbols-rounded">swap_horiz</span>
+        <x-ui.buttons.form variant="ghost"
+                           icon="swap_horiz"
+                           @click="open = !open"
+                           @click.away="open = false"
+                           class="!h-auto !px-3 !py-1.5 text-xs font-bold !text-[var(--md-sys-color-on-surface-variant)]">
             تغییر وضعیت
-        </button>
+        </x-ui.buttons.form>
 
         <div x-show="open"
              x-transition
@@ -44,19 +45,20 @@
     </div>
 
     <div x-data="{ open: false }" class="relative">
-        <button @click="open = !open"
-                @click.away="open = false"
-                class="flex items-center gap-1 px-3 py-1.5 text-xs font-bold transition-all duration-200 rounded-xl ripple-effect text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]">
-            <span class="text-base material-symbols-rounded">person_add</span>
+        <x-ui.buttons.form variant="ghost"
+                           icon="person_add"
+                           @click="open = !open"
+                           @click.away="open = false"
+                           class="!h-auto !px-3 !py-1.5 text-xs font-bold !text-[var(--md-sys-color-on-surface-variant)]">
             تعیین مسئول انجام
-        </button>
+        </x-ui.buttons.form>
 
         <div x-show="open"
              x-transition
              x-cloak
              class="absolute right-0 z-50 w-48 max-h-48 mb-2 overflow-hidden overflow-y-auto border shadow-lg bottom-full rounded-xl custom-scrollbar bg-[var(--md-sys-color-surface)] border-[var(--md-sys-color-outline-variant)]">
             <ul>
-                @foreach($staffMembers as $member)
+                @foreach($selectionMode ? $staffMembers : [] as $member)
                     <li>
                         <x-ui.buttons.form variant="ghost"
                                            wire:click="bulkAssign({{ $member['id'] }})"
@@ -81,9 +83,10 @@
         حذف
     </x-ui.buttons.form>
 
-    <button wire:click="toggleSelectionMode"
-            class="flex items-center justify-center w-8 h-8 mr-auto transition-all duration-200 rounded-lg ripple-effect text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)]"
-            title="بستن">
-        <span class="text-base material-symbols-rounded">close</span>
-    </button>
+    <x-ui.buttons.form variant="ghost"
+                       size="sm-icon"
+                       icon="close"
+                       wire:click="toggleSelectionMode"
+                       title="بستن"
+                       class="mr-auto !text-[var(--md-sys-color-on-surface-variant)]"/>
 </div>

@@ -11,9 +11,9 @@
 @endphp
 
 <div class="relative"
-     x-data="{ open: false, pos: {}, h: 0, w: 0, above: {{ $above ? 'true' : 'false' }}, side: '{{ $side }}' }">
+     x-data="{ open: false, pos: {}, w: 0, above: {{ $above ? 'true' : 'false' }}, side: '{{ $side }}' }">
     <div x-ref="trigger" class="cursor-pointer"
-         @click="open = !open; if (open) { pos = $refs.trigger.getBoundingClientRect().toJSON(); $nextTick(() => { h = $refs.panel.offsetHeight; w = $refs.panel.offsetWidth }) }">
+         @click="open = !open; if (open) { pos = $refs.trigger.getBoundingClientRect().toJSON(); $nextTick(() => { w = $refs.panel.offsetWidth }) }">
         {{ $trigger }}
     </div>
 
@@ -30,8 +30,8 @@
             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
             x-transition:leave-end="opacity-0 scale-95 translate-y-1"
             :style="side === 'right'
-                ? { position: 'fixed', top: (above ? pos.top - h - 8 : pos.bottom + 8) + 'px', right: Math.max(8, Math.min(window.innerWidth - pos.right, window.innerWidth - w - 8)) + 'px' }
-                : { position: 'fixed', top: (above ? pos.top - h - 8 : pos.bottom + 8) + 'px', left: Math.max(8, Math.min(pos.left, window.innerWidth - w - 8)) + 'px' }"
+                ? { position: 'fixed', [above ? 'bottom' : 'top']: above ? 'calc(100% - ' + (pos.top - 8) + 'px)' : (pos.bottom + 8) + 'px', right: Math.max(8, Math.min(window.innerWidth - pos.right, window.innerWidth - w - 8)) + 'px' }
+                : { position: 'fixed', [above ? 'bottom' : 'top']: above ? 'calc(100% - ' + (pos.top - 8) + 'px)' : (pos.bottom + 8) + 'px', left: Math.max(8, Math.min(pos.left, window.innerWidth - w - 8)) + 'px' }"
             class="{{ $width }} {{ $surfaceClasses }} {{ $origin }} z-[110] will-change-transform"
         >
             <div class="flex flex-col py-1" @click="open = false">

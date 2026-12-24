@@ -6,9 +6,6 @@ use App\Enums\ReservationStatus;
 use App\Models\Event;
 use App\Models\EventShare;
 use App\Models\Reservation;
-use App\Services\Menu\StateService;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 
 class EventSyncService
 {
@@ -33,17 +30,13 @@ class EventSyncService
         $description = $this->description($reservation);
 
         Event::query()
+            ->with('shares')
             ->where('user_id', $reservation->user_id)
             ->where('description', $description)
             ->first()
             ?->delete();
 
         $this->pruneOtherOwners($description, $reservation->user_id);
-
-        DB::afterCommit(function (): void {
-            Cache::forget('countdown:active');
-            StateService::flush();
-        });
     }
 
     public function sync(Reservation $reservation): void
@@ -98,6 +91,7 @@ class EventSyncService
     private function pruneOtherOwners(string $description, int $keepUserId): void
     {
         Event::query()
+            ->with('shares')
             ->where('description', $description)
             ->where('user_id', '!=', $keepUserId)
             ->get()

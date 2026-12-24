@@ -14,6 +14,7 @@ use App\Traits\StoresAttachedFiles;
 use Carbon\Carbon;
 use Closure;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CreateTaskAction
 {
@@ -76,10 +77,14 @@ class CreateTaskAction
 
         $project = Project::visibleTo(auth()->user())
             ->whereKey($form->projectId)
-            ->first(['id', 'settings', 'owner_id', 'member_ids', 'departments']);
+            ->first(['id', 'settings', 'owner_id', 'member_ids', 'departments', 'archived_at']);
 
         if (!$project) {
             abort(403);
+        }
+
+        if ($project->archived_at) {
+            throw ValidationException::withMessages(['form' => 'این پروژه در آرشیو است؛ برای افزودن وظیفه ابتدا آن را از آرشیو خارج کنید.']);
         }
 
         return $project;

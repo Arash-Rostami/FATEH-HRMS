@@ -567,7 +567,7 @@ export default function settings() {
             const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'fateh-settings.json';
+            a.download = 'app-settings.json';
             a.click();
             URL.revokeObjectURL(url);
         },

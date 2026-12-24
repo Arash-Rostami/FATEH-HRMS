@@ -13,7 +13,7 @@ class NavigationService
     {
         $query = $this->normalize($query);
 
-        if (strlen($query) < 2) return [];
+        if (mb_strlen($query) < 2) return [];
 
         $tokens = array_values(array_filter(explode(' ', $query)));
 
@@ -270,6 +270,18 @@ class NavigationService
                     'task', 'tasks', 'board', 'kanban', 'project', 'todo', 'to do', 'workflow', 'sprint', 'agile',
                     'تسک', 'وظیفه', 'وظایف', 'پروژه', 'بورد', 'کانبان', 'کار', 'کارها', 'انجام', 'پیگیری',
                     'مدیریت کار', 'مدیریت پروژه', 'لیست کارها', 'برد', 'تسک بورد', 'برنامه‌ریزی', 'تیمی',
+                ],
+            ],
+            [
+                'id' => 'tasksheet',
+                'title' => 'تسک‌شیت',
+                'subtitle' => 'برگهٔ کارهای من و همکاران',
+                'icon' => 'assignment_turned_in',
+                'action' => 'route:tasksheet',
+                'module' => 'tasksheet',
+                'keywords' => [
+                    'tasksheet', 'task sheet', 'timesheet', 'daily report',
+                    'تسک‌شیت', 'تسک شیت', 'برگه کار', 'گزارش کار', 'گزارش روزانه', 'کارکرد',
                 ],
             ],
             [

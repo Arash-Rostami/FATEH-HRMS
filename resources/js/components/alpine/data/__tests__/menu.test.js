@@ -1085,6 +1085,36 @@ describe('menu.handleGlobalKeydown', () => {
         expect(m.openTopResult).not.toHaveBeenCalled()
     })
 
+    test('Enter and Space on a focused button are left to the button', () => {
+        const m = menu()
+        m.menuOpen = true
+        m.openFocused = vi.fn()
+        Object.defineProperty(m, 'searchEl', { get: () => document.createElement('input') })
+        const button = document.createElement('button')
+        const preventDefault = vi.fn()
+
+        m.handleGlobalKeydown({ key: 'Enter', target: button, preventDefault })
+        m.handleGlobalKeydown({ key: ' ', target: button, preventDefault })
+
+        expect(preventDefault).not.toHaveBeenCalled()
+        expect(m.openFocused).not.toHaveBeenCalled()
+        expect(m.search).toBe('')
+    })
+
+    test('music left playing fetches the menu body on load so the player comes back', () => {
+        localStorage.setItem('audio_player_visible', '1')
+        const m = menu()
+        m._loadState = (key, fallback) => (key === 'audio-player-state' ? { playing: true } : fallback)
+        m.warmMenu = vi.fn()
+        m.$watch = vi.fn()
+
+        m.init()
+        m.destroy()
+        localStorage.removeItem('audio_player_visible')
+
+        expect(m.warmMenu).toHaveBeenCalledOnce()
+    })
+
     test('typing a single printable key outside the search box starts a new search and focuses it', () => {
         const m = menu()
         m.menuOpen = true

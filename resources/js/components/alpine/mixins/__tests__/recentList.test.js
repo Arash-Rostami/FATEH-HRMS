@@ -1,10 +1,10 @@
 import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest'
 import recentListMixin from '../recentList.js'
 
-const KEY = 'recent:test'
+const KEY = 'recent:test:'
 
 const make = (options = {}) => {
-    const c = recentListMixin({ key: KEY, ...options })
+    const c = recentListMixin({ scope: 'test', ...options })
     return c
 }
 
@@ -103,6 +103,25 @@ describe('recentListMixin.clearRecent', () => {
         c.clearRecent()
         expect(c.recent).toEqual([])
         expect(localStorage.getItem(KEY)).toBeNull()
+    })
+})
+
+describe('recentListMixin — per user', () => {
+    afterEach(() => {
+        delete document.documentElement.dataset.uid
+    })
+
+    test('keeps one list per user', () => {
+        document.documentElement.dataset.uid = '7'
+        const first = make()
+        first.loadRecent()
+        first.pushRecent({ id: 2 })
+        document.documentElement.dataset.uid = '8'
+        const second = make()
+        second.loadRecent()
+
+        expect(second.recent).toEqual([])
+        expect(JSON.parse(localStorage.getItem('recent:test:7'))).toEqual([{ id: 2 }])
     })
 })
 

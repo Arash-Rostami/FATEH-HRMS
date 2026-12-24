@@ -197,6 +197,7 @@
 
         @if($isOwner)
             <x-ui.buttons.form wire:key="project-header-edit" variant="tonal" size="sm-icon" icon="edit" x-on:click="$wire.openEdit()" title="ویرایش پروژه" aria-label="ویرایش پروژه" x-bind:class="headerBtnClass(false)" class="max-md:!hidden"/>
+            <x-ui.buttons.form wire:key="project-header-archive" variant="tonal" size="sm-icon" :icon="$project->archived_at ? 'unarchive' : 'archive'" x-on:click="$wire.toggleArchive()" loading="toggleArchive" :title="$project->archived_at ? 'خروج از آرشیو' : 'آرشیو پروژه'" :aria-label="$project->archived_at ? 'خروج از آرشیو' : 'آرشیو پروژه'" x-bind:class="headerBtnClass(false)" class="max-md:!hidden"/>
             <x-ui.buttons.form wire:key="project-header-clone" variant="tonal" size="sm-icon" icon="content_copy" x-on:click="$wire.openCreateLike()" title="تکثیر پروژه" aria-label="تکثیر پروژه" x-bind:class="headerBtnClass(false)" class="max-md:!hidden"/>
         @endif
 
@@ -240,6 +241,7 @@
                             click="open = false; toggleMaximize()"/>
                     @if($isOwner)
                         <x-ui.modals.menu-row wire:key="project-kebab-edit" icon="edit" label="ویرایش پروژه" click="open = false; $wire.openEdit()"/>
+                        <x-ui.modals.menu-row wire:key="project-kebab-archive" :icon="$project->archived_at ? 'unarchive' : 'archive'" :label="$project->archived_at ? 'خروج از آرشیو' : 'آرشیو پروژه'" click="open = false; $wire.toggleArchive()"/>
                         <x-ui.modals.menu-row wire:key="project-kebab-clone" icon="content_copy" label="تکثیر پروژه" click="open = false; $wire.openCreateLike()"/>
                     @endif
                     <button type="button"

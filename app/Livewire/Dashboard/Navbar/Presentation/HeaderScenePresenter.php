@@ -44,8 +44,13 @@ class HeaderScenePresenter
     public function name(): string
     {
         return $this->name ??= $this->enabled()
-            ? ($this->occasion() ?: Weather::scene($this->weather->peek()))
+            ? (trim($this->occasion().' '.$this->variant()) ?: Weather::scene($this->weather->peek()))
             : '';
+    }
+
+    public function newYear(): ?int
+    {
+        return $this->occasion() === 'scene-newyear' ? now()->year : null;
     }
 
     public function garland(): string
@@ -78,7 +83,13 @@ class HeaderScenePresenter
 
     public function props(): array
     {
-        return array_map($this->image(...), self::PROPS);
+        $tree = match ($this->variant()) {
+            'scene-xmas-gifts' => ['scene-tree' => 'gifts'],
+            'scene-xmas-globe' => ['scene-tree' => 'snow-globe'],
+            default => [],
+        };
+
+        return array_map($this->image(...), array_replace(self::PROPS, $tree));
     }
 
     public function figures(): array
@@ -94,6 +105,19 @@ class HeaderScenePresenter
     private function occasion(): string
     {
         return $this->occasion ??= $this->enabled() ? $this->holiday->execute() : '';
+    }
+
+    private function variant(): string
+    {
+        return match ($this->occasion()) {
+            'scene-christmas' => match (now()->day) {
+                25 => 'scene-xmas-gifts',
+                26 => 'scene-xmas-globe',
+                default => '',
+            },
+            'scene-newyear' => now()->hour >= 12 ? 'scene-newyear-pm' : '',
+            default => '',
+        };
     }
 
     private function style(float $left, float $delay): string

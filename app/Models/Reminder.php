@@ -216,11 +216,21 @@ class Reminder extends Model
     {
         return static::openForUser($userId)
             ->filter(fn (Reminder $reminder) => ($remindableType === null || ($reminder->remindable_type === $remindableType && $reminder->remindable_id == $remindableId))
-                && ($reminder->snoozed_until === null || $reminder->snoozed_until->lte(now()))
-                && $reminder->due_at->lte(now())
-                && static::channelEnabled($reminder->channels, 'badge')
-                && !$reminder->hostTrashed())
+                && $reminder->isBadgeDue())
             ->count();
+    }
+
+    public function isBadgeDue(): bool
+    {
+        return ($this->snoozed_until === null || $this->snoozed_until->lte(now()))
+            && $this->due_at->lte(now())
+            && static::channelEnabled($this->channels, 'badge')
+            && !$this->hostTrashed();
+    }
+
+    public static function hostToken(string $type, mixed $id): string
+    {
+        return "{$type}|{$id}|" . hash_hmac('sha256', "reminder-host|{$type}|{$id}", (string) config('app.key'));
     }
 
     public static function urlFor(?string $remindableType, mixed $remindableId): ?string

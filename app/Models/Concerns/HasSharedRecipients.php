@@ -56,8 +56,8 @@ trait HasSharedRecipients
             }
             $seen[] = $userId;
             static::query()->whereKey($row->id)->toBase()->update(['seen_by' => json_encode($seen, JSON_THROW_ON_ERROR)]);
-            DB::afterCommit(function () use ($row) {
-                StateService::flush();
+            DB::afterCommit(function () use ($row, $userId) {
+                StateService::refreshUsersOrFlush([$userId]);
                 dispatch(new ReconcileNudgeJob('ai-report-controller:nudge', static::class, $row->id));
             });
         });

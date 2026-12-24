@@ -59,6 +59,15 @@
 
     <div class="h-px mx-4 flex-shrink-0 bg-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]"></div>
 
+    <div class="sb-fold flex-shrink-0 px-4 pt-2.5 pb-2 flex items-center gap-1.5" role="tablist" aria-label="فیلتر پروژه‌ها">
+        @foreach(['all' => 'همه', 'done' => 'انجام‌شده', 'archived' => 'آرشیو'] as $value => $label)
+            <x-ui.buttons.form size="sm" variant="none" wire:key="project-sidebar-filter-{{ $value }}" role="tab"
+                wire:click="$set('listFilter', '{{ $value }}')" wire:loading.attr="disabled" wire:target="listFilter"
+                :aria-selected="$listFilter === $value ? 'true' : 'false'"
+                :class="$listFilter === $value ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]' : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)]'">{{ $label }}</x-ui.buttons.form>
+        @endforeach
+    </div>
+
     <div class="flex flex-col overflow-y-auto py-1 contact-scrollbar" role="listbox" aria-label="فهرست پروژه‌ها">
         @forelse($this->myProjects['rows'] as $project)
             <div wire:key="project-row-{{ $project['id'] }}" x-data="{ tagOpen: false }"
@@ -112,9 +121,17 @@
                 <div wire:key="project-sidebar-empty-search" class="px-4 py-6">
                     <x-ui.empty icon="search_off" title="نتیجه‌ای یافت نشد" description="پروژه‌ای با این نام پیدا نشد" variant="search"/>
                 </div>
+            @elseif($listFilter === 'archived')
+                <div wire:key="project-sidebar-empty-archive" class="px-4 py-6">
+                    <x-ui.empty icon="archive" title="پروژه‌ای در آرشیو نیست" variant="list"/>
+                </div>
+            @elseif($listFilter === 'done')
+                <div wire:key="project-sidebar-empty-done" class="px-4 py-6">
+                    <x-ui.empty icon="task_alt" title="پروژهٔ انجام‌شده‌ای نیست" variant="list"/>
+                </div>
             @else
                 <div wire:key="project-sidebar-empty-none" class="px-4 py-6">
-                    <x-ui.empty icon="workspaces" title="پروژه‌ای ندارید" description="با دکمهٔ بالا اولین پروژهٔ خود را بسازید" variant="list"/>
+                    <x-ui.empty icon="workspaces" :title="$this->hasArchivedProjects ? 'پروژهٔ فعالی ندارید' : 'پروژه‌ای ندارید'" :description="$this->hasArchivedProjects ? 'پروژه‌های قبلی در آرشیو هستند' : 'با دکمهٔ بالا اولین پروژهٔ خود را بسازید'" variant="list"/>
                 </div>
             @endif
         @endforelse

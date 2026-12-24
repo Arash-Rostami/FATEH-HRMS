@@ -4,6 +4,7 @@
     $sectionHeaderClass = 'md:col-span-2 flex items-center gap-2 text-[var(--md-sys-color-primary)] font-bold text-sm pb-2 border-b border-[var(--md-sys-color-outline-variant)]/30 mt-4 first:mt-0 mb-1';
 
     $defaultTab = $presenter->defaultTaskFormTab($presenter->taskFormTabs(), $errors);
+    $people = $isModalOpen ? $this->userPickerResults : ['candidates' => [], 'hasMore' => false];
 @endphp
 
 <x-ui.modals.action
@@ -54,8 +55,8 @@
                     mode="single"
                     server
                     noneLabel="ایجادکنندهٔ وظیفه"
-                    :candidates="$this->userPickerResults['candidates']"
-                    :hasMore="$this->userPickerResults['hasMore']"
+                    :candidates="$people['candidates']"
+                    :hasMore="$people['hasMore']"
                     :deptOptions="$departmentOptions"
                     nameKey="full_name"
                     height="max-h-40"
@@ -70,10 +71,10 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 @unless(tenantOff('projects'))
                 <div class="space-y-1.5">
-                <x-ui.forms.select label="پروژه (اختیاری)" name="form.projectId" wire:model.live="form.projectId"
+                <x-ui.forms.select wire:key="task-project-select-{{ $isModalOpen ? 'open' : 'closed' }}" label="پروژه (اختیاری)" name="form.projectId" wire:model.live="form.projectId"
                                    icon="folder" :disabled="$isReadOnly">
                     <option value="">بدون پروژه</option>
-                    @foreach($this->projectOptions as $id => $name)
+                    @foreach($isModalOpen ? $this->projectOptions : [] as $id => $name)
                         <option value="{{ $id }}">{{ $name }}</option>
                     @endforeach
                 </x-ui.forms.select>

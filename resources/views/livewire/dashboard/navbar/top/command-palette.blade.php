@@ -1,7 +1,6 @@
 
 <div x-data="search()"
-     @keydown.window.prevent.ctrl.k="toggle()"
-     @keydown.window.prevent.cmd.k="toggle()"
+     @keydown.window="shortcut($event)"
      @keydown.escape.window="open = false"
      @open-command-palette.window="toggle()"
      class="relative z-[200]">
@@ -24,7 +23,7 @@
                 <x-ui.forms.search
                        name="command-palette-query"
                        model="query"
-                       :debounce="$mode === 'content' ? 300 : 150"
+                       :debounce="$mode === 'content' ? 500 : 150"
                        :icon="$mode === 'content' ? 'travel_explore' : 'search'"
                        :maximizable="false"
                        class="!bg-[var(--md-sys-color-surface-container-highest)] focus:!bg-[var(--md-sys-color-surface-container-highest)] !border-0 focus:!border-0 focus:!ring-0 focus:!shadow-none"
@@ -32,7 +31,7 @@
                        @keydown.down.prevent="selectedIndex = Math.min(selectedIndex + 1, ($wire.query.length > 1 ? $wire.results.length : recentSearches.length) - 1)"
                        @keydown.up.prevent="selectedIndex = Math.max(selectedIndex - 1, 0)"
                        @keydown.enter.prevent="
-                           if ($wire.query.length > 1 && !resultsFresh) {
+                           if ($wire.query.length > 1 && !resultsCurrent()) {
                                // debounced request still in flight, results are stale — ignore this Enter
                            } else if ($wire.query.length > 1 && $wire.results.length > 0 && $wire.results[selectedIndex]) {
                                pick($wire.results[selectedIndex].action, $event);
@@ -43,33 +42,26 @@
                 </div>
 
                 {{-- Mode Toggle --}}
-                <button wire:click="toggleMode"
-                        @click="selectedIndex = 0; $nextTick(() => document.getElementById('command-palette-query')?.focus())"
-                        type="button"
-                        :title="'{{ $mode === 'content' ? 'تغییر به ناوبری سریع' : 'تغییر به جستجوی محتوا' }}'"
-                        class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-primary)] hover:shadow-sm hover:-translate-y-0.5 bg-[var(--md-sys-color-surface-container-highest)]">
-                    <span class="material-symbols-rounded text-[20px]">{{ $mode === 'content' ? 'bolt' : 'manage_search' }}</span>
+                <x-ui.buttons.form variant="tonal" :icon="$mode === 'content' ? 'bolt' : 'manage_search'"
+                                   wire:click="toggleMode"
+                                   x-on:click="selectedIndex = 0; $nextTick(() => document.getElementById('command-palette-query')?.focus())"
+                                   title="{{ $mode === 'content' ? 'تغییر به ناوبری سریع' : 'تغییر به جستجوی محتوا' }}"
+                                   class="text-xs font-bold whitespace-nowrap">
                     <span class="hidden sm:inline">{{ $mode === 'content' ? 'ناوبری' : 'محتوا' }}</span>
-                </button>
+                </x-ui.buttons.form>
 
-                <button @click="open = false"
-                        class="opacity-40 hover:opacity-100 hover:bg-[var(--md-sys-color-surface-container-highest)] px-2.5 py-1.5 rounded-lg text-xs font-mono transition-all hover:shadow-sm bg-[var(--md-sys-color-surface-container-highest)]">
-                    ESC
-                </button>
+                <x-ui.buttons.form variant="tonal" size="sm" x-on:click="open = false" class="font-mono">ESC</x-ui.buttons.form>
             </div>
 
             {{-- Results Area --}}
-            <div class="overflow-y-auto custom-scrollbar p-3 space-y-1 bg-[var(--md-sys-color-surface)]/50 flex-1">
+            <div id="command-palette-results" data-q="{{ $query }}" class="overflow-y-auto custom-scrollbar p-3 space-y-1 bg-[var(--md-sys-color-surface)]/50 flex-1">
 
-                @if($mode === 'content' && strlen($query) > 1 && !$allHistory && count($results) <= 5)
+                @if($mode === 'content' && mb_strlen($query) > 1 && !$allHistory && count($results) <= 5)
                     <div wire:key="palette-search-all-history" class="flex justify-center pt-1 pb-1">
-                        <button wire:click="searchAllHistory" wire:loading.attr="disabled"
-                                @click="selectedIndex = 0"
-                                type="button"
-                                class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-primary)] transition-all bg-[var(--md-sys-color-surface-container-highest)]">
-                            <span class="material-symbols-rounded text-[16px]">history</span>
+                        <x-ui.buttons.form variant="tonal" size="sm" icon="history" loading="searchAllHistory"
+                                           wire:click="searchAllHistory" x-on:click="selectedIndex = 0">
                             جستجو در کل تاریخ (فراتر از ۶ ماه اخیر)
-                        </button>
+                        </x-ui.buttons.form>
                     </div>
                 @endif
 
@@ -82,7 +74,7 @@
                     </div>
                 @endif
 
-                @if(strlen($query) > 1)
+                @if(mb_strlen($query) > 1)
                     @if(count($results) > 0)
 
                         @if($mode === 'content')
@@ -101,9 +93,10 @@
 
                                 @foreach($groupItems as $result)
                                     @php $index = $flatIndex++; @endphp
-                                    <button class="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-200 group text-right outline-none relative overflow-hidden mb-1"
+                                    <button class="scroll-mt-12 w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-200 group text-right outline-none relative overflow-hidden mb-1"
                                             :class="{ 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] shadow-sm': selectedIndex === {{ $index }}, 'hover:bg-[var(--md-sys-color-surface-container-low)]': selectedIndex !== {{ $index }} }"
                                             @mouseenter="selectedIndex = {{ $index }}; prefetch('{{ $result['action'] }}')"
+                                            x-effect="selectedIndex === {{ $index }} && $el.scrollIntoView({ block: 'nearest' })"
                                             @click="pick('{{ $result['action'] }}', $event)">
 
                                         <div class="absolute inset-y-3 start-0 w-1.5 rounded-e-full transition-all duration-300"
@@ -161,6 +154,7 @@
                                 <button class="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-200 group text-right outline-none relative overflow-hidden mb-1"
                                         :class="{ 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] shadow-sm': selectedIndex === {{ $index }}, 'hover:bg-[var(--md-sys-color-surface-container-low)]': selectedIndex !== {{ $index }} }"
                                         @mouseenter="selectedIndex = {{ $index }}; prefetch('{{ $result['action'] }}')"
+                                        x-effect="selectedIndex === {{ $index }} && $el.scrollIntoView({ block: 'nearest' })"
                                         @click="pick('{{ $result['action'] }}', $event)">
 
                                     <div class="absolute inset-y-3 start-0 w-1.5 rounded-e-full transition-all duration-300"
@@ -203,6 +197,15 @@
                                         title="نتیجه‌ای یافت نشد"
                                         description="{{ $mode === 'content' && !$allHistory ? 'در ۶ ماه اخیر نتیجه‌ای نبود؛ دکمهٔ «جستجو در کل تاریخ» را بزنید' : 'لطفاً عبارت دیگری را امتحان کنید' }}"
                                         variant="search" />
+                            @if($mode === 'navigate')
+                                <div wire:key="palette-search-content" class="flex justify-center">
+                                    <x-ui.buttons.form variant="tonal" size="sm" icon="manage_search" loading="toggleMode"
+                                                       wire:click="toggleMode"
+                                                       x-on:click="selectedIndex = 0; $nextTick(() => document.getElementById('command-palette-query')?.focus())">
+                                        جستجو در محتوا
+                                    </x-ui.buttons.form>
+                                </div>
+                            @endif
                         </div>
                     @endif
 
@@ -211,10 +214,7 @@
                     <div wire:key="palette-recent-searches" x-cloak x-show="recentSearches.length > 0" class="pt-2">
                         <div class="flex items-center justify-between px-3 py-2 mb-2 border-b border-[var(--md-sys-color-outline-variant)]/10">
                             <span class="text-xs font-bold opacity-50 uppercase tracking-widest">جستجوهای اخیر</span>
-                            <button @click.stop="clearHistory()"
-                                    class="text-[10px] font-bold opacity-50 hover:opacity-100 hover:text-[var(--md-sys-color-error)] transition-colors cursor-pointer px-2 py-1 rounded-lg hover:bg-[var(--md-sys-color-error-container)]/20">
-                                پاک کردن تاریخچه
-                            </button>
+                            <x-ui.buttons.form variant="tonal" size="sm" x-on:click.stop="clearHistory()">پاک کردن تاریخچه</x-ui.buttons.form>
                         </div>
 
                         <template x-for="(item, index) in recentSearches" :key="index">
@@ -279,8 +279,7 @@
                 </div>
 
                 {{-- System Metrics --}}
-                <div class="hidden md:flex items-center gap-2"
-                     x-init="$watch('$wire.query', () => { start = performance.now(); }); $watch('$wire.results', () => { ttl = Math.round(performance.now() - start); })">
+                <div class="hidden md:flex items-center gap-2">
 
                     <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg shadow-sm bg-[var(--md-sys-color-surface-container-highest)]">
                         @if($mode === 'content')

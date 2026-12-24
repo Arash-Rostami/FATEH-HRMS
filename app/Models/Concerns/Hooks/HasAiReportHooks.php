@@ -22,7 +22,7 @@ trait HasAiReportHooks
     private static function flushMenuStateWhenShared(self $report): void
     {
         if (filled($report->recipients)) {
-            StateService::flush();
+            StateService::refreshUsersOrFlush($report->recipients);
         }
     }
 }

@@ -29,34 +29,21 @@
                                 />
                             </div>
 
-                            <button @click="typeof toggleSortAlpha === 'function' ? toggleSortAlpha() : null"
-                                    class="w-8 h-8 shrink-0 hidden sm:flex items-center justify-center rounded-lg transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-on-primary)] focus-visible:outline-none"
-                                    :class="(typeof sortAlpha !== 'undefined' && sortAlpha)
-                                        ? 'bg-[var(--md-sys-color-on-primary)] text-[var(--md-sys-color-primary)] shadow-md'
-                                        : 'bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_15%,transparent)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_25%,transparent)] text-[var(--md-sys-color-on-primary)]'"
-                                    title="مرتب‌سازی الفبایی">
-                                <span class="material-symbols-rounded text-[16px]">sort_by_alpha</span>
-                            </button>
+                            <x-ui.buttons.icon-toggle tone="on-primary" class="sm:flex" title="مرتب‌سازی الفبایی" icon="sort_by_alpha"
+                                                      state="typeof sortAlpha !== 'undefined' && sortAlpha"
+                                                      action="typeof toggleSortAlpha === 'function' ? toggleSortAlpha() : null"/>
 
-                            <button @click="typeof togglePinEdit === 'function' ? togglePinEdit() : null"
-                                    class="w-8 h-8 shrink-0 hidden sm:flex items-center justify-center rounded-lg transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-on-primary)] focus-visible:outline-none"
-                                    :class="pinEditMode
-                                        ? 'bg-[var(--md-sys-color-on-primary)] text-[var(--md-sys-color-primary)] shadow-md'
-                                        : 'bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_15%,transparent)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_25%,transparent)] text-[var(--md-sys-color-on-primary)]'"
-                                    :aria-pressed="pinEditMode"
-                                    :title="pinEditMode ? 'پایان حالت سنجاق' : 'سنجاق‌کردن ماژول‌ها'">
+                            <x-ui.buttons.icon-toggle tone="on-primary" class="sm:flex" icon="push_pin" state="pinEditMode"
+                                                      action="typeof togglePinEdit === 'function' ? togglePinEdit() : null"
+                                                      x-bind:aria-pressed="pinEditMode"
+                                                      x-bind:title="pinEditMode ? 'پایان حالت سنجاق' : 'سنجاق‌کردن ماژول‌ها'">
                                 <span class="material-symbols-rounded text-[16px] inline-block transition-transform duration-200"
                                       :class="pinEditMode ? 'font-fill rotate-45' : ''">push_pin</span>
-                            </button>
+                            </x-ui.buttons.icon-toggle>
 
-                            <button @click="typeof toggleRecentOnly === 'function' ? toggleRecentOnly() : null"
-                                    class="w-8 h-8 shrink-0 hidden sm:flex items-center justify-center rounded-lg transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-on-primary)] focus-visible:outline-none"
-                                    :class="(typeof showRecentOnly !== 'undefined' && showRecentOnly)
-                                        ? 'bg-[var(--md-sys-color-on-primary)] text-[var(--md-sys-color-primary)] shadow-md'
-                                        : 'bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_15%,transparent)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-on-primary)_25%,transparent)] text-[var(--md-sys-color-on-primary)]'"
-                                    title="ماژول‌های اخیر">
-                                <span class="material-symbols-rounded text-[16px]">history</span>
-                            </button>
+                            <x-ui.buttons.icon-toggle tone="on-primary" class="sm:flex" title="ماژول‌های اخیر" icon="history"
+                                                      state="typeof showRecentOnly !== 'undefined' && showRecentOnly"
+                                                      action="typeof toggleRecentOnly === 'function' ? toggleRecentOnly() : null"/>
 
                             <div class="relative hidden sm:block w-56 shrink-0 group">
                                 <span class="material-symbols-rounded absolute right-2.5 top-1/2 -translate-y-1/2 text-[15px] text-[color-mix(in_srgb,var(--md-sys-color-on-primary)_70%,transparent)] group-focus-within:text-[var(--md-sys-color-on-primary)] transition-colors pointer-events-none">search</span>
@@ -175,13 +162,11 @@
                                 <div x-show="(search.trim() !== '' || (typeof showRecentOnly !== 'undefined' && showRecentOnly)) && allVisibleItems.length === 0" class="py-12 text-center">
                                     <span class="material-symbols-rounded text-5xl text-[var(--md-sys-color-on-surface-variant)]/40 mb-2" x-text="tabHints.length ? 'home' : ((typeof showRecentOnly !== 'undefined' && showRecentOnly) ? 'history_toggle_off' : 'search_off')"></span>
                                     <p class="text-[13px] sm:text-sm font-medium text-[var(--md-sys-color-on-surface-variant)]" :class="tabHints.length ? 'max-w-sm mx-auto leading-relaxed' : ''" x-text="tabHints.length ? tabHintText : ((typeof showRecentOnly !== 'undefined' && showRecentOnly) ? 'هنوز بخشی باز نکرده‌اید.' : 'نتیجه‌ای یافت نشد')"></p>
-                                    <button x-show="search.trim() !== '' && !tabHints.length"
-                                            @click="closeMenu(); $dispatch('open-command-palette')"
-                                            type="button"
-                                            class="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium text-[var(--md-sys-color-primary)] bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_16%,transparent)] transition-colors">
-                                        <span class="material-symbols-rounded text-[15px]">search</span>
+                                    <x-ui.buttons.form variant="tonal" size="sm" icon="search" class="mt-3"
+                                                       x-show="search.trim() !== '' && !tabHints.length"
+                                                       x-on:click="closeMenu(); $dispatch('open-command-palette')">
                                         امتحان پالت فرمان (Ctrl+K)
-                                    </button>
+                                    </x-ui.buttons.form>
                                 </div>
 
                                 <template x-if="viewMode === 'list' && allVisibleItems.length > 0">
@@ -289,12 +274,8 @@
                                 </div>
 
                                 <div class="flex items-center justify-center gap-2 sm:gap-3 pt-2 sm:pt-3">
-                                    <button @click="prev"
-                                            :disabled="current === 0"
-                                            aria-label="صفحه قبل"
-                                            class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)] active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition-all duration-200 shadow-sm hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-surface-container-highest)]">
-                                        <span class="material-symbols-rounded text-lg sm:text-xl">chevron_right</span>
-                                    </button>
+                                    <x-ui.buttons.form variant="tonal" size="sm-icon" icon="chevron_right" aria-label="صفحه قبل"
+                                                       x-on:click="prev" x-bind:disabled="current === 0"/>
 
                                     <div class="flex items-center gap-2 sm:gap-2.5">
                                         <template x-for="(page, index) in activePages" :key="index">
@@ -313,12 +294,8 @@
                                         </template>
                                     </div>
 
-                                    <button @click="next"
-                                            :disabled="current >= activePages.length - 1"
-                                            aria-label="صفحه بعد"
-                                            class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center hover:bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)] active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition-all duration-200 shadow-sm hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-surface-container-highest)]">
-                                        <span class="material-symbols-rounded text-lg sm:text-xl">chevron_left</span>
-                                    </button>
+                                    <x-ui.buttons.form variant="tonal" size="sm-icon" icon="chevron_left" aria-label="صفحه بعد"
+                                                       x-on:click="next" x-bind:disabled="current >= activePages.length - 1"/>
                                 </div>
                                 </div>
                                 </template>
@@ -387,36 +364,20 @@
                                     <x-dashboard.modal.menu.audio-toggle/>
                                 </div>
 
-                                <button type="button"
-                                        data-player-hide
-                                        @click="$dispatch('set-focus', { on: !$store.focus.active }); closeMenu()"
-                                        :title="$store.focus.active ? 'پایان حالت تمرکز' : 'حالت تمرکز'"
-                                        :aria-pressed="$store.focus.active"
-                                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--md-sys-color-on-surface-variant)] transition-all duration-300 hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] active:scale-95 bg-[var(--md-sys-color-surface-container-highest)]"
-                                        :class="$store.focus.active ? 'shadow-md' : ''"
-                                        :style="$store.focus.active ? 'background-color: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); border-color: transparent;' : ''">
-                                    <span class="material-symbols-rounded text-[16px] leading-none transition-colors" :class="$store.focus.active ? 'text-[var(--md-sys-color-on-primary-container)]' : 'text-[var(--md-sys-color-primary)]'">self_improvement</span>
-                                </button>
+                                <x-ui.buttons.icon-toggle data-player-hide state="$store.focus.active" icon="self_improvement"
+                                                          action="$dispatch('set-focus', { on: !$store.focus.active }); closeMenu()"
+                                                          x-bind:title="$store.focus.active ? 'پایان حالت تمرکز' : 'حالت تمرکز'"
+                                                          x-bind:aria-pressed="$store.focus.active"/>
 
-                                <button type="button"
-                                        data-player-hide
-                                        @click="toggleDeclutter()"
-                                        :title="$store.focus.declutter ? 'بازگردانی اجزای صفحه' : 'خلوت‌کردن صفحه'"
-                                        :aria-pressed="$store.focus.declutter"
-                                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--md-sys-color-on-surface-variant)] transition-all duration-300 hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_10%,transparent)] active:scale-95 bg-[var(--md-sys-color-surface-container-highest)]"
-                                        :class="$store.focus.declutter ? 'shadow-md' : ''"
-                                        :style="$store.focus.declutter ? 'background-color: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); border-color: transparent;' : ''">
-                                    <span class="material-symbols-rounded text-[16px] leading-none rotate-90 transition-colors" :class="$store.focus.declutter ? 'text-[var(--md-sys-color-on-primary-container)]' : 'text-[var(--md-sys-color-primary)]'" x-text="$store.focus.declutter ? 'unfold_more' : 'unfold_less'"></span>
-                                </button>
+                                <x-ui.buttons.icon-toggle data-player-hide state="$store.focus.declutter" action="toggleDeclutter()"
+                                                          x-bind:title="$store.focus.declutter ? 'بازگردانی اجزای صفحه' : 'خلوت‌کردن صفحه'"
+                                                          x-bind:aria-pressed="$store.focus.declutter">
+                                    <span class="material-symbols-rounded text-[18px] rotate-90" x-text="$store.focus.declutter ? 'unfold_more' : 'unfold_less'"></span>
+                                </x-ui.buttons.icon-toggle>
 
                                 @unless(tenantOff('reminder'))
-                                <button type="button"
-                                        data-player-hide
-                                        @click="$dispatch('open-reminders-top'); closeMenu()"
-                                        title="یادآوری‌ها"
-                                        class="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[color-mix(in_srgb,var(--md-sys-color-surface-variant)_60%,transparent)] active:scale-95 bg-[var(--md-sys-color-surface-container-highest)]">
-                                    <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">alarm</span>
-                                </button>
+                                <x-ui.buttons.icon-toggle data-player-hide state="false" icon="alarm" title="یادآوری‌ها"
+                                                          action="$dispatch('open-reminders-top'); closeMenu()"/>
                                 @endunless
 
                                 <!-- Sleek Modern Divider -->

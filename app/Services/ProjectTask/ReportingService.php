@@ -27,19 +27,11 @@ class ReportingService
     private const FILTER_OPTIONS_FRESH_SECONDS = 60;
     private const FILTER_OPTIONS_STALE_SECONDS = 300;
 
-    public function visibleProjectIds(User $user): Collection
-    {
-        return Project::visibleTo($user)->pluck('id');
-    }
-
     public function query(User $user, array $filters = [], bool $withCounts = true): Builder
     {
-        $visibleProjectIds = $this->visibleProjectIds($user);
-
         $query = Task::query()
-            ->with(['project:id,name,settings', 'assignee:id,name', 'detail', 'creator:id,name'])
-            ->where(function (Builder $q) use ($visibleProjectIds, $user) {
-                $q->whereIn('project_id', $visibleProjectIds)
+            ->where(function (Builder $q) use ($user) {
+                $q->whereIn('project_id', Project::visibleTo($user)->select('id'))
                     ->orWhere('user_id', $user->id)
                     ->orWhere('assigned_to', $user->id)
                     ->orWhereHas('detail', fn(Builder $d) => $d->whereJsonContains('collaborators', $user->id));
@@ -80,6 +72,7 @@ class ReportingService
     public function rows(User $user, array $filters = [], int $limit = 25): array
     {
         $rows = $this->query($user, $filters)
+            ->with(['project:id,name,settings', 'assignee:id,name', 'detail', 'creator:id,name'])
             ->take($limit + 1)
             ->get();
 
@@ -359,7 +352,7 @@ class ReportingService
         $tasks = $this->query($user, $filters, withCounts: false)
             ->whereHas('detail', fn($q) => $q->whereRaw("TRIM(COALESCE(scheme, '')) <> ''"))
             ->with('detail:id,task_id,scheme')
-            ->get();
+            ->get(['tasks.id', 'tasks.status']);
 
         return $tasks->groupBy(fn(Task $task) => $task->detail->scheme)
             ->map(fn(Collection $group, string $scheme) => [
@@ -377,7 +370,7 @@ class ReportingService
         return $this->query($user, $filters, withCounts: false)
             ->whereHas('detail', fn($q) => $q->whereRaw('JSON_LENGTH(COALESCE(attachments, JSON_ARRAY())) > 0'))
             ->with('detail:id,task_id,attachments')
-            ->get()
+            ->get(['tasks.id', 'tasks.title'])
             ->map(fn(Task $task) => [
                 'task_id' => $task->id,
                 'task_title' => $task->title,

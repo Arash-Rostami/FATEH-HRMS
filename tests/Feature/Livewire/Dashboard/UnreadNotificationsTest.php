@@ -9,6 +9,7 @@ use App\Models\User;
 use Filament\Facades\Filament;
 use Filament\Notifications\DatabaseNotification as FilamentDatabaseNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Once;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -103,6 +104,32 @@ class UnreadNotificationsTest extends TestCase
         }
 
         return $doc;
+    }
+
+    public function test_query_budget_for_the_bell_stays_at_the_recorded_ceiling()
+    {
+        $user = $this->makeUser();
+        $this->seedNotifications($user, 'test:fold', 6);
+        $this->seedNotifications($user, 'test:raw', 1);
+        $this->actingAs($user);
+
+        $onNotifications = function (callable $step): array {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $step();
+            $queries = array_column(DB::getQueryLog(), 'query');
+            DB::disableQueryLog();
+
+            return array_values(array_filter($queries, fn ($sql) => str_contains($sql, '`notifications`')));
+        };
+
+        $this->get(route('dashboard'))->assertOk();
+        Once::flush();
+
+        $page = $onNotifications(fn () => $this->get(route('dashboard'))->assertOk());
+        $bell = $onNotifications(fn () => Livewire::test(UnreadNotifications::class)->assertOk());
+
+        $this->assertSame([3, 1], [count($page), count($bell)], "page:\n" . implode("\n", $page) . "\nbell:\n" . implode("\n", $bell));
     }
 
     public function test_get_notifications_query_applies_unread_scope_on_user_panel()
@@ -273,10 +300,20 @@ class UnreadNotificationsTest extends TestCase
         $this->assertSame(0, DB::table('notifications')->where('notifiable_id', $user->id)->whereNull('read_at')->count());
     }
 
+    public function test_closing_a_badge_notification_keeps_it_as_read_so_it_is_not_recreated()
+    {
+        $user = $this->makeUser();
+        $id = $this->seedNotifications($user, 'test:badge', 1)[0];
+
+        $this->makeComponent($user)->removeNotification($id);
+
+        $this->assertNotNull(DB::table('notifications')->where('id', $id)->value('read_at'));
+    }
+
     public function test_removing_a_plain_notification_id_deletes_it_for_that_user()
     {
         $user = $this->makeUser();
-        $id = $this->seedNotifications($user, 'test:remove', 1)[0];
+        $id = $this->seedNotifications($user, 'test:remove:nudge', 1)[0];
 
         $this->makeComponent($user)->removeNotification($id);
 

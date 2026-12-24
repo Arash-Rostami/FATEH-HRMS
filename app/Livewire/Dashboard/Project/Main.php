@@ -45,6 +45,7 @@ class Main extends Component
     private const PROJECT_LIST_COLUMNS = [
         'projects.id',
         'projects.name',
+        'projects.archived_at',
         'projects.settings',
         'projects.channel_id',
         'channel_members.user_id as cm_user_id',
@@ -59,6 +60,7 @@ class Main extends Component
     public string $activeTab = 'workflow';
     public string $search = '';
     public int $projectsLimit = 20;
+    public string $listFilter = 'all';
 
     public ProjectForm $projectForm;
     public bool $isFormOpen = false;
@@ -83,6 +85,60 @@ class Main extends Component
         return $this->visibleProjectsWithMembership->count();
     }
 
+    private function onlyFinished(Collection $projects): Collection
+    {
+        $finished = Task::whereIn('project_id', $projects->pluck('id'))
+            ->selectRaw("project_id, SUM(status <> 'done') as open, SUM(approved_at IS NULL) as unapproved")
+            ->groupBy('project_id')
+            ->get()
+            ->keyBy('project_id');
+
+        return $projects->filter(fn($p) => ($row = $finished->get($p->id))
+            && !$row->open
+            && ($p->setting('requires_approval') !== true || !$row->unapproved));
+    }
+
+    #[Computed]
+    public function hasArchivedProjects(): bool
+    {
+        return $this->visibleProjectsWithMembership->whereNotNull('archived_at')->isNotEmpty();
+    }
+
+    public function toggleArchive(): void
+    {
+        $project = Project::where('owner_id', auth()->id())->find($this->activeProjectId);
+
+        if (!$project) {
+            return;
+        }
+
+        if (!$project->archived_at && $blockers = $this->archiveBlockers($project)) {
+            $this->dispatch('toast', message: 'پروژه آرشیو نشد: ' . implode('، ', $blockers), type: 'error');
+
+            return;
+        }
+
+        $project->update(['archived_at' => $project->archived_at ? null : now()]);
+        unset($this->activeProject, $this->visibleProjectsWithMembership, $this->myProjects, $this->hasArchivedProjects);
+        $this->refreshAfterTaskSave();
+        $this->dispatch('toast', message: $project->archived_at ? 'پروژه آرشیو شد' : 'پروژه از آرشیو خارج شد', type: 'success');
+    }
+
+    private function archiveBlockers(Project $project): array
+    {
+        $open = $project->tasks()->where('status', '!=', 'done')->count();
+        $unapproved = $project->setting('requires_approval') === true
+            ? $project->tasks()->where('status', 'done')->whereNull('approved_at')->count()
+            : 0;
+        $cycles = $project->workflows()->where('status', Workflow::STATUS_ACTIVE)->count();
+
+        return array_values(array_filter([
+            $open ? convertToPersian($open) . ' کار تمام نشده است (تمام یا حذف کنید)' : null,
+            $unapproved ? convertToPersian($unapproved) . ' کار منتظر تأیید است (تأیید کنید)' : null,
+            $cycles ? convertToPersian($cycles) . ' چرخهٔ کاری در حال اجراست (پایان دهید یا لغو کنید)' : null,
+        ]));
+    }
+
     #[Computed]
     public function projectsSummary(): array
     {
@@ -103,7 +159,9 @@ class Main extends Component
         $needle = mb_strtolower(trim($this->search));
 
         $filtered = $this->visibleProjectsWithMembership
-            ->when($needle !== '', fn($rows) => $rows->filter(
+            ->filter(fn($p) => ($p->archived_at !== null) === ($this->listFilter === 'archived'))
+            ->when($this->listFilter === 'done', fn($rows) => $this->onlyFinished($rows))
+            ->when($needle !== '',fn($rows) => $rows->filter(
                 fn($p) => str_contains(mb_strtolower($p->name), $needle)
             ))
             ->values();
@@ -164,7 +222,7 @@ class Main extends Component
     public function pendingInviteProjects(): array
     {
         return $this->visibleProjectsWithMembership
-            ->filter(fn($p) => $p->channel_id && $p->cm_user_id && !$p->entered_at)
+            ->filter(fn($p) => $p->channel_id && $p->cm_user_id && !$p->entered_at && !$p->archived_at)
             ->map(fn($p) => ['id' => $p->id, 'name' => $p->name])
             ->values()
             ->all();
@@ -311,11 +369,14 @@ class Main extends Component
     {
         $task = Task::where('project_id', $this->activeProjectId)->find($taskId);
 
-        if (!$task) return;
+        if (!$task || !TaskAccessPolicy::canView($task, auth()->user())) return;
 
         $this->editingTaskId = $taskId;
+        $this->editingTaskHasProject = true;
         $this->populateFormFromTask($task);
         $this->taskReplyForm->reset();
+        $this->resetValidation();
+        $this->resetUserPicker();
 
         $this->isReadOnly = !TaskAccessPolicy::canMove($task, auth()->user());
         $this->isEditMode = !$this->isReadOnly;
@@ -324,7 +385,7 @@ class Main extends Component
 
     protected function refreshAfterTaskSave(): void
     {
-        $this->dispatch('project-kanban-refresh');
+        $this->dispatch('project-' . strtolower($this->activeTab === 'projectCalendar' ? 'calendar' : $this->activeTab) . '-refresh');
     }
 
     protected function afterOpenCreateModal(): void
@@ -567,7 +628,7 @@ class Main extends Component
     {
         $projectId = $this->activeProjectId;
 
-        if (!$this->isEditing || !$projectId) {
+        if (!$this->isFormOpen || !$this->isEditing || !$projectId) {
             return [];
         }
 

@@ -48,7 +48,7 @@ final class SearchContext
             'أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا',
             'ة' => 'ه',
             'ى' => 'ی',
-            "\u{200C}" => '',
+            "\u{200C}" => ' ',
         ]);
 
         return preg_replace('/\s+/u', ' ', $text);

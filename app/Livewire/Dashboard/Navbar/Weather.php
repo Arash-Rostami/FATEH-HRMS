@@ -29,8 +29,28 @@ class Weather extends Component
 
     public function render(): View
     {
+        $data = $this->weatherData;
+        $temp = $data['temperature'] ?? null;
+        $available = is_numeric($temp);
+
+        [$icon, $color, $label] = match ($available ? ($data['weather'] ?? '') : null) {
+            'Clear' => ['wb_sunny', 'text-amber-300', 'صاف'],
+            'Drizzle' => ['rainy', 'text-blue-300', 'نم‌نم باران'],
+            'Rain' => ['rainy', 'text-blue-300', 'بارانی'],
+            'Thunderstorm' => ['thunderstorm', 'text-purple-300', 'رعدوبرق'],
+            'Clouds' => ['cloud', 'text-gray-300', 'ابری'],
+            'Fog', 'Mist' => ['cloud', 'text-gray-300', 'مه'],
+            'Haze' => ['cloud', 'text-gray-300', 'غبار'],
+            'Snow' => ['ac_unit', 'text-cyan-200', 'برفی'],
+            null => ['cloud', 'text-gray-300', 'دمای هوا مشخص نیست'],
+            default => ['cloud', 'text-gray-300', 'دمای هوا'],
+        };
+
         return view('livewire.dashboard.navbar.top.weather', [
-            'weatherData' => $this->weatherData,
+            'icon' => $icon,
+            'color' => $color,
+            'description' => $available ? $label.'، '.convertToPersian($temp).' درجهٔ سانتی‌گراد' : $label,
+            'temperature' => $available ? convertToPersian($temp).' °C' : '—',
         ]);
     }
 

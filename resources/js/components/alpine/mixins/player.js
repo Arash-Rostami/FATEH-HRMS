@@ -318,6 +318,7 @@ export default function playerMixin() {
             this.t = shared.element.currentTime;
             this.duration = Number.isFinite(shared.element.duration) ? shared.element.duration : this.duration;
             this.playing = live();
+            this.muted = shared.element.muted;
             this.error = false;
             if (this.playing) startSafetyInterval();
             return true;
@@ -404,6 +405,7 @@ export default function playerMixin() {
             window.dispatchEvent(new CustomEvent(EVENT_PAUSE_REQ));
             shared.selfPause = false;
             const el = ensureElement(this, isVideoEp(ep, item) ? 'video' : 'audio');
+            el.muted = this.muted;
             shared.ui = this;
             shared.userId = this.userId;
             delete this._touched[ep.id];

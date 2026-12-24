@@ -47,6 +47,7 @@ class ModelHooksTest extends TestCase
         $expectations = [
             'App\\Models\\Task' => ['HasUrgencyState', 'HasBoardRanking', 'HasCycleStep', 'HasTaskApproval'],
             'App\\Models\\Ticket' => ['HasUrgencyState', 'HasDailyQuota', 'HasTicketRouting'],
+            'App\\Models\\DMS' => ['HasDmsAudience'],
             'App\\Models\\Message' => ['HasDailyQuota', 'HasThreadMessages'],
             'App\\Models\\ChannelMessage' => ['HasThreadMessages'],
             'App\\Models\\User' => ['HasBookingRows', 'HasExtraPreferences', 'HasPresence', 'HasTodaysDesk'],

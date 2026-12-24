@@ -140,10 +140,14 @@ class UpdateTaskAction
 
         $project = Project::visibleTo(auth()->user())
             ->whereKey($form->projectId)
-            ->first(['id', 'settings', 'owner_id', 'member_ids', 'departments']);
+            ->first(['id', 'settings', 'owner_id', 'member_ids', 'departments', 'archived_at']);
 
         if (!$project) {
             abort(403);
+        }
+
+        if ($project->archived_at && (int) $project->id !== (int) $task->project_id) {
+            throw ValidationException::withMessages(['form' => 'این پروژه در آرشیو است؛ برای انتقال وظیفه ابتدا آن را از آرشیو خارج کنید.']);
         }
 
         return $project;

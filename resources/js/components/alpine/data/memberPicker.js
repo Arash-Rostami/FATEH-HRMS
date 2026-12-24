@@ -6,7 +6,8 @@ const ZWNJ_REGEX = /‌/g;
 export const normalize = (value) => (value ?? '').toString().trim().toLowerCase()
     .replace(YEH_REGEX, 'ی')
     .replace(KAF_REGEX, 'ک')
-    .replace(ZWNJ_REGEX, ' ');
+    .replace(ZWNJ_REGEX, ' ')
+    .replace(/[۰-۹٠-٩]/g, (digit) => digit.charCodeAt(0) & 15);
 
 export default function memberPicker({ model, rows = [], server = false, mode = 'multi', page = PAGE_SIZE, disabled = false, hasNone = false, deptModel = '', searchModel = '', collapsed = false, limit = 0, labels = {}, noneLabel = '' } = {}) {
     const meta = rows.map((row) => ({

@@ -15,6 +15,10 @@ class StartWorkflowAction
 
         abort_if(!$project || $project->trashed(), 403);
         abort_unless(ProjectAccessPolicy::canManageAudience($project, auth()->user()), 403);
+
+        if ($project->archived_at) {
+            throw ValidationException::withMessages(['steps' => 'این پروژه در آرشیو است؛ برای شروع چرخه ابتدا آن را از آرشیو خارج کنید.']);
+        }
         return DB::transaction(function () use ($workflow, $project) {
             $wf = Workflow::query()->lockForUpdate()->find($workflow->id);
             abort_unless($wf?->isDraft(), 422);

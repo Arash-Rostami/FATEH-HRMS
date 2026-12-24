@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Livewire\Dashboard;
 
+use App\Jobs\ReconcileNudgeJob;
 use App\Livewire\Dashboard\Dms\Main;
 use App\Livewire\Dashboard\Dms\Presentation\DmsPresenter;
 use App\Models\DMS;
@@ -11,6 +12,8 @@ use App\Models\Read;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Js;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -67,6 +70,61 @@ class DmsTest extends TestCase
         }
         DB::purge('mysql');
         config(['database.default' => 'mysql']);
+    }
+
+    public function test_query_budget_per_dms_action_stays_at_the_recorded_ceiling(): void
+    {
+        Storage::fake('public');
+        $reader = $this->deptUser('PS', 'expert');
+        $this->cleanSlate();
+        $docs = [];
+        foreach (range(1, 14) as $i) {
+            $docs[] = DMS::factory()->create([
+                'status' => 'live', 'type' => true, 'owners' => ['ALL'], 'users' => [],
+                'title' => "Budget probe $i", 'file' => "dms/budget-probe-$i.pdf",
+                'extra' => ['type' => 'budget-type'], 'tags' => ['budget' => 'yes'],
+            ]);
+        }
+        $target = $docs[13];
+        Storage::disk('public')->put($target->file, '%PDF-1.4 budget probe');
+        $year = jNow();
+        $component = null;
+
+        $this->assertQueryBudget(
+            [
+                'mount' => 7, 'load_more' => 3, 'search' => 4, 'filter_type' => 4, 'filter_tag' => 4, 'sort' => 4,
+                'pending_filter' => 4, 'date_span' => 4, 'confirm_receive' => 7, 'open_document' => 8,
+                'reopen_document' => 7, 'file_delivery' => 2, 'focus_mount' => 4,
+            ],
+            [
+                'mount' => function () use (&$component, $reader) {
+                    Livewire::withoutLazyLoading();
+                    $component = Livewire::actingAs($reader)->test(Main::class)->assertCount('docIds', 10);
+                },
+                'load_more' => function () use (&$component) { $component->call('loadMore')->assertCount('docIds', 14); },
+                'search' => function () use (&$component) { $component->set('search', 'Budget probe'); },
+                'filter_type' => function () use (&$component) { $component->call('toggleFilter', 'type|budget-type'); },
+                'filter_tag' => function () use (&$component) { $component->call('toggleFilter', 'budget|yes'); },
+                'sort' => function () use (&$component) { $component->call('sortBy', 'title'); },
+                'pending_filter' => function () use (&$component) { $component->call('togglePendingFilter', 'receive'); },
+                '_fill_span' => function () use (&$component, $year) {
+                    $component->set('fromYear', $year - 1)->set('fromMonth', 1)->set('fromDay', 1)
+                        ->set('toYear', $year + 1)->set('toMonth', 1)->set('toDay', 1);
+                },
+                'date_span' => function () use (&$component) { $component->call('applyDateSpan'); },
+                'confirm_receive' => function () use (&$component, $target) { $component->call('confirmRead', $target->id); },
+                'open_document' => function () use (&$component, $target) { $component->call('incrementRead', $target->id); },
+                'reopen_document' => function () use (&$component, $target) { $component->call('incrementRead', $target->id); },
+                'file_delivery' => function () use ($reader, $target) {
+                    $this->actingAs($reader)->get(route('dms.file', $target->file))->assertOk();
+                },
+                'focus_mount' => function () use ($reader, $target) {
+                    Livewire::withoutLazyLoading();
+                    Livewire::actingAs($reader)->test(Main::class, ['open' => $target->id])
+                        ->assertSet('docIds', [$target->id]);
+                },
+            ],
+        );
     }
 
     public function test_dms_module_crud_lifecycle()
@@ -897,23 +955,44 @@ class DmsTest extends TestCase
         $this->assertSame(3, (int) $doc->fresh()->combined_read_count);
     }
 
-    public function test_on_confirmation_confirmed_event_marks_doc_read(): void
+    public function test_opening_a_doc_keeps_its_updated_date_and_refreshes_only_the_reader(): void
     {
         $doc = DMS::factory()->create([
             'status' => 'live', 'type' => true, 'owners' => ['ALL'], 'users' => [],
             'extra' => [], 'tags' => [],
         ]);
         $reader = $this->deptUser('PS', 'expert');
+        DB::table($doc->getTable())->where('id', $doc->id)->update(['updated_at' => '2020-01-01 00:00:00']);
 
         Livewire::actingAs($reader)->test(Main::class)
-            ->call('onConfirmationConfirmed', 'confirmRead', $doc->id)
+            ->call('incrementRead', $doc->id)
             ->assertHasNoErrors();
 
-        $this->assertDatabaseHas('reads', [
-            'document_id' => $doc->id,
-            'user_id' => $reader->id,
-            'read' => 1,
+        $fresh = $doc->fresh();
+        $this->assertSame('2020-01-01', $fresh->updated_at->format('Y-m-d'));
+        $this->assertSame([$reader->id], Read::where('document_id', $doc->id)->firstOrFail()->stateParticipants());
+
+        $fresh->increment('combined_read_count');
+        $this->assertSame([$reader->id], $fresh->stateParticipants('updated'));
+
+        $fresh->update(['title' => 'Renamed budget probe']);
+        $this->assertSame([], $fresh->stateParticipants('updated'));
+    }
+
+    public function test_reopening_a_read_doc_queues_no_bell_recheck(): void
+    {
+        $doc = DMS::factory()->create([
+            'status' => 'live', 'type' => true, 'owners' => ['ALL'], 'users' => [],
+            'extra' => [], 'tags' => [],
         ]);
+        $reader = $this->deptUser('PS', 'expert');
+        $component = Livewire::actingAs($reader)->test(Main::class)->call('incrementRead', $doc->id);
+        $this->travel(5)->seconds();
+        Queue::fake();
+
+        $component->call('incrementRead', $doc->id)->assertHasNoErrors();
+
+        $this->assertCount(0, Queue::pushed(ReconcileNudgeJob::class, fn (ReconcileNudgeJob $job) => $job->ruleKey === 'dms-controller:nudge'));
     }
 
     public function test_revision_change_resets_reads_and_combined_read_count(): void
@@ -1953,14 +2032,10 @@ class DmsTest extends TestCase
         ]);
     }
 
-    public function test_confirmation_confirmed_with_wrong_method_or_vanished_doc_toasts_and_creates_no_reads_row(): void
+    public function test_confirm_read_on_a_vanished_doc_toasts_and_creates_no_reads_row(): void
     {
         $this->cleanSlate();
         $doc = DMS::factory()->create([
-            'status' => 'live', 'type' => true, 'owners' => ['ALL'], 'users' => [],
-            'extra' => [], 'tags' => [],
-        ]);
-        $liveDoc = DMS::factory()->create([
             'status' => 'live', 'type' => true, 'owners' => ['ALL'], 'users' => [],
             'extra' => [], 'tags' => [],
         ]);
@@ -1972,22 +2047,29 @@ class DmsTest extends TestCase
 
         $doc->update(['status' => 'obsolete']);
 
-        $component->call('onConfirmationConfirmed', 'confirmRead', $doc->id)
+        $component->call('confirmRead', $doc->id)
             ->assertDispatched('toast', message: 'سند دیگر در دسترس نیست', type: 'warning');
 
         $this->assertDatabaseMissing('reads', [
             'document_id' => $doc->id,
             'user_id' => $reader->id,
         ]);
+    }
+
+    public function test_tag_filter_matches_a_mixed_case_tag_key(): void
+    {
+        $this->cleanSlate();
+        $doc = DMS::factory()->create([
+            'status' => 'live', 'type' => true, 'owners' => ['ALL'], 'users' => [],
+            'extra' => [], 'tags' => ['DocType' => 'memo'],
+        ]);
+        $reader = $this->deptUser('PS', 'expert');
+
+        Livewire::withoutLazyLoading();
 
         Livewire::actingAs($reader)->test(Main::class)
-            ->call('onConfirmationConfirmed', 'incrementRead', $liveDoc->id)
-            ->assertDispatched('toast', message: 'سند دیگر در دسترس نیست', type: 'warning');
-
-        $this->assertDatabaseMissing('reads', [
-            'document_id' => $liveDoc->id,
-            'user_id' => $reader->id,
-        ]);
+            ->call('toggleFilter', 'doctype|memo')
+            ->assertSet('docIds', [$doc->id]);
     }
 
     public function test_title_bar_names_the_pane_and_links_only_to_the_other_pane(): void

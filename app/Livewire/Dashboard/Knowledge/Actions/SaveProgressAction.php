@@ -56,7 +56,7 @@ class SaveProgressAction
         self::upsert('media_id', $mediaRows);
 
         if ($firstPlay) {
-            DB::afterCommit(fn () => StateService::flush());
+            DB::afterCommit(fn () => StateService::refreshUsersOrFlush([$user->id]));
         }
 
         return count($mediaRows);

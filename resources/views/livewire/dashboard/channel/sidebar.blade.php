@@ -79,7 +79,7 @@
 
     <div class="sb-fold flex-shrink-0 px-4 pt-2.5 pb-2 flex items-center gap-1.5">
         <div role="tablist" aria-label="فیلتر گروه‌ها" class="flex items-center gap-1.5">
-            @foreach([['all','همه'],['unread','خوانده‌نشده']] as $f)
+            @foreach([['all','همه'],['unread','خوانده‌نشده'],['readonly','کانال'],['archived','آرشیو']] as $f)
                 <button wire:click="setFilter('{{ $f[0] }}')" wire:loading.attr="disabled" wire:target="selectChannel,setFilter" role="tab"
                         aria-selected="{{ $filter === $f[0] ? 'true' : 'false' }}"
                         aria-controls="channel-list"
@@ -132,10 +132,14 @@
                 <div class="relative flex-shrink-0">
                     <div @class([
                         'w-10 h-10 rounded-xl flex items-center justify-center text-sm shadow-sm ring-1 select-none',
-                        'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] ring-[var(--md-sys-color-tertiary)]' => $activeChannelId === $ch['id'],
-                        'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] ring-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]' => $activeChannelId !== $ch['id'],
-                    ])>
-                        <span class="material-symbols-rounded text-[18px]">{{ $ch['type'] === 'private' ? 'lock' : 'campaign' }}</span>
+                        'ring-[var(--md-sys-color-tertiary)]' => $activeChannelId === $ch['id'],
+                        'ring-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)]' => $activeChannelId !== $ch['id'],
+                        'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]' => $ch['kind'] === 'archived',
+                        'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]' => $ch['kind'] === 'readonly',
+                        'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]' => !$ch['kind'] && $activeChannelId === $ch['id'],
+                        'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]' => !$ch['kind'] && $activeChannelId !== $ch['id'],
+                    ]) :title="sbCollapsed ? null : @js($ch['kind_label'])">
+                        <span class="material-symbols-rounded text-[18px]">{{ $ch['icon'] }}</span>
                     </div>
                     @if($ch['unread'])
                         <span class="sb-rail-dot absolute -top-1 -end-1 min-w-[16px] h-4 px-1 rounded-md text-[9px] font-bold items-center justify-center ring-2 ring-[var(--md-sys-color-surface)] bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)]">{{ $ch['unread'] > 99 ? '⁹⁹⁺' : $ch['unread'] }}</span>
@@ -200,7 +204,8 @@
             </div>
         @empty
             <div wire:key="channel-list-empty" class="contents">
-                <x-ui.empty icon="campaign" title="گروهی یافت نشد" variant="search" />
+                @php([$emptyIcon, $emptyTitle] = ['archived' => ['archive', 'گروهی در آرشیو نیست'], 'readonly' => ['podcasts', 'کانالی نیست']][$filter] ?? ['campaign', 'گروهی یافت نشد'])
+                <x-ui.empty :icon="$emptyIcon" :title="$emptyTitle" variant="search" />
             </div>
         @endforelse
 

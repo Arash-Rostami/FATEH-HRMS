@@ -4,18 +4,31 @@ namespace Tests\Feature\Services;
 
 use App\Jobs\ReconcileNudgeJob;
 use App\Livewire\Dashboard\Correspondence\Actions\MarkOpenedAction;
+use App\Livewire\Dashboard\Profile\Actions\RevokeAgentTokenAction;
 use App\Models\AiReport;
+use App\Models\Concerns\HasMenuState;
+use App\Models\EnergyTest;
+use App\Models\Event;
+use App\Models\Reminder;
+use App\Models\Profile;
+use App\Models\Project;
+use App\Models\Reservation;
+use App\Models\Task;
 use App\Models\User;
 use App\Models\Correspondence;
 use App\Models\Ticket;
+use App\Services\Reservation\EventSyncService;
 use App\Services\Menu\Indicators\CorrespondenceBadge;
 use App\Services\Menu\Indicators\ThsBadge;
 use App\Services\Menu\Indicators\UnseenAiReports;
 use App\Services\Menu\Indicators\UnseenLaunchpads;
 use App\Services\Menu\StateService;
+use Illuminate\Database\DatabaseTransactionsManager;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -66,6 +79,90 @@ class StateServiceTest extends TestCase
             '_flush' => fn () => StateService::flush(),
             'menu_rebuild' => fn () => app(StateService::class)->get(),
         ]);
+    }
+
+    public function test_one_persons_private_change_does_not_refresh_everyone(): void
+    {
+        Bus::fake();
+        $user = User::factory()->create(['status' => 'active', 'role' => 'user']);
+        $this->actingAs($user);
+        $task = Task::factory()->ownedBy($user)->withStatus('todo')->create();
+        $project = Project::factory()->create(['owner_id' => $user->id]);
+        $profile = Profile::factory()->create(['user_id' => $user->id]);
+        $reservation = Reservation::factory()->create(['user_id' => $user->id, 'status' => 'cancelled']);
+        $user->createToken('budget', ['read'], now()->addDay());
+
+        $everyone = fn (callable $write): bool => $this->bumpsGlobalVersion($write);
+
+        $result = [
+            'taskDelete' => $everyone(fn () => $task->delete()),
+            'projectRename' => $everyone(fn () => $project->update(['name' => 'renamed ' . $project->id])),
+            'profileAboutMe' => $everyone(fn () => $profile->fresh()->update(['about_me' => ['bio' => 'x']])),
+            'energyTest' => $everyone(fn () => EnergyTest::factory()->create(['user_id' => $user->id])),
+            'reservationPurge' => $everyone(fn () => app(EventSyncService::class)->purge($reservation->fresh())),
+            'overdueSweep' => $everyone(fn () => Artisan::call('tasks:sweep-overdue')),
+            'tokenRevoke' => $everyone(fn () => app(RevokeAgentTokenAction::class)->all($user)),
+        ];
+
+        $this->assertSame(array_fill_keys(array_keys($result), false), $result);
+        $this->assertTrue($everyone(fn () => $profile->fresh()->update(['position' => 'head of ' . $profile->id])));
+    }
+
+    public function test_a_host_delete_and_an_owner_change_name_everyone_whose_count_moves(): void
+    {
+        Bus::fake();
+        [$owner, $watcher, $next] = User::factory()->count(3)->create(['status' => 'active'])->all();
+        $task = Task::factory()->ownedBy($owner)->create();
+        $project = Project::factory()->create(['owner_id' => $owner->id]);
+        $task->reminders()->save(Reminder::factory()->make(['user_id' => $watcher->id]));
+        $project->reminders()->save(Reminder::factory()->make(['user_id' => $watcher->id]));
+        $event = Event::factory()->create(['user_id' => $owner->id, 'private' => true]);
+        $event->user_id = $next->id;
+
+        $this->assertContains($owner->id, $event->stateParticipants('updated'));
+        $this->assertContains($watcher->id, $task->fresh()->stateParticipants('deleted'));
+        $this->assertContains($watcher->id, $project->fresh()->stateParticipants('deleted'));
+        $this->assertNotContains($watcher->id, $project->fresh()->stateParticipants('updated'));
+    }
+
+    public function test_only_the_listed_places_may_refresh_everyone(): void
+    {
+        $flushing = collect(File::allFiles(app_path()))
+            ->filter(fn ($file) => str_ends_with($file->getFilename(), '.php') && str_contains($file->getContents(), 'StateService::flush('))
+            ->map(fn ($file) => $file->getBasename('.php'))
+            ->sort()->values()->all();
+
+        $global = collect(File::files(app_path('Models')))
+            ->filter(fn ($file) => $file->getExtension() === 'php')
+            ->map(fn ($file) => 'App\\Models\\' . $file->getBasename('.php'))
+            ->filter(fn (string $class) => in_array(HasMenuState::class, class_uses_recursive($class), true) && ! method_exists($class, 'stateParticipants'))
+            ->map(fn (string $class) => class_basename($class))
+            ->sort()->values()->all();
+
+        $this->assertSame([
+            'ActivateLaunchpadAction', 'ArchiveStaleDoneTasks', 'BackfillLegacyTaskProjects', 'CreateLaunchpadAction',
+            'CreateSuggestionAction', 'DeactivateLaunchpadAction', 'Department', 'HasLaunchpadHooks', 'HasMenuState',
+            'LaunchpadTablePresenter', 'MarkImplementationCompleteAction', 'MarkMessagesAsReadAction',
+            'SubmitDecisionAction', 'SubmitFeedbackAction', 'UpdateLaunchpadAction',
+        ], $flushing, 'a new global flush needs a reason: name the people with refreshUsersOrFlush instead');
+        $this->assertSame(['Ad', 'Feed', 'Media', 'Post', 'Suggestion'], $global, 'a new HasMenuState model must define stateParticipants');
+    }
+
+    private function bumpsGlobalVersion(callable $write): bool
+    {
+        $version = StateService::version();
+        DB::connection()->setTransactionManager(new class extends DatabaseTransactionsManager {
+            public function afterCommitCallbacksShouldBeExecuted($level)
+            {
+                return $level <= 1;
+            }
+        });
+
+        $write();
+
+        DB::connection()->setTransactionManager(app('db.transactions'));
+
+        return StateService::version() !== $version;
     }
 
     public function test_lit_peeks_the_cached_map_and_defaults_to_true_when_unknown(): void

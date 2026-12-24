@@ -62,6 +62,22 @@ class Channel extends Model
             : Project::idForChannel($this->id) !== null;
     }
 
+    public function isProjectArchived(): bool
+    {
+        return array_key_exists('project_archived_at', $this->attributes)
+            ? $this->attributes['project_archived_at'] !== null
+            : self::query()->whereKey($this->id)->projectArchived()->exists();
+    }
+
+    public function scopeProjectArchived(Builder $query, bool $archived = true): Builder
+    {
+        return $query->whereExists(
+            Project::withTrashed()->selectRaw('1')->whereColumn('projects.channel_id', 'channels.id')->whereNotNull('projects.archived_at'),
+            'and',
+            !$archived,
+        );
+    }
+
     public static function invitedUserIds(int $channelId): array
     {
         return DB::table('channel_members')
@@ -103,7 +119,8 @@ class Channel extends Model
 
     public function scopeWritableBy(Builder $query, int $userId): Builder
     {
-        return $query->whereHas('memberUsers', fn ($q) => $q->where('users.id', $userId)->whereIn('channel_members.role', ChannelAccessPolicy::POST_ROLES));
+        return $query->whereHas('memberUsers', fn ($q) => $q->where('users.id', $userId)->whereIn('channel_members.role', ChannelAccessPolicy::POST_ROLES))
+            ->projectArchived(false);
     }
 
     public function scopeWithViewerRole(Builder $query, int $userId): Builder
@@ -111,6 +128,13 @@ class Channel extends Model
         return $query->addSelect([
             'viewer_role' => ChannelMember::select('role')->whereColumn('channel_members.channel_id', 'channels.id')->where('channel_members.user_id', $userId)->limit(1),
             'project_link_id' => Project::withTrashed()->select('id')->whereColumn('projects.channel_id', 'channels.id')->limit(1),
+        ])->withProjectArchivedAt();
+    }
+
+    public function scopeWithProjectArchivedAt(Builder $query): Builder
+    {
+        return $query->addSelect([
+            'project_archived_at' => Project::withTrashed()->select('archived_at')->whereColumn('projects.channel_id', 'channels.id')->limit(1),
         ]);
     }
 

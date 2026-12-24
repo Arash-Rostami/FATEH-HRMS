@@ -2,6 +2,7 @@
 
 namespace App\View\Composers;
 
+use App\Models\User;
 use Illuminate\View\View;
 
 class NavUnreadComposer
@@ -10,6 +11,11 @@ class NavUnreadComposer
     {
         $user = auth()->user();
 
-        $view->with('navHasUnread', $user ? $user->unreadNotifications()->exists() : false);
+        $view->with('navHasUnread', $user ? self::hasUnread($user) : false);
+    }
+
+    private static function hasUnread(User $user): bool
+    {
+        return once(fn () => $user->unreadNotifications()->exists());
     }
 }

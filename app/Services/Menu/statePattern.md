@@ -4,10 +4,16 @@
 
 - Three signals. Do not add a fourth. Badge, bell nudge, and edge toast do not share rows.
 - A new indicator follows "Adding a new indicator". Do not invent a cache key.
+- One person's private change never calls the global `flush()`: name the people (`stateParticipants()` or `refreshUsersOrFlush()`). `StateServiceTest` lists the only places allowed to.
 - A bulk write that changes a badge calls `StateService::flush()` itself. The model event will not.
 - Open only the Signal heading, or the one indicator, that you are changing.
+- A view or open counter is bumped without touching `updated_at` and names only the viewer in `stateParticipants()`.
 
 ## Story
+
+- 2026-12-24 (final review): deleting or restoring a `Task` or `Project` also names everyone with a reminder on it (their reminder count depends on the host), and an `Event` owner change names the previous owner.
+
+- 2026-12-24 (app-wide targeting; where an older sentence below says these flush globally, this wins): `Project` names old and new owner; `Profile` names only its own user unless `birthdate`, `start_date`, `department_id`, `position`, `employment_status` or `user_id` changed; `EnergyTest` its own user; `Task` deletes are targeted too. `Event` includes `created` (owner only). Media first play, Launchpad and AI Report open and share, letter steps and agent-token revoke call `refreshUsersOrFlush()` (an empty list refreshes nobody). The reservation purge, `tasks:sweep-overdue` and `suggestions:auto-resolve-stale` flush nothing: the 10-minute state TTL covers them. `statStamp` reads `Event::PUBLIC_VERSION_KEY` (bumped only for public events) instead of the `Event` model version.
 
 The single reference for the **entire** menu notification mechanism: three coexisting signals.
 Signals 1 and 2 share one storage (Filament's `notifications` table) but never touch each other;
@@ -373,7 +379,7 @@ rebuild source, so raise the backstop after the first week shows no reported ref
 ### Where the dot renders (surfaces)
 
 `$menuState` (the `get()` bool map) is injected by **one** `View::composer` array in
-`ViewServiceProvider` into four views — `components.dashboard.modal.menu`,
+`ViewServiceProvider` into three views (not `modal.menu`: the lazy body computes no badges) —
 `components.dashboard.navbars.right`, `components.dashboard.navbars.bottom`,
 `components.dashboard.navbars.top` (added 2026-09-10 so the hamburger menu's own `x-data="menu(...)"`
 call can pass `menuState` into the Alpine factory as an option, for the pagination-dot notification
@@ -528,7 +534,7 @@ try { Cache::lock("nudge:k{key}:i{itemId}", 10)->block(3, function () {
 }); } catch (LockTimeoutException) { … }
 ```
 
-**Bulk insert bypasses Eloquent (2026-09-23 fix — was a per-recipient `create()` in a loop).** The genuinely-new rows for a broadcast trigger (`Post`/`Feed`/`Photo`/`Report`/`Ad` → `User::visibleOnBoard()`, i.e. every current employee) are now accumulated into one array and written with a single `DatabaseNotification::insert($newRows)` after the loop, mirroring the same pattern `BadgeSyncService::syncBatch()` already uses for this same table (see that section above) — `id` (`Str::uuid()`), `notifiable_type`/`notifiable_id`, `json_encode($data)`, and timestamps are all set manually since raw `insert()` fires no Eloquent events/casts. **This is why the manual `ModelCacheVersion::bump(DatabaseNotification::class)` line is required and NOT optional**: `UnreadNotifications.php`'s per-user badge count (`unread_menu_groups:{userId}`, Tier V versioned on `DatabaseNotification`, see `modelPattern.md`) is normally invalidated by the `saved` model event that a real `create()` fires — a raw `insert()` skips that event entirely, so without the explicit `bump()` every recipient's unread badge would sit stale for the full 15-minute TTL after a broadcast nudge. The existing-row update path (`$existing->update(['data' => $data])`) is untouched and still fires normal Eloquent events. `EdgeService::reconcile()` got the identical create-in-loop → bulk-insert treatment for its own genuinely-new rows, but needs **no** version bump — no cache anywhere is keyed on `Edge` (verified 2026-09-23; `Edge::forUser()` reads live, uncached).
+**Bulk insert bypasses Eloquent (2026-09-23 fix — was a per-recipient `create()` in a loop).** The genuinely-new rows for a broadcast trigger (`Post`/`Feed`/`Photo`/`Report`/`Ad` → `User::visibleOnBoard()`, i.e. every current employee) are now accumulated into one array and written with a single `DatabaseNotification::insert($newRows)` after the loop, mirroring the same pattern `BadgeSyncService::syncBatch()` already uses for this same table (see that section above) — `id` (`Str::uuid()`), `notifiable_type`/`notifiable_id`, `json_encode($data)`, and timestamps are all set manually since raw `insert()` fires no Eloquent events/casts. (2026-12-24: the bell no longer keeps a cached count, so the bump described next has no reader.) **This is why the manual `ModelCacheVersion::bump(DatabaseNotification::class)` line is required and NOT optional**: `UnreadNotifications.php`'s per-user badge count (`unread_menu_groups:{userId}`, Tier V versioned on `DatabaseNotification`, see `modelPattern.md`) is normally invalidated by the `saved` model event that a real `create()` fires — a raw `insert()` skips that event entirely, so without the explicit `bump()` every recipient's unread badge would sit stale for the full 15-minute TTL after a broadcast nudge. The existing-row update path (`$existing->update(['data' => $data])`) is untouched and still fires normal Eloquent events. `EdgeService::reconcile()` got the identical create-in-loop → bulk-insert treatment for its own genuinely-new rows, but needs **no** version bump — no cache anywhere is keyed on `Edge` (verified 2026-09-23; `Edge::forUser()` reads live, uncached).
 
 Design choices:
 
@@ -828,6 +834,14 @@ public static function bootHasMenuState(): void
 - `Reminder` names only its owner in `stateParticipants()`; `Reminder::complete()` writes through the
   query builder (no event), so it calls `StateService::refreshUsersOrFlush()` after commit itself. The
   Home stamp therefore carries no company-wide `Reminder` version.
+- **`Task` (2026-12-24):** a non-ticket task is targeted on `created` and `updated` (current and previous creator and
+  assignee, collaborators, current and previous project owner); `deleted`, `restored` and `forceDeleted` are targeted the same way.
+  `TaskDetail`'s saved hook refreshes old and new collaborators itself, because `Task::created` fires before the detail
+  row exists and a collaborator-only edit fires no `Task` event. The bulk task actions have no flush of their own.
+- **DMS reads (2026-12-24):** `Read::stateParticipants()` names the reader. `DMS::stateParticipants()` names the
+  signed-in user only for an `updated` that changed just `combined_read_count`, else `[]` (global). `ConfirmReadAction`
+  bumps that counter with `increment` inside `DMS::withoutTimestamps()`: a quiet write would silence admin notify
+  rules on the counter, and a timestamped one would move `updated_at` on every open.
 - **Participant override (2026-12-21, hardened 2026-12-22):** a model that defines
   `stateParticipants($event)` (`Ticket` since 2026-12-24, see «`ThsBadge` + `ThsNudge`»; `Message` — `created` returns the current ids only;
   any other event also returns the raw originals, or `[]` when those originals were not loaded,
@@ -843,7 +857,7 @@ public static function bootHasMenuState(): void
   per-user state cache TTL drops from 2 h to 10 min as the missed-participant backstop). An empty
   id set falls back to the global `flush()`; invalidation errors are reported, never raised.
 - **Opt-out const** `MENU_STATE_EVENTS` narrows the set:
-  - `Event` → `['updated','deleted']` — a brand-new event has no shares, so `created` would fire a
+  - `Event` → `['created','updated','deleted']` since 2026-12-24 (`created` names the owner without a query). The older reason for leaving it out: a brand-new event has no shares, so `created` would fire a
     global version bump on every personal/private unshared event creation (thundering-herd).
   - `EventShare` → `['created','deleted']` — shares are never `updated`. (The user-panel
     `ShareEventAction` writes shares with bulk `insertOrIgnore` which bypasses model events and calls
@@ -1181,6 +1195,9 @@ id):
   CREATE a nudge for the newly-pending recipient. `title`/`body` embed the doc's type label via the
   Filament lang strings (`__('resources/dms/strings.type.systematic')` / `non_systematic` →
   «اسناد»/«سوابق») and flavor: `requiresSignFor` → «نیازمند تأیید», else «نیازمند مطالعه».
+  Since 2026-12-24 the triggers skip a re-open (`read_count` above 1, and the counter-only `DMS` update), so someone who
+  joins the audience later gets the bell only after another user's first confirm or read, or an admin edit. The
+  `exists` guard keeps deletes reconciling.
   `refresh = true` so signing rewrites the same row from «نیازمند تأیید» to «نیازمند مطالعه» (the
   row persists across the sign→read transition rather than being recreated).
   `badgeSuppressesCreate = false` — opted OUT, like `SharedEventsNudge`/`ContactNudge`, because the

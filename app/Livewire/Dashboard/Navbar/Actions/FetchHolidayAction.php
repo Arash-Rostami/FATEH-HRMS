@@ -8,9 +8,13 @@ use Morilog\Jalali\Jalalian;
 
 class FetchHolidayAction
 {
-    private const HOLIDAYS = [
+    private const GREGORIAN_HOLIDAYS = [
+        'scene-christmas' => [[12, 24], [12, 25], [12, 26], [12, 27]],
+        'scene-newyear' => [[1, 1]],
+    ];
+
+    private const JALALI_HOLIDAYS = [
         'scene-yalda' => [[9, 30]],
-        'scene-christmas' => [[10, 3], [10, 4], [10, 5], [10, 6]],
         'scene-nowruz' => [[12, 25], [12, 26], [12, 27], [12, 28], [12, 29], [12, 30], [1, 1], [1, 2], [1, 3], [1, 4]],
         'scene-valentine' => [[11, 25]],
     ];
@@ -19,33 +23,37 @@ class FetchHolidayAction
     {
         return ModelCacheVersion::rememberGlobal(
             'header-scene.occasion',
-            fn () => $this->resolve(),
+            $this->resolve(...),
             now()->endOfDay(),
         );
     }
 
     private function resolve(): string
     {
-        $jalali = Jalalian::now();
-        $today = [$jalali->getMonth(), $jalali->getDay()];
+        $now = now();
+        $jalali = Jalalian::fromCarbon($now);
 
-        foreach (self::HOLIDAYS as $scene => $days) {
-            if (in_array($today, $days, true)) {
+        return $this->find(self::GREGORIAN_HOLIDAYS, $now->month, $now->day)
+            ?? $this->find(self::JALALI_HOLIDAYS, $jalali->getMonth(), $jalali->getDay())
+            ?? ($this->isEasterWeekend($now) ? 'scene-easter' : '');
+    }
+
+    private function find(array $holidays, int $month, int $day): ?string
+    {
+        foreach ($holidays as $scene => $dates) {
+            if (in_array([$month, $day], $dates, true)) {
                 return $scene;
             }
         }
 
-        return $this->isEasterWeekend() ? 'scene-easter' : '';
+        return null;
     }
 
-    private function isEasterWeekend(): bool
+    private function isEasterWeekend(Carbon $now): bool
     {
-        $easter = $this->easter(now()->year);
+        $easter = $this->easter($now->year);
 
-        return now()->between(
-            $easter->copy()->subDay()->startOfDay(),
-            $easter->copy()->endOfDay(),
-        );
+        return $now->isSameDay($easter) || $now->isSameDay($easter->subDay());
     }
 
     private function easter(int $year): Carbon

@@ -324,7 +324,7 @@ class ProjectPresenter
 
         return [
             ['id' => 'workflow', 'icon' => 'conversion_path', 'label' => 'چرخهٔ کاری'],
-            ['id' => 'activity', 'icon' => 'timeline', 'label' => 'فعالیت‌ها و نظرات', 'description' => 'رویدادهای سیستمی وظایف به‌همراه نظرات باز؛ قابل مشاهده و مشارکت برای همهٔ اعضای پروژه', 'unread' => $unread('activity')],
+            ['id' => 'activity', 'icon' => 'timeline', 'label' => 'فعالیت‌ها و نظرات', 'description' => 'رویدادهای وظایف و نظرها؛ همهٔ اعضا می‌بینند و واکنش می‌دهند، نظر تازه را مالک پروژه ثبت می‌کند', 'unread' => $unread('activity')],
             ['id' => 'teamChat', 'icon' => 'forum', 'label' => 'چت زندهٔ تیم', 'description' => 'برای هماهنگی، به همهٔ اعضای پروژه پیام بفرستید', 'unread' => $unread('teamChat')],
             ['id' => 'projectCalendar', 'icon' => 'calendar_month', 'label' => 'تقویم', 'unread' => $unread('projectCalendar')],
             ['id' => 'kanban', 'icon' => 'view_kanban', 'label' => 'برد وظایف', 'unread' => $unread('kanban')],

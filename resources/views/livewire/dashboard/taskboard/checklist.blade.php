@@ -259,14 +259,15 @@
                 model="form.collaborators"
                 server
                 bulk
-                :candidates="$this->userPickerResults['candidates']"
-                :hasMore="$this->userPickerResults['hasMore']"
+                :candidates="$people['candidates']"
+                :hasMore="$people['hasMore']"
                 :deptOptions="$departmentOptions"
                 nameKey="full_name"
                 height="max-h-40"
                 :disabled="$isReadOnly"
                 :emptyTitle="$userSearch !== '' || $userDept !== '' ? 'کاربری با این جست‌وجو یافت نشد.' : 'کاربر فعال دیگری برای افزودن وجود ندارد.'"
             />
+            @error('form.collaborators*') <p wire:key="taskboard-collaborators-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $message }}</p> @enderror
             <p class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 mt-1">همکاران می‌توانند وظیفه را ببینند، پیام بدهند و متن یا وضعیت کار را تغییر دهند. انتخاب همکار، مسئول انجام را عوض نمی‌کند.</p>
             @if($this->formProject)
                 <p wire:key="taskboard-collaborators-roster-hint" class="text-[11px] text-[var(--md-sys-color-on-surface-variant)] px-1 mt-1">فقط اعضای پروژه نمایش داده می‌شوند.</p>

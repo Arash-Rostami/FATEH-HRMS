@@ -3,7 +3,6 @@
 namespace App\Livewire\Dashboard\TaskBoard\Actions;
 
 use App\Models\Task;
-use App\Services\Menu\StateService;
 use App\Support\TaskAccessPolicy;
 use Illuminate\Support\Facades\DB;
 
@@ -29,8 +28,6 @@ class BulkAssignTasksAction
                 $task->update(['assigned_to' => $userId]);
             }
         });
-
-        DB::afterCommit(fn() => StateService::flush());
 
         return $tasks->count();
     }

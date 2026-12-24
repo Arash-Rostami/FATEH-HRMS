@@ -79,7 +79,7 @@ class ChatController extends Controller
                 throw $e;
             }
 
-            return $this->fail('forbidden', 'شما عضو این گروه نیستید.', 403);
+            return $this->fail('forbidden', 'امکان ارسال پیام در این گروه را ندارید.', 403);
         }
 
         return $this->reply([

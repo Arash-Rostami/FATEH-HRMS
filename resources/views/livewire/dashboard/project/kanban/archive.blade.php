@@ -10,7 +10,7 @@
             <p class="font-bold mb-1">{{ convertToPersian($this->archivedCount) }} وظیفهٔ آرشیو‌شده</p>
             <p>وظایف انجام‌شده و تأییدشدهٔ این پروژه که مدتی از تأییدشان گذشته، خودکار شبانه آرشیو و از این برد پنهان می‌شوند — چیزی حذف نمی‌شود. فقط ایجادکنندهٔ هر وظیفه می‌تواند آن را از آرشیو خارج کند</p>
             @if($this->archivedCount > 0)
-                <x-ui.buttons.form variant="tonal" size="sm" icon="unarchive" class="mt-2" @click="$dispatch('open-modal', { name: 'kanban-archive-{{ $activeProjectId }}' })">مشاهده و بازگردانی</x-ui.buttons.form>
+                <x-ui.buttons.form variant="tonal" size="sm" icon="unarchive" class="mt-2" @click="$dispatch('open-modal', { name: 'kanban-archive-{{ $activeProjectId }}' }); $wire.$set('showArchive', true)">مشاهده و بازگردانی</x-ui.buttons.form>
             @endif
         </div>
     </x-slot:body>
@@ -18,7 +18,7 @@
 
 <x-ui.modals.dialog name="kanban-archive-{{ $activeProjectId }}" title="وظایف آرشیوشده">
     <div class="max-h-80 overflow-y-auto custom-scrollbar divide-y divide-[var(--md-sys-color-outline-variant)]/30">
-        @forelse($this->archivedTasks as $item)
+        @forelse($showArchive ? $this->archivedTasks : [] as $item)
             <div wire:key="kanban-archive-{{ $item['id'] }}" class="flex items-center justify-between gap-2 py-2.5 text-xs">
                 <div class="min-w-0">
                     <p class="truncate font-medium text-[var(--md-sys-color-on-surface)]" dir="auto">{{ $item['title'] }}</p>
@@ -29,9 +29,15 @@
                 @endif
             </div>
         @empty
-            <div wire:key="kanban-archive-empty" class="contents">
-                <x-ui.empty icon="archive" title="وظیفه‌ای آرشیو نشده است" variant="list"/>
-            </div>
+            @if($showArchive)
+                <div wire:key="kanban-archive-empty" class="contents">
+                    <x-ui.empty icon="archive" title="وظیفه‌ای آرشیو نشده است" variant="list"/>
+                </div>
+            @else
+                <div wire:key="kanban-archive-loading" class="contents">
+                    <x-ui.loaders.skeleton.bar height="h-24"/>
+                </div>
+            @endif
         @endforelse
     </div>
 </x-ui.modals.dialog>

@@ -65,7 +65,7 @@ class ShareReportAction
         $report->recipients = $merged;
 
         if ($added !== [] || $removed !== []) {
-            StateService::flush();
+            StateService::refreshUsersOrFlush([...$added, ...$removed]);
             dispatch(new ReconcileNudgeJob('ai-report-controller:nudge', AiReport::class, $report->id));
         }
 

@@ -71,10 +71,9 @@
                         <x-ui.buttons.icon-toggle state="pinEditMode" icon="push_pin" title="تنظیم سنجاق‌ها" class="!flex"/>
                         <x-ui.buttons.icon-toggle state="$store.focus.declutter" action="toggleDeclutter()" icon="unfold_less" icon-class="rotate-90" title="حالت خلوت" class="!flex"/>
                         <x-ui.buttons.icon-toggle state="$store.focus.active" action="$dispatch('set-focus', { on: !$store.focus.active }); closeMenu()" icon="self_improvement" title="حالت تمرکز" class="!flex"/>                        <div class="w-px h-6 bg-[var(--md-sys-color-outline-variant)]/50"></div>
-                        <button type="button" @click="document.querySelector('[wire\\:click=logout]')?.click()" title="خروج" aria-label="خروج"
-                                class="w-10 h-10 p-0 rounded-xl flex items-center justify-center cursor-pointer text-[var(--md-sys-color-error)] hover:bg-[var(--md-sys-color-error-container)]/20">
-                            <span class="material-symbols-rounded text-xl">logout</span>
-                        </button>
+                        <x-ui.buttons.form variant="none" size="icon" icon="logout" title="خروج" aria-label="خروج"
+                                           x-on:click="document.querySelector('[wire\\\\:click=logout]')?.click()"
+                                           class="cursor-pointer text-[var(--md-sys-color-error)] hover:bg-[var(--md-sys-color-error-container)]/20"/>
                     </div>
                 </div>
             </div>
@@ -111,7 +110,7 @@
                            @click="item.disabled || $store.menuBadges.set(item.id, false); openInPlace(item, $event)"
                            class="flex items-center gap-3 py-2.5 border-b border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)] active:bg-[var(--md-sys-color-surface-container)] transition-colors"
                            :class="item.disabled ? 'opacity-40' : ''">
-                            <span class="relative w-9 h-9 shrink-0 rounded-full flex items-center justify-center bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-on-surface-variant)]">
+                            <span class="relative w-9 h-9 shrink-0 rounded-xl flex items-center justify-center bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-on-surface-variant)]">
                                 <span class="material-symbols-rounded text-[20px]" x-text="item.icon"></span>
                                 <template x-if="item.hasNotification"><x-ui.notification-badge/></template>
                             </span>
@@ -130,10 +129,12 @@
                     </template>
                 </div>
 
-                <p x-show="search.trim() !== '' && !railTabs.some(t => railMatches(t)) && !allVisibleItems.length" x-cloak
-                   class="py-10 text-center text-[13px] text-[var(--md-sys-color-on-surface-variant)]">نتیجه‌ای یافت نشد</p>
-                <p x-show="showRecentOnly && search.trim() === '' && !allVisibleItems.length" x-cloak
-                   class="py-10 text-center text-[13px] text-[var(--md-sys-color-on-surface-variant)]">هنوز بخشی باز نکرده‌اید.</p>
+                <div x-show="search.trim() !== '' && !railTabs.some(t => railMatches(t)) && !allVisibleItems.length" x-cloak>
+                    <x-ui.empty icon="search_off" title="نتیجه‌ای یافت نشد"/>
+                </div>
+                <div x-show="showRecentOnly && search.trim() === '' && !allVisibleItems.length" x-cloak>
+                    <x-ui.empty icon="history_toggle_off" title="هنوز بخشی باز نکرده‌اید."/>
+                </div>
             </div>
         </div>
     </div>

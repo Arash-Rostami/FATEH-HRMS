@@ -53,7 +53,7 @@
 
             <label class="text-sm font-bold text-[var(--md-sys-color-on-surface)] mb-2 block">اعضا</label>
 
-            <x-dashboard.member-picker wire:key="project-form-members-candidates" model="projectForm.memberIds" :candidates="$this->memberCandidates" height="h-72" bulk :dept-options="$this->deptOptions"/>
+            <x-dashboard.member-picker wire:key="project-form-members-candidates" model="projectForm.memberIds" :candidates="$isFormOpen ? $this->memberCandidates : []" height="h-72" bulk :dept-options="$this->deptOptions"/>
             @error('projectForm.memberIds') <p class="{{ $errorClass }}">{{ $message }}</p> @enderror
             @unless($isEditing)
                 <p wire:key="project-form-members-hint" class="max-md:hidden text-[11px] leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">شما مدیر پروژه هستید و خودکار عضو گفتگوی پروژه می‌شوید</p>
@@ -62,7 +62,7 @@
             @if($isEditing)
                 <div wire:key="project-form-owner" class="space-y-2">
                     <label class="text-sm font-bold text-[var(--md-sys-color-on-surface)] mb-2 block">مالک پروژه</label>
-                    <x-dashboard.member-picker model="projectForm.ownerId" mode="single" :candidates="$this->ownerCandidates" :search="false" height="h-40"/>
+                    <x-dashboard.member-picker model="projectForm.ownerId" mode="single" :candidates="$isFormOpen ? $this->ownerCandidates : []" :search="false" height="h-40"/>
                     @error('projectForm.ownerId') <p class="{{ $errorClass }}">{{ $message }}</p> @enderror
                     <p class="max-md:hidden text-[11px] leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">با ذخیره، مدیریت پروژه به این فرد منتقل می‌شود و شما عضو پروژه می‌مانید. مالک تازه باید از اعضای فعال پروژه باشد</p>
                 </div>

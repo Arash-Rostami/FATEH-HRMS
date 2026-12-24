@@ -55,6 +55,13 @@
     <x-ui.modals.confirmation/>
     <x-ui.modals.toast/>
     <div x-data="fancyboxHost" class="hidden"></div>
+    @auth
+        @unless(tenantOff('reminder'))
+            <div class="hidden">
+                <livewire:dashboard.reminder.main wire:key="reminder-embed"/>
+            </div>
+        @endunless
+    @endauth
 @endif
 
 @filamentScripts

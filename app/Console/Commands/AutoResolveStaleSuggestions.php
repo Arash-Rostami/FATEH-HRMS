@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Models\Review;
 use App\Models\Suggestion;
-use App\Services\Menu\StateService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -27,8 +26,6 @@ class AutoResolveStaleSuggestions extends Command
             ->where('updated_at', '<=', $cutoff)
             ->with('reviews')
             ->eachById(fn (Suggestion $suggestion) => $this->fillAndSync($suggestion, (array) $suggestion->departments));
-
-        StateService::flush();
     }
 
     private function fillAndSync(Suggestion $suggestion, array $depts): void

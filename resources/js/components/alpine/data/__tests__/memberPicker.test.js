@@ -39,6 +39,13 @@ describe('normalize', () => {
     })
 })
 
+describe('normalize digits', () => {
+    test('Persian and Arabic digits match Latin ones', () => {
+        expect(normalize('۱۴۰۵')).toBe('1405')
+        expect(normalize('١٤٠٥')).toBe('1405')
+    })
+})
+
 describe('memberPicker filtering', () => {
     test('shows every row initially and counts them', () => {
         const { picker } = mount()

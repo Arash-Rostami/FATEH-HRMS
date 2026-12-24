@@ -10,6 +10,7 @@ use App\Models\Task;
 use App\Models\Workflow;
 use App\Services\Cache\ModelCacheVersion;
 use App\Services\ProjectTask\TaskMetrics;
+use App\Traits\Livewire\GuardsProjectAccess;
 use App\Values\CalendarRange;
 use Carbon\Carbon;
 use Illuminate\View\View;
@@ -22,6 +23,8 @@ use Morilog\Jalali\Jalalian;
 #[Defer]
 class Calendar extends Component
 {
+    use GuardsProjectAccess;
+
     private const MARKER_ORDER = ['cycle-start' => 0, 'start' => 1, 'change' => 2, 'completed' => 3, 'deadline' => 4, 'cycle-end' => 5];
 
     #[Locked]

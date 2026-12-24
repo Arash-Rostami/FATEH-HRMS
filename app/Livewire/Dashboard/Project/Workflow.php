@@ -19,6 +19,7 @@ use App\Models\Workflow as WorkflowModel;
 use App\Support\ProjectAccessPolicy;
 use App\Traits\Livewire\AnnouncesInvalidForm;
 use App\Traits\Livewire\BulkSelectsPeople;
+use App\Traits\Livewire\GuardsProjectAccess;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -32,6 +33,7 @@ class Workflow extends Component
 {
     use AnnouncesInvalidForm;
     use BulkSelectsPeople;
+    use GuardsProjectAccess;
 
     #[Locked]
     public ?int $activeProjectId = null;

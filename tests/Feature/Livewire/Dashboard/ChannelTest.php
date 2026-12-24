@@ -3651,13 +3651,57 @@ class ChannelTest extends TestCase
         $this->assertTrue($presenter->headerState($channel, $header, [], [])['canLeave']);
 
         $this->actingAs($owner);
-        $this->assertSame(['post' => true, 'manageMembers' => true, 'changeType' => true, 'manageAdmins' => true, 'setKey' => true, 'delete' => true, 'leave' => false], $can());
+        $this->assertSame(['archived' => false, 'post' => true, 'manageMembers' => true, 'changeType' => true, 'manageAdmins' => true, 'setKey' => true, 'delete' => true, 'leave' => false], $can());
 
         $this->actingAs($admin);
-        $this->assertSame(['post' => true, 'manageMembers' => true, 'changeType' => true, 'manageAdmins' => false, 'setKey' => false, 'delete' => false, 'leave' => true], $can());
+        $this->assertSame(['archived' => false, 'post' => true, 'manageMembers' => true, 'changeType' => true, 'manageAdmins' => false, 'setKey' => false, 'delete' => false, 'leave' => true], $can());
 
         $this->actingAs($member);
-        $this->assertSame(['post' => true, 'manageMembers' => false, 'changeType' => false, 'manageAdmins' => false, 'setKey' => false, 'delete' => false, 'leave' => true], $can());
+        $this->assertSame(['archived' => false, 'post' => true, 'manageMembers' => false, 'changeType' => false, 'manageAdmins' => false, 'setKey' => false, 'delete' => false, 'leave' => true], $can());
+    }
+
+    public function test_the_read_only_chip_narrows_to_viewer_rooms_that_stay_in_the_main_list(): void
+    {
+        [$owner, $reader] = $this->activeUsers(2);
+        $readOnly = $this->channelWithMembers($owner, [$reader]);
+        $writable = $this->channelWithMembers($owner, [$reader]);
+        $readOnly->memberUsers()->updateExistingPivot($reader->id, ['role' => ChannelRole::Viewer->value]);
+        $component = Livewire::actingAs($reader)->test(Main::class);
+        $ids = fn(string $filter) => array_column($component->call('setFilter', $filter)->instance()->channels(), 'id');
+
+        $this->assertSame([$readOnly->id], $ids('readonly'));
+        $this->assertSame(['readonly'], array_column($component->instance()->channels(), 'kind'));
+        $this->assertEqualsCanonicalizing([$readOnly->id, $writable->id], $ids('all'));
+        $component->call('setFilter', 'archived')->instance()->renderIsland('sidebar');
+        $this->assertStringContainsString('گروهی در آرشیو نیست', implode('', $component->instance()->getRenderedIslandFragments()));
+    }
+
+    public function test_an_archived_projects_channel_is_read_only_and_listed_under_the_archive_until_restored(): void
+    {
+        [$owner, $member] = $this->activeUsers(2);
+        $channel = $this->channelWithMembers($owner, [$member]);
+        $project = Project::factory()->create(['owner_id' => $owner->id, 'departments' => [], 'channel_id' => $channel->id]);
+        $old = ChannelMessage::create(['channel_id' => $channel->id, 'sender_id' => $member->id, 'body' => 'before']);
+        $seen = PollDigestService::version("ch:tv:{$channel->id}");
+        $project->update(['archived_at' => now()]);
+        $this->assertNotSame($seen, PollDigestService::version("ch:tv:{$channel->id}"));
+        $listed = fn(string $filter) => in_array($channel->id, array_column(
+            Livewire::actingAs($member)->test(Main::class)->call('setFilter', $filter)->instance()->channels(), 'id'), true);
+
+        $this->assertFalse($listed('all'));
+        $this->assertTrue($listed('archived'));
+        $this->assertFalse(ChannelAccessPolicy::abilities($channel->fresh(), $member)['post']);
+        $this->assertFalse(Channel::writableBy($member->id)->whereKey($channel->id)->exists());
+        $this->assertFalse(ChannelMessage::query()->writableBy($member->id)->whereKey($old->id)->exists());
+        $this->actingAs($member);
+        $this->assertThrows(fn() => app(SendChannelMessageAction::class)->create($member->id, $channel->id, 'late', null));
+        Livewire::actingAs($member)->test(Main::class)->call('selectChannel', $channel->id)
+            ->assertSee('پروژهٔ این گروه در آرشیو است')->assertSee('before');
+
+        $project->update(['archived_at' => null]);
+        $this->assertTrue($listed('all'));
+        $this->assertFalse($listed('archived'));
+        $this->assertTrue(Channel::writableBy($member->id)->whereKey($channel->id)->exists());
     }
 
     public function test_a_viewer_reads_but_cannot_react_pin_or_post_and_the_member_save_silences_and_restores_only_changed_members(): void

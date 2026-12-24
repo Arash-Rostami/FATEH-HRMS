@@ -298,6 +298,14 @@ describe('playerMixin — playEpisode', () => {
         expect(p.playing).toBe(true)
     })
 
+    test('a reused audio element takes the current mute state', () => {
+        const p = makePlayer()
+        p.playEpisode(1, 0)
+        sharedElement().muted = true
+        p.playEpisode(1, 1)
+        expect(sharedElement().muted).toBe(false)
+    })
+
     test('a locked episode never starts playback', () => {
         const p = makePlayer()
         p.playEpisode(1, 2)

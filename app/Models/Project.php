@@ -70,6 +70,15 @@ class Project extends Model
         return filled($departmentCode) && in_array($departmentCode, $this->departments ?? [], true);
     }
 
+    public function stateParticipants(?string $event = null): array
+    {
+        return [
+            $this->owner_id,
+            $this->getOriginal('owner_id'),
+            ...($event === 'deleted' || $this->wasChanged('deleted_at') ? $this->reminders()->pluck('user_id')->all() : []),
+        ];
+    }
+
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');

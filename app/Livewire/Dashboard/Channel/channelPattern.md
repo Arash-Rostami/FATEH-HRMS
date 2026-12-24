@@ -4,6 +4,7 @@
 
 - Who may post, manage, or leave is `ChannelAccessPolicy`. The Action re-checks it. The view only displays it.
 - A project-linked channel cannot be deleted or made open by hand.
+- An archived project's channel is read-only. A new write path goes through `Channel::writableBy` or `abilities()['post']`; never check the role alone.
 - Island rules live in `livewirePattern.md`. Do not copy them here and then drift.
 - Open the heading below only for the channel rule you are changing.
 
@@ -14,6 +15,10 @@ Slack/Telegram-style **one-to-many broadcast channels**, fully isolated from the
 This doc is the **single source of truth** for every file, contract, rule, and gotcha in the module. Read it before touching anything channel-related. The canonical **general** rules for `@island` scope/memoization, the `syncAttachments` upload-bridge, and the `lastIdForChannel` null-guard live in `app/Livewire/livewirePattern.md`; this doc covers the Channels-specific architecture, contracts, and the action-extraction / perf patterns specific to this module (with the concrete island instance retained in §3.1 as the lesson that motivated those general rules).
 
 ---
+
+## Archived project channels (2026-12-24)
+
+`scopeProjectArchived` is the one test. `writableBy` applies it (send, edit, delete, react, pin, forward, AI rewrite), `withViewerRole` loads `project_archived_at` so `abilities()` costs no query, and the list's «همه» chip passes `active` to `FetchChannelsAction` (the MCP list tool still gets every channel). «خوانده‌نشده» keeps archived channels so an unread badge always has a row. The «کانال» chip (`readonly`) only narrows the list to rooms where the viewer is a non-owner `viewer`; it is not a channel type and those rooms stay in «همه». List rows carry `kind` (`archived`, `readonly`, null) from columns in the same list query; the presenter picks the avatar icon.
 
 ## Persian wording (2026-11-20)
 
@@ -286,7 +291,7 @@ public EditChannelMessageForm $edit;           // edit form
 public CreateChannelForm $create;              // create form
 #[Locked] public ?int $activeChannelId = null; // selected channel (Locked = client can't tamper)
 public string $search = '';                    // sidebar search
-public string $filter = 'all';                 // 'all' | 'unread'
+public string $filter = 'all';                 // 'all' | 'unread' | 'readonly' | 'archived'
 public bool $browseMode = false;               // show joinable list in main pane
 public bool $createMode = false;               // show create form in main pane
 public bool $mobileShowChat = false;           // mobile: main pane visible

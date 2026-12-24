@@ -5,6 +5,8 @@ namespace App\Models\Concerns\Hooks;
 use App\Livewire\Dashboard\Project\Actions\CancelWorkflowAction;
 use App\Models\User;
 use App\Models\Workflow;
+use App\Services\Messaging\PollDigestService;
+use App\Services\ProjectTask\ProjectHeartbeat;
 use App\Support\TaskAccessPolicy;
 use Illuminate\Validation\ValidationException;
 
@@ -50,6 +52,11 @@ trait HasProjectHooks
         $project->releaseRemovedMembersIfNeeded();
         $project->approveDoneTasksIfApprovalDisabled();
         $project->syncTaskDetailProjectName();
+
+        if ($project->wasChanged('archived_at') && $project->channel_id) {
+            PollDigestService::bump("ch:tv:{$project->channel_id}");
+            ProjectHeartbeat::bump($project->id, 'chat');
+        }
     }
 
     private static function cancelWorkflowsOnDeleting(self $project)

@@ -39,4 +39,7 @@
     @foreach($presenter->figures() as $class => $src)
         <img class="{{ $class }}" loading="lazy" src="{{ $src }}" alt="">
     @endforeach
+    @if($year = $presenter->newYear())
+        <b class="scene-newyear-text" dir="ltr"><small>Happy New Year</small><i>{{ $year }}</i></b>
+    @endif
 </div>

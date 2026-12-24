@@ -114,6 +114,110 @@ class ProjectTest extends TestCase
         return [$owner, $project];
     }
 
+    public function test_query_budget_per_project_action_stays_at_the_recorded_ceiling(): void
+    {
+        Queue::fake();
+        $member = User::factory()->create(['status' => 'active']);
+        [$owner, $project] = $this->ownerWithProject([$member->id]);
+        $task = Task::factory()->ownedBy($owner)->withStatus('todo')->create(['project_id' => $project->id]);
+        Task::factory()->ownedBy($owner)->withStatus('todo')->create(['project_id' => $project->id]);
+        $this->actingAs($owner);
+        $main = $kanban = $report = $activity = null;
+
+        $this->assertQueryBudget(
+            [
+                'mainMount' => 9, 'selectProject' => 21, 'openCreate' => 11, 'openTask' => 18, 'switchTab' => 16,
+                'kanbanMount' => 18, 'kanbanDrag' => 26, 'reportMount' => 15, 'reportMore' => 9,
+                'activityMount' => 10, 'postComment' => 20, 'calendarMount' => 7, 'workflowMount' => 8,
+            ],
+            [
+                'mainMount' => function () use (&$main) { $main = Livewire::test(Main::class); },
+                'selectProject' => function () use (&$main, $project) { $main->call('selectProject', $project->id); },
+                'openCreate' => function () use (&$main) { $main->call('openCreateModal'); },
+                'openTask' => function () use (&$main, $task) { $main->call('openProjectTask', $task->id); },
+                'switchTab' => function () use (&$main) { $main->call('switchTab', 'report'); },
+                '_eagerKanban' => fn () => Livewire::withoutLazyLoading(),
+                'kanbanMount' => function () use (&$kanban, $project) { $kanban = Livewire::test(Kanban::class, ['activeProjectId' => $project->id]); },
+                'kanbanDrag' => function () use (&$kanban, $task) { $kanban->call('reorderTask', $task->id, null, 'in-progress'); },
+                '_eagerReport' => fn () => Livewire::withoutLazyLoading(),
+                'reportMount' => function () use (&$report, $project) { $report = Livewire::test(Report::class, ['activeProjectId' => $project->id]); },
+                'reportMore' => function () use (&$report) { $report->call('loadMoreReport'); },
+                '_eagerActivity' => fn () => Livewire::withoutLazyLoading(),
+                'activityMount' => function () use (&$activity, $project) { $activity = Livewire::test(Activity::class, ['activeProjectId' => $project->id]); },
+                'postComment' => function () use (&$activity) { $activity->set('activityComposer.body', 'note')->call('postComment'); },
+                '_eagerCalendar' => fn () => Livewire::withoutLazyLoading(),
+                'calendarMount' => function () use ($project) { Livewire::test(Calendar::class, ['activeProjectId' => $project->id]); },
+                '_eagerWorkflow' => fn () => Livewire::withoutLazyLoading(),
+                'workflowMount' => function () use ($project) { Livewire::test(WorkflowTab::class, ['activeProjectId' => $project->id]); },
+            ],
+        );
+    }
+
+    public function test_a_task_outside_my_reach_cannot_be_opened_or_browsed(): void
+    {
+        [$owner, $project] = $this->ownerWithProject();
+        $stranger = User::factory()->create(['status' => 'active']);
+        $private = Task::factory()->ownedBy($owner)->create(['project_id' => null]);
+
+        Livewire::actingAs($stranger)->test(Main::class)
+            ->call('openProjectTask', $private->id)
+            ->assertSet('isModalOpen', false);
+
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs($stranger)->test(Kanban::class, ['activeProjectId' => $project->id])->assertForbidden();
+    }
+
+    public function test_archive_needs_no_open_tasks_and_moves_the_project_to_the_archive_list(): void
+    {
+        [$owner, $project] = $this->ownerWithProject();
+        $task = Task::factory()->ownedBy($owner)->withStatus('todo')->create(['project_id' => $project->id]);
+        $component = Livewire::actingAs($owner)->test(Main::class)->call('selectProject', $project->id);
+
+        $component->call('toggleArchive');
+        $this->assertNull($project->fresh()->archived_at);
+
+        $task->delete();
+        $component->call('toggleArchive');
+        $this->assertNotNull($project->fresh()->archived_at);
+        $this->assertNotContains($project->id, array_column($component->instance()->myProjects()['rows'], 'id'));
+
+        $component->set('listFilter', 'archived');
+        $this->assertContains($project->id, array_column($component->instance()->myProjects()['rows'], 'id'));
+
+        $finished = Project::factory()->create(['owner_id' => $owner->id, 'departments' => []]);
+        Task::factory()->ownedBy($owner)->withStatus('done')->create(['project_id' => $finished->id]);
+        $rows = Livewire::actingAs($owner)->test(Main::class)->set('listFilter', 'done')->instance()->myProjects()['rows'];
+        $this->assertSame([$finished->id], array_column($rows, 'id'));
+    }
+
+    public function test_archive_waits_for_approval_and_workflows_and_blocks_new_tasks(): void
+    {
+        [$owner, $project] = $this->ownerWithProject();
+        $project->update(['settings' => ['requires_approval' => true]]);
+        $task = Task::factory()->ownedBy($owner)->withStatus('done')->create(['project_id' => $project->id]);
+        $component = Livewire::actingAs($owner)->test(Main::class)->call('selectProject', $project->id);
+
+        $component->call('toggleArchive')->assertDispatched('toast',
+            message: 'پروژه آرشیو نشد: ' . convertToPersian(1) . ' کار منتظر تأیید است (تأیید کنید)', type: 'error');
+        $this->assertNull($project->fresh()->archived_at);
+
+        $task->forceFill(['approved_at' => now()])->saveQuietly();
+        $workflow = Workflow::factory()->create(['project_id' => $project->id, 'status' => Workflow::STATUS_ACTIVE]);
+        $component->call('toggleArchive');
+        $this->assertNull($project->fresh()->archived_at);
+
+        $workflow->update(['status' => Workflow::STATUS_DRAFT]);
+        $component->call('toggleArchive');
+        $this->assertNotNull($project->fresh()->archived_at);
+
+        $component->call('openCreateModal')->set('form.newTitle', 'late task')->call('createTask')->assertHasErrors('form');
+        $this->assertFalse(Task::where('project_id', $project->id)->where('title', 'late task')->exists());
+
+        $loose = Task::factory()->ownedBy($owner)->withStatus('todo')->create(['project_id' => null]);
+        $component->call('editTask', $loose->id)->set('form.projectId', $project->id)->call('updateTask')->assertHasErrors('form');
+        $this->assertNull($loose->fresh()->project_id);
+    }
+
     public function test_my_projects_flags_pending_invite_rows(): void
     {
         $owner = User::factory()->create(['status' => 'active']);
@@ -426,6 +530,18 @@ class ProjectTest extends TestCase
             ->assertHasErrors(['form']);
 
         $this->assertNotSame('updated while stale', $project->fresh()->name);
+    }
+
+    public function test_update_project_reports_an_unknown_member_or_department_on_the_list_field(): void
+    {
+        [$owner, $project] = $this->ownerWithProject();
+
+        Livewire::actingAs($owner)->test(Main::class)
+            ->call('selectProject', $project->id)->call('openEdit')
+            ->set('projectForm.memberIds', [999999999])
+            ->set('projectForm.departments', ['NOPE'])
+            ->call('updateProject')
+            ->assertHasErrors(['projectForm.memberIds', 'projectForm.departments']);
     }
 
     public function test_update_project_persists_unchecked_requires_approval_and_cleared_sla(): void

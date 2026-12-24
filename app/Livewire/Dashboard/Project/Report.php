@@ -7,6 +7,7 @@ use App\Livewire\Dashboard\TaskBoard\Presentation\TaskBoardPresenter;
 use App\Livewire\Dashboard\Project\Presentation\ProjectPresenter;
 use App\Models\Workflow;
 use App\Services\ProjectTask\ReportingService;
+use App\Traits\Livewire\GuardsProjectAccess;
 use App\Traits\Livewire\HasReportSummary;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
@@ -17,6 +18,7 @@ use Livewire\Component;
 #[Defer]
 class Report extends Component
 {
+    use GuardsProjectAccess;
     use HasReportSummary;
 
     #[Locked]

@@ -3,7 +3,6 @@
 namespace App\Livewire\Dashboard\TaskBoard\Actions;
 
 use App\Models\Task;
-use App\Services\Menu\StateService;
 use App\Services\ProjectTask\CycleLinkResolver;
 use App\Support\TaskAccessPolicy;
 use Illuminate\Support\Facades\DB;
@@ -22,8 +21,6 @@ class BulkDeleteTasksAction
         }
 
         DB::transaction(fn() => $tasks->each->delete());
-
-        DB::afterCommit(fn() => StateService::flush());
 
         return $tasks->count();
     }

@@ -13,9 +13,9 @@ class DeleteEventAction
 {
     public function execute(?int $eventId, int $userId): void
     {
-        if (!$eventId
-            || !Event::query()->where('user_id', $userId)->where('id', $eventId)->exists()
-        ) {
+        $event = $eventId ? Event::query()->where('user_id', $userId)->whereKey($eventId)->first(['id', 'private']) : null;
+
+        if (!$event) {
             return;
         }
 
@@ -25,9 +25,12 @@ class DeleteEventAction
             ->where('id', $eventId)
             ->delete();
 
-        DB::afterCommit(function () use ($userId, $recipientIds): void {
+        DB::afterCommit(function () use ($userId, $recipientIds, $event): void {
             Cache::forget('countdown:active');
             ModelCacheVersion::bump(Event::class);
+            if (!$event->private) {
+                ModelCacheVersion::bump(Event::PUBLIC_VERSION_KEY);
+            }
             StateService::refreshUsersOrFlush(array_unique([$userId, ...$recipientIds]));
         });
     }

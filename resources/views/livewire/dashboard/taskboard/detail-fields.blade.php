@@ -33,8 +33,8 @@
             mode="single"
             server
             noneLabel="بدون مسئول پیگیری"
-            :candidates="$this->userPickerResults['candidates']"
-            :hasMore="$this->userPickerResults['hasMore']"
+            :candidates="$people['candidates']"
+            :hasMore="$people['hasMore']"
             :deptOptions="$departmentOptions"
             nameKey="full_name"
             height="max-h-32"

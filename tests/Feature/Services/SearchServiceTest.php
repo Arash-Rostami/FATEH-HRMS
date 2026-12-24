@@ -57,6 +57,8 @@ use App\Services\Search\Resources\PostResource;
 use App\Services\Search\Resources\ProjectResource;
 use App\Services\Search\Resources\ReportResource;
 use App\Services\Search\Resources\ReservationResource;
+use App\Models\Launchpad;
+use App\Services\Search\Resources\LaunchpadResource;
 use App\Services\Search\Resources\SkillSearchResource;
 use App\Services\Search\Resources\SuggestionResource;
 use App\Services\Search\Resources\TaskResource;
@@ -455,6 +457,66 @@ class SearchServiceTest extends TestCase
         $this->assertContains($own->id, $ids);
         $this->assertContains($assigned->id, $ids);
         $this->assertNotContains($foreign->id, $ids);
+    }
+
+    public function test_ticket_search_resource_shows_only_open_department_tickets_to_a_free_assignment_member(): void
+    {
+        $code = 'T' . Str::upper(Str::random(3));
+        Department::create(['code' => $code, 'name' => $code, 'description' => $code, 'free_assignment' => true]);
+        Cache::flush();
+
+        Profile::factory()->create([
+            'user_id' => User::factory()->create(['status' => 'active'])->id, 'department_id' => $code, 'position' => 'manager',
+        ]);
+        $member = User::factory()->create(['status' => 'active']);
+        Profile::factory()->create(['user_id' => $member->id, 'department_id' => $code, 'position' => 'employee']);
+        $other = User::factory()->create(['status' => 'active']);
+        $this->actingAs($member);
+        $token = $this->token();
+        $row = fn (string $status, ?int $assignee) => Ticket::factory()->create([
+            'requester_id' => $other->id,
+            'assigned_to' => $assignee,
+            'status' => $status,
+            'request_subject' => $token,
+            'extra' => ['target_department' => $code],
+        ]);
+        $open = $row('open', null);
+        $taken = $row('in-progress', $other->id);
+
+        $ids = collect($this->runResource(TicketResource::class, $token)['items'] ?? [])->pluck('id')->all();
+
+        $this->assertContains($open->id, $ids);
+        $this->assertNotContains($taken->id, $ids);
+    }
+
+    public function test_launchpad_search_resource_shows_only_apps_the_viewer_can_open(): void
+    {
+        $me = User::factory()->create(['status' => 'active']);
+        $other = User::factory()->create(['status' => 'active']);
+        $this->actingAs($me);
+        $token = $this->token();
+        $code = 'T' . Str::upper(Str::random(3));
+        Department::create(['code' => $code, 'name' => $code, 'description' => $code]);
+        $app = fn (User $owner, array $audience) => Launchpad::create([
+            'user_id' => $owner->id, 'department_id' => $code,'kind' => 'link', 'active' => true,
+            'title' => $token . '-' . Str::random(6), 'folder' => (string) Str::ulid(), 'audience' => $audience,
+        ]);
+        $mine = $app($me, []);
+        $shared = $app($other, [$me->id]);
+        $hidden = $app($other, []);
+
+        $result = $this->runResource(LaunchpadResource::class, $token);
+        $ids = collect($result['items'] ?? [])->pluck('id')->all();
+
+        $this->assertContains($mine->id, $ids);
+        $this->assertContains($shared->id, $ids);
+        $this->assertNotContains($hidden->id, $ids);
+        $this->assertStringContainsString('a=', $result['items'][0]['action']);
+    }
+
+    public function test_search_treats_the_half_space_as_a_word_break(): void
+    {
+        $this->assertSame(['گزارش', 'ها'], SearchContext::for("گزارش\u{200C}ها")->tokens);
     }
 
     public function test_ticket_search_resource_finds_ticket_by_type_and_area_label_and_raw_key(): void

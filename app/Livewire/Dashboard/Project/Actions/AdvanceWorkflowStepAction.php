@@ -47,7 +47,7 @@ class AdvanceWorkflowStepAction
             if (($step['type'] ?? 'action') === 'approval') $logEntry['approved'] = $approved;
             if ($force) $logEntry['forced'] = true;
             if (isset($step['task_id'])) $logEntry['task_id'] = $step['task_id'];
-            if ($note !== null && $note !== '') $logEntry['note'] = $note;
+            if ($note !== null && $note !== '') $logEntry['note'] = mb_substr($note, 0, 1000);
             $log[] = $logEntry;
 
             if (($step['type'] ?? 'action') === 'approval' && !$approved) {

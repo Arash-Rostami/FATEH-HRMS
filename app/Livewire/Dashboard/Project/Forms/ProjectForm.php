@@ -12,13 +12,13 @@ class ProjectForm extends Form
     #[Validate('required|string|max:255')]
     public string $name = '';
 
-    #[Validate(['memberIds' => 'array', 'memberIds.*' => 'integer|exists:users,id'])]
+    #[Validate(['memberIds' => 'array|exists:users,id', 'memberIds.*' => 'integer'])]
     public array $memberIds = [];
 
     #[Validate('nullable|integer|exists:users,id')]
     public ?int $ownerId = null;
 
-    #[Validate(['departments' => 'array', 'departments.*' => 'string|exists:departments,code'])]
+    #[Validate(['departments' => 'array|exists:departments,code', 'departments.*' => 'string'])]
     public array $departments = [];
 
     #[Validate('boolean')]

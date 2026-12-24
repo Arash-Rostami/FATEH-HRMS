@@ -56,6 +56,13 @@ class ChannelPresenter
             'slug_handle' => $this->slugHandle($c['slug'] ?? ''),
             'description' => $c['description'] ?? '',
             'type' => $c['type'] ?? 'open',
+            'kind' => $c['kind'] ?? null,
+            'icon' => match ($c['kind'] ?? null) {
+                'archived' => 'archive',
+                'readonly' => 'podcasts',
+                default => ($c['type'] ?? 'open') === 'private' ? 'lock' : 'campaign',
+            },
+            'kind_label' => ['archived' => 'در آرشیو', 'readonly' => 'فقط خواندنی'][$c['kind'] ?? ''] ?? null,
             'initials' => mb_substr($c['name'] ?? '', 0, 1),
             'unread' => (int) ($c['unread_count'] ?? 0),
             'members_count' => (int) ($c['members_count'] ?? 0),

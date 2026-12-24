@@ -11,6 +11,7 @@ use App\Models\Suggestion;
 use App\Models\Task;
 use App\Models\Ticket;
 use App\Traits\Livewire\RiskEscalationChip;
+use Illuminate\Database\Eloquent\Model;
 
 class ReminderPresenter
 {
@@ -19,6 +20,35 @@ class ReminderPresenter
     public function __construct(
         protected Reminder $reminder
     ) {
+    }
+
+    public static function triggerFor(Model $for, string $variant): array
+    {
+        $looks = [
+            'corner' => [
+                'base' => 'relative z-20 flex h-6 w-6 items-center justify-center rounded-lg transition-all duration-200 active:scale-95',
+                'on' => 'opacity-100 text-[var(--md-sys-color-primary)]',
+                'off' => 'row-reveal text-[var(--md-sys-color-on-surface-variant)]',
+                'dot' => '-top-1 -right-1 w-2 h-2',
+            ],
+            'inline' => [
+                'base' => 'relative w-6 h-6 p-0 rounded-lg flex items-center justify-center transition-all duration-200 active:scale-95',
+                'on' => 'opacity-100 pointer-events-auto text-[var(--md-sys-color-primary)]',
+                'off' => 'row-reveal text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-[var(--md-sys-color-on-surface)]',
+                'dot' => '-top-0.5 -right-0.5 w-1.5 h-1.5',
+            ],
+        ];
+        $type = $for->getMorphClass();
+        $id = $for->getKey();
+        $mine = Reminder::openForUser((int) auth()->id())
+            ->filter(fn (Reminder $reminder) => $reminder->remindable_type === $type && $reminder->remindable_id == $id);
+
+        return [
+            'key' => class_basename($type) . '-' . $id,
+            'token' => Reminder::hostToken($type, $id),
+            'due' => $mine->isEmpty() ? null : $mine->filter->isBadgeDue()->count(),
+            'look' => $looks[$variant] ?? null,
+        ];
     }
 
     public static function filterOptions(): array

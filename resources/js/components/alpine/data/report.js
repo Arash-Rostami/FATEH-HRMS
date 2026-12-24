@@ -12,7 +12,7 @@ const SCROLL_SHOW_DELTA = -10;
 
 export default function report() {
     return {
-        ...recentListMixin({key: 'fateh_reports_recent', max: 6, accept: (v) => Array.isArray(v) && v.length > 0}),
+        ...recentListMixin({scope: 'reports', max: 6, accept: (v) => Array.isArray(v) && v.length > 0}),
         showModal: false,
         activeReport: null,
         view: null,

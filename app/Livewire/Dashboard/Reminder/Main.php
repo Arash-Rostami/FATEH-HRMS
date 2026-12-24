@@ -16,7 +16,6 @@ use App\Models\Task;
 use App\Models\Ticket;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\Paginator;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -42,35 +41,41 @@ class Main extends Component
 
     public bool $show = false;
 
-    public string $tooltipPosition = 'bottom';
+    #[Locked]
+    public int $opened = 0;
 
     public string $variant = 'icon';
 
     public ReminderForm $form;
 
-    public function mount($for = null, string $tooltipPosition = 'bottom', string $variant = 'icon'): void
+    public function mount(string $variant = 'icon'): void
     {
-        if ($for instanceof Model) {
-            $this->remindableType = $for->getMorphClass();
-            $this->remindableId = $for->getKey();
-        }
-
-        $this->tooltipPosition = $tooltipPosition;
         $this->variant = $variant;
     }
 
     #[On('open-reminders')]
     public function openFromShortcut(): void
     {
-        if ($this->remindableType !== null || $this->variant === 'embedded') {
+        if ($this->variant === 'embedded') {
             return;
         }
 
         $this->open();
     }
 
-    public function open(): void
+    public function open(?string $host = null): void
     {
+        [$type, $id] = $host ? explode('|', $host . '|') : [null, null];
+
+        abort_if($host && ! hash_equals(Reminder::hostToken($type, $id), $host), 403);
+
+        if ($type !== $this->remindableType || (int) $id !== (int) $this->remindableId) {
+            $this->reset('filter', 'perPage');
+        }
+
+        $this->remindableType = $type;
+        $this->remindableId = $id === null ? null : (int) $id;
+        $this->opened += (int) ! $this->show;
         $this->show = true;
 
         if ($existing = $this->existingHostReminder()) {
@@ -144,15 +149,24 @@ class Main extends Component
     }
 
     #[Computed]
-    public function dueCount(): int
+    public function hosts(): array
     {
-        return Reminder::dueBadgeCount(auth()->id(), $this->remindableType, $this->remindableId);
+        return Reminder::openForUser((int) auth()->id())
+            ->groupBy(fn (Reminder $reminder) => class_basename((string) $reminder->remindable_type) . '-' . $reminder->remindable_id)
+            ->map(fn (Collection $group) => $group->filter->isBadgeDue()->count())
+            ->all();
     }
 
     #[Computed]
-    public function hasActiveReminder(): bool
+    public function hostsKey(): string
     {
-        return $this->existingHostReminder() !== null;
+        return md5(json_encode($this->hosts));
+    }
+
+    #[Computed]
+    public function dueCount(): int
+    {
+        return array_sum($this->hosts);
     }
 
     public function updatedFilter(): void

@@ -169,8 +169,8 @@
                     <div x-show="tracksError" x-cloak role="alert" class="flex items-center gap-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[16px]">error</span><span x-text="tracksError"></span></div>
                     <div wire:key="media-chapters" x-show="chapters.length" x-cloak class="mb-4">
                         <div class="flex items-center gap-1.5">
-                            <button type="button" aria-label="بخش‌های قبلی" x-on:click="$refs.chapterStrip.scrollBy({ left: $refs.chapterStrip.clientWidth * 0.7, behavior: 'smooth' })"
-                                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 hover:!bg-[var(--md-sys-color-primary)] hover:!text-[var(--md-sys-color-on-primary)] active:scale-90"><span class="material-symbols-rounded text-[18px]">chevron_right</span></button>
+                            <x-ui.buttons.form variant="tonal" size="sm-icon" icon="chevron_right" aria-label="بخش‌های قبلی"
+                                               x-on:click="$refs.chapterStrip.scrollBy({ left: $refs.chapterStrip.clientWidth * 0.7, behavior: 'smooth' })"/>
                             <div x-ref="chapterStrip" role="list" aria-label="بخش‌های جلسه" class="flex min-w-0 flex-1 items-stretch gap-2 overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                                 <template x-for="chapter in chapters" :key="chapter.start + ':' + chapter.end">
                                     <button type="button" role="listitem" x-on:click="seekContext(chapter.start)" x-bind:aria-current="activeCue(chapter)" x-bind:title="chapter.text"
@@ -181,8 +181,8 @@
                                     </button>
                                 </template>
                             </div>
-                            <button type="button" aria-label="بخش‌های بعدی" x-on:click="$refs.chapterStrip.scrollBy({ left: -$refs.chapterStrip.clientWidth * 0.7, behavior: 'smooth' })"
-                                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] transition-all duration-200 hover:!bg-[var(--md-sys-color-primary)] hover:!text-[var(--md-sys-color-on-primary)] active:scale-90"><span class="material-symbols-rounded text-[18px]">chevron_left</span></button>
+                            <x-ui.buttons.form variant="tonal" size="sm-icon" icon="chevron_left" aria-label="بخش‌های بعدی"
+                                               x-on:click="$refs.chapterStrip.scrollBy({ left: -$refs.chapterStrip.clientWidth * 0.7, behavior: 'smooth' })"/>
                         </div>
                     </div>
                     <div wire:key="media-cues" x-show="visibleCues.length" x-cloak class="max-h-[26rem] snap-y overflow-y-auto rounded-xl bg-[var(--md-sys-color-surface-container-highest)] p-1 custom-scrollbar">

@@ -36,6 +36,7 @@ class ViewConventionTest extends TestCase
 
     private const ALLOWED_ANIMATE_PULSE = [
         'layouts/auth.blade.php',
+        'components/dashboard/reminder-trigger.blade.php',
         'livewire/dashboard/ai-report/block-editor.blade.php',
         'livewire/dashboard/ai-report/composer.blade.php',
         'livewire/dashboard/contact/sidebar.blade.php',

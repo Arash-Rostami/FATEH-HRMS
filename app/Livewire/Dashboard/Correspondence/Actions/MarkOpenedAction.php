@@ -44,7 +44,7 @@ class MarkOpenedAction
             if ($locked->status !== Correspondence::STATUS_SHARED) {
                 dispatch(new ReconcileNudgeJob('correspondence-controller:nudge', Correspondence::class, $locked->id))->afterCommit();
             }
-            DB::afterCommit(fn () => StateService::flush());
+            DB::afterCommit(fn () => StateService::refreshUsersOrFlush([$userId]));
         });
     }
 

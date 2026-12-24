@@ -65,7 +65,7 @@ class CommandPalette extends Component
 
     public function updatedQuery(): void
     {
-        if (strlen($this->query) < 2 || ! RateLimiter::attempt('cmd-search:' . auth()->id(), 60, fn () => true, 60)) {
+        if (mb_strlen($this->query) < 2 ||! RateLimiter::attempt('cmd-search:' . auth()->id(), 60, fn () => true, 60)) {
             $this->results = [];
             return;
         }

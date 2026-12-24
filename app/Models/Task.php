@@ -158,18 +158,22 @@ class Task extends Model
     public function stateParticipants(?string $event = null): array
     {
         $loaded = $event === 'created' ? $this->getAttributes() : $this->getRawOriginal();
-        $required = $event === 'created' ? ['ticket_id', 'user_id', 'assigned_to'] : ['ticket_id', 'user_id', 'assigned_to', 'project_id'];
+        $required = $event === 'created' ? ['user_id'] : ['ticket_id', 'user_id', 'assigned_to', 'project_id'];
 
-        if (array_diff($required, array_keys($loaded)) || ! $this->ticket_id) {
+        if (array_diff($required, array_keys($loaded))) {
             return [];
         }
 
+        $projects = array_filter([$this->project_id, $this->getOriginal('project_id')]);
+
         return [
             $this->user_id,
+            $this->getOriginal('user_id'),
             $this->assigned_to,
             $this->getOriginal('assigned_to'),
-            ...($this->detail()->value('collaborators') ?? []),
-            $this->project_id ? $this->project()->value('owner_id') : null,
+            ...($event === 'created' ? [] : ($this->detail()->value('collaborators') ?? [])),
+            ...($projects ? Project::whereKey($projects)->pluck('owner_id')->all() : []),
+            ...($event === 'deleted' || $this->wasChanged('deleted_at') ? $this->reminders()->pluck('user_id')->all() : []),
         ];
     }
 

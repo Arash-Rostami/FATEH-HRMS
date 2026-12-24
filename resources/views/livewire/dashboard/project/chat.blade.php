@@ -93,7 +93,13 @@
 
     <x-ui.buttons.form size="sm-icon" icon="keyboard_arrow_down" x-show="showScrollFab" x-transition="" x-on:click="scrollToBottom(true)" class="self-center my-2" aria-label="اسکرول به پایین"/>
 
-    <footer class="flex-shrink-0 bg-[var(--md-sys-color-surface)] max-md:bg-transparent">
+    @if($activated && $this->activeProject?->archived_at)
+    <footer wire:key="project-teamchat-archived" class="flex-shrink-0 flex items-center justify-center gap-2 px-4 py-4 text-xs text-[var(--md-sys-color-on-surface-variant)]">
+        <span class="material-symbols-rounded text-[18px]">archive</span>
+        <span>این پروژه در آرشیو است. پیام‌های قبلی را می‌توانید بخوانید. ارسال پیام تازه در دسترس نیست.</span>
+    </footer>
+    @else
+    <footer wire:key="project-teamchat-composer" class="flex-shrink-0 bg-[var(--md-sys-color-surface)] max-md:bg-transparent">
         <div class="relative">
             <div x-show="mentionOpen" x-cloak x-transition x-on:click.outside="mentionOpen = false"
                  class="absolute bottom-full end-2 mb-2 p-1.5 rounded-xl z-40 min-w-[220px] max-h-[240px] overflow-y-auto bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] shadow-[0_12px_32px_color-mix(in_srgb,var(--md-sys-color-scrim)_22%,transparent)]"
@@ -153,4 +159,5 @@
         @error('chatComposer.attachments') <p class="text-xs text-[var(--md-sys-color-error)] px-1 pb-1">{{ $message }}</p> @enderror
         @error('chatComposer.attachments.*') <p class="text-xs text-[var(--md-sys-color-error)] px-1 pb-1">{{ $message }}</p> @enderror
     </footer>
+    @endif
 </div>

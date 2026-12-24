@@ -257,6 +257,68 @@ class TaskBoardTest extends TestCase
             ->assertSet('doneTotalCount.done', 3);
     }
 
+    public function test_query_budget_per_taskboard_action_stays_at_the_recorded_ceiling(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $tasks = Task::factory()->count(3)->ownedBy($user)->withStatus('todo')->create();
+        $counts = [];
+        $count = function (string $name, callable $step) use (&$counts): void {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $step();
+            $counts[$name] = count(DB::getQueryLog());
+            DB::disableQueryLog();
+        };
+
+        $component = null;
+        $count('mount', function () use (&$component, $user) {
+            $component = Livewire::actingAs($user)->test(Main::class);
+        });
+        $html = $component->html();
+        $count('filter', fn () => $component->set('priorityFilter', 'low'));
+        $component->set('priorityFilter', '');
+        $count('open', fn () => $component->call('editTask', $tasks[0]->id));
+        $component->set('isModalOpen', false);
+        $count('filterAfterClose', fn () => $component->set('priorityFilter', 'low'));
+        $component->set('priorityFilter', '');
+
+        $count('reorder', fn () => $component->call('reorderTask', $tasks[2]->id, $tasks[0]->id));
+        $everyoneRefreshed = $tasks[0]->fresh()->stateParticipants('updated') === [];
+
+        $this->assertSame([0, 3, false], [substr_count($html, 'bulkAssign('), substr_count($html, 'assignTask('), $everyoneRefreshed]);
+
+        foreach (['mount' => 22, 'filter' => 4, 'open' => 10, 'filterAfterClose' => 4, 'reorder' => 20] as $step => $ceiling) {
+            $this->assertLessThanOrEqual($ceiling, $counts[$step], $step . ': ' . json_encode($counts));
+        }
+    }
+
+    public function test_the_browser_cannot_change_what_the_board_loads(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+
+        foreach (['relationsToLoad', 'columnsToSelect', 'columns', 'perPage'] as $property) {
+            try {
+                Livewire::actingAs($user)->test(Main::class)->set($property, []);
+                $this->fail($property . ' accepted a browser value');
+            } catch (CannotUpdateLockedPropertyException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function test_a_plain_task_change_refreshes_only_its_people(): void
+    {
+        [$creator, $assignee, $collaborator, $owner] = User::factory()->count(4)->create(['status' => 'active'])->all();
+        $project = Project::factory()->create(['owner_id' => $owner->id, 'member_ids' => [$creator->id, $assignee->id, $collaborator->id]]);
+        $task =Task::factory()->ownedBy($creator)->withStatus('todo')->create(['assigned_to' => $assignee->id, 'project_id' => $project->id]);
+        TaskDetail::updateOrCreate(['task_id' => $task->id], ['collaborators' => [$collaborator->id]]);
+
+        $people = array_map('intval', array_filter($task->fresh()->stateParticipants('updated')));
+
+        $this->assertEqualsCanonicalizing([$creator->id, $assignee->id, $collaborator->id, $owner->id], array_values(array_unique($people)));
+        $this->assertContains($assignee->id, array_map('intval', $task->fresh()->stateParticipants('deleted')));
+    }
+
     public function test_load_tasks_folds_the_column_counts_into_a_single_grouped_query(): void
     {
         $user = User::factory()->create(['status' => 'active']);
@@ -530,6 +592,19 @@ class TaskBoardTest extends TestCase
 
         $assigneeNotif = $assignee->fresh()->notifications()->latest()->first();
         $this->assertNotNull($assigneeNotif, 'assignee (task owner) must be notified when the creator replies');
+    }
+
+    public function test_an_unknown_collaborator_is_reported_under_the_picker(): void
+    {
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs(User::factory()->create(['status' => 'active']))
+            ->test(Main::class)
+            ->call('openCreateModal')
+            ->set('form.newTitle', 'Tinker unknown collaborator probe')
+            ->set('form.collaborators', [999999999])
+            ->call('createTask')
+            ->assertHasErrors('form.collaborators.0')
+            ->assertSee('یکی از همکاران انتخاب‌شده معتبر نیست.');
     }
 
     public function test_task_reply_notifies_an_unmentioned_collaborator()
@@ -2556,6 +2631,16 @@ class TaskBoardTest extends TestCase
             ->assertSet('actionSourceFilter', '');
     }
 
+    public function test_label_options_ignore_a_project_the_user_cannot_see(): void
+    {
+        [$user, $stranger] = User::factory()->count(2)->create(['status' => 'active'])->all();
+        $foreign = Project::factory()->create(['owner_id' => $stranger->id, 'member_ids' => [], 'departments' => [], 'settings' => ['labels' => ['secret-label']]]);
+
+        $component = Livewire::actingAs($user)->test(Main::class)->set('projectFilter', $foreign->id);
+
+        $this->assertNotContains('secret-label', $component->instance()->labelOptions());
+    }
+
     public function test_label_input_renders_datalist_suggestions_from_label_options(): void
     {
         $user = User::factory()->create(['status' => 'active']);
@@ -3052,6 +3137,7 @@ class TaskBoardTest extends TestCase
 
         $instance = Livewire::actingAs($collaborator)->test(Main::class)->instance();
         $instance->editingTaskId = $task->id;
+        $instance->isModalOpen = true;
 
         $this->assertTrue($instance->canReplyToTask());
 

@@ -62,8 +62,8 @@ class DmsNudge implements MenuNudge
     public function triggers(): array
     {
         return [
-            ['class' => DMS::class, 'on' => ['created', 'updated', 'deleted'], 'subject' => null],
-            ['class' => Read::class, 'on' => ['created', 'updated', 'deleted'], 'subject' => fn(Read $r) => $r->dms],
+            ['class' => DMS::class, 'on' => ['created', 'updated', 'deleted'], 'subject' => fn(DMS $d) => $d->exists && array_keys($d->getChanges()) === ['combined_read_count'] ? null : $d],
+            ['class' => Read::class, 'on' => ['created', 'updated', 'deleted'], 'subject' => fn(Read $r) => $r->exists && $r->wasChanged('read_count') && $r->read_count > 1 ? null : $r->dms],
         ];
     }
 

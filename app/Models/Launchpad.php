@@ -161,7 +161,7 @@ class Launchpad extends Model
             }
             $seen[] = $userId;
             static::query()->whereKey($row->id)->toBase()->update(['seen_by' => json_encode($seen, JSON_THROW_ON_ERROR)]);
-            DB::afterCommit(fn () => StateService::flush());
+            DB::afterCommit(fn () => StateService::refreshUsersOrFlush([$userId]));
         });
     }
 

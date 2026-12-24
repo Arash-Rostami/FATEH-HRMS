@@ -217,6 +217,6 @@ Audit fixes 2026-12-17: `Main::access()` selects only `id, user_id, status, clas
 3. New party/delivery key: add to `blankParty` only if it must be hashed; delivery state written elsewhere goes through `writeQuiet`.
 4. New letterhead option: a key in `Letterhead::defaultConfig/Style` + a field in `LetterheadFormPresenter` + the read in `paperData`/`CorrespondencePdf`; snapshot already carries `config`.
 5. New view branch: keyed root, no JS in attributes, factory in `data/correspondence.js` + register it in `modules/correspondence.js` + extend the Vitest file.
-6. Anything writing a letter column outside the model hooks must respect §3's frozen guard, §9's sanitiser, and re-run `StateService::flush()` after commit.
+6. Anything writing a letter column outside the model hooks must respect §3's frozen guard, §9's sanitiser, and after commit refresh the letter's parties and awaiting user with `StateService::refreshUsersOrFlush()`.
 7. Blade data comes from `CorrespondencePresenter` (2026-11-23): `pollSeconds()`, `classicTabItems()` and `listTabItems()` are passed by `Main::render()` as `poll`, `classic` and `listTabs`, and `paperData()['margins']` is already cast to floats, so `correspondence.blade.php` and `paper.blade.php` hold no `@php` data logic; pinned in `CorrespondenceTest`.
 8. New file path: under `correspondence/{id}/`, `local` disk, deleted via `forgetUnused`/`forceDeleted`, hashed in `frozenHash` if it is part of the body.

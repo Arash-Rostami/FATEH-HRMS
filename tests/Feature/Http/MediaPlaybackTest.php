@@ -427,7 +427,8 @@ class MediaPlaybackTest extends TestCase
         $stamp(true);
         $version = StateService::version();
         SaveProgressAction::execute($this->viewer, [$this->item(10, 10)]);
-        $this->assertNotSame($version, StateService::version());
+        $this->assertSame($version, StateService::version());
+        $this->assertNotSame('play', StateService::generation($this->viewer->id));
     }
 
     public function test_per_user_data_never_enters_the_catalog_cache(): void

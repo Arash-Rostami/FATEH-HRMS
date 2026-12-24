@@ -40,13 +40,14 @@ trait ManagesTaskModal
     public ?int $editingTaskId = null;
     #[Locked]
     public bool $editingTaskHasProject = false;
-    public array $staffMembers = [];
     public array $departmentOptions = [];
 
     public string $userSearch = '';
     public string $userDept = '';
     #[Locked]
     public int $userPickerLimit = 12;
+    #[Locked]
+    public ?int $pickerTaskId = null;
 
     public bool $isModalOpen = false;
     public bool $isEditMode = false;
@@ -58,11 +59,6 @@ trait ManagesTaskModal
 
     public function mountManagesTaskModal(): void
     {
-        $this->staffMembers = User::getCachedActiveOptions()
-            ->map(fn($name, $id) => ['id' => $id, 'full_name' => $name])
-            ->values()
-            ->toArray();
-
         $this->departmentOptions = Department::getCachedOptions()->toArray();
     }
 
@@ -117,8 +113,10 @@ trait ManagesTaskModal
         $this->userPickerLimit = 12;
     }
 
-    public function resetUserPicker(): void
+    public function resetUserPicker(?int $taskId = null): void
     {
+        $this->pickerTaskId = $taskId;
+        if ($taskId !== null) $this->form->reset();
         $this->userSearch = '';
         $this->userDept = '';
         $this->userPickerLimit = 12;
@@ -202,7 +200,7 @@ trait ManagesTaskModal
         }
 
         $userId = auth()->id();
-        $projectId = property_exists($this, 'projectFilter') ? $this->projectFilter : null;
+        $projectId = property_exists($this, 'projectFilter') && $this->projectFilter && isset($this->projectOptions[$this->projectFilter]) ? $this->projectFilter : null;
 
         return app(ReportingService::class)->labelOptions(
             fn(Builder $q) => $q
@@ -369,7 +367,7 @@ trait ManagesTaskModal
     #[Computed]
     public function editingTask(): ?Task
     {
-        if (!$this->editingTaskId) return null;
+        if (!$this->editingTaskId || !$this->isModalOpen) return null;
 
         $task = Task::with(['replies.user', 'detail:id,task_id,collaborators,responsible_user_id', 'project:id,owner_id,member_ids,departments,settings'])
             ->find($this->editingTaskId);
@@ -464,6 +462,7 @@ trait ManagesTaskModal
         }
 
         return Project::visibleTo(auth()->user())
+            ->where(fn(Builder $q) => $q->whereNull('archived_at')->orWhereIn('id', array_filter([$this->form->projectId, $this->projectFilter ?? null])))
             ->orderBy('name')
             ->pluck('name', 'id')
             ->all();

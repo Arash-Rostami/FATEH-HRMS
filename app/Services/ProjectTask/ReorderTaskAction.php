@@ -50,6 +50,7 @@ class ReorderTaskAction
                 $rank = $result['insertRank'];
             }
 
+            $task->timestamps = $status !== TaskStatus::Done->value || $task->getRawOriginal('status') !== $status;
             $task->update(['status' => $status, 'rank' => $rank]);
         });
 

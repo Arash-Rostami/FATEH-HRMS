@@ -2027,11 +2027,49 @@ html[data-modal-simple] .dialog-fx .dialog-card { animation: none !important; }
 
     .header-scene img,
     .header-scene::before,
-    .header-scene::after {
+    .header-scene::after,
+    .header-scene b,
+    .header-scene b::before,
+    .header-scene b::after {
         animation: none !important;
     }
 
     .header-scene.scene-snow::before { opacity: 0.5; }
+}
+
+.header-scene.scene-christmas.scene-xmas-gifts .scene-tree { animation: figBob 3s ease-in-out infinite; }
+
+.header-scene.scene-christmas.scene-xmas-globe .scene-tree { animation: figSway 6s ease-in-out infinite; }
+
+.header-scene .scene-newyear-text { animation: fxGoldSweep 7s linear infinite; }
+
+.header-scene .scene-newyear-text::before { animation: fxTwinkle 1.8s ease-in-out infinite alternate; }
+
+.header-scene .scene-newyear-text::after { animation: fxTwinkle 2.4s ease-in-out infinite alternate-reverse; }
+
+.header-scene.scene-newyear:not(.scene-newyear-pm) .scene-particle { animation-name: fxBurstRing; animation-duration: 3.6s; animation-timing-function: ease-out; animation-iteration-count: infinite; }
+
+.header-scene.scene-newyear-pm .scene-particle { animation-name: fxBubble; animation-duration: 6.5s; animation-timing-function: ease-in; animation-iteration-count: infinite; }
+
+@keyframes fxGoldSweep {
+    0%, 60% { background-position: 183.333% center; }
+    100% { background-position: 0 center; }
+}
+
+@keyframes fxBurstRing {
+    0%, 24% { transform: scale(.08); opacity: 0; }
+    27% { opacity: 1; transform: scale(.15); }
+    55% { transform: scale(1); }
+    72% { transform: scale(1.06) translateY(4px); opacity: .75; }
+    100% { transform: scale(1.28) translateY(11px); opacity: 0; }
+}
+
+@keyframes fxBubble {
+    0% { transform: translate3d(0, 4px, 0) scale(.6); opacity: 0; }
+    12% { opacity: .95; }
+    45% { transform: translate3d(5px, -38px, 0) scale(1); }
+    75% { transform: translate3d(-4px, -64px, 0) scale(1); opacity: .7; }
+    100% { transform: translate3d(2px, -76px, 0) scale(1.25); opacity: 0; }
 }
 
 @keyframes fxFlakeSpin{to{rotate:360deg}}

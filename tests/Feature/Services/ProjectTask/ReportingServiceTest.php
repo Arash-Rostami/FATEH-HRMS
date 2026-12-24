@@ -49,19 +49,6 @@ class ReportingServiceTest extends TestCase
         config(['database.default' => 'mysql']);
     }
 
-    public function test_visible_project_ids_returns_only_projects_the_user_can_see(): void
-    {
-        $owner = User::factory()->create(['status' => 'active']);
-        $stranger = User::factory()->create(['status' => 'active']);
-        $ownedProject = Project::factory()->create(['owner_id' => $owner->id, 'member_ids' => [], 'departments' => []]);
-        Project::factory()->create(['owner_id' => $stranger->id, 'member_ids' => [], 'departments' => []]);
-
-        $ids = app(ReportingService::class)->visibleProjectIds($owner);
-
-        $this->assertTrue($ids->contains($ownedProject->id));
-        $this->assertCount(1, $ids);
-    }
-
     public function test_query_includes_tasks_from_visible_projects_plus_own_and_assigned_and_collaborator_tasks(): void
     {
         $owner = User::factory()->create(['status' => 'active']);

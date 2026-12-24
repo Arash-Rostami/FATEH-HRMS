@@ -15,7 +15,7 @@
             class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none"></div>
         <div class="relative h-full flex items-center justify-between gap-4">
 
-            <div data-declutter-hide class="flex items-center gap-3 min-w-0">
+            <div data-declutter-hide class="group flex items-center gap-3 min-w-0">
                 @inject('headerScene', \App\Livewire\Dashboard\Navbar\Presentation\HeaderScenePresenter::class)
                 <div class="contents {{ $headerScene->occasionActive() ? 'scene-hides-brand' : '' }}">
                 <h1 class="hidden sm:block
@@ -40,10 +40,9 @@
                     </span>
                     <span x-text="displayed"
                           class="text-[11px] lg:text-xs font-medium
-                                 text-white/50 leading-none
-                                 max-w-[180px] lg:max-w-[380px]
-                                 overflow-hidden whitespace-nowrap block
-                                 transition-opacity duration-700 tracking-wide leading-relaxed truncate transition-colors duration-500 ease-out group-hover:text-white"></span>
+                                 text-white/50 max-w-[180px] lg:max-w-[380px]
+                                 block tracking-wide leading-relaxed truncate
+                                 transition-colors duration-500 ease-out group-hover:text-white"></span>
                 </div>
                 </div>
             </div>

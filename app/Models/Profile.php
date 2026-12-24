@@ -91,6 +91,13 @@ class Profile extends Model
         ];
     }
 
+    public function stateParticipants(?string $event = null): array
+    {
+        return $event === 'updated' && ! $this->wasChanged(['birthdate', 'start_date', 'department_id', 'position', 'employment_status', 'user_id'])
+            ? [$this->user_id]
+            : [];
+    }
+
     public function age(): ?int
     {
         return $this->birthdate?->age;

@@ -6,9 +6,11 @@
 - No pill. 24–32px is `rounded-lg`. 36px and up is `rounded-xl`.
 - Two badge sizes only: `px-2 py-0.5 text-[10px]`, or `px-2.5 py-1 text-[11px]`.
 - Open "ALWAYS-APPLY CHECKLIST", then §7 and the §15.7 paragraph for the kind of piece you are building. Do not read the whole file.
+- `.header-scene` CSS picks children by `nth-child`: add new markup only at the end of the scene layer.
 
 ## Story
 
+- 2026-12-24: festive days added. 25/26 Dec reuse `.scene-tree` with another picture (gifts, snow globe); 1 Jan reuses the particles for fireworks or bubbles plus one text element at the end. A shimmer loop must move exactly one background tile (`183.333%` for a 220% background), or the highlight jumps.
 > **STATUS 2026-12-12: the button/chip/badge and page-panel uniformity programme is COMPLETE and owner-approved in the browser. Do not reopen it; follow these rules for all new UI.**
 
 ### ALWAYS-APPLY CHECKLIST

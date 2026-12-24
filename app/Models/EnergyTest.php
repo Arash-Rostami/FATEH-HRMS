@@ -42,6 +42,11 @@ class EnergyTest extends Model
         'completed_at',
     ];
 
+    public function stateParticipants(?string $event = null): array
+    {
+        return [$this->user_id, $this->getOriginal('user_id')];
+    }
+
     public static function getAverageScoresByDepartment(bool $lastMonth = false): Collection
     {
         return static::query()

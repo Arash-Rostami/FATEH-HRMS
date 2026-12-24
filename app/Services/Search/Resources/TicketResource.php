@@ -2,6 +2,7 @@
 
 namespace App\Services\Search\Resources;
 
+use App\Models\Department;
 use App\Models\Ticket;
 use App\Services\Search\Contracts\SearchResource;
 use Illuminate\Database\Eloquent\Builder;
@@ -48,12 +49,15 @@ class TicketResource extends SearchResource
         $user = auth()->user();
         $deptCode = $user?->profile?->department_id;
         $isHead = $deptCode && $user->isHeadOfDepartment($deptCode);
+        $isFreeDept = $deptCode && $user->isVisibleOnBoard() && Department::freeAssignment($deptCode);
 
-        $query->where(function (Builder $q) use ($me, $isHead, $deptCode) {
+        $query->where(function (Builder $q) use ($me, $isHead, $isFreeDept, $deptCode) {
             $q->where('requester_id', $me)->orWhere('assigned_to', $me);
 
             if ($isHead) {
                 $q->orWhere(fn(Builder $sq) => $sq->targetedAt($deptCode));
+            } elseif ($isFreeDept) {
+                $q->orWhere(fn(Builder $sq) => $sq->where('status', 'open')->targetedAt($deptCode));
             }
         });
     }

@@ -126,7 +126,7 @@
             @elseif(($currentStep['type'] ?? 'action') === 'approval')
                 @if($canAct)
                     <div wire:key="workflow-step-render-approval-{{ $wf->id }}" class="flex flex-col gap-3 animate-toast-in">
-                        <x-ui.forms.input label="دلیل تأیید یا رد (اختیاری)" name="stepNotes.{{ $wf->id }}" wire:model="stepNotes.{{ $wf->id }}"/>
+                        <x-ui.forms.input label="دلیل تأیید یا رد (اختیاری)" maxlength="1000" name="stepNotes.{{ $wf->id }}" wire:model="stepNotes.{{ $wf->id }}"/>
                         <div class="flex items-center gap-2">
                             <x-ui.buttons.form wire:click="advanceStep({{ $wf->id }}, {{ $wf->current_step }}, true)" icon="check_circle" class="flex-1 justify-center">تأیید و ادامه</x-ui.buttons.form>
                             <x-ui.buttons.form x-on:click="{{ confirmDialog('advanceStep', 'رد و بازگشت', 'این مرحله رد و بازگردانده شود؟', [$wf->id, $wf->current_step, false], 'dispatch', 'danger') }}" variant="danger" icon="undo" class="flex-1 justify-center">رد و بازگشت</x-ui.buttons.form>
@@ -138,7 +138,7 @@
             @else
                 @if($canAct)
                     <div wire:key="workflow-step-render-action-{{ $wf->id }}" class="flex flex-col gap-3 animate-toast-in">
-                        <x-ui.forms.input label="گزارش اقدام (اختیاری)" name="stepNotes.{{ $wf->id }}" wire:model="stepNotes.{{ $wf->id }}"/>
+                        <x-ui.forms.input label="گزارش اقدام (اختیاری)" maxlength="1000" name="stepNotes.{{ $wf->id }}" wire:model="stepNotes.{{ $wf->id }}"/>
                         <x-ui.buttons.form wire:click="advanceStep({{ $wf->id }}, {{ $wf->current_step }}, true)" icon="task_alt" class="w-full justify-center">تکمیل و ادامه</x-ui.buttons.form>
                     </div>
                 @endif

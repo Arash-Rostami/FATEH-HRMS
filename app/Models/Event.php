@@ -27,7 +27,9 @@ class Event extends Model
         HasNotifyEvents,
         HasEventHooks;
 
-    public const MENU_STATE_EVENTS = ['updated', 'deleted'];
+    public const MENU_STATE_EVENTS = ['created', 'updated', 'deleted'];
+
+    public const PUBLIC_VERSION_KEY = 'events-public';
 
     public const REMIND_HOURS_OPTIONS = [1, 2, 3, 6, 12, 24];
 
@@ -169,13 +171,17 @@ class Event extends Model
 
     public function stateParticipants(?string $event = null): array
     {
+        if ($event === 'created') {
+            return [$this->user_id];
+        }
+
         if ($event === 'deleted' && ! $this->relationLoaded('shares')) {
             return [];
         }
 
         $shares = $event === 'deleted' ? $this->shares : $this->shares();
 
-        return [$this->user_id, ...$shares->pluck('user_id')->all()];
+        return [$this->user_id, $this->getOriginal('user_id'), ...$shares->pluck('user_id')->all()];
     }
 
     protected function casts(): array
