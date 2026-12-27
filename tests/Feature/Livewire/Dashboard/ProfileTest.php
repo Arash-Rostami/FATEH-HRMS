@@ -15,6 +15,7 @@ use App\Livewire\Dashboard\Profile\Settings;
 use App\Livewire\Dashboard\Profile\Skills;
 use App\Livewire\Dashboard\Profile\Tickets;
 use App\Livewire\Dashboard\Profile\Actions\ResetDocumentStateAction;
+use App\Livewire\Dashboard\Profile\Actions\UploadStandardDocumentAction;
 use App\Livewire\Dashboard\Profile\Presentation\AgentTokenPresenter;
 use App\Livewire\Dashboard\Profile\Presentation\DocumentPresenter;
 use App\Livewire\Dashboard\Profile\Presentation\InfoPresenter;
@@ -1066,6 +1067,43 @@ class ProfileTest extends TestCase
         $this->assertCount(1, $custom);
         $this->assertNotNull($custom->first()['path']);
         $this->assertStringContainsString('doc_custom_گواهی سلامت_', $custom->first()['path']);
+    }
+
+    public function test_documents_confirm_refuses_a_custom_file_swapped_after_the_check()
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $profile = Profile::factory()->create(['user_id' => $user->id, 'attachments' => []]);
+
+        Livewire::actingAs($user)
+            ->test(Documents::class)
+            ->set('form.customType', 'گواهی سلامت')
+            ->set('form.customFile', UploadedFile::fake()->image('custom-doc.jpg'))
+            ->call('showCustomUploadConfirmation')
+            ->set('form.customFile', UploadedFile::fake()->create('page.html', 1, 'text/html'))
+            ->call('confirmUpload')
+            ->assertHasErrors(['form.customFile']);
+
+        $this->assertEmpty($profile->refresh()->attachments);
+    }
+
+    public function test_documents_standard_upload_action_refuses_a_bad_file_for_a_valid_slot(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $profile = Profile::factory()->create(['user_id' => $user->id, 'attachments' => []]);
+
+        $form = Livewire::actingAs($user)->test(Documents::class)->instance()->form;
+        $form->files = ['shenasnameh' => UploadedFile::fake()->create('page.html', 1, 'text/html')];
+
+        try {
+            app(UploadStandardDocumentAction::class)->execute($form, 'shenasnameh', 'page.html');
+            $this->fail('The action stored a file it must refuse.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('form.files.shenasnameh', $e->errors());
+        }
+
+        $this->assertEmpty($profile->refresh()->attachments);
+        $this->assertEmpty(Storage::disk('public')->allFiles());
     }
 
     public function test_documents_custom_modal_previews_a_staged_image_with_fancybox()

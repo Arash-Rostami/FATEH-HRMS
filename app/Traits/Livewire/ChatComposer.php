@@ -25,6 +25,7 @@ trait ChatComposer
         $attachments = $this->composer->attachments;
         unset($attachments[$index]);
         $this->composer->attachments = array_values($attachments);
+        $this->resetErrorBag(['composer.attachments', 'composer.attachments.*']);
     }
 
     public function clearAttachments(): void

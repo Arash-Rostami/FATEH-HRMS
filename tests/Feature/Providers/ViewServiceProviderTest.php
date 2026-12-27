@@ -394,7 +394,7 @@ class ViewServiceProviderTest extends TestCase
 
     public function test_manifest_has_square_png_icons_of_at_least_144_and_an_array_of_shortcuts(): void
     {
-        $manifest = json_decode($this->get('/site.webmanifest')->assertOk()->getContent(), true);
+        $manifest = json_decode($this->get('/site.webmanifest')->assertOk()->assertHeader('Cache-Control', 'max-age=3600, private')->getContent(), true);
 
         $this->assertNotEmpty($manifest['icons']);
         foreach ($manifest['icons'] as $icon) {

@@ -1,3 +1,4 @@
+@use('App\Services\Messaging\AttachmentScreening')
 <div class="flex-1 min-h-0 flex flex-col gap-3 relative" wire:key="chat-{{ $activeProjectId }}" x-on:project-teamchat-refresh.window="$wire.refreshTeamChat()" x-on:project-teamchat-activate.window="$wire.activate()">
     <x-ui.decor.chat-pattern x-show="backgroundPattern === 'on'"/>
     @if($activated)
@@ -121,17 +122,14 @@
                 <div class="flex flex-wrap items-center gap-1.5 px-1 pt-2">
                     @foreach($chatComposer->attachments as $i => $file)
                         <div wire:key="staged-teamchat-file-{{ $i }}"
-                             class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg max-w-[180px] bg-[var(--tool-gold-bg)] text-[var(--tool-gold-text)]">
+                             class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg max-w-[180px] bg-[var(--tool-gold-bg)] text-[var(--tool-gold-text)]">
                             @if(str_starts_with($file->getMimeType() ?? '', 'image/'))
                                 <img src="{{ $file->temporaryUrl() }}" class="w-4 h-4 rounded object-cover flex-shrink-0" alt="">
                             @else
                                 <span class="material-symbols-rounded text-[12px] flex-shrink-0">attach_file</span>
                             @endif
                             <span class="text-[10px] font-bold truncate">{{ $file->getClientOriginalName() }}</span>
-                            <button type="button" wire:click="removeAttachment({{ $i }})" aria-label="حذف فایل"
-                                    class="flex-shrink-0 w-4 h-4 rounded-lg flex items-center justify-center hover:bg-[var(--md-sys-color-error-container)] hover:text-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-surface-variant)] transition-colors">
-                                <span class="material-symbols-rounded text-[11px]">close</span>
-                            </button>
+                            <x-ui.modals.close-button close="" wire:click="removeAttachment({{ $i }})" label="حذف فایل" size="sm"/>
                         </div>
                     @endforeach
                 </div>
@@ -145,7 +143,8 @@
                     <span class="material-symbols-rounded text-lg">attach_file</span>
                 </label>
                 <input id="team-chat-attachments" type="file" multiple wire:model="chatComposer.attachments" class="hidden"
-                       accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.mp4,.webm,.mov,.md,.txt"/>
+                       x-on:change.capture="screenPicked($event, @js(AttachmentScreening::rules()))"
+                       accept=".{{ implode(',.', AttachmentScreening::rules()['accept']) }}"/>
                 <x-ui.buttons.form x-on:click.prevent="sendMessage"
                         variant="primary" size="icon"
                         loading="sendChatMessage"

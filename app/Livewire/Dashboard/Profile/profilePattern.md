@@ -6,9 +6,12 @@
 - A Livewire view that depends on component state does not get a composer.
 - A blank national ID is stored as null, never an empty string.
 - Settings import writes only the allowlist. A crafted file cannot set other keys.
+- An upload is validated again inside the action that stores it; the browser can replace the file after the first check.
 - Open the heading below for the tab you are changing.
 
 ## Story
+
+- 2026-12-26: `form.customFile` could be replaced after the confirmation dialog opened and was then stored unchecked (any type, public disk). Both upload actions now re-validate. A file name without `_{timestamp}` (admin uploads) shows no date.
 
 ### Tab registry — single source, no routing
 

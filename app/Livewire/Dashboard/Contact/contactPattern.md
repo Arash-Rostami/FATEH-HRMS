@@ -342,6 +342,7 @@ resources/js/components/alpine/main.js                 import + Alpine.data('con
 | `undoDelete(UndoDeleteAction)` | restore from `lastDeleted` → clear + `invalidateMessageCache` + `unset(contacts)` + `dispatch('show-toast')` | 4s window (contact.js) |
 | `loadMoreMessages()` | anchor mode: `focusOlder += LOAD_STEP`; else `messagesLimit += LOAD_STEP` (25); then `invalidateMessageCache()` | inert default branch; grows the older side of the anchor window |
 | `removeAttachment(int)` | splice `composer.attachments` + reindex | |
+| `markListened(int, int) #[Async] #[Renderless]` | recipient only, recordings only → `recordAttachmentView` | first play writes the same `views` entry a download does; the view asks only when the loaded `heard` flag is false |
 | `downloadAttachment(int, int)` | sender/recipient guard + path-traversal confinement → `?Response` | returns `BinaryFileResponse` or `null`; island-safe (see §13.8) |
 | `render()` | `view('livewire.dashboard.contact')->layout('layouts.app')` | one-liner — the `['activeContact'=>…, 'p'=>…]` injection was dropped after §3 was clean (Phase A step 2) |
 | `recordFocusType()` | returns `'people'` | `FocusOnRecord` trait hook (sidebar row is the people-focus target) |

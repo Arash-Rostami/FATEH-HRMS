@@ -30,6 +30,7 @@ use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
 use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Arr;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as HttpClientFactory;
 use Illuminate\Http\UploadedFile;
@@ -207,6 +208,52 @@ class ContactTest extends TestCase
         Livewire::actingAs($peer)->test(Main::class)->call('selectContact', $me->id)->call('downloadAttachment', $message->id, 0);
         $this->assertSame($first, $views());
         $this->assertSame(1, array_sum(array_column((new ContactPresenter())->messages([['id' => $message->id, 'sender_id' => $me->id, 'body' => 'file', 'attachments' => $message->fresh()->attachments, 'created_at' => now()->toISOString()]], $me->id, 600, null, [$peer->id => ['name' => $peer->name, 'avatar' => null, 'inactive' => false]])[0]['viewed_files'], 'viewer_count')));
+    }
+
+    public function test_playing_a_recording_records_only_the_recipient_as_listener(): void
+    {
+        $me = User::factory()->create(['status' => 'active']);
+        $peer = User::factory()->create(['status' => 'active']);
+        $message = Message::create(['sender_id' => $me->id, 'recipient_id' => $peer->id, 'body' => '', 'attachments' => [
+            ['path' => 'messages/v/1.m4a', 'name' => 'voice-message-6s-1.m4a', 'mime' => 'audio/mp4', 'size' => 1],
+            ['path' => 'messages/v/a.txt', 'name' => 'a.txt', 'mime' => 'text/plain', 'size' => 1],
+        ]]);
+        $views = fn(int $i = 0) => array_keys($message->fresh()->attachments[$i]['views'] ?? []);
+
+        Livewire::actingAs($me)->test(Main::class)->call('markListened', $message->id, 0);
+        $this->assertSame([], $views());
+
+        Livewire::actingAs($peer)->test(Main::class)->call('markListened', $message->id, 0)->call('markListened', $message->id, 1);
+        $this->assertSame([$peer->id], $views());
+        $this->assertSame([], $views(1));
+
+        $html = function (User $viewer, User $other): string {
+            $component = Livewire::actingAs($viewer)->test(Main::class)->call('selectContact', $other->id);
+            $component->instance()->renderIsland('messages');
+
+            return implode('', $component->instance()->getRenderedIslandFragments());
+        };
+        $this->assertStringNotContainsString('markListened(', $html($peer, $me));
+        $message->update(['attachments' => array_map(fn(array $file) => Arr::except($file, 'views'), $message->fresh()->attachments)]);
+        $this->assertStringContainsString("markListened({$message->id}, 0)", $html($peer, $me));
+        $message->update(['attachments' => array_replace($message->fresh()->attachments, [0 => [...$message->fresh()->attachments[0], 'views' => [$peer->id => now()->toISOString()]]])]);
+        $mine = $html($me, $peer);
+        $this->assertStringNotContainsString('markListened(', $mine);
+        $this->assertStringContainsString('شنیده شده توسط', $mine);
+
+        $message->update(['attachments' => [$message->fresh()->attachments[0]]]);
+        $message->forceFill(['read_at' => now()])->save();
+        $voiceOnly = $html($me, $peer);
+        $this->assertStringContainsString('شنیده شده توسط', $voiceOnly);
+        $this->assertStringNotContainsString('خوانده شده توسط', $voiceOnly);
+
+        $message->update(['body' => ForwardMessageAction::HEADING]);
+        $this->assertStringNotContainsString('خوانده شده توسط', $html($me, $peer));
+
+        $note = Message::create(['sender_id' => $me->id, 'recipient_id' => $me->id, 'body' => '', 'attachments' => [Arr::except($message->fresh()->attachments[0], 'views')]]);
+        $this->assertStringContainsString("markListened({$note->id}, 0)", $html($me, $me));
+        Livewire::actingAs($me)->test(Main::class)->call('markListened', $note->id, 0);
+        $this->assertSame([$me->id], array_keys($note->fresh()->attachments[0]['views']));
     }
 
     public function test_an_edited_label_stays_after_a_newer_message(): void
@@ -1211,6 +1258,72 @@ class ContactTest extends TestCase
         $this->assertSame('b.jpg', $attachments[0]->getClientOriginalName());
     }
 
+    public function test_contact_send_accepts_powerpoint_attachments(): void
+    {
+        Storage::fake('public');
+        $me = User::factory()->create(['status' => 'active']);
+        $contact = User::factory()->create(['status' => 'active']);
+
+        Livewire::actingAs($me)
+            ->test(Main::class)
+            ->call('selectContact', $contact->id)
+            ->set('composer.attachments', [
+                UploadedFile::fake()->create('old.ppt', 10, 'application/vnd.ms-powerpoint'),
+                UploadedFile::fake()->create('deck.pptx', 10, 'application/vnd.openxmlformats-officedocument.presentationml.presentation'),
+            ])
+            ->call('send')
+            ->assertHasNoErrors();
+
+        $msg = Message::where('sender_id', $me->id)->where('recipient_id', $contact->id)->firstOrFail();
+        $this->assertSame(['old.ppt', 'deck.pptx'], array_column($msg->attachments, 'name'));
+    }
+
+    public function test_contact_voice_recordings_are_stored_as_audio(): void
+    {
+        Storage::fake('public');
+        $me = User::factory()->create(['status' => 'active']);
+        $contact = User::factory()->create(['status' => 'active']);
+
+        Livewire::actingAs($me)
+            ->test(Main::class)
+            ->call('selectContact', $contact->id)
+            ->set('composer.attachments', [
+                UploadedFile::fake()->create('voice-message-1.m4a', 10, 'video/mp4'),
+                UploadedFile::fake()->create('voice-message-2.weba', 10, 'video/webm'),
+            ])
+            ->call('send')
+            ->assertHasNoErrors();
+
+        $msg = Message::where('sender_id', $me->id)->where('recipient_id', $contact->id)->firstOrFail();
+        $this->assertSame(['audio/mp4', 'audio/webm'], array_column($msg->attachments, 'mime'));
+
+        foreach (['contact', 'channel'] as $module) {
+            $this->assertStringContainsString('wire:click="removeAttachment(', file_get_contents(resource_path("views/livewire/dashboard/{$module}/composer.blade.php")));
+        }
+    }
+
+    public function test_contact_rejected_attachment_error_clears_on_remove_and_on_chat_switch(): void
+    {
+        $me = User::factory()->create(['status' => 'active']);
+        $contact = User::factory()->create(['status' => 'active']);
+        $other = User::factory()->create(['status' => 'active']);
+        $file = UploadedFile::fake()->create('tool.exe', 1, 'application/x-msdownload');
+
+        Livewire::actingAs($me)
+            ->test(Main::class)
+            ->call('selectContact', $contact->id)
+            ->set('composer.attachments', [$file])
+            ->call('send')
+            ->assertHasErrors('composer.attachments.0')
+            ->call('removeAttachment', 0)
+            ->assertHasNoErrors()
+            ->set('composer.attachments', [$file])
+            ->call('send')
+            ->assertHasErrors('composer.attachments.0')
+            ->call('selectContact', $other->id)
+            ->assertHasNoErrors();
+    }
+
     public function test_contact_clear_attachments_empties_the_staged_list_and_shows_the_button_only_above_three(): void
     {
         $me = User::factory()->create(['status' => 'active']);
@@ -1250,8 +1363,6 @@ class ContactTest extends TestCase
             ])
             ->call('send')
             ->assertHasErrors(['composer.body', 'composer.attachments', 'composer.attachments.5'])
-            ->call('removeAttachment', 5)
-            ->assertHasErrors(['composer.attachments.5'])
             ->call('clearAttachments');
 
         $this->assertSame([], $component->instance()->composer->attachments);
@@ -1506,7 +1617,7 @@ class ContactTest extends TestCase
     {
         $me = User::factory()->create(['status' => 'active']);
         $contact = User::factory()->create(['status' => 'active']);
-        $file = UploadedFile::fake()->createWithContent('notallowed.txt', 'plain text content');
+        $file = UploadedFile::fake()->create('tool.exe', 1, 'application/x-msdownload');
 
         Livewire::actingAs($me)
             ->test(Main::class)

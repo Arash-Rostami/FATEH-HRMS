@@ -28,6 +28,8 @@ return [
         'pdf' => 'pdf',
         'word' => 'doc,docx',
         'sheet' => 'xls,xlsx',
+        'slides' => 'ppt,pptx',
+        'audio' => 'm4a,weba',
         'opendoc' => 'odt,ods',
         'text' => 'md,txt',
         'archive' => 'zip,rar',

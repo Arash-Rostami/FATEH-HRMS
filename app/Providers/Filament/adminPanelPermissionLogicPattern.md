@@ -4,12 +4,15 @@
 
 - Role is the first gate. `user` cannot open the panel. `developer` bypasses every permission. `admin` needs a Permission row.
 - A new admin resource asks `permits()`. Do not hand-roll a role check.
+- "No permission row" is cached too, so a permission written without model events needs the Permission cache version bumped.
 - Open "Mental model" and "Resource-level gating" below when you touch access. Do not read the whole file.
 
 ## Story
 
 Reference for the role-first permission model used by the `admin` Filament panel.
 Read this before touching anything in the permission chain.
+
+- 2026-12-26: `forUser()` cached nothing for a user without a row, so every page queried. It now caches `false`; the after-commit bump stops a read inside an open save from keeping the old answer for a day.
 
 ## Mental model: role is the first gate, the Permission row is an admin-only refinement
 
@@ -154,8 +157,8 @@ the guard-cached `Auth::user()` is one object for the whole request, so nav ×
 ~30 `canViewAny` + per-row action checks all hit the memo). The trait's
 `permits($action)` delegates to `Auth::user()->permits(static::moduleKey(), $action)`.
 Still no `once()` memoization of `Permission::forUser` (see Caching) — the memo is
-instance-scoped, dies with the request, and a null row re-resolves (never wrong, at
-worst the old per-check cost). A fresh User instance after a permission save reads
+instance-scoped, dies with the request, and a null row re-reads the cache (which holds
+`false` for "no row"), not the database. A fresh User instance after a permission save reads
 the rotated version key and sees the change.
 
 ## Validation rules
@@ -171,7 +174,8 @@ the rotated version key and sees the change.
 ## Caching
 
 - `Permission::forUser($userId)` cached 1 day under `user_permission:{$userId}`,
-  flushed on the model's `saved`/`deleted`.
+  flushed on the model's `saved`/`deleted`, and bumped again after commit. "No row" is
+  cached as `false` and returned as `null`.
 - `Permission::availableModules()` cached 1 day under `permission_modules` (derived
   by scanning `app/Filament/Resources/*Resource.php`).
 - `User::getCachedAdminOptions()` cached 6h under `user_admin_options`, flushed on

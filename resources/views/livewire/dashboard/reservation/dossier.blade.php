@@ -37,7 +37,7 @@
                         <div class="relative h-56 lg:h-80 overflow-hidden rounded-t-2xl flex flex-col">
                             <div class="relative flex-1 min-h-0">
                                 @if($resource->display_image_url)
-                                    <img src="{{ $resource->display_image_url }}" alt="{{ $resource->name }}" class="absolute inset-0 w-full h-full object-cover">
+                                    <img src="{{ $resource->display_image_url }}" alt="{{ $resource->name }}" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover">
                                     <a href="{{ $resource->display_image_url }}"
                                         data-type="image"
                                         data-fancybox="reservation-dossier-{{ $resource->id }}"

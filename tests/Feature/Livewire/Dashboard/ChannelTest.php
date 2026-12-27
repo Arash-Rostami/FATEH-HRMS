@@ -1197,6 +1197,22 @@ class ChannelTest extends TestCase
         $this->assertArrayHasKey($member->id, $msg->attachments[0]['views']);
     }
 
+    public function test_playing_a_recording_records_members_but_not_the_sender_or_outsiders(): void
+    {
+        $owner = User::factory()->create(['status' => 'active']);
+        $member = User::factory()->create(['status' => 'active']);
+        $outsider = User::factory()->create(['status' => 'active']);
+        $channel = Channel::create(['name' => 'Listen', 'slug' => 'listen-slug', 'type' => 'open', 'owner_id' => $owner->id]);
+        $channel->memberUsers()->attach($member->id);
+        $msg = ChannelMessage::create(['channel_id' => $channel->id, 'sender_id' => $owner->id, 'body' => '', 'attachments' => [['path' => 'channel_messages/x/1.weba', 'name' => 'voice-message-3s-1.weba', 'mime' => 'audio/webm', 'size' => 1]]]);
+
+        foreach ([$owner, $outsider, $member] as $user) {
+            Livewire::actingAs($user)->test(Main::class)->call('markListened', $msg->id, 0);
+        }
+
+        $this->assertSame([$member->id], array_keys($msg->fresh()->attachments[0]['views']));
+    }
+
     public function test_download_attachment_repeat_download_by_same_user_keeps_original_timestamp(): void
     {
         Storage::fake('public');
@@ -1619,6 +1635,38 @@ class ChannelTest extends TestCase
             ->call('removeAttachment', 0);
 
         $this->assertCount(1, $component->instance()->composer->attachments);
+    }
+
+    public function test_channel_rejected_attachment_error_clears_on_remove_and_on_channel_switch(): void
+    {
+        $owner = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $file = UploadedFile::fake()->create('tool.exe', 1, 'application/x-msdownload');
+
+        $component = Livewire::actingAs($owner)->test(Main::class);
+        foreach (['rejected-one', 'rejected-two'] as $slug) {
+            $component->set('create.name', $slug)
+                ->set('create.slug', $slug)
+                ->set('create.type', 'open')
+                ->call('createChannel')
+                ->assertHasNoErrors();
+        }
+
+        [$first, $second] = [
+            Channel::where('name', 'rejected-one')->firstOrFail(),
+            Channel::where('name', 'rejected-two')->firstOrFail(),
+        ];
+
+        $component->call('selectChannel', $first->id)
+            ->set('composer.attachments', [$file])
+            ->call('send')
+            ->assertHasErrors('composer.attachments.0')
+            ->call('removeAttachment', 0)
+            ->assertHasNoErrors()
+            ->set('composer.attachments', [$file])
+            ->call('send')
+            ->assertHasErrors('composer.attachments.0')
+            ->call('selectChannel', $second->id)
+            ->assertHasNoErrors();
     }
 
     public function test_reply_to_then_send_clears_reply_to_id()

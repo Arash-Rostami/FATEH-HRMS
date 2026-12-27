@@ -4,6 +4,7 @@ namespace App\Livewire\Dashboard\Contact\Actions;
 use App\Models\Concerns\HasPublicAssetUrl;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\Messaging\AttachmentScreening;
 use App\Services\Messaging\PollDigestService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -156,7 +157,7 @@ class SearchMessagesAction
                 default => 'doc',
             },
             'url' => HasPublicAssetUrl::resolvePublicAssetUrl($att['path'] ?? null),
-            'name' => $att['name'] ?? '',
+            'name' => AttachmentScreening::voiceLabel($att) ?? $att['name'] ?? '',
             'size_label' => number_format(($att['size'] ?? 0) / 1024, 1) . ' KB',
             'time' => toJalaliRelative($m->created_at, short: true),
             'sender_name' => $senderName,

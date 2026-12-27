@@ -4,10 +4,12 @@
 
 - A history tab does not load a lifetime of rows. The query is capped, then grouped.
 - Who may book is the reservation policy. Do not check it only in the view.
+- A bulk or raw write to reservations or resources bumps that model's cache version; the free-day counts depend on it.
 - Open the heading below for the booking, calendar, or history rule you are changing.
 
 ## Story
 
+- 2026-12-26: `Main::dayFreeCounts` is cached (10 minutes, key = both versions, type, overlap flag, window, day). A read during an uncommitted cancel can cache the old count until it expires; the owner accepted that. A newly created non-meeting booking skips `sync()` in the hook, because it cannot have an event yet. History and resource totals come from the loaded rows and query only when the list is cut off.
 - 2026-12-24: `EventSyncService::purge()` no longer flushes the menu state; it loads `shares` so each deleted event refreshes only its own people, and `HasCountdown` clears `countdown:active`.
 
 ## `Main::historyReservations()` — SQL-level hard cap, not true pagination
@@ -39,7 +41,7 @@ executed SQL contains `limit 500` via `DB::listen()`, not just that the componen
 ## `EventSyncService` — meeting bookings become one shared calendar Event, not two mirrored ones
 
 `Reservation::booted()` calls `EventSyncService::sync()` on every `saved` and `EventSyncService::purge()`
-on `deleted`, regardless of whether the reservation was created via the admin `ReservationResource` or
+on `deleted` (a newly created non-meeting booking skips `sync()`), regardless of whether the reservation was created via the admin `ReservationResource` or
 the user-panel `Dashboard\Reservation\Main` Livewire component — one model hook, both entry points, no
 per-entry-point duplication.
 

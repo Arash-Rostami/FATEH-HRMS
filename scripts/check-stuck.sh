@@ -73,6 +73,14 @@ if grep -q '^ServerLimit 12' /etc/apache2/conf-enabled/zz-fateh-workers.conf 2>/
 if supervisorctl status watchdog 2>/dev/null | grep -q RUNNING; then ok "watchdog running"; else bad "watchdog not running - run: bash scripts/setup-container.sh"; fi
 if php --ri pcov 2>/dev/null | grep -q 'PCOV support => Disabled'; then ok "pcov disabled"; else bad "pcov may be enabled - run: bash scripts/setup-container.sh"; fi
 
+echo "== APACHE SEATS =="
+FULL=$(grep -c AH03490 /var/log/apache2/error.log 2>/dev/null)
+if [ "${FULL:-0}" = 0 ]; then ok "apache never ran out of seats"; else bad "apache ran out of seats ($FULL lines of AH03490 in error.log)"; fi
+SEATS=$(cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | awk '$4=="01" && $2 ~ /:0050$/' | wc -l)
+if [ "$SEATS" -lt 150 ]; then ok "busy seats $SEATS of 200"; else bad "busy seats $SEATS of 200 (keep under 150)"; fi
+PROCS=$(pgrep -x apache2 | wc -l)
+if [ "$PROCS" -le 8 ]; then ok "apache processes $PROCS"; else bad "apache processes $PROCS (normal is 5 or fewer: old ones are lingering)"; fi
+
 echo "== LIVEWIRE UPLOAD =="
 mkdir -p storage/app/livewire-tmp
 if as 'touch storage/app/livewire-tmp/.t && rm storage/app/livewire-tmp/.t' >/dev/null 2>&1; then ok "livewire-tmp is writable by $U"; else bad "livewire-tmp not writable - chown -R $U:$U storage"; fi

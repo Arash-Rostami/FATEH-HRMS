@@ -8,6 +8,7 @@ import kanbanDragMixin from '../mixins/kanbanDrag.js';
 import taskFormMixin from '../mixins/taskForm.js';
 import headerDeclutterMixin from '../mixins/headerDeclutter.js';
 import columnCollapseMixin from '../mixins/columnCollapse.js';
+import pasteImageMixin from '../mixins/pasteImage.js';
 
 const BASE_INTERVAL_MS = 10000;
 const MAX_INTERVAL_MS = 60000;
@@ -80,6 +81,7 @@ export default function project() {
         ...kanbanDragMixin(),
         ...headerDeclutterMixin(),
         ...columnCollapseMixin(),
+        ...pasteImageMixin(),
         _timer: null,
         _intervalMs: BASE_INTERVAL_MS,
         _lastVersion: null,

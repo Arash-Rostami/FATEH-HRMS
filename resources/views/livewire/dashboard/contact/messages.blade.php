@@ -170,7 +170,7 @@
                                 @if($msg['body_html'] !== '')
                                     <span dir="auto" class="block break-words [unicode-bidi:plaintext]" :style="isEmojiOnly(@js($msg['forwarded_html'] === null ? $msg['body_html'] : '')) ? fontFamilyStyle() : fontStyle({{ $msg['id'] }})">{!! $msg['body_html'] !!}</span>
                                 @endif
-                                @include('livewire.dashboard.messaging.message-attachments', ['msg' => $msg])
+                                @include('livewire.dashboard.messaging.message-attachments', ['msg' => $msg, 'listenable' => true, 'ownCounts' => $this->activeUserId === auth()->id()])
                                 @include('livewire.dashboard.messaging.message-actions', ['msg' => $msg, 'canReact' => $canReact, 'canWrite' => $canReact, 'canForward' => true, 'pinnedId' => $pin['id'] ?? null, 'pinLabel' => 'سنجاق پیام', 'canEnhance' => $aiOn])
                             </div>
 
@@ -208,14 +208,12 @@
                                                             'text-[var(--md-sys-color-primary)]' => $msg['is_read'],
                                                             'text-[var(--md-sys-color-on-surface-variant)] opacity-70' => !$msg['is_read'],
                                                         ])>{{ $msg['is_read'] ? 'done_all' : 'done' }}</span>
-                                                        @if(count($msg['viewed_files']))
-                                                            <span class="w-4 h-4 rounded-md bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)] text-[8px] font-bold flex items-center justify-center ring-2 ring-[var(--md-sys-color-surface)]" dir="ltr">{{ convertToPersian(array_sum(array_column($msg['viewed_files'], 'viewer_count'))) }}</span>
-                                                        @endif
                                                     </span>
                                                 </x-slot:trigger>
                                                 <x-slot:body>
                                                     <div class="p-2.5 flex flex-col gap-2 max-h-[280px] overflow-y-auto">
-                                                        <div>
+                                                        @if(!$msg['voice_only'])
+                                                        <div wire:key="contact-read-by">
                                                             <p class="px-1 pb-1 text-[10px] font-bold text-[var(--md-sys-color-on-surface-variant)]">
                                                                 {{ $msg['is_read'] ? 'خوانده شده توسط' : 'ارسال شد' }}
                                                             </p>
@@ -229,13 +227,18 @@
                                                                 </div>
                                                             @endif
                                                         </div>
+                                                        @elseif(!count($msg['viewed_files']))
+                                                            <p wire:key="contact-not-heard" class="px-1 text-[10px] font-bold text-[var(--md-sys-color-on-surface-variant)]">هنوز شنیده نشده</p>
+                                                        @endif
 
                                                         @if(count($msg['viewed_files']))
-                                                            <div class="h-px bg-[var(--md-sys-color-outline-variant)]/40"></div>
+                                                            @if(!$msg['voice_only'])
+                                                                <div wire:key="contact-files-divider" class="h-px bg-[var(--md-sys-color-outline-variant)]/40"></div>
+                                                            @endif
                                                             @foreach($msg['viewed_files'] as $att)
                                                                 <div>
                                                                     <p class="px-1 pb-1 text-[10px] font-bold text-[var(--md-sys-color-on-surface-variant)]">
-                                                                        دیده شده توسط{{ count($msg['attachments']) > 1 ? ' · ' . $att['name'] : '' }}
+                                                                        {{ isset($att['voice_label']) ? 'شنیده شده توسط' : 'دیده شده توسط' }}{{ count($msg['attachments']) > 1 ? ' · ' . ($att['voice_label'] ?? $att['name']) : '' }}
                                                                     </p>
                                                                     <div class="flex flex-col gap-1.5">
                                                                         @foreach($att['viewers'] as $viewer)

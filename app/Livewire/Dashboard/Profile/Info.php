@@ -30,6 +30,7 @@ class Info extends Component
         if ($deleted) {
             $this->existingImage = auth()->user()->getInitialsAvatarUrl();
             $this->dispatch('toast', message: 'تصویر پروفایل با موفقیت حذف شد.', type: 'success');
+            $this->dispatch('profile-saved');
         }
     }
 

@@ -1467,6 +1467,10 @@ export default function chatBase(scope) {
             const text = el?.value ?? '';
             const textKept = room != null && drafts.get(room)?.body === text;
             const dirty = (text.trim() !== '' && !textKept) || (wire.composer?.attachments?.length ?? 0) > 0 || this._editDirty(wire);
+            if (this.recording) {
+                this.toast('ابتدا ضبط پیام صوتی را پایان دهید یا لغو کنید.', 'warning');
+                return true;
+            }
             if (this.uploading > 0) {
                 this.toast('آپلود فایل در حال انجام است؛ تا پایان آن صبر کنید.', 'warning');
                 return true;

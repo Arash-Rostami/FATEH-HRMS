@@ -5,6 +5,7 @@ namespace App\Traits\Livewire;
 use App\Livewire\Dashboard\Messaging\Actions\ForwardMessageAction;
 use App\Models\Concerns\HasPublicAssetUrl;
 use App\Models\User;
+use App\Services\Messaging\AttachmentScreening;
 use Illuminate\Support\Str;
 
 trait BuildsChatBubbles
@@ -37,6 +38,9 @@ trait BuildsChatBubbles
             'url' => self::resolvePublicAssetUrl($file['path'] ?? null),
             'size_label' => number_format(($file['size'] ?? 0) / 1024, 1) . ' KB',
             'is_image' => str_starts_with($file['mime'] ?? '', 'image/'),
+            'is_voice' => str_starts_with($file['mime'] ?? '', 'audio/'),
+            'voice_label' => AttachmentScreening::voiceLabel($file),
+            'voice_secs' => AttachmentScreening::voiceSeconds($file['name'] ?? ''),
         ])->all();
     }
 

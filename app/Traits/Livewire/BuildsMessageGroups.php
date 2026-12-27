@@ -64,6 +64,7 @@ trait BuildsMessageGroups
             $attachments = $this->attachments($msg['attachments'] ?? []);
             foreach ($msg['attachments'] ?? [] as $ai => $rawAtt) {
                 unset($attachments[$ai]['views']);
+                $attachments[$ai]['heard'] = isset($rawAtt['views'][$authId]);
 
                 if (!$isMine) {
                     continue;
@@ -129,6 +130,7 @@ trait BuildsMessageGroups
                 'can_edit' => $isMine && empty($msg['deleted_at']) && $createdAt->diffInSeconds(now()) <= $editTimeLimit,
                 'can_delete' => $isMine && empty($msg['deleted_at']) && $createdAt->diffInSeconds(now()) <= $editTimeLimit,
                 'attachments' => $attachments,
+                'voice_only' => trim($parts['note'] . ($parts['forwarded'] ?? '')) === '' &&$attachments && count(array_filter(array_column($attachments, 'voice_label'))) === count($attachments),
                 'reactions' => $this->reactionChips($msg['reactions'] ?? [], $authId, $readersMap),
                 'type_flags' => $this->typeFlags($msg),
                 'gap_class' => $isFirst ? 'mt-4' : 'mt-1',

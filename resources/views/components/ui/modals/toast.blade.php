@@ -54,7 +54,7 @@
     </div>
 
     <!-- Message -->
-    <div class="flex-1">
+    <div class="flex-1 min-w-0 break-words">
         <p class="text-sm font-bold" x-text="message"></p>
     </div>
 

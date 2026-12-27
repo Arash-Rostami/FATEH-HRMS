@@ -8,8 +8,13 @@
 - Open "5. Decision Matrix" before choosing a piece. Open the `8.` heading only for the piece you are using.
 - A view never fetches or calculates data, and `@php` stays on one line. That goes in the module Presenter (shared by several views: a View Composer).
 - A class list carries exactly one utility per property: two that set the same property (`leading-none` with `leading-relaxed`, two `transition-*`) never merge — compiled CSS order, not intent, picks the winner.
+- `hidden` does not hide a `material-symbols-rounded` span (its `display` wins). Use `!hidden`, or put `hidden` on a wrapper.
+- A server call inside an `@island` uses `wire:click` (on `close-button`: `close=""` plus `wire:click`). A plain `$wire` call does not redraw the island.
 
 ## Story
+
+- 2026-12-27: the attachment × moved to `close="$wire.…"` and stopped removing the chip on screen in chat.
+- 2026-12-27: the voice player showed play and pause together; the pause icon had a plain `hidden` class.
 
 - 2026-12-24: the reminder row button queried and counted inside its Blade file. The rule existed only in §9.3, which no check puts in front of the writer, so it is now on the card.
 - 2026-12-24: the header greeting span had accumulated `leading-none`+`leading-relaxed` and `transition-opacity`+`transition-colors` across merged edits; compiled order, not intent, picked the winners. De-duplicated to one per property.

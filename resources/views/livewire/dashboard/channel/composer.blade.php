@@ -1,3 +1,4 @@
+@use('App\Services\Messaging\AttachmentScreening')
 @php($draftAi = channelAiOn())
 <footer data-room="{{ $this->activeChannelId }}" @if(chatLiveOn('channel')) data-live="1" @endif @if(chatPulseOn('channel')) data-pulse="1" @endif data-no-keep class="flex-shrink-0 shadow-[0_-1px_3px_rgb(0_0_0/0.08)] backdrop-blur-sm bg-[color-mix(in_srgb,var(--md-sys-color-surface)_90%,transparent)]">
     @include('livewire.dashboard.messaging.connection-badge')
@@ -63,17 +64,14 @@
             <div class="flex flex-wrap items-center gap-1.5 mx-4 mt-3 px-3 py-2 rounded-xl bg-[var(--md-sys-color-surface-container-highest)]">
                 @foreach($composer->attachments as $i => $file)
                     <div wire:key="staged-catt-{{ $i }}"
-                         class="flex items-center gap-1.5 ps-1 pe-2 py-1 rounded-lg max-w-[180px] bg-[var(--md-sys-color-surface-container-highest)]">
+                         class="flex items-center gap-1.5 ps-1 pe-2 py-0.5 rounded-lg max-w-[180px] bg-[var(--md-sys-color-surface-container-highest)]">
                         @if(str_starts_with($file->getMimeType() ?? '', 'image/'))
                             <img src="{{ $file->temporaryUrl() }}" class="w-5 h-5 rounded-lg object-cover flex-shrink-0" alt="">
                         @else
                             <span class="material-symbols-rounded text-[13px] flex-shrink-0 text-[var(--md-sys-color-on-surface-variant)]">description</span>
                         @endif
                         <span class="text-[10px] font-medium truncate text-[var(--md-sys-color-on-surface)]">{{ $file->getClientOriginalName() }}</span>
-                        <button type="button" wire:click="removeAttachment({{ $i }})" aria-label="حذف فایل"
-                                class="flex-shrink-0 w-4 h-4 rounded-lg flex items-center justify-center transition-colors hover:bg-[var(--md-sys-color-error-container)] hover:text-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-surface-variant)]">
-                            <span class="material-symbols-rounded text-[11px]">close</span>
-                        </button>
+                        <x-ui.modals.close-button close="" wire:click="removeAttachment({{ $i }})" label="حذف فایل" size="sm"/>
                     </div>
                 @endforeach
                 @if(count($composer->attachments) > 3)
@@ -163,12 +161,13 @@
                   x-text="(4000 - chars($wire.composer.body)) < 100 ? (4000 - chars($wire.composer.body)) + ' کاراکتر باقی‌مانده' : ''"></span>
             </div>
             <input id="composer-cattachments" type="file" multiple wire:model="composer.attachments" class="hidden"
+                   x-on:change.capture="screenPicked($event, @js(AttachmentScreening::rules()))"
                    x-on:livewire-upload-start="uploading++; uploadPct = 0"
                    x-on:livewire-upload-progress="uploadPct = $event.detail.progress"
                    x-on:livewire-upload-finish="uploading = Math.max(0, uploading - 1)"
                    x-on:livewire-upload-error="uploading = Math.max(0, uploading - 1)"
                    x-on:livewire-upload-cancel="uploading = Math.max(0, uploading - 1)"
-                   accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.mp4,.webm,.mov,.md,.txt"/>
+                   accept=".{{ implode(',.', AttachmentScreening::rules()['accept']) }}"/>
 
             <div x-data="{ open: false, pos: {} }" class="order-2 md:hidden">
                 <button type="button" id="composer-tools-trigger"

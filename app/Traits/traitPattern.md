@@ -7,8 +7,11 @@
 - Do not put a trait inside a module folder.
 - Do not write `$open` from JavaScript for a local UI state. That property is the search chip.
 - Open "Livewire-component behavior traits" or "Model traits" only for the trait you are changing.
+- `StoresAttachedFiles` relabels `.weba`/`.m4a` as audio only under `messages/` and `channel_messages/`; a new chat storage directory must be added there or voice shows as video.
 
 ## Story
+
+- 2026-12-27: voice messages. The content detector reports audio-only WebM/MP4 as `video/*`, which put recordings in the video filters; the chat-directory relabel in `storeAttachment` fixes it at write time.
 
 The single source of truth for **when shared logic becomes a trait instead of a Service**, and which of the three trait categories in this codebase a new one belongs to. Read this before adding any file to `app/Traits/`, and read `app/Services/servicePattern.md` first if the question is "trait or service" — they are complementary, not competing.
 

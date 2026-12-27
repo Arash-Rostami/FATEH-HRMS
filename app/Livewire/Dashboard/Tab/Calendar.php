@@ -62,6 +62,7 @@ class Calendar extends Component
     {
         return [
             'birthday' => Sms::for('birthday'),
+            'welcome' => Sms::for('welcome'),
             'anniversary' => Sms::for('anniversary'),
         ];
     }

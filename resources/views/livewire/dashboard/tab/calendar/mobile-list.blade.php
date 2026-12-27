@@ -70,7 +70,7 @@
                 @if($item['can_sms'] ?? false)
                     <x-ui.buttons.form wire:key="calendar-mobile-sms-{{ $item['type'] }}-{{ $item['id'] }}" variant="ghost" size="sm-icon" icon="sms"
                         title="ارسال پیامک تبریک" aria-label="ارسال پیامک تبریک" class="shrink-0 text-[var(--md-sys-color-primary)] hover:bg-[var(--md-sys-color-primary-container)] bg-[var(--md-sys-color-surface-container-highest)]"
-                        :data-sms="json_encode(['scope' => 'calendar', 'id' => $item['user_id'], 'name' => $item['sms_name'], 'type' => $item['type'], 'key' => $item['sms_key']])"
+                        :data-sms="json_encode(['scope' => 'calendar', 'id' => $item['user_id'], 'name' => $item['sms_name'], 'type' => $item['type'], 'key' => $item['sms_key'], 'template' => $item['sms_template'] ?? null])"
                         x-cloak x-show="!smsAlreadySent(JSON.parse($el.dataset.sms).key)"
                         x-on:click.stop="$dispatch('open-sms', JSON.parse($el.dataset.sms))" />
                 @endif

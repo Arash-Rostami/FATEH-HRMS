@@ -24,6 +24,8 @@ class UploadStandardDocumentAction
             return ['success' => false, 'path' => null, 'error' => 'فایل یافت نشد.'];
         }
 
+        $form->validateStandardUpload($key);
+
         try {
             $timestamp = time();
             $extension = $uploadedFile->extension() ?: 'bin';

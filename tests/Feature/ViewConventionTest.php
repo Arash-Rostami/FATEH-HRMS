@@ -352,6 +352,16 @@ class ViewConventionTest extends TestCase
         $single = Blade::render('<x-ui.forms.attach wire:model="form.files" input-id="t1" accept="pdf,png" :multiple="false" />');
 
         $this->assertDoesNotMatchRegularExpression('/\smultiple[\s>=]/', $single);
+
+        foreach ([
+            'removeFile' => 'removeFile(0)',
+            "removeUpload('form.files', '{key}')" => 'removeUpload(&#039;form.files&#039;, &#039;0&#039;)',
+            "\$set('form.files', null)" => '$set(&#039;form.files&#039;, null)',
+        ] as $remove => $call) {
+            $list = Blade::render('<x-ui.forms.attach wire:model="form.files" input-id="t1" :files="[\'a.pdf\']" :remove="$remove" />', ['remove' => $remove]);
+
+            $this->assertStringContainsString('wire:click="' . $call . '"', $list);
+        }
     }
 
     public function test_attach_component_compact_mode_renders_the_input_and_button_without_the_drop_zone(): void

@@ -28,7 +28,7 @@ export default function smsModal(value, templates, scope, frame) {
             this.$wire.smsUserId = detail.id;
             this.$wire.smsType = detail.type || '';
             this.$wire.smsKey = detail.key || '';
-            this.choices = (this.templates[detail.type] || []).map((text) => text.replaceAll('{name}', this.name).slice(0, MAX_LENGTH));
+            this.choices = (this.templates[detail.template ?? detail.type] || []).map((text) => text.replaceAll('{name}', this.name).slice(0, MAX_LENGTH));
             this.templateIndex = '';
             this.t = '';
             this.view = 'write';

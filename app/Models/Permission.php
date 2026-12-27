@@ -96,8 +96,8 @@ class Permission extends Model
         return Cache::remember(
             self::cacheKey($userId),
             now()->addDay(),
-            fn() => self::where('user_id', $userId)->first()
-        );
+            fn() => self::where('user_id', $userId)->first() ?? false
+        ) ?: null;
     }
 
     public function isModuleExcluded(string $module): bool

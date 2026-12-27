@@ -113,7 +113,7 @@
                             <div class="flex items-center gap-1.5 shrink-0">
                                 {{-- Enhancement 4: Unique wire:key + Sent Confirmation Badge --}}
                                 @if($event['can_sms'] ?? false)
-                                    <div class="shrink-0 flex items-center" x-data="{ smsData: {{ json_encode(['scope' => 'calendar', 'id' => $event['user_id'], 'name' => $event['sms_name'], 'type' => $event['type'], 'key' => $event['sms_key']]) }} }">
+                                    <div class="shrink-0 flex items-center" x-data="{ smsData: {{ json_encode(['scope' => 'calendar', 'id' => $event['user_id'], 'name' => $event['sms_name'], 'type' => $event['type'], 'key' => $event['sms_key'], 'template' => $event['sms_template'] ?? null]) }} }">
                                         <x-ui.buttons.form
                                             wire:key="calendar-detail-sms-{{ $pane }}-{{ $event['id'] }}"
                                             variant="none" size="icon" icon="sms"

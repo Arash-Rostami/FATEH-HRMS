@@ -237,9 +237,7 @@
                         </a>@elseif ($pdf)<button type="button" x-show="has(@js($name), {{ $size }})" x-cloak x-on:click="view(@js($name), {{ $size }})" class="{{ $iconBtn }}" title="پیش‌نمایش" aria-label="پیش‌نمایش">
                             <span class="material-symbols-rounded text-[18px]">visibility</span>
                         </button>@endif@if ($remove)
-                        <button type="button" wire:click="{{ str_contains($remove, '(') && ! str_contains($remove, '{key}') ? $remove : (str_contains($remove, '{key}') ? str_replace('{key}', $key, $remove) : $remove . '(' . $index . ')') }}" class="{{ $iconBtn }} hover:text-[var(--md-sys-color-error)]" title="حذف" aria-label="حذف">
-                            <span class="material-symbols-rounded text-[18px]">delete</span>
-                        </button>
+                        <x-ui.modals.close-button close="" label="حذف" wire:click="{{ str_contains($remove, '(') && ! str_contains($remove, '{key}') ? $remove : (str_contains($remove, '{key}') ? str_replace('{key}', $key, $remove) : $remove . '(' . $index . ')') }}" class="sm:!w-8 sm:!h-8 [&>span:last-child]:!text-[18px]"/>
                     @endif
                 </li>
             @endforeach

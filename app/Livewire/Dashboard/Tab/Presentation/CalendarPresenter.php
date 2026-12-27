@@ -422,6 +422,7 @@ class CalendarPresenter
                     'can_sms' => $e['can_sms'] ?? false,
                     'sms_key' => $e['sms_key'] ?? '',
                     'sms_name' => $e['sms_name'] ?? '',
+                    'sms_template' => $e['sms_template'] ?? null,
                 ];
             }
             foreach ($byDay[$jKey] ?? [] as $p) {
@@ -541,6 +542,7 @@ class CalendarPresenter
                 $firstDay = $p->start_date->isSameDay($gregorianDate);
                 return [
                     ...$this->occasionSms($p, 'anniversary', Jalalian::fromCarbon($gregorianDate)->getYear()),
+                    'sms_template' => $firstDay ? 'welcome' : 'anniversary',
                     'id' => 'anniversary-' . $p->id,
                     'type' => 'anniversary',
                     'title' => $firstDay ? 'اولین روز کاری ' . ($p->user->name ?? 'کاربر') : 'سالگرد همکاری ' . ($p->user->name ?? 'کاربر') . ($years > 0 ? ' (' . convertToPersian($years) . ' سال)' : ''),
@@ -1175,6 +1177,7 @@ class CalendarPresenter
                 $firstDay = $p->start_date->isSameDay($carbon);
                 $entries[] = [
                     ...$this->occasionSms($p, 'anniversary', (int) substr($jalaliKey, 0, 4)),
+                    'sms_template' => $firstDay ? 'welcome' : 'anniversary',
                     'id' => 'anniversary-' . $p->id,
                     'type' => 'anniversary',
                     'title' => $firstDay ? 'اولین روز کاری ' . ($p->user->name ?? 'کاربر') : 'سالگرد همکاری ' . ($p->user->name ?? 'کاربر') . ($years > 0 ? ' (' . convertToPersian($years) . ' سال)' : ''),

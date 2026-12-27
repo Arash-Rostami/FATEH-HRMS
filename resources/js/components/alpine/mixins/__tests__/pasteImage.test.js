@@ -176,3 +176,45 @@ describe('pasteImage — text stays text, a picture attaches only when there is 
         expect(input().files).toHaveLength(0)
     })
 })
+
+describe('screenPicked — a refused file never reaches the upload', () => {
+    const rules = { accept: ['pptx'], maxBytes: 10, msg: { type: 'bad type', size: 'too big' } }
+
+    function pick(files) {
+        const input = { files, value: 'x' }
+        const e = { target: input, stopImmediatePropagation: vi.fn() }
+        const c = pasteImageMixin()
+        c.$dispatch = vi.fn()
+        c.screenPicked(e, rules)
+        return { input, e, c }
+    }
+
+    test('allowed files pass untouched', () => {
+        const { e, c } = pick([new File(['x'], 'deck.PPTX')])
+        expect(e.stopImmediatePropagation).not.toHaveBeenCalled()
+        expect(c.$dispatch).not.toHaveBeenCalled()
+    })
+
+    test('the progress noun says audio only when every picked file is audio', () => {
+        expect(pick([new File(['x'], 'a.m4a')]).c.uploadNoun).toBe('پیوست')
+
+        const audio = pasteImageMixin()
+        const audioRules = { ...rules, accept: ['m4a', 'weba', 'pptx'] }
+        audio.screenPicked({ target: { files: [new File(['x'], 'a.m4a'), new File(['x'], 'b.weba')] } }, audioRules)
+        expect(audio.uploadNoun).toBe('صدا')
+        audio.screenPicked({ target: { files: [new File(['x'], 'a.m4a'), new File(['x'], 'c.pptx')] } }, audioRules)
+        expect(audio.uploadNoun).toBe('پیوست')
+    })
+
+    test('a refused type or size stops the change and says why', () => {
+        for (const [file, message] of [
+            [new File(['x'], 'tool.exe'), 'tool.exe: bad type'],
+            [new File(['x'.repeat(11)], 'big.pptx'), 'big.pptx: too big'],
+        ]) {
+            const { input, e, c } = pick([file])
+            expect(e.stopImmediatePropagation).toHaveBeenCalled()
+            expect(input.value).toBe('')
+            expect(c.$dispatch).toHaveBeenCalledWith('toast', { message, type: 'error', timeout: 8000 })
+        }
+    })
+})

@@ -26,7 +26,7 @@ export default function reservation() {
         _timeCache: { tick: -1, date: '', now: 0, dayStart: 0, serverWall: '', skew: 0 },
 
         closeOverlays() {
-            if (!this.maxOn) this.$wire.clearFocus();
+            if (!this.maxOn && this.$wire.open !== null) this.$wire.clearFocus();
             return false;
         },
 
@@ -52,7 +52,7 @@ export default function reservation() {
                 if (pinnedStore) {
                     const pinnedRows = pinnedStore.getPinned('reservation');
                     if (pinnedRows && pinnedRows.length > 0) {
-                        this.$wire.set('gridPinned', pinnedRows);
+                        this.$wire.set('gridPinned', pinnedRows, this.$wire.canvasTab === 'grid');
                     }
                 }
             }

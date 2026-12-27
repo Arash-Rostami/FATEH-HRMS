@@ -9,6 +9,7 @@ import initNavTracker from './core/nav-tracker.js';
 import initTouchTitles from './core/touch-titles.js';
 import { initModulePrefetch } from './components/alpine/module-runtime.js';
 import watchIcons from '../icons/guard.js';
+import initVoicePlayer from './core/voice-player.js';
 
 ThemeManager.init();
 watchIcons();
@@ -19,4 +20,5 @@ initTooltip();
 initNavTracker();
 initTouchTitles();
 initModulePrefetch();
+initVoicePlayer();
 

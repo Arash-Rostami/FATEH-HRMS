@@ -83,6 +83,27 @@ class CalendarTest extends TestCase
         $this->assertSame([], Sms::for('event'));
     }
 
+    public function test_first_day_sms_uses_welcome_templates_in_all_calendar_presentations(): void
+    {
+        [, $target, $date] = $this->smsFixture();
+        $target->profile->update(['start_date' => today()]);
+        $key = 'anniversary-' . $target->id . '-' . Jalalian::now()->getYear();
+        $calendar = Livewire::test(Calendar::class)->set('selectedDate', $date)->set('navigationDate', $date)->instance();
+
+        $this->assertNotEmpty($calendar->smsTemplates['welcome']);
+        $this->assertSame(Sms::for('welcome'), $calendar->smsTemplates['welcome']);
+        foreach ([
+            $calendar->selectedDayEvents,
+            collect($calendar->rangeEvents['allDayEntries']),
+            collect($calendar->agendaItems('week'))->pluck('items')->flatten(1),
+        ] as $entries) {
+            $entry = $entries->firstWhere('sms_key', $key);
+            $this->assertTrue($entry['can_sms']);
+            $this->assertSame('anniversary', $entry['type']);
+            $this->assertSame('welcome', $entry['sms_template']);
+        }
+    }
+
     public function test_calendar_sms_checks_eligibility_from_cached_profiles_and_refreshes_after_edits(): void
     {
         [$actor, $target, $date] = $this->smsFixture();

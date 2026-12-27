@@ -6,6 +6,7 @@ use App\Livewire\Dashboard\Messaging\Actions\ForwardMessageAction;
 use App\Models\Channel;
 use App\Models\ChannelMessage;
 use App\Models\User;
+use App\Services\Messaging\AttachmentScreening;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
@@ -39,7 +40,7 @@ trait ForwardsMessages
         $this->forwardSourceId = $messageId;
         $this->forwardPreview = [
             'body' => ForwardMessageAction::parts((string) $source->body)['forwarded'] ?? $source->body,
-            'files' => array_column($source->attachments ?? [], 'name'),
+            'files' => array_map(fn(array $file) => AttachmentScreening::voiceLabel($file) ?? $file['name'] ?? '', $source->attachments ?? []),
             'thread' => $source instanceof ChannelMessage ? (int) $source->channel_id
                 : ((int) $source->sender_id === (int) auth()->id() ? (int) $source->recipient_id : (int) $source->sender_id),
         ];

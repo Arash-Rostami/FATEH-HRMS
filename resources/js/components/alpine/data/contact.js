@@ -6,6 +6,8 @@ import sidebarRailMixin from "../mixins/sidebarRail.js";
 import chatScaleMixin from "../mixins/chatScale.js";
 import clipboardMixin from "../mixins/clipboard.js";
 import pasteImageMixin from "../mixins/pasteImage.js";
+import voiceRecordMixin from "../mixins/voiceRecord.js";
+import { forgetRecordings } from "../../../core/voice-player.js";
 import chatBase, { NEAR_BOTTOM_PX } from "../mixins/chatBase.js";
 import chatOutbox from "../mixins/chatOutbox.js";
 import chatSignal from "../mixins/chatSignal.js";
@@ -46,6 +48,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
         ...chatScaleMixin(),
         ...clipboardMixin(),
         ...pasteImageMixin(),
+        ...voiceRecordMixin(),
         ...chatBase(SCOPE),
         ...chatOutbox(SCOPE),
         ...chatSignal(SCOPE),
@@ -112,6 +115,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
                 this.sending = false;
                 this.replyingTo = null;
                 this._draftSent(e);
+                if (!this.uploading) forgetRecordings();
                 this.$store.sound?.playOutgoing(this.$wire.activeUserId, SCOPE);
             });
 
@@ -136,13 +140,15 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
                 });
             }
 
-            this.$watch('$wire.activeUserId', (id) => this._persistLastOpen(id));
+            this.$watch('$wire.activeUserId', (id) => { this.discardRecording(); forgetRecordings(); this._persistLastOpen(id); });
 
             this._persistLastOpen(this.$wire.activeUserId);
             this.initMaximize();
         },
 
         destroy() {
+            this.discardRecording();
+            forgetRecordings();
             this._ghostHide();
             this._destroyed = true;
             this.stopPolling();
@@ -497,6 +503,10 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
 
         async sendMessage() {
             if (this._switching) return;
+            if (this.recording) {
+                this.toast('ابتدا ضبط پیام صوتی را پایان دهید یا لغو کنید.', 'warning');
+                return;
+            }
             if (this._obTry()) return;
             if (this.sending) {
                 this._queuedSend = ta()?.value?.trim() ? this.$wire.activeUserId : null;
@@ -505,7 +515,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
 
             const body = ta()?.value?.trim() ?? '';
             if (!body && !this.$wire.composer?.attachments?.length) {
-                this.toast('پیام نمی‌تواند خالی باشد.', 'warning');
+                this.toast(this.uploading > 0 ? 'تا پایان بارگذاری فایل صبر کنید.' : 'پیام نمی‌تواند خالی باشد.', 'warning');
                 return;
             }
             if (this._overLimit(body)) return;

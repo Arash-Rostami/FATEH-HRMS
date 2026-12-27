@@ -46,7 +46,13 @@ trait HasReservationHooks
 
     private static function syncEventOnSaved(self $reservation)
     {
-        app(EventSyncService::class)->sync($reservation->loadMissing(['user', 'resource']));
+        $reservation->loadMissing('resource');
+
+        if ($reservation->wasRecentlyCreated && !$reservation->wasChanged() && $reservation->resource?->type !== 'meeting') {
+            return;
+        }
+
+        app(EventSyncService::class)->sync($reservation);
     }
 
     private static function purgeEventOnDeleted(self $reservation)

@@ -56,7 +56,7 @@ Route::get('/', function () {
 Route::get('/site.webmanifest', fn () => response()
     ->view('components.manifest')
     ->header('Content-Type', 'application/manifest+json; charset=utf-8')
-    ->header('Cache-Control', 'no-store'))
+    ->header('Cache-Control', 'private, max-age=3600'))
     ->name('manifest');
 
 Route::get('/offline', fn () => response()->view('errors.offline')->header('Cache-Control', 'public, max-age=3600'))

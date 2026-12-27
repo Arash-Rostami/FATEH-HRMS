@@ -239,6 +239,24 @@ class PermissionModelTest extends TestCase
         $this->assertNull(Permission::forUser($user->id));
     }
 
+    public function test_for_user_caches_a_missing_row_and_drops_it_once_a_row_is_created(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->assertNull(Permission::forUser($user->id));
+        $this->assertNull(Permission::forUser($user->id));
+        $queries = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        $this->assertSame(1, $queries);
+
+        Permission::factory()->create(['user_id' => $user->id, 'is_super_admin' => true]);
+
+        $this->assertTrue((bool) Permission::forUser($user->id)?->is_super_admin);
+    }
+
     public function test_for_user_caches_resolved_permission_across_calls(): void
     {
         $user = User::factory()->create(['status' => 'active']);

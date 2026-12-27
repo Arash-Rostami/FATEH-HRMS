@@ -10,7 +10,7 @@
         <x-ui.title
             icon="event_available"
             title="رزرواسیون"
-            :count="count($this->resources)"
+            :count="empty($tabs) ? null : count($this->resources)"
             countLabel="مورد">
             <x-slot:actions>
                 <x-ui.buttons.module-links :tabs="[

@@ -20,6 +20,7 @@ use App\Livewire\Dashboard\Contact\Presentation\ContactPresenter;
 use App\Models\Message;
 use App\Models\NotifyLog;
 use App\Models\User;
+use App\Services\Messaging\AttachmentScreening;
 use App\Services\Messaging\PollDigestService;
 use App\Services\Messaging\TypingStore;
 use App\Services\Template\Words\Sms;
@@ -291,22 +292,7 @@ class Main extends Component
         if ($root === false || $real === false || !is_file($real) || !str_starts_with($real, $root . DIRECTORY_SEPARATOR)) return null;
 
         if ($me === (int) $message->recipient_id && !isset($attachment['views'][(string) $me])) {
-            $marked = DB::transaction(function () use ($message, $index, $me): bool {
-                $files = Message::withoutTrashed()->lockForUpdate()->find($message->id)?->attachments;
-
-                if (!isset($files[$index]) || isset($files[$index]['views'][(string) $me])) {
-                    return false;
-                }
-
-                $files[$index]['views'][(string) $me] = now()->toISOString();
-                DB::table('messages')->where('id', $message->id)->update(['attachments' => json_encode($files, JSON_UNESCAPED_UNICODE)]);
-
-                return true;
-            });
-
-            if ($marked) {
-                PollDigestService::bump(Message::pairVersionKey((int) $message->sender_id, $me));
-            }
+            $this->recordAttachmentView($message, $index, (int) $me);
         }
 
         return tap(response()->download($real), fn($r) => $r->setContentDisposition(
@@ -314,6 +300,39 @@ class Main extends Component
             $attachment['name'],
             basename($attachment['path'])
         ));
+    }
+
+    #[Async]
+    #[Renderless]
+    public function markListened(int $messageId, int $index): void
+    {
+        $message = Message::withoutTrashed()->find($messageId);
+        $me = (int) auth()->id();
+        $attachment = ($message?->attachments ?? [])[$index] ?? null;
+
+        if ($me !== (int) $message?->recipient_id || !is_array($attachment) || !AttachmentScreening::voiceLabel($attachment) || isset($attachment['views'][(string) $me])) return;
+
+        $this->recordAttachmentView($message, $index, $me);
+    }
+
+    private function recordAttachmentView(Message $message, int $index, int $me): void
+    {
+        $marked = DB::transaction(function () use ($message, $index, $me): bool {
+            $files = Message::withoutTrashed()->lockForUpdate()->find($message->id)?->attachments;
+
+            if (!isset($files[$index]) || isset($files[$index]['views'][(string) $me])) {
+                return false;
+            }
+
+            $files[$index]['views'][(string) $me] = now()->toISOString();
+            DB::table('messages')->where('id', $message->id)->update(['attachments' => json_encode($files, JSON_UNESCAPED_UNICODE)]);
+
+            return true;
+        });
+
+        if ($marked) {
+            PollDigestService::bump(Message::pairVersionKey((int) $message->sender_id, $me));
+        }
     }
 
     #[Computed]
@@ -857,6 +876,7 @@ class Main extends Component
     {
         $this->composer->reset();
         $this->edit->reset();
+        $this->resetValidation();
         $this->lastDeleted = null;
     }
 }

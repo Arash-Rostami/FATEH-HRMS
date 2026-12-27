@@ -31,17 +31,14 @@
              class="shrink min-h-[28px] max-h-[76px] overflow-y-auto overscroll-contain custom-scrollbar flex flex-wrap content-start items-center gap-1.5 px-1">
             @foreach($replyForm->files as $i => $file)
                 <div wire:key="staged-ths-reply-file-{{ $i }}"
-                     class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg max-w-[180px] animate-bubble-in bg-[var(--tool-gold-bg)] text-[var(--tool-gold-text)]">
+                     class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg max-w-[180px] animate-bubble-in bg-[var(--tool-gold-bg)] text-[var(--tool-gold-text)]">
                     @if(str_starts_with($file->getMimeType() ?? '', 'image/'))
                         <img src="{{ $file->temporaryUrl() }}" class="w-4 h-4 rounded object-cover flex-shrink-0" alt="">
                     @else
                         <span class="material-symbols-rounded text-[12px] flex-shrink-0">attach_file</span>
                     @endif
                     <span class="text-[10px] font-bold truncate">{{ $file->getClientOriginalName() }}</span>
-                    <button type="button" wire:click="removeReplyAttachment({{ $i }})" aria-label="حذف فایل"
-                            class="flex-shrink-0 w-4 h-4 rounded-lg flex items-center justify-center hover:bg-[var(--md-sys-color-error-container)] hover:text-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-surface-variant)] transition-colors">
-                        <span class="material-symbols-rounded text-[11px]">close</span>
-                    </button>
+                    <x-ui.modals.close-button close="" wire:click="removeReplyAttachment({{ $i }})" label="حذف فایل" size="sm"/>
                 </div>
             @endforeach
         </div>

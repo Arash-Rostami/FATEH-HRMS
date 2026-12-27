@@ -4,6 +4,7 @@ namespace App\Traits;
 
 use Closure;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
@@ -14,6 +15,14 @@ trait StoresAttachedFiles
         $name = pathinfo($file->getClientOriginalName(), PATHINFO_BASENAME);
         $mime = $file->getMimeType() ?? $file->getClientMimeType();
         $size = $file->getSize();
+
+        if (Str::startsWith($directory, ['messages/', 'channel_messages/'])) {
+            $mime = match (Str::lower(pathinfo($name, PATHINFO_EXTENSION)) . ':' . $mime) {
+                'weba:video/webm' => 'audio/webm',
+                'm4a:video/mp4', 'm4a:application/mp4' => 'audio/mp4',
+                default => $mime,
+            };
+        }
 
         $resolvedName = is_callable($fileName) ? $fileName($file) : $fileName;
 

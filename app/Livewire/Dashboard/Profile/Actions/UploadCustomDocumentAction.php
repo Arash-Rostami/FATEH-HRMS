@@ -22,6 +22,8 @@ class UploadCustomDocumentAction
             return ['success' => false, 'path' => null, 'error' => 'فایل یافت نشد.'];
         }
 
+        $form->validateCustomUpload();
+
         try {
             $timestamp = time();
             $extension = $form->customFile->extension() ?: 'bin';

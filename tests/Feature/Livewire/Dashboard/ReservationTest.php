@@ -4129,4 +4129,32 @@ class ReservationTest extends TestCase
         $this->assertStringContainsString('max-sm:hidden">رزروهای همکاران', $html);
         $this->assertStringContainsString("name: &#039;reservation-legend&#039;", $html);
     }
+
+    public function test_query_budget_per_reservation_action_stays_at_the_recorded_ceiling(): void
+    {
+        $user = $this->actor();
+        $this->clearPolicies('seat');
+        $resource = Resource::factory()->create(['type' => 'seat', 'status' => 'active', 'metadata' => []]);
+        $component = null;
+        $tomorrow = now()->addDay()->toDateString();
+        $freeBeforeBooking = null;
+
+        $this->assertQueryBudget(
+            ['mount' => 14, 'change_date' => 3, 'book' => 15, 'history_tab' => 8, 'cancel' => 16, 'booking_canvas' => 2, 'open_grid' => 5, 'sort_grid' => 5],
+            [
+                'mount' => function () use (&$component, $user) { $component = Livewire::actingAs($user)->test(Main::class); },
+                'change_date' => function () use (&$component, $tomorrow) { $component->set('date', $tomorrow); },
+                '_free_before_booking' => function () use (&$component, &$freeBeforeBooking, $tomorrow) { $freeBeforeBooking = $component->get('dayFreeCounts')[$tomorrow]; },
+                'book' => function () use (&$component, $resource) { $component->call('book', $resource->id); },
+                '_free_after_booking' => function () use (&$component, &$freeBeforeBooking, $tomorrow) { $this->assertSame($freeBeforeBooking - 1, $component->get('dayFreeCounts')[$tomorrow]); },
+                'history_tab' =>function () use (&$component) { $component->set('activeHistoryTab', 'previous')->set('activeHistoryTab', 'upcoming'); },
+                'cancel' => function () use (&$component, $user) { $component->call('cancel', Reservation::where('user_id', $user->id)->value('id')); },
+                'booking_canvas' => function () use (&$component) { $component->call('toggleView', 'avantgarde'); },
+                'open_grid' => function () use (&$component) { $component->call('switchTab', 'grid'); },
+                'sort_grid' => function () use (&$component) { $component->call('sortBy', 'time'); },
+            ],
+        );
+
+        $this->assertDatabaseHas('reservations', ['user_id' => $user->id, 'resource_id' => $resource->id, 'status' => 'cancelled_user']);
+    }
 }

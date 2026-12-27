@@ -236,6 +236,7 @@ class TeamChat extends Component
         $attachments = $this->chatComposer->attachments;
         unset($attachments[$index]);
         $this->chatComposer->attachments = array_values($attachments);
+        $this->resetErrorBag(['chatComposer.attachments', 'chatComposer.attachments.*']);
     }
 
     #[Renderless]

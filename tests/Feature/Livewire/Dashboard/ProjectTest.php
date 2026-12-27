@@ -4175,6 +4175,18 @@ class ProjectTest extends TestCase
         $this->assertNotSame($before, ProjectHeartbeat::version($project->id, 'chat'));
     }
 
+    public function test_team_chat_rejected_attachment_error_clears_on_remove(): void
+    {
+        [$owner, $project] = $this->ownerWithProject();
+
+        Livewire::actingAs($owner)->test(TeamChat::class, ['activeProjectId' => $project->id])
+            ->set('chatComposer.attachments', [UploadedFile::fake()->create('tool.exe', 1, 'application/x-msdownload')])
+            ->call('sendChatMessage')
+            ->assertHasErrors('chatComposer.attachments.0')
+            ->call('removeAttachment', 0)
+            ->assertHasNoErrors();
+    }
+
     public function test_team_chat_grouped_messages_group_by_date_and_set_label(): void
     {
         [$owner, $project] = $this->ownerWithProject();

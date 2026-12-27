@@ -30,7 +30,7 @@ class AccountOnboardingComposer
         return Cache::remember(
             ModelCacheVersion::key(Onboarding::class, "exclusive:{$user->id}"),
             now()->addDay(),
-            fn () => Onboarding::whereBelongsTo($user)->where('is_active', true)->first(['updated_at']),
-        );
+            fn () => Onboarding::whereBelongsTo($user)->where('is_active', true)->first(['updated_at']) ?? false,
+        ) ?: null;
     }
 }

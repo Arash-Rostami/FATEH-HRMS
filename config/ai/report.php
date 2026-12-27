@@ -3,7 +3,7 @@
 return [
     'daily_cap' => (require __DIR__ . '/../ai.php')['gateway']['daily_cap'],
     'cooldown' => 3,
-    'timeout' => 45,
+    'timeout' => 120,
     'connect_timeout' => 10,
     'max_output' => 16384,
     'stale_minutes' => 5,

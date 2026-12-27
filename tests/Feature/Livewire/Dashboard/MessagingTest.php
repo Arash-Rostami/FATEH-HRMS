@@ -11,6 +11,8 @@ use App\Models\Channel;
 use App\Models\ChannelMessage;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\Messaging\AttachmentScreening;
+use App\Traits\Livewire\BuildsChatBubbles;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -700,5 +702,55 @@ class MessagingTest extends TestCase
 
         $this->assertStringNotContainsString('data-fancybox', $html);
         $this->assertStringContainsString('downloadAttachment(4243, 0)', $html);
+        $this->assertStringNotContainsString('<audio', $html);
+    }
+
+    public function test_recordings_have_a_readable_name_and_only_recordings_count()
+    {
+        $file = ['name' => 'voice-message-12s-1700000000.weba', 'mime' => 'audio/webm'];
+
+        $this->assertSame('پیام صوتی · ۰۰:۱۲', AttachmentScreening::voiceLabel($file));
+        $this->assertNull(AttachmentScreening::voiceLabel(['name' => 'interview.m4a', 'mime' => 'audio/mp4']));
+        $this->assertFalse(AttachmentScreening::isRecording('voice-message-photo.jpg'));
+    }
+
+    public function test_voice_attachment_partial_renders_player_and_keeps_download_button()
+    {
+        $html = view('livewire.dashboard.messaging.message-attachments', [
+            'msg' => [
+                'id' => 4244,
+                'body' => '',
+                'is_mine' => false,
+                'attachments' => [[
+                    'name' => 'voice-message-1.m4a',
+                    'url' => 'http://example.test/storage/messages/x/voice.mp4',
+                    'size_label' => '12.0 KB',
+                    'is_image' => false,
+                    'is_voice' => true,
+                ]],
+            ],
+        ])->render();
+
+        $this->assertStringContainsString('<audio controls preload="none"', $html);
+        $this->assertStringContainsString('downloadAttachment(4244, 0)', $html);
+
+        $recording = view('livewire.dashboard.messaging.message-attachments', [
+            'msg' => ['id' => 4244, 'body' => '', 'is_mine' => true, 'attachments' => [[
+                'name' => 'voice-message-84s-1.m4a', 'url' => 'http://example.test/voice.m4a', 'is_image' => false,
+                'is_voice' => true, 'voice_label' => 'پیام صوتی · ۰۱:۲۴', 'voice_secs' => 84,
+            ]]],
+        ])->render();
+
+        $this->assertStringContainsString('data-voice-play', $recording);
+        $this->assertStringContainsString('۰۱:۲۴', $recording);
+        $this->assertStringContainsString('downloadAttachment(4244, 0)', $recording);
+        $this->assertStringNotContainsString('<audio controls', $recording);
+
+        $built = (new class { use BuildsChatBubbles; })->attachments([
+            ['name' => 'voice-message-84s-1.m4a', 'mime' => 'audio/mp4'],
+            ['name' => 'song.m4a', 'mime' => 'audio/mp4'],
+        ]);
+
+        $this->assertSame(['پیام صوتی · ۰۱:۲۴', null], array_column($built, 'voice_label'));
     }
 }

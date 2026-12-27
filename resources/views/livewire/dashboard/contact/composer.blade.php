@@ -1,3 +1,4 @@
+@use('App\Services\Messaging\AttachmentScreening')
 @if($this->activeContactArchived)
     <footer wire:key="composer-archived" @if(chatPulseOn('contact')) data-pulse="1" @endif class="flex-shrink-0 shadow-[0_-1px_3px_rgb(0_0_0/0.08)] bg-[color-mix(in_srgb,var(--md-sys-color-surface)_90%,transparent)]">
         <div class="flex items-center gap-2 px-4 py-3.5 text-xs text-[var(--md-sys-color-on-surface-variant)]">
@@ -51,20 +52,26 @@
         @include('livewire.dashboard.messaging.upload-progress')
 
         @if(count($composer->attachments))
-            <div class="flex flex-wrap items-center gap-1.5 mx-4 mt-3 px-3 py-2 rounded-xl bg-[var(--md-sys-color-surface-container-highest)]">
+            <div x-show="!autoSending" class="flex flex-wrap items-center gap-1.5 mx-4 mt-3 px-3 py-2 rounded-xl bg-[var(--md-sys-color-surface-container-highest)]">
                 @foreach($composer->attachments as $i => $file)
-                    <div wire:key="staged-attachment-{{ $i }}"
-                         class="flex items-center gap-1.5 ps-1 pe-2 py-1 rounded-lg max-w-[180px] bg-[var(--md-sys-color-surface-container-highest)]">
-                        @if(str_starts_with($file->getMimeType() ?? '', 'image/'))
-                            <img src="{{ $file->temporaryUrl() }}" class="w-5 h-5 rounded-lg object-cover flex-shrink-0" alt="">
+                    <div wire:key="staged-attachment-{{ $file->getFilename() }}"
+                         class="flex items-center gap-1.5 ps-1 pe-2 py-0.5 rounded-lg has-[[data-voice]]:py-1 has-[[data-voice]]:rounded-xl has-[[data-voice]]:gap-4 has-[[data-voice]]:[&>button]:!w-8 has-[[data-voice]]:[&>button]:!h-8 has-[[data-voice]]:[&>button>.material-symbols-rounded]:!text-[18px] max-w-full bg-[var(--md-sys-color-surface-container-highest)]">
+                        @if(AttachmentScreening::isRecording($file->getClientOriginalName()))
+                            @include('livewire.dashboard.messaging.voice-player', [
+                                'name' => $file->getClientOriginalName() . ':' . $file->getSize(),
+                                'secs' => AttachmentScreening::voiceSeconds($file->getClientOriginalName()),
+                                'messageId' => null,
+                                'tone' => 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)]',
+                            ])
                         @else
-                            <span class="material-symbols-rounded text-[13px] flex-shrink-0 text-[var(--md-sys-color-on-surface-variant)]">description</span>
+                            @if(str_starts_with($file->getMimeType() ?? '', 'image/'))
+                                <img src="{{ $file->temporaryUrl() }}" class="w-5 h-5 rounded-lg object-cover flex-shrink-0" alt="">
+                            @else
+                                <span class="material-symbols-rounded text-[13px] flex-shrink-0 text-[var(--md-sys-color-on-surface-variant)]">description</span>
+                            @endif
+                            <span class="text-[10px] font-medium truncate max-w-[140px] text-[var(--md-sys-color-on-surface)]">{{ $file->getClientOriginalName() }}</span>
                         @endif
-                        <span class="text-[10px] font-medium truncate text-[var(--md-sys-color-on-surface)]">{{ $file->getClientOriginalName() }}</span>
-                        <button type="button" wire:click="removeAttachment({{ $i }})" aria-label="حذف فایل"
-                                class="flex-shrink-0 w-4 h-4 rounded-lg flex items-center justify-center transition-colors hover:bg-[var(--md-sys-color-error-container)] hover:text-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-surface-variant)]">
-                            <span class="material-symbols-rounded text-[11px]">close</span>
-                        </button>
+                        <x-ui.modals.close-button close="" wire:click="removeAttachment({{ $i }})" label="حذف فایل" size="sm"/>
                     </div>
                 @endforeach
                 @if(count($composer->attachments) > 3)
@@ -118,11 +125,11 @@
 
             <div class="contents md:flex md:flex-col md:justify-between md:items-center md:h-[42px] md:order-2 md:flex-shrink-0">
             <div class="contents md:flex md:items-center md:gap-1.5">
-            <x-ui.buttons.form size="sm-icon" x-on:click.prevent="sendMessage"
+            <x-ui.buttons.form size="sm-icon" x-on:click.prevent="sendMessage" x-show="!$data.recording"
                     class="flex-shrink-0 order-3 md:order-4 shadow-none hover:brightness-110 hover:-translate-y-0.5 disabled:hover:translate-y-0"
                     x-bind:class="($wire.composer.body && $wire.composer.body.length > 0) || $wire.composer.attachments.length > 0
                         ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
-                        : 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] md:bg-transparent'"
+                        : 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] md:bg-transparent !hidden'"
                     aria-label="ارسال پیام">
                 <span class="material-symbols-rounded text-[18px] md:text-[14px] font-fill rotate-180">send</span>
             </x-ui.buttons.form>
@@ -137,24 +144,26 @@
             <label for="composer-attachments" aria-label="افزودن فایل ضمیمه" class="flex-shrink-0 w-8 h-8 md:w-8 md:h-7 order-5 md:order-3 rounded-lg hidden md:flex items-center justify-center transition-all hover:brightness-95 active:scale-90 cursor-pointer bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] md:bg-transparent md:hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_12%,transparent)] md:hover:text-[var(--md-sys-color-primary)]">
                 <span class="material-symbols-rounded text-[18px] md:text-[14px]">attach_file</span>
             </label>
+            @include('livewire.dashboard.messaging.voice', ['inputId' => 'composer-attachments'])
             </div>
-            <div class="hidden md:flex items-center justify-center w-full h-[14px]" title="کاراکتر باقی‌مانده" aria-hidden="true">
+            <div class="hidden md:flex items-center justify-center w-full h-[14px]" aria-hidden="true">
                 <span class="text-[10px] leading-[11px] font-medium tabular-nums whitespace-nowrap"
                       :class="(2000 - chars($wire.composer.body)) < 50 ? 'text-[var(--md-sys-color-error)]' : 'text-[var(--md-sys-color-on-surface-variant)] opacity-60'"
-                      x-text="(2000 - chars($wire.composer.body)).toLocaleString('fa-IR') + ' باقی‌مانده'"></span>
+                      x-text="$data.recording || (!$wire.composer.body && !$wire.composer.attachments.length) ? 'صدا تا ۵ دقیقه' : (2000 - chars($wire.composer.body)).toLocaleString('fa-IR') + ' باقی‌مانده'"></span>
             </div>
             <span class="sr-only" aria-live="polite"
                   x-text="(2000 - chars($wire.composer.body)) < 50 ? (2000 - chars($wire.composer.body)) + ' کاراکتر باقی‌مانده' : ''"></span>
             </div>
             <input id="composer-attachments" type="file" multiple wire:model="composer.attachments" class="hidden"
+                   x-on:change.capture="screenPicked($event, @js(AttachmentScreening::rules()))"
                    x-on:livewire-upload-start="uploading++; uploadPct = 0"
                    x-on:livewire-upload-progress="uploadPct = $event.detail.progress"
                    x-on:livewire-upload-finish="uploading = Math.max(0, uploading - 1)"
                    x-on:livewire-upload-error="uploading = Math.max(0, uploading - 1)"
                    x-on:livewire-upload-cancel="uploading = Math.max(0, uploading - 1)"
-                   accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.mp4,.webm,.mov,.md,.txt"/>
+                   accept=".{{ implode(',.', AttachmentScreening::rules()['accept']) }}"/>
 
-            <div x-data="{ open: false, pos: {} }" class="order-2 md:hidden">
+            <div x-data="{ open: false, pos: {} }" x-show="!$data.recording" class="order-2 md:hidden">
                 <button type="button" id="msg-kebab-trigger"
                         x-on:click="pos = $el.getBoundingClientRect().toJSON(); open = !open"
                         aria-label="ابزارهای بیشتر" title="ابزارهای بیشتر"

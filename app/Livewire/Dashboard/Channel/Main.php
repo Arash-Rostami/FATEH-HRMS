@@ -618,6 +618,7 @@ class Main extends Component
         $this->messageSearch = '';
         $this->composer->reset();
         $this->edit->reset();
+        $this->resetValidation();
 
         $this->markRead($channelId);
 
@@ -861,6 +862,7 @@ class Main extends Component
         $this->messageSearch = '';
         $this->composer->reset();
         $this->edit->reset();
+        $this->resetValidation();
         unset($this->channels, $this->messages, $this->activeChannel, $this->joinableChannels, $this->activeChannelMemberUsers, $this->readers, $this->channelMembers, $this->pendingInvitees);
     }
 
@@ -1341,6 +1343,13 @@ class Main extends Component
             $index,
             (int) auth()->id()
         );
+    }
+
+    #[Async]
+    #[Renderless]
+    public function markListened(int $messageId, int $index): void
+    {
+        app(DownloadChannelAttachmentAction::class)->listened($messageId, $index, (int) auth()->id());
     }
 
     #[Async]

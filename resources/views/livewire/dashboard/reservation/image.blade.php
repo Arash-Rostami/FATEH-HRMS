@@ -11,6 +11,7 @@
 
         @if($resource->display_image)
             <img src="{{ $resource->displayImageUrl }}"
+                 loading="lazy" decoding="async"
                  class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
                  alt="{{ $resource->name }}"
                  x-on:error="imageError = true"

@@ -1,5 +1,29 @@
+import { screen } from '../data/attach.js';
+import { rememberRecording } from '../../../core/voice-player.js';
+
 export default function pasteImageMixin() {
     return {
+        uploadNoun: 'پیوست',
+
+        screenPicked(e, rules) {
+            const input = e.target;
+            const { accepted, rejected } = screen([...input.files], rules);
+            accepted.forEach((file) => file.name.startsWith('voice-message-') && rememberRecording(file));
+            this.uploadNoun = accepted.length && accepted.every((file) => /\.(m4a|weba)$/i.test(file.name)) ? 'صدا' : 'پیوست';
+            if (!rejected.length) return;
+
+            if (accepted.length) {
+                const dt = new DataTransfer();
+                accepted.forEach((file) => dt.items.add(file));
+                input.files = dt.files;
+            } else {
+                e.stopImmediatePropagation();
+                input.value = '';
+            }
+
+            this.$dispatch('toast', { message: rejected.map((file) => `${file.name}: ${file.reason}`).join(' '), type: 'error', timeout: 8000 });
+        },
+
         pasteImage(e, inputId) {
             const data = e.clipboardData;
             const items = data?.items;
@@ -26,7 +50,7 @@ export default function pasteImageMixin() {
     };
 }
 
-function attachFiles(files, inputId) {
+export function attachFiles(files, inputId) {
     const input = document.getElementById(inputId);
     if (!input) return false;
 

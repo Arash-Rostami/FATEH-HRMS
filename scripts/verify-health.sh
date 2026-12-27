@@ -80,6 +80,10 @@ su -s /bin/bash office-bms -c 'php artisan about' | grep -i debug
 CSS=$(ls public/build/assets/app-*.css 2>/dev/null | head -1 | xargs -r basename)
 [ -n "$CSS" ] && curl -s -o /dev/null -D - -H 'Accept-Encoding: gzip' -w 'size: %{size_download}\n' "$DOMAIN/build/assets/$CSS" | grep -iE '^HTTP|content-encoding|cache-control|^size' | tr -d '\r'
 echo "sw.js: $(curl -sI $DOMAIN/sw.js | grep -i cache-control | tr -d '\r')"
+WEBP=$(find public/build/assets/img -name '*.webp' 2>/dev/null | head -1)
+if [ -n "$WEBP" ]; then
+  if curl -sI "$DOMAIN/${WEBP#public/}" | grep -qi '^cache-control'; then ok "webp images are cached"; else bad "webp has no cache header - add 'AddType image/webp .webp' to public/.htaccess"; fi
+fi
 echo "errors in laravel.log (last 200 lines): $(tail -n 200 storage/logs/laravel.log 2>/dev/null | grep -c '\.ERROR')"
 
 echo "== RESOURCES =="

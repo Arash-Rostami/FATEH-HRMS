@@ -120,7 +120,7 @@ class ContactPresenter
             $canModify = $isMine && empty($msg['deleted_at']) && $createdAt->diffInSeconds($now) <= $editTimeLimit;
 
             $parts = ForwardMessageAction::parts($body);
-            $attachments = array_map(function (array $file) use ($isMine, $names) {
+            $attachments = array_map(function (array $file) use ($isMine, $names, $authId) {
                 $viewers = [];
                 foreach ($isMine ? ($file['views'] ?? []) : [] as $uid => $at) {
                     $meta = $names[(int) $uid] ?? null;
@@ -129,7 +129,7 @@ class ContactPresenter
                     }
                 }
 
-                return [...Arr::except($file, 'views'), ...($viewers ? ['viewers' => $viewers, 'viewer_count' => count($viewers)] : [])];
+                return [...Arr::except($file, 'views'), 'heard' => isset($file['views'][$authId]), ...($viewers ? ['viewers' => $viewers, 'viewer_count' => count($viewers)] : [])];
             }, $this->attachments($msg['attachments'] ?? []));
 
             return [
@@ -156,6 +156,7 @@ class ContactPresenter
                 'can_edit' => $canModify,
                 'can_delete' => $canModify,
                 'attachments' => $attachments,
+                'voice_only' => trim($parts['note'] . ($parts['forwarded'] ?? '')) === '' &&$attachments && count(array_filter(array_column($attachments, 'voice_label'))) === count($attachments),
                 'viewed_files' => array_values(array_filter($attachments, fn(array $file) => ! empty($file['viewers']))),
                 'reactions' => $this->reactionChips($msg['reactions'] ?? [], $authId, $names),
                 'type_flags' => $this->typeFlags($msg),

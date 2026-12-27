@@ -24,13 +24,9 @@ class DocumentPresenter
                 'fileName'     => basename($item['path']),
                 'uploadedTime' => isset($item['uploaded_at'])
                     ? toJalali(Carbon::parse($item['uploaded_at'])->timezone('Asia/Tehran'), 'Y/m/d H:i')
-                    : toJalali(
-                        Carbon::createFromTimestamp(
-                            (int) preg_replace('/.*_(\d{10,})\.\w+$/', '$1', basename($item['path'])),
-                            'Asia/Tehran'
-                        ),
-                        'Y/m/d H:i'
-                    ),
+                    : (preg_match('/_(\d{10,})\.\w+$/', basename($item['path']), $match)
+                        ? toJalali(Carbon::createFromTimestamp((int) $match[1], 'Asia/Tehran'), 'Y/m/d H:i')
+                        : ''),
             ])
             ->values();
     }

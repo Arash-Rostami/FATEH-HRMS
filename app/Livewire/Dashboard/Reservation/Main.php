@@ -15,6 +15,7 @@ use App\Livewire\Dashboard\Reservation\Presentation\ReservationSummaryPresenter;
 use App\Livewire\Dashboard\Reservation\Presentation\TimeSlotPresenter;
 use App\Models\Reservation;
 use App\Models\Resource;
+use App\Services\Cache\ModelCacheVersion;
 use App\Services\Notify\Channels\SmsChannel;
 use App\Services\Reservation\ValidationService;
 use App\Services\Reservation\Validators\BookingPermission;
@@ -105,6 +106,7 @@ class Main extends Component
     private ?array $bookingPermissions = null;
     private array $partialCancelCache = [];
     private array $openResources = [];
+    private bool $historyTruncated = false;
 
     public function boot(ValidationService $validationService): void
     {
@@ -144,7 +146,15 @@ class Main extends Component
     #[Computed]
     public function dayFreeCounts(): array
     {
-        return AvantgardePresenter::dayFreeCounts($this->activeTab, (bool) ($this->policies['allow_overlap_release'] ?? false), $this->dateWindow);
+        $allowOverlap = (bool) ($this->policies['allow_overlap_release'] ?? false);
+        $suffix = implode(':', ['free-days', ModelCacheVersion::version(Resource::class), $this->activeTab, (int) $allowOverlap, $this->dateWindow, now()->toDateString()]);
+
+        return ModelCacheVersion::remember(
+            Reservation::class,
+            $suffix,
+            now()->addMinutes(10),
+            fn () => AvantgardePresenter::dayFreeCounts($this->activeTab, $allowOverlap, $this->dateWindow),
+        );
     }
 
     #[Computed]
@@ -675,7 +685,10 @@ class Main extends Component
             };
         }
 
-        $groups = $query->limit(self::HISTORY_QUERY_CAP)->get()
+        $rows = $query->limit(self::HISTORY_QUERY_CAP)->get();
+        $this->historyTruncated = $rows->count() === self::HISTORY_QUERY_CAP;
+
+        $groups = $rows
             ->groupBy(fn(Reservation $r) => $r->parent_id ?? $r->id)
             ->map(function ($group) use ($showAll) {
                 $rep = $group->first(fn(Reservation $r) => $r->isCancellable()) ?? $group->first();
@@ -1014,12 +1027,11 @@ class Main extends Component
             $this->bookableTabs,
         );
 
-        $avantgarde = [];
-        if ($this->view === 'avantgarde') {
+        $avantgarde = $this->view === 'avantgarde' ? ['canvasTabs' => AvantgardePresenter::canvasTabs()] : [];
+        if ($this->view === 'avantgarde' && $this->canvasTab === 'booking') {
             $isFullDayTab = ResourceType::tryFrom($this->activeTab)?->isFullDay() ?? true;
 
-            $avantgarde = [
-                'canvasTabs' => AvantgardePresenter::canvasTabs(),
+            $avantgarde += [
                 'weekDayLabels' => AvantgardePresenter::weekDayLabels(),
                 'activeTypeMeta' => AvantgardePresenter::activeTypeMeta($tabs, $this->activeTab),
                 'isFullDayTab' => $isFullDayTab,
@@ -1266,6 +1278,12 @@ class Main extends Component
         $search = $this->view === 'avantgarde' ? $this->gridSearch : null;
         $span = $this->view === 'avantgarde' ? $this->dateSpan() : null;
 
+        $loaded = $this->historyGroups->count();
+
+        if (! $this->historyTruncated) {
+            return $loaded;
+        }
+
         return (int) Reservation::forUser(auth()->id())
             ->forHistoryTab($this->activeHistoryTab, $showAll, $search, $span)
             ->selectRaw('COUNT(DISTINCT COALESCE(parent_id, id)) as total')
@@ -1275,6 +1293,12 @@ class Main extends Component
     #[Computed]
     public function totalResources()
     {
+        $loaded = $this->resources->count();
+
+        if ($loaded < max(6, min($this->resourcesLimit, self::RESOURCES_MAX))) {
+            return $loaded;
+        }
+
         return min(self::RESOURCES_MAX, $this->resourceQuery()->count());
     }
 

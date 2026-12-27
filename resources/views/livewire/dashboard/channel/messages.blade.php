@@ -206,7 +206,7 @@
                             @if($msg['body_html'] !== '')
                                 <span dir="auto" class="block break-words [unicode-bidi:plaintext]" :style="isEmojiOnly(@js($msg['forwarded_html'] === null ? $msg['body_html'] : '')) ? fontFamilyStyle() : fontStyle({{ $msg['id'] }})">{!! $msg['body_html'] !!}</span>
                             @endif
-                            @include('livewire.dashboard.messaging.message-attachments', ['msg' => $msg])
+                            @include('livewire.dashboard.messaging.message-attachments', ['msg' => $msg, 'listenable' => true])
                             @include('livewire.dashboard.messaging.message-actions', ['msg' => $msg, 'canReact' => $this->abilities['post'], 'canWrite' => $this->abilities['post'], 'pinnedId' => $pin['id'] ?? null, 'canEnhance' => $aiOn && $this->abilities['post'], 'pinScope' => 'channel-message'])
                         </div>
 
@@ -247,7 +247,7 @@
                                                 @else
                                                     <span class="material-symbols-rounded text-[13px] text-[var(--md-sys-color-on-surface-variant)] opacity-70">done</span>
                                                 @endif
-                                                @if(count($rs['shown']) > 0)
+                                                @if(!$msg['voice_only'] && count($rs['shown']) > 0)
                                                     <span class="flex -space-x-1">
                                                         @foreach($rs['shown'] as $r)
                                                             <span class="w-4 h-4 rounded-md overflow-hidden ring-2 ring-[var(--md-sys-color-surface)]">
@@ -266,7 +266,11 @@
                                         </x-slot:trigger>
                                         <x-slot:body>
                                             <div class="p-2.5 flex flex-col gap-2 max-h-[280px] overflow-y-auto">
-                                                <div>
+                                                @if($msg['voice_only'] && $viewedAttachments->isEmpty())
+                                                    <p wire:key="channel-not-heard" class="px-1 text-[10px] font-bold text-[var(--md-sys-color-on-surface-variant)]">هنوز شنیده نشده</p>
+                                                @endif
+                                                @if(!$msg['voice_only'])
+                                                <div wire:key="channel-read-by">
                                                     <p class="px-1 pb-1 text-[10px] font-bold text-[var(--md-sys-color-on-surface-variant)]">
                                                         {{ $msg['read_count'] > 0 ? 'خوانده شده توسط' : 'ارسال شد' }}
                                                     </p>
@@ -286,13 +290,16 @@
                                                         </div>
                                                     @endif
                                                 </div>
+                                                @endif
 
                                                 @if($viewedAttachments->isNotEmpty())
-                                                    <div class="h-px bg-[var(--md-sys-color-outline-variant)]/40"></div>
+                                                    @if(!$msg['voice_only'])
+                                                        <div wire:key="channel-files-divider" class="h-px bg-[var(--md-sys-color-outline-variant)]/40"></div>
+                                                    @endif
                                                     @foreach($viewedAttachments as $att)
                                                         <div>
                                                             <p class="px-1 pb-1 text-[10px] font-bold text-[var(--md-sys-color-on-surface-variant)]">
-                                                                دیده شده توسط{{ count($msg['attachments'] ?? []) > 1 ? ' · ' . $att['name'] : '' }}
+                                                                {{ isset($att['voice_label']) ? 'شنیده شده توسط' : 'دیده شده توسط' }}{{ count($msg['attachments'] ?? []) > 1 ? ' · ' . ($att['voice_label'] ?? $att['name']) : '' }}
                                                             </p>
                                                             <div class="flex flex-col gap-1.5">
                                                                 @foreach($att['viewers'] as $viewer)

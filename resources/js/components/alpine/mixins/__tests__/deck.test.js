@@ -138,6 +138,19 @@ describe('deckMixin.deckOpen / deckCycleAndOpen — $wire.focusDeck wiring', () 
         expect(d.$wire.focusDeck).toHaveBeenCalledWith(3);
     });
 
+    test('deckOpen skips the call only for the card already in front and open, so a quick second click still reaches the server', () => {
+        const d = deckMixin();
+        d.deckOrder = [3, 1, 2];
+        d.$wire = { focusDeck: vi.fn(), open: 3, deckOnly: true };
+
+        d.deckOpen(3);
+        expect(d.$wire.focusDeck).not.toHaveBeenCalled();
+
+        d.deckOpen(1);
+        d.deckOpen(3);
+        expect(d.$wire.focusDeck.mock.calls).toEqual([[1], [3]]);
+    });
+
     test('deckCycleAndOpen focuses the new front id after rotating, and never calls $wire when the deck has fewer than 2 entries', () => {
         const d = deckMixin();
         d.$wire = { focusDeck: vi.fn() };

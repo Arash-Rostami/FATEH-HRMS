@@ -353,5 +353,10 @@ describe('reservation.closeOverlays', () => {
         r.maxOn = true
         expect(r.closeOverlays()).toBe(false)
         expect(r.$wire.clearFocus).toHaveBeenCalledOnce()
+
+        r.maxOn = false
+        r.$wire.open = null
+        expect(r.closeOverlays()).toBe(false)
+        expect(r.$wire.clearFocus).toHaveBeenCalledOnce()
     })
 })

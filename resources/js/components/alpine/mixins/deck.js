@@ -105,7 +105,9 @@ export default function deckMixin() {
         },
 
         deckOpen(id) {
+            const front = this.deckOrder[0] === Number(id);
             this.deckBringToFront(id);
+            if (front && Number(this.$wire.open) === Number(id) && this.$wire.deckOnly) return;
             this.$wire.focusDeck(Number(id));
         },
 
