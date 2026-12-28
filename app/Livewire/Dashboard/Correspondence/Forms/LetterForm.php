@@ -498,11 +498,16 @@ class LetterForm extends Form
         ];
     }
 
+    public function suggests(): bool
+    {
+        return self::directionOf($this->type) === Correspondence::DIRECTION_IN
+            && $this->senderCategory === Correspondence::CATEGORY_AUTHORITY
+            && config('ai.correspondence.authority_cc_ceo');
+    }
+
     private function suggestedParties(): array
     {
-        if (self::directionOf($this->type) !== Correspondence::DIRECTION_IN
-            || $this->senderCategory !== Correspondence::CATEGORY_AUTHORITY
-            || !config('ai.correspondence.authority_cc_ceo')) {
+        if (!$this->suggests()) {
             return [];
         }
 

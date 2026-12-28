@@ -129,6 +129,10 @@ trait HasProfileHooks
             ModelCacheVersion::bump(User::class);
         }
 
+        if ($moved || $profile->wasRecentlyCreated) {
+            self::resyncLotteryEvents(array_filter([$profile->getOriginal('department_id'), $profile->department_id]));
+        }
+
         if (!$moved && !$profile->wasChanged('position')) {
             return;
         }
@@ -163,5 +167,18 @@ trait HasProfileHooks
             ->where(fn($q) => collect($codes)->each(fn($code) => $q->orWhere(fn($sq) => $sq->targetedAt($code))))
             ->pluck('id')
             ->each(fn($id) => ReconcileNudgeJob::dispatch('ths-controller:nudge', Ticket::class, $id));
+    }
+
+    private static function resyncLotteryEvents(array $codes): void
+    {
+        if (!$codes || tenantOff('feed:lottery')) {
+            return;
+        }
+
+        Feed::where('lottery->closes_at', '>', now()->toDateTimeString())
+            ->where(fn($q) => collect($codes)->each(fn($code) => $q->orWhereJsonContains('departments', $code)))
+            ->get()
+            ->each
+            ->resyncLotteryEvent();
     }
 }

@@ -21,6 +21,7 @@ use App\Models\Message;
 use App\Models\NotifyLog;
 use App\Models\User;
 use App\Services\Messaging\AttachmentScreening;
+use App\Services\Messaging\AttachmentViews;
 use App\Services\Messaging\PollDigestService;
 use App\Services\Messaging\TypingStore;
 use App\Services\Template\Words\Sms;
@@ -317,20 +318,7 @@ class Main extends Component
 
     private function recordAttachmentView(Message $message, int $index, int $me): void
     {
-        $marked = DB::transaction(function () use ($message, $index, $me): bool {
-            $files = Message::withoutTrashed()->lockForUpdate()->find($message->id)?->attachments;
-
-            if (!isset($files[$index]) || isset($files[$index]['views'][(string) $me])) {
-                return false;
-            }
-
-            $files[$index]['views'][(string) $me] = now()->toISOString();
-            DB::table('messages')->where('id', $message->id)->update(['attachments' => json_encode($files, JSON_UNESCAPED_UNICODE)]);
-
-            return true;
-        });
-
-        if ($marked) {
+        if (AttachmentViews::record($message, $index, $me)) {
             PollDigestService::bump(Message::pairVersionKey((int) $message->sender_id, $me));
         }
     }

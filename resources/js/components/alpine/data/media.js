@@ -293,7 +293,7 @@ export default function media() {
         setFilter(value) { this.filter = value; },
         setTab(value) { this.tab = value; },
         showEpisodes() { this.setTab('episodes'); },
-        showTranscript() { this.setTab('transcript'); },
+        showTranscript() { if (this.tracksError) this.clearTracks(); this.setTab('transcript'); this.loadTracks(); },
         showNotes() { this.setTab('notes'); },
         showMaterials() { this.setTab('materials'); },
         setLegendTab(value) { this.legendTab = value; },

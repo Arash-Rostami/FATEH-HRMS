@@ -5,6 +5,7 @@
 - A browser storage key is kebab-case with `:` between parts, never carries a tenant name, and takes the user id when it holds personal data.
 - No new Alpine component. Extend the one that already exists.
 - No JavaScript logic in a Blade file. It lives in the hub, a store, or a factory.
+- A mixin shared by two components never picks a `$wire` property with `??` or truthiness: a name the component lacks returns a method stub. Check the type.
 - A hand-rolled `$wire` chain that can be fired twice needs the sequence check only when Livewire's own queue and `wire:loading` do not already cover it.
 - The service worker caches fonts, CSS, and JS. It does not cache HTML.
 - Open §1, §5, and §6 first. Open one other section only when the task names it.
@@ -12,6 +13,7 @@
 
 ## Story
 
+- 2026-12-27: channel voice «ارسال» attached the recording but never sent it: `$wire.activeUserId ?? $wire.activeChannelId` never reached the channel id, and a plain-object test mock hid it. `voiceRecord.js::roomOf` now takes the integer one.
 - 2026-12-24: the music player lives in the lazy menu body, so music no longer resumed on reload and could start on hover. `menu.js::init()` now warms the body when a track was left playing.
 - 2026-12-24: the recent lists (`recent:{scope}:{uid}`) and the Links tab (`links-section`) dropped their old keys, which carried one tenant's name. Old entries are left unread.
 

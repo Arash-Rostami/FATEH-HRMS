@@ -93,6 +93,7 @@ class AdFormPresenter
     {
         return TextInput::make('position')
             ->label(__('resources/ad/strings.fields.position'))
+            ->required()
             ->maxLength(255)
             ->helperText(__('resources/ad/strings.hints.position'));
     }

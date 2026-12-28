@@ -189,6 +189,7 @@ class ProjectResource extends Resource
                     ->icon('heroicon-o-arrow-top-right-on-square')
                     ->iconButton()
                     ->url(fn($record) => route('tasksheet', ['user' => $record->owner_id]))
+                    ->visible(fn() => !tenantOff('tasksheet'))
                     ->openUrlInNewTab(),
                 self::viewAction(),
                 self::editAction(),

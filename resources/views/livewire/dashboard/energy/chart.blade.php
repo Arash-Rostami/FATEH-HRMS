@@ -1,15 +1,12 @@
 <section class="w-full h-full flex flex-col gap-5 lg:gap-6" dir="rtl"
-         x-data="energyChart(@js($history), @js($companyAverages), @js($sections), @js($latestTest ?? []))"
+         x-data="energyChart(@js($history), @js($companyAverages), @js($sections), @js($latestTest))"
          @keydown.escape.window="onEscape($event)">
     @if(empty($latestTest))
         <div wire:key="energy-chart-empty"
             class="flex flex-col items-center justify-center min-h-[400px] rounded-2xl bg-[var(--md-sys-color-surface)] p-8 text-center shadow-sm"
             role="status" aria-label="داده‌ای موجود نیست">
-            <span class="material-symbols-rounded text-6xl text-[var(--md-sys-color-on-surface-variant)] mb-4"
-                  aria-hidden="true">query_stats</span>
-            <h3 class="text-lg font-semibold text-[var(--md-sys-color-on-surface)] mb-2">داده‌ای موجود نیست</h3>
-            <p class="text-sm text-[var(--md-sys-color-on-surface-variant)] max-w-md">هنوز پرسشنامه‌ای تکمیل نشده است.
-                پس از تکمیل ارزیابی، نتایج به‌صورت خودکار در این بخش نمایش داده می‌شوند.</p>
+            <x-ui.empty icon="query_stats" title="داده‌ای موجود نیست"
+                        description="هنوز پرسشنامه‌ای تکمیل نشده است. پس از تکمیل ارزیابی، نتایج به‌صورت خودکار در این بخش نمایش داده می‌شوند."/>
         </div>
     @else
         @php $overall = $latestTest['overall_score'] ?? 0; @endphp
@@ -69,26 +66,22 @@
                                 <div class="absolute inset-0 rounded-full border-2 border-white/20"></div>
                             </div>
                             <h3 class="text-lg font-bold text-[var(--md-sys-color-on-surface)]">شاخص کل عملکرد</h3>
-                            <p class="text-sm font-medium mt-2 px-4 py-1.5 rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] inline-flex items-center gap-2">
+                            <x-ui.badge class="mt-2 gap-2">
                                 <span class="size-2 rounded-full bg-[var(--md-sys-color-primary)] animate-pulse"></span>
                                 {{ $presenter->getOverallMessage($overall) }}
-                            </p>
-                            @php
-                                $trend = $presenter->trendHint($personalHistory);
-                                $cooldown = $presenter->cooldownHint($latestTest['completed_at'] ?? null);
-                            @endphp
+                            </x-ui.badge>
                             <div wire:key="energy-score-hints" class="mt-3 flex flex-wrap items-center justify-center gap-2">
                                 @if($trend)
-                                    <span wire:key="energy-score-trend" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]">
+                                    <x-ui.badge wire:key="energy-score-trend" class="gap-1.5 !font-bold whitespace-nowrap">
                                         <span class="material-symbols-rounded text-[14px]" aria-hidden="true">{{ $trend['icon'] }}</span>
                                         {{ $trend['text'] }}
-                                    </span>
+                                    </x-ui.badge>
                                 @endif
                                 @if($cooldown)
-                                    <span wire:key="energy-score-cooldown" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]">
+                                    <x-ui.badge wire:key="energy-score-cooldown" class="gap-1.5 !font-bold whitespace-nowrap">
                                         <span class="material-symbols-rounded text-[14px]" aria-hidden="true">hourglass_bottom</span>
                                         {{ $cooldown }}
-                                    </span>
+                                    </x-ui.badge>
                                 @endif
                             </div>
                         </div>
@@ -96,22 +89,17 @@
 
                     <div
                         class="w-full mt-6 pt-5 border-t border-[var(--md-sys-color-outline-variant)]/30 z-10 grid grid-cols-2 gap-3 lg:gap-4 max-w-xl">
-                        @foreach($presenter->getDimensions() as $dim)
-                            @php
-                                $score = $latestTest[$dim.'_score'] ?? 0;
-                                $colorVar = $presenter->getScoreColorVar($score, 4);
-                                $sectionTitle = $presenter->formatSectionTitle($sections[$dim] ?? $dim);
-                            @endphp
+                        @foreach($presenter->dimensionTiles($latestTest ?? [], $sections) as $tile)
                             <div
-                                class="flex flex-col items-center justify-center gap-1 group bg-[var(--md-sys-color-surface)] p-3 rounded-2xl shadow-sm">
+                                class="flex flex-col items-center justify-center gap-1 group bg-[var(--md-sys-color-surface-container-highest)] p-3 rounded-xl">
                                 <div
-                                    class="flex size-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface-variant)]/50 text-[var(--md-sys-color-on-surface-variant)] group-hover:bg-[var(--md-sys-color-primary-container)] group-hover:text-[var(--md-sys-color-on-primary-container)] transition-colors">
+                                    class="flex size-8 items-center justify-center rounded-lg bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface-variant)] group-hover:bg-[var(--md-sys-color-primary-container)] group-hover:text-[var(--md-sys-color-on-primary-container)] transition-colors">
                                     <span class="material-symbols-rounded text-base"
-                                          aria-hidden="true">{{ $presenter->getIcon($dim) }}</span>
+                                          aria-hidden="true">{{ $tile['icon'] }}</span>
                                 </div>
-                                <p class="text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] text-center line-clamp-1">{{ $sectionTitle }}</p>
+                                <p class="text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)] text-center line-clamp-1">{{ $tile['title'] }}</p>
                                 <p class="text-lg font-bold leading-none"
-                                   style="color: var({{ $colorVar }}, var(--md-sys-color-on-surface));">{{ convertToPersian((string) $score) }}</p>
+                                   style="color: var({{ $tile['color'] }}, var(--md-sys-color-on-surface));">{{ convertToPersian((string) $tile['score']) }}</p>
                             </div>
                         @endforeach
                     </div>
@@ -133,10 +121,9 @@
                                         تیم</h2>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    <span
-                                        class="inline-flex items-center rounded-lg bg-[var(--md-sys-color-primary-container)] px-2.5 py-1 text-[11px] font-bold text-[var(--md-sys-color-on-primary-container)]">
+                                    <x-ui.badge variant="info" class="!font-bold">
                                         {{ convertToPersian((string) count($teamMembersData)) }} نفر
-                                    </span>
+                                    </x-ui.badge>
                                     <x-ui.modals.maximize-button toggle="toggleMaximize('team')" state="maximizedWidget === 'team'" size="widget"/>
                                 </div>
                             </header>
@@ -147,13 +134,12 @@
                                     @foreach($teamMembersData as $member)
                                         <tr class="transition-colors hover:bg-[var(--md-sys-color-primary-container)]/10 group">
                                             <td class="px-5 py-3 font-medium text-[var(--md-sys-color-on-surface)] truncate max-w-[140px] group-hover:text-[var(--md-sys-color-primary)] transition-colors"
-                                                title="{{ $member['name'] }}">{{ $member['name'] }}</td>
+                                                title="{{ $member['name'] }}">{{ $member['name'] }}<span class="block text-[10px] text-[var(--md-sys-color-on-surface-variant)]">{{ $member['date'] }}</span></td>
                                             <td class="px-5 py-3 text-left w-16">
-                                                <span
-                                                    class="inline-flex min-w-[28px] h-6 items-center justify-center rounded-lg px-2 text-xs font-bold"
+                                                <x-ui.badge variant="bare" class="min-w-[28px] justify-center !font-bold"
                                                     style="background-color: var({{ $presenter->getScoreColorVar($member['scores']['overall'] ?? 0) }}, var(--md-sys-color-primary)); color: var({{ str_replace('color-', 'color-on-', $presenter->getScoreColorVar($member['scores']['overall'] ?? 0)) }}, var(--md-sys-color-on-primary));">
                                                     {{ isset($member['scores']['overall']) ? convertToPersian($member['scores']['overall']) : '-' }}
-                                                </span>
+                                                </x-ui.badge>
                                             </td>
                                         </tr>
                                     @endforeach
@@ -195,9 +181,9 @@
                                 <span class="text-[12px] font-bold text-[var(--md-sys-color-on-surface)]">
                                     {{ toJalali($entry['completed_at'], 'j F Y') }}
                                 </span>
-                                <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
+                                <x-ui.badge variant="info" class="!font-bold">
                                     کل: {{ convertToPersian((string) $entry['overall']) }}
-                                </span>
+                                </x-ui.badge>
                             </div>
                             <div class="text-[11.5px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">
                                 @foreach($entry['choices'] as $cat => $options)

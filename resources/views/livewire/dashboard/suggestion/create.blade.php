@@ -143,9 +143,9 @@
                         <div wire:key="suggestion-selffill-dept-{{ $dept }}" class="px-5 pb-5 pt-4 border-t border-[var(--md-sys-color-outline-variant)]/40">
                             <p class="text-sm font-bold mb-3 flex items-center gap-2 text-[var(--md-sys-color-on-surface)]">
                                 <span class="material-symbols-rounded text-base text-[var(--md-sys-color-secondary)]">corporate_fare</span>
-                                <span class="px-2.5 py-1 rounded-lg text-xs font-bold text-[var(--md-sys-color-on-secondary-container)] bg-[var(--md-sys-color-secondary-container)]">
+                                <x-ui.badge variant="secondary" class="!font-bold whitespace-nowrap">
                                     {{ $this->departmentNames[$dept] ?? $dept }}
-                                </span>
+                                </x-ui.badge>
                             </p>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <x-ui.forms.radio label="نظر این واحد" name="form.feedback.{{ $dept }}" wire:model="form.feedback.{{ $dept }}" :options="$reviewFeedback"/>

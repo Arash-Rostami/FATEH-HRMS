@@ -21,9 +21,13 @@ class LaunchpadTablePresenter
 {
     public static function audienceCount(): TextColumn
     {
+        $active = null;
+
         return TextColumn::make('audience')
             ->label('تعداد مخاطبان')
-            ->getStateUsing(fn (Launchpad $record): string => $record->isPublic() ? 'همهٔ کاربران' : convertToPersian((string) count(is_array($record->audience) ? $record->audience : [])))
+            ->getStateUsing(function (Launchpad $record) use (&$active): string {
+                return $record->isPublic() ? 'همهٔ کاربران' : convertToPersian((string) $record->audienceCount($active ??= User::getCachedActiveOptions()));
+            })
             ->alignRight()
             ->toggleable(isToggledHiddenByDefault: false);
     }

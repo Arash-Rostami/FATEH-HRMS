@@ -6,9 +6,15 @@
 - Tier V uses `HasModelCache` / `ModelCacheVersion`. Never a bare key. Never `once()` around it.
 - A bulk or raw write bumps the version once. A `saveQuietly` field is Tier T.
 - Hooks live in `Concerns/Hooks` and are declared last. Enums live flat in `app/Enums`.
+- A model event listener returns `void`: a non-null return (`fn () => $x->delete()`) skips the listeners after it.
+- An `Event` made from an audience-limited record is private and shared with that audience: a public one shows its title to everyone.
 - Open "The lever" through "The cache rules" only when you add a cache. Open "Enums" only when you add or merge one.
 
 ## Story
+
+2026-12-28: a department feed's lottery published a public calendar event carrying the post's first 60 characters.
+
+2026-12-28: an arrow-function `deleting` listener in `HasLottery` returned `true` and silently skipped the feed's comment, reaction, vote and file cleanup.
 
 Governing guide for every model in `App\Models`: where shared logic lives (Concerns traits), where lifecycle hooks live (Hooks traits), and how derived data is cached (three tiers). Read `cachePattern.md` first — it documents the versioned-key primitive (`ModelCacheVersion`) this builds on. A model is classified into a tier **at the moment it gains a cache**, and the classification is recorded here.
 
@@ -45,6 +51,7 @@ Cross-model duplicates live as traits in `app/Models/Concerns/`. Composition is 
 | `HasDmsAudience` | DMS | who sees a document and who is still pending: `visibleTo`, `scopeVisibleToUser`, `pendingRecipients`, the sign/read checks and counts (counts are cached by `HasDmsCountHelpers`) |
 | `HasUser` | 24 models (see the pin test) | plain `user(): BelongsTo` — default `user_id` FK, byte-identical across consumers |
 | `HasDepartment` | 8 models (see the pin test) | `department(): BelongsTo` on `department_id` → owner key `code` |
+| `HasLottery` | Feed | poll lottery read side: `lotterySettings()` (null when not a poll, no `lottery` JSON, or `feed:lottery` is off), `lotteryTitle`, `presentWinnerIds`. Draw writes go through `App\Services\LotteryDraw` under a row lock; its boot keeps the optional countdown `Event` (`lottery.calendar` / `lottery.event_id`) in step on save and delete: public for an unrestricted feed, private and shared with `audienceUsers()` through `ShareEventAction` for a department feed; `HasProfileHooks` calls `resyncLotteryEvent()` when a profile is created or changes department, only for lotteries whose `closes_at` is still ahead; `isLotteryEvent(description)` marks the generated event, and the user-panel Calendar and its event actions refuse to edit, move, resize, share or delete it; the admin `EventResource` query leaves it out and `EventForm` rejects a typed description with the reserved prefix |
 
 Rules for adding to this registry:
 
@@ -87,7 +94,7 @@ Caching lives at the **model layer**. Livewire `#[Computed]` is per-request memo
 - **Locks:** `Lock::moduleMap()` / `Lock::recordMap()` (fingerprints only, never hashes; bumped by the global listener and again after commit by `HasLockHooks`; a missing table reads as empty and is never cached) — see `app/Services/Lock/lockPattern.md`.
 - **Per-user derived counts (900s, `ModelCacheVersion::remember`):** `DMS::pendingCounts`, DMS filter-chip groups, `EnergyTest::company_averages`, `Feed`/`Post::total_count`, `Post::non_pinned_count`, reservation free-day counts (600s, per type, `Reservation` with the `Resource` version in the suffix).
 - **Org-global facts (2026-12-21, `App\Services\OrgFacts` — see orgPattern.md):** `activeAds()`/`activeAdsMaxId()` (Tier V on `Ad::class`, 300s TTL backstop, consumed by the `ActiveAds` badge); `todaysOccasions()`/`hasSpecialDays()` add no slot of their own — pure PHP over `Profile::cachedWithDates()` (the roster the calendar keeps warm; day rollover rides the roster's own TTL).
-- `HasCountdown` is Tier-V-equivalent via a manual `Cache::forget('countdown:active')` in its save-hook (60s).
+- `HasCountdown` is Tier-V-equivalent via a manual `Cache::forget('countdown:upcoming')` in its save-hook (60s).
 - **Cross-model drift rule:** when the state change writes a DIFFERENT model than the versioned one, the acting code adds one targeted `Cache::forget(key)` (see `ConfirmReadAction` — forgets only the acting user's key, never a flush-style bump), or — when the write goes through the writing model's own lifecycle — a `booted()` hook on the writer bumps the versioned class (see `Profile::booted()` → `bump(User::class)`). Full bump is correct when writes are rare and rebuilds are cheap pluck queries.
 - Raw/bulk writes (`insert`/`upsert`/`query()->update`/`DB::table`) bypass events → add one explicit `ModelCacheVersion::bump()` after the write (`HasProjectFollowUps::syncTaskDetailProjectName()` bumps `TaskDetail`; `presence:reset-stale` bumps `User`).
 

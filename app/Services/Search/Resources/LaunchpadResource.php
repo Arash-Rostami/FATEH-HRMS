@@ -18,12 +18,12 @@ class LaunchpadResource extends SearchResource
 
     public function action($row): string
     {
-        return 'url:' . route('launchpad', ['a' => $row->getKey()], false);
+        return 'url:' . route('launchpad', $row->kind === 'link' ? ['q' => $row->title] : ['a' => $row->getKey()], false);
     }
 
     protected function selectList(): string
     {
-        return '`id`, `title`, `description`';
+        return '`id`, `title`, `description`, `kind`';
     }
 
     protected function scope(Builder $query): void

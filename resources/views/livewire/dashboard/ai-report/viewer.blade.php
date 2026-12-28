@@ -62,10 +62,10 @@
                 <p class="text-sm font-bold text-[var(--md-sys-color-error)]">ساخت گزارش ناموفق بود</p>
                 <p class="text-xs leading-6 mt-1 text-[var(--md-sys-color-on-surface-variant)]">{{ $presenter->failReason($report->fail_reason) }}</p>
                 <p class="text-xs leading-6 mt-0.5 text-[var(--md-sys-color-on-surface-variant)]">{{ $presenter->failHint($report->fail_reason) }}</p>
-                @if($owner && filled($lastPrompt))
+                @if($owner && $report->active && filled($lastPrompt))
                     @php($noRefund = in_array($report->fail_reason, config('ai.report.no_refund'), true))
                     @if($noRefund)
-                        <p wire:key="ai-report-retry-no-refund" class="mt-2 text-[11px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">درخواست را کوتاه‌تر یا روشن‌تر بنویسید و «اصلاح گزارش» را بزنید. فرستادن دوبارهٔ همان درخواست ممکن است همین خطا را تکرار کند.</p>
+                        <p wire:key="ai-report-retry-no-refund" class="mt-2 text-[11px] leading-5 text-[var(--md-sys-color-on-surface-variant)]">درخواست را کوتاه‌تر یا روشن‌تر بنویسید و «ویرایش هوشمند» را بزنید. فرستادن دوبارهٔ همان درخواست ممکن است همین خطا را تکرار کند.</p>
                     @else
                         <div wire:key="ai-report-retry" class="mt-3 flex flex-col gap-1.5">
                             @if(!empty($lastVersion['files']))

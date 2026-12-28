@@ -10,10 +10,10 @@
                                        title="رونوشت خلاصه برای ارسال" aria-label="رونوشت خلاصه برای ارسال" class="print:hidden shrink-0"
                                        x-data="aiReportCopy" data-toast="خلاصهٔ گزارش رونوشت شد." data-text="{{ $letter['text'] }}"
                                        x-on:click="copyLetter()"/>
-                    <button type="button" @click="open = !open" :aria-expanded="open" title="نمایش یا پنهان‌کردن خلاصه" aria-label="نمایش یا پنهان‌کردن خلاصه"
-                            class="h-8 w-8 shrink-0 flex items-center justify-center rounded-lg text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:bg-[var(--md-sys-color-primary-container)] hover:text-[var(--md-sys-color-on-primary-container)]">
+                    <x-ui.buttons.form type="button" variant="ghost" size="sm-icon" @click="open = !open" x-bind:aria-expanded="open"
+                                       title="نمایش یا پنهان‌کردن خلاصه" aria-label="نمایش یا پنهان‌کردن خلاصه" class="shrink-0">
                         <span class="material-symbols-rounded !text-[20px] leading-none transition-transform duration-200" :class="open ? 'rotate-180' : ''">expand_more</span>
-                    </button>
+                    </x-ui.buttons.form>
                 </div>
             </div>
             <div x-show="open" x-cloak x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0">

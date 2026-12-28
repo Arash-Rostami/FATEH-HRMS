@@ -32,7 +32,6 @@ return [
 
     'hint' => [
         'user_locked'            => 'این درخواست با نام شما ثبت می‌شود.',
-        'status_locked_rejected' => 'این درخواست رد شده و وضعیت آن دیگر تغییر نمی‌کند.',
     ],
 
     'hints' => [
@@ -54,11 +53,14 @@ return [
         'create'             => 'ایجاد درخواست',
         'reject'             => 'رد کردن',
         'reject_heading'     => 'رد کردن درخواست',
+        'resolve'            => 'حل شد',
+        'resolve_heading'    => 'ثبت درخواست به‌عنوان حل‌شده',
     ],
 
     'notifications' => [
         'submitted' => 'درخواست شما با موفقیت ثبت شد.',
         'rejected'  => 'درخواست رد شد.',
+        'resolved'  => 'درخواست به‌عنوان حل‌شده ثبت شد.',
     ],
 
     'validation' => [

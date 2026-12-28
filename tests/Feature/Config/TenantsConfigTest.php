@@ -245,6 +245,12 @@ class TenantsConfigTest extends TestCase
         $this->assertArrayNotHasKey('password-reset', $tenants['persol']['modules']);
     }
 
+    public function test_feed_lottery_is_opt_in_and_only_persol_has_it(): void
+    {
+        $this->assertFalse(config('tenants.fateh.modules')['feed:lottery'] ?? true);
+        $this->assertTrue(config('tenants.persol.modules')['feed:lottery']);
+    }
+
     public function test_fateh_turns_the_correspondence_module_off(): void
     {
         $modules = config('tenants.fateh.modules');

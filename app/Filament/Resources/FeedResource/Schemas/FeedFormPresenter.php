@@ -4,8 +4,13 @@ namespace App\Filament\Resources\FeedResource\Schemas;
 
 use App\Enums\FeedCategory;
 use App\Models\Feed;
+use App\Models\User;
+use App\Rules\LotteryRunnersInAudience;
 use App\Support\FileNamer;
+use App\Support\LotteryAccessPolicy;
 use App\Traits\Filament\FilamentFormDivider;
+use Filament\Actions\Action;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
@@ -14,9 +19,12 @@ use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class FeedFormPresenter
@@ -28,6 +36,7 @@ class FeedFormPresenter
         return Select::make('category')
             ->label(__('resources/feed/strings.fields.category'))
             ->options(FeedCategory::class)
+            ->disabled(self::pollLocked(...))
             ->required()
             ->helperText(__('resources/feed/strings.hints.category'));
     }
@@ -64,6 +73,134 @@ class FeedFormPresenter
                 'paragraph' => ['textColor', 'bold', 'italic', 'underline', 'strike', 'link', 'highlight'],
                 'heading' => ['h2', 'h3', 'alignStart', 'alignCenter', 'alignEnd'],
             ]);
+    }
+
+    public static function pollLocked(?Feed $record): bool
+    {
+        return $record && !LotteryAccessPolicy::canEditSettings($record);
+    }
+
+    public static function lottery(): Grid
+    {
+        $frozen = fn (?Feed $record): bool => $record && !LotteryAccessPolicy::canEditSettings($record);
+        $on = fn (Get $get): bool => $get('lottery_enabled') && ($get('category')?->value ?? $get('category')) === FeedCategory::Poll->value;
+
+        return Grid::make(2)
+            ->schema([
+                self::divider()->key('lotteryDivider'),
+                Toggle::make('lottery_enabled')
+                    ->label(__('resources/feed/strings.lottery.enabled'))
+                    ->helperText(__('resources/feed/strings.lottery.enabled_hint'))
+                    ->disabled($frozen)
+                    ->live(),
+                Toggle::make('lottery_calendar')
+                    ->label(__('resources/feed/strings.lottery.calendar'))
+                    ->helperText(__('resources/feed/strings.lottery.calendar_hint'))
+                    ->visible($on),
+                Select::make('lottery_pool')
+                    ->label(__('resources/feed/strings.lottery.pool'))
+                    ->hintIcon('heroicon-o-question-mark-circle', __('resources/feed/strings.lottery.pool_hint'))
+                    ->multiple()
+                    ->options(fn (Get $get): array => ['all' => __('resources/feed/strings.lottery.pool_all')] + collect($get('poll_options'))->pluck('option')->filter()->values()->all())
+                    ->default(['all'])
+                    ->required($on)
+                    ->disabled($frozen)
+                    ->visible($on),
+                Select::make('lottery_runners')
+                    ->label(__('resources/feed/strings.lottery.runners'))
+                    ->hintIcon('heroicon-o-question-mark-circle', __('resources/feed/strings.lottery.runners_hint'))
+                    ->multiple()
+                    ->options(fn (Get $get): array => User::query()->visibleOnBoardOr($get('lottery_runners'))->orderBy('name')->pluck('name', 'id')->all())
+                    ->searchable()
+                    ->required($on)
+                    ->rule(fn (Get $get) => new LotteryRunnersInAudience(Arr::wrap($get('departments'))))
+                    ->visible($on),
+                DateTimePicker::make('lottery_closes_at')
+                    ->label(__('resources/feed/strings.lottery.closes_at'))
+                    ->hintIcon('heroicon-o-question-mark-circle', __('resources/feed/strings.lottery.closes_at_hint'))
+                    ->when(auth()->user()?->getPreference('persian_dates', true) ?? true, fn (DateTimePicker $picker) => $picker->jalali(), fn (DateTimePicker $picker) => $picker->native(false))
+                    ->seconds(false)
+                    ->required($on)
+                    ->after('now')
+                    ->disabled($frozen)
+                    ->validatedWhenNotDehydrated(false)
+                    ->visible($on),
+                TextInput::make('lottery_planned')
+                    ->label(__('resources/feed/strings.lottery.planned'))
+                    ->hintIcon('heroicon-o-question-mark-circle', __('resources/feed/strings.lottery.planned_hint'))
+                    ->integer()
+                    ->minValue(1)
+                    ->maxValue(100)
+                    ->disabled($frozen)
+                    ->visible($on),
+                TextInput::make('lottery_prize')
+                    ->label(__('resources/feed/strings.lottery.prize'))
+                    ->maxLength(150)
+                    ->visible($on)
+                    ->columnSpanFull(),
+            ])
+            ->visibleJs('$get(\'category\') === \'Poll\'')
+            ->visible(fn (): bool => !tenantOff('feed:lottery'))
+            ->columnSpanFull();
+    }
+
+    public static function packLottery(array $data, ?Feed $record = null): array
+    {
+        $keys = ['lottery_enabled', 'lottery_pool', 'lottery_closes_at', 'lottery_planned', 'lottery_prize', 'lottery_runners', 'lottery_calendar'];
+        $input = Arr::only($data, $keys);
+        $data = Arr::except($data, $keys);
+
+        $locked = self::pollLocked($record);
+
+        if ($locked) {
+            $data['category'] = $record->category;
+            $data['poll_options'] = $record->poll_options;
+        }
+
+        if (tenantOff('feed:lottery')) return $data;
+
+        $runners = array_map('intval', Arr::wrap($input['lottery_runners'] ?? []));
+        $prize = $input['lottery_prize'] ?? null;
+
+        if ($locked) {
+            $data['lottery'] = [...$record->lottery, 'prize' => array_key_exists('lottery_prize', $input) ? $prize : ($record->lottery['prize'] ?? null), 'runners' => $runners ?: $record->lottery['runners'], 'calendar' => (bool) ($input['lottery_calendar'] ?? $record->lottery['calendar'] ?? false)];
+
+            return $data;
+        }
+
+        $category = $data['category'] ?? null;
+        $selected = Arr::wrap($input['lottery_pool'] ?? []);
+        $pool = in_array('all', $selected, true) ? [] : array_map('intval', $selected);
+
+        $data['lottery'] = empty($input['lottery_enabled']) || ($category instanceof FeedCategory ? $category->value : $category) !== FeedCategory::Poll->value
+            ? null
+            : [
+                ...($record?->lottery ?? []),
+                'pool' => $pool ?: null,
+                'closes_at' => Carbon::parse($input['lottery_closes_at'])->toDateTimeString(),
+                'planned' => ($input['lottery_planned'] ?? null) ? (int) $input['lottery_planned'] : null,
+                'prize' => $prize,
+                'runners' => $runners,
+                'calendar' => !empty($input['lottery_calendar']),
+            ];
+
+        return $data;
+    }
+
+    public static function unpackLottery(array $data): array
+    {
+        $lottery = $data['lottery'] ?? null;
+
+        return [
+            ...Arr::except($data, 'lottery'),
+            'lottery_enabled' => (bool) $lottery,
+            'lottery_pool' => ($lottery['pool'] ?? null) ?: ['all'],
+            'lottery_closes_at' => $lottery['closes_at'] ?? null,
+            'lottery_planned' => $lottery['planned'] ?? null,
+            'lottery_prize' => $lottery['prize'] ?? null,
+            'lottery_runners' => $lottery['runners'] ?? [],
+            'lottery_calendar' => (bool) ($lottery['calendar'] ?? false),
+        ];
     }
 
     public static function mediaImages(): FileUpload
@@ -201,6 +338,7 @@ class FeedFormPresenter
             ->visibleJs('$get(\'category\') === \'Poll\'')
             ->dehydrated(fn($get) => ($get('category')?->value ?? $get('category')) === FeedCategory::Poll->value)
             ->validatedWhenNotDehydrated(false)
+            ->disabled(self::pollLocked(...))
             ->columnSpanFull();
     }
 
@@ -213,6 +351,7 @@ class FeedFormPresenter
                     ->label(__('resources/feed/strings.fields.poll_option'))
                     ->placeholder('✎')
                     ->required(fn (Get $get) => ($get('../../category')?->value ?? $get('../../category')) === FeedCategory::Poll->value)
+                    ->live(onBlur: true, condition: fn (Get $get): bool => (bool) $get('../../lottery_enabled'))
                     ->maxLength(200),
             ])
             ->afterStateHydrated(function (Repeater $component, $state) {
@@ -235,12 +374,29 @@ class FeedFormPresenter
             ->itemLabel(fn(array $state): ?string => $state['option'] ?? null)
             ->minItems(fn($get) => ($get('category')?->value ?? $get('category')) === FeedCategory::Poll->value ? 2 : 0)
             ->maxItems(10)
+            ->deleteAction(fn (Action $action): Action => $action->after(self::forgetPoolSelection(...)))
+            ->reorderAction(fn (Action $action): Action => $action->after(self::forgetPoolSelection(...)))
+            ->disabled(self::pollLocked(...))
             ->addActionLabel(__('resources/feed/strings.actions.add_poll_option'))
             ->visibleJs('$get(\'category\') === \'Poll\'')
             ->dehydrated(fn($get) => ($get('category')?->value ?? $get('category')) === FeedCategory::Poll->value)
             ->validatedWhenNotDehydrated(false)
             ->columnSpanFull()
             ->helperText(__('resources/feed/strings.hints.poll_options'));
+    }
+
+    private static function forgetPoolSelection(Get $get, Set $set): void
+    {
+        $selected = Arr::wrap($get('lottery_pool'));
+
+        if (!$get('lottery_enabled') || !$selected || in_array('all', $selected, true)) return;
+
+        $set('lottery_pool', []);
+
+        Notification::make()
+            ->title(__('resources/feed/strings.lottery.pool_cleared'))
+            ->warning()
+            ->send();
     }
 
     public static function splitMediaPaths(array $data): array

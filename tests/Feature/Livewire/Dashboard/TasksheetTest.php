@@ -3,6 +3,9 @@
 namespace Tests\Feature\Livewire\Dashboard;
 
 use App\Enums\TaskActivityType;
+use App\Enums\UserType;
+use Livewire\Features\SupportLazyLoading\SupportLazyLoading;
+use ZipArchive;
 use App\Livewire\Dashboard\Tasksheet\Actions\ExportTasksheetAction;
 use App\Livewire\Dashboard\Tasksheet\Main;
 use App\Livewire\Dashboard\Tasksheet\Presentation\TasksheetPresenter;
@@ -64,6 +67,27 @@ class TasksheetTest extends TestCase
         }
         DB::purge('mysql');
         config(['database.default' => 'mysql']);
+    }
+
+    public function test_query_budget_per_step_stays_at_the_recorded_ceiling(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $project = Project::factory()->create(['owner_id' => $user->id]);
+        Auth::login($user);
+        Task::factory()->count(5)->forProject($project)->create(['user_id' => $user->id, 'assigned_to' => $user->id]);
+        $component = null;
+
+        $this->assertQueryBudget(['mount' => 11, 'activity' => 6, 'preset' => 5], [
+            'mount' => function () use ($user, &$component) {
+                $component = Livewire::actingAs($user)->test(Main::class);
+            },
+            'activity' => function () use (&$component) {
+                $component->call('toggleActivity');
+            },
+            'preset' => function () use (&$component) {
+                $component->call('setPreset', 'last_month');
+            },
+        ]);
     }
 
     public function test_mounting_self_shows_read_only_false_and_shared_route_shows_read_only_true(): void
@@ -642,6 +666,85 @@ class TasksheetTest extends TestCase
         $this->assertStringContainsString('Export project task probe', $text);
         $this->assertStringContainsString('بدون پروژه', $text);
         $this->assertStringContainsString('Export standalone task probe', $text);
+    }
+
+    public function test_query_param_subject_survives_the_lazy_load(): void
+    {
+        config(['app.adaptive_lazy' => false]);
+        SupportLazyLoading::$disableWhileTesting = false;
+        $developer = User::factory()->create(['status' => 'active', 'role' => 'developer']);
+        $target = User::factory()->create(['status' => 'active']);
+
+        $component = Livewire::actingAs($developer)->withQueryParams(['user' => $target->id])->test(Main::class);
+        preg_match('/__lazyLoad\((?:&#039;|\')([^\'&]+)/', $component->html(), $match);
+        Livewire::withQueryParams([]);
+        $component->call('__lazyLoad', $match[1])
+            ->assertSet('subjectUserId', $target->id);
+    }
+
+    public function test_shared_report_is_not_lazy(): void
+    {
+        config(['app.adaptive_lazy' => false]);
+        SupportLazyLoading::$disableWhileTesting = false;
+        $recipient = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $subject = User::factory()->create(['status' => 'active']);
+
+        $this->actingAs($recipient)->get(URL::signedRoute('tasksheet.shared', ['subject' => $subject->id]))
+            ->assertOk()
+            ->assertSee('این گزارش برای مشاهده است');
+    }
+
+    public function test_export_never_writes_a_title_as_a_formula(): void
+    {
+        $subject = User::factory()->create(['status' => 'active']);
+        Auth::login($subject);
+        $task = Task::factory()->ownedBy($subject)->withStatus('todo')->create(['title' => '=1+1']);
+        Task::find($task->id)->update(['status' => 'done']);
+
+        $response = app(ExportTasksheetAction::class)->execute($subject->fresh(), now()->startOfDay(), now()->endOfDay());
+
+        ob_start();
+        $response->sendContent();
+        $path = tempnam(sys_get_temp_dir(), 'ts');
+        file_put_contents($path, ob_get_clean());
+        $zip = new ZipArchive();
+        $zip->open($path);
+        $xml = '';
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $xml .= $zip->getFromIndex($i);
+        }
+        $zip->close();
+        unlink($path);
+
+        $this->assertStringContainsString('1+1', $xml);
+        $this->assertStringNotContainsString('<f>', $xml);
+    }
+
+    public function test_share_notification_says_management_sent_another_persons_sheet(): void
+    {
+        $developer = User::factory()->create(['status' => 'active', 'role' => 'developer']);
+        $subject = User::factory()->create(['status' => 'active']);
+        $recipient = User::factory()->create(['status' => 'active']);
+
+        Livewire::actingAs($developer)->withQueryParams(['user' => $subject->id])->test(Main::class)
+            ->set('shareTarget', 'other')
+            ->set('shareRecipientIds', [$recipient->id])
+            ->call('shareWithManager');
+
+        $data = json_decode(DB::table('notifications')->where('notifiable_id', $recipient->id)->value('data'), true);
+        $this->assertStringStartsWith('مدیریت گزارش کار', $data['body']);
+    }
+
+    public function test_manager_cannot_open_a_guest_subordinates_sheet(): void
+    {
+        $department = Department::factory()->create();
+        $manager = User::factory()->create(['status' => 'active', 'role' => 'user']);
+        Profile::factory()->for($manager)->create(['department_id' => $department->code, 'position' => 'manager']);
+        $guest = User::factory()->create(['status' => 'active', 'role' => 'user', 'type' => UserType::Guest->value]);
+        Profile::factory()->for($guest)->create(['department_id' => $department->code, 'position' => 'employee']);
+
+        Livewire::actingAs($manager)->withQueryParams(['user' => $guest->id])->test(Main::class)
+            ->assertStatus(404);
     }
 
     private function completeTaskAt(User $subject, \Carbon\Carbon $completedAt): void

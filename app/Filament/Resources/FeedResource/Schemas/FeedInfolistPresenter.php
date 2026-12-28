@@ -57,6 +57,25 @@ class FeedInfolistPresenter
     }
 
 
+    public static function lotteryWinners(): TextEntry
+    {
+        return TextEntry::make('lottery_winners')
+            ->label(__('resources/feed/strings.lottery.winners'))
+            ->getStateUsing(fn ($record): array => array_map(
+                fn (array $winner): string => __('resources/feed/strings.lottery.winner_line', [
+                    'name' => $winner['name'],
+                    'at' => toJalali($winner['at'], 'Y/m/d H:i'),
+                    'by' => $winner['by_name'],
+                ]) . ($winner['absent_at'] ? ' ' . __('resources/feed/strings.lottery.absent') : ''),
+                $record->lottery['winners'] ?? []
+            ))
+            ->listWithLineBreaks()
+            ->placeholder('—')
+            ->icon('heroicon-o-gift')
+            ->columnSpanFull()
+            ->visible(fn ($record) => (bool) $record->lotterySettings());
+    }
+
     public static function mediaImages(): ImageEntry
     {
         return ImageEntry::make('media_images')

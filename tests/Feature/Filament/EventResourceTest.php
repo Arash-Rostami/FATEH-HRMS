@@ -77,6 +77,27 @@ class EventResourceTest extends TestCase
             ->assertCanSeeTableRecords([$event]);
     }
 
+    public function test_list_leaves_lottery_events_to_the_feed_module()
+    {
+        $admin = $this->developer();
+        $lottery = Event::factory()->create(['user_id' => $admin->id, 'description' => 'مهلت رأی قرعه‌کشی فید #7', 'date' => now()->addYears(50)]);
+        $plain = Event::factory()->create(['user_id' => $admin->id, 'description' => null, 'date' => now()->addYears(50)]);
+
+        Livewire::actingAs($admin)->test(ListEvents::class)
+            ->assertCanSeeTableRecords([$plain])
+            ->assertCanNotSeeTableRecords([$lottery]);
+
+        $before = Livewire::actingAs($admin)->test(ListEvents::class)->instance()->getTabs()['private']->getBadge();
+        Event::factory()->create(['user_id' => $admin->id, 'private' => true, 'description' => 'مهلت رأی قرعه‌کشی فید #8']);
+
+        $this->assertSame($before, Livewire::actingAs($admin)->test(ListEvents::class)->instance()->getTabs()['private']->getBadge());
+
+        Livewire::actingAs($admin)->test(CreateEvent::class)
+            ->fillForm(['title' => 'Typed prefix', 'description' => 'مهلت رأی قرعه‌کشی فید #9'])
+            ->call('create')
+            ->assertHasFormErrors(['description']);
+    }
+
     public function test_create_event_persists_title_description_and_date()
     {
         $admin = $this->developer();
@@ -183,6 +204,24 @@ class EventResourceTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertSame($recipient->id, Event::where('title', 'Kept Audience Probe')->firstOrFail()->user_id);
+    }
+
+    public function test_a_private_event_can_have_its_countdown_switched_on()
+    {
+        $admin = $this->developer();
+        $event = Event::factory()->create([
+            'user_id' => $admin->id,
+            'private' => true,
+            'countdown' => ['enabled' => false],
+        ]);
+
+        Livewire::actingAs($admin)->test(EditEvent::class, ['record' => $event->getRouteKey()])
+            ->assertFormFieldIsVisible('enabled')
+            ->fillForm(['enabled' => true])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTrue($event->fresh()->countdown['enabled']);
     }
 
     public function test_private_event_without_an_audience_user_is_refused()

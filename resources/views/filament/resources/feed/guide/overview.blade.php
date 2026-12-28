@@ -91,7 +91,7 @@
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-surface-container-lowest)] border-t border-[var(--md-sys-color-outline-variant)]">
             <p class="text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-2">
                 <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">lightbulb</span>
-                حذف یک فید، همهٔ نظرات، واکنش‌ها و رأی‌های آن را هم پاک می‌کند. خروجی اکسل فقط متن پاک‌شده و شمارش‌ها را صادر می‌کند، نه رسانه را.
+                حذف یک فید، همهٔ نظرات، واکنش‌ها و رأی‌های آن را هم پاک می‌کند. خروجی اکسل متن پاک‌شده، شمارش‌ها و نتایج نظرسنجی و قرعه‌کشی را صادر می‌کند، نه رسانه را.
             </p>
         </div>
     </div>

@@ -10,14 +10,20 @@ use App\Filament\Resources\FeedResource\RelationManagers\CommentsRelationManager
 use App\Filament\Resources\FeedResource\RelationManagers\PollsRelationManager;
 use App\Filament\Resources\FeedResource\RelationManagers\ReactionsRelationManager;
 use App\Filament\Resources\FeedResource;
+use App\Filament\Resources\FeedResource\Exports\FeedExporter;
+use Filament\Actions\Exports\Models\Export;
 use App\Filament\Resources\FeedResource\Pages\CreateFeed;
 use App\Filament\Resources\FeedResource\Pages\EditFeed;
 use App\Filament\Resources\FeedResource\Pages\ListFeeds;
+use App\Filament\Resources\FeedResource\Schemas\FeedFormPresenter;
 use App\Traits\Filament\HandlesActionExceptions;
 use App\Traits\Filament\HandlesDroppedFiles;
 use App\Traits\Filament\HandlesSaveExceptions;
+use App\Models\Department;
+use App\Models\Event;
 use App\Models\Feed;
 use App\Models\Permission;
+use App\Models\Profile;
 use App\Models\User;
 use Filament\Actions\DeleteAction;
 use Illuminate\Http\UploadedFile;
@@ -534,6 +540,215 @@ class FeedResourceTest extends TestCase
 
         Storage::disk('public')->assertMissing('feed/image/old.jpg');
         Storage::disk('public')->assertExists('feed/image/kept.jpg');
+    }
+
+    public function test_pack_lottery_normalises_the_pool_and_freezes_a_closed_record(): void
+    {
+        $input = ['category' => 'Poll', 'lottery_enabled' => true, 'lottery_closes_at' => '2030-01-01 10:00:00', 'lottery_runners' => ['5']];
+        $pool = fn (array $selected) => FeedFormPresenter::packLottery([...$input, 'lottery_pool' => $selected])['lottery']['pool'];
+
+        $this->assertNull($pool(['all']));
+        $this->assertNull($pool(['all', '1']));
+        $this->assertNull($pool([]));
+        $this->assertSame([1, 0], $pool(['1', '0']));
+        $this->assertArrayNotHasKey('lottery_runners', FeedFormPresenter::packLottery($input));
+
+        $closed = ['pool' => [0], 'closes_at' => '2020-01-01 10:00:00', 'prize' => 'old', 'runners' => [5]];
+        $record = (new Feed())->forceFill(['category' => 'Poll', 'poll_options' => ['single', '1', '1', 'A', 'B'], 'lottery' => $closed]);
+
+        $packed = FeedFormPresenter::packLottery([...$input, 'category' => 'General', 'poll_options' => null, 'lottery_pool' => ['all'], 'lottery_prize' => 'new', 'lottery_runners' => ['9']], $record);
+
+        $this->assertSame('Poll', $packed['category']);
+        $this->assertSame($record->poll_options, $packed['poll_options']);
+        $this->assertSame([...$closed, 'prize' => 'new', 'runners' => [9], 'calendar' => false], $packed['lottery']);
+    }
+
+    public function test_lottery_calendar_switch_creates_and_removes_a_public_countdown_event(): void
+    {
+        $feed = Feed::factory()->create([
+            'category' => 'Poll',
+            'active' => true,
+            'poll_options' => ['single', '1', '1', 'A', 'B'],
+            'lottery' => ['calendar' => true, 'runners' => [], 'closes_at' => now()->addDays(2)->toDateTimeString()],
+        ]);
+        $event = fn () => Event::find($feed->lottery['event_id']);
+
+        $this->assertFalse($event()->private);
+        $this->assertTrue($event()->countdown['enabled']);
+
+        $feed->update(['lottery' => [...$feed->lottery, 'calendar' => false]]);
+        $this->assertNull($event());
+
+        $feed->update(['lottery' => [...$feed->lottery, 'calendar' => true]]);
+        $this->assertNotNull($event());
+        $feed->polls()->create(['user_id' => $feed->user_id, 'option_index' => 0]);
+        $feed->delete();
+
+        $this->assertNull($event());
+        $this->assertSame(0, $feed->polls()->count());
+    }
+
+    public function test_a_department_feeds_lottery_event_is_shared_with_that_department_and_follows_the_audience(): void
+    {
+        Department::firstOrCreate(['code' => 'ZL'], ['name' => 'ZL', 'description' => '']);
+        $member = User::factory()->create(['status' => 'active', 'role' => 'user']);
+        Profile::factory()->create(['user_id' => $member->id, 'department_id' => 'ZL']);
+
+        $feed = Feed::factory()->create([
+            'category' => 'Poll',
+            'active' => true,
+            'departments' => ['ZL'],
+            'poll_options' => ['single', '1', '1', 'A', 'B'],
+            'lottery' => ['calendar' => true, 'runners' => [], 'closes_at' => now()->addDays(2)->toDateTimeString()],
+        ]);
+        $event = fn () => Event::find($feed->lottery['event_id']);
+
+        $this->assertTrue($event()->private);
+        $this->assertContains($member->id, $event()->shares()->pluck('user_id')->all());
+
+        Department::firstOrCreate(['code' => 'ZM'], ['name' => 'ZM', 'description' => '']);
+        $member->profile->update(['department_id' => 'ZM']);
+        $this->assertNotContains($member->id, $event()->shares()->pluck('user_id')->all());
+
+        $this->travelTo(now()->addDays(3));
+        $member->profile->update(['department_id' => 'ZL']);
+        $this->assertNotContains($member->id, $event()->shares()->pluck('user_id')->all());
+        $this->travelBack();
+
+        $feed->update(['departments' => []]);
+
+        $this->assertFalse($event()->private);
+        $this->assertSame(0, $event()->shares()->count());
+    }
+
+    public function test_a_department_feed_refuses_organizers_who_are_all_outside_it(): void
+    {
+        Department::firstOrCreate(['code' => 'ZL'], ['name' => 'ZL', 'description' => '']);
+        $outsider = User::factory()->create(['status' => 'active', 'role' => 'user']);
+
+        Livewire::actingAs($this->developer())->test(CreateFeed::class)
+            ->fillForm([
+                'category' => 'Poll',
+                'departments' => ['ZL'],
+                'lottery_enabled' => true,
+                'lottery_runners' => [$outsider->id],
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['lottery_runners']);
+
+        $insider = User::factory()->create(['status' => 'active', 'role' => 'user']);
+        Profile::factory()->create(['user_id' => $insider->id, 'department_id' => 'ZL']);
+        $gone = User::factory()->create(['status' => 'inactive', 'role' => 'user']);
+        Profile::factory()->create(['user_id' => $gone->id, 'department_id' => 'ZL']);
+
+        Livewire::actingAs($this->developer())->test(CreateFeed::class)
+            ->fillForm(['category' => 'Poll', 'departments' => ['ZL'], 'lottery_enabled' => true, 'lottery_runners' => [$gone->id]])
+            ->call('create')
+            ->assertHasFormErrors(['lottery_runners']);
+
+        Livewire::actingAs($this->developer())->test(CreateFeed::class)
+            ->fillForm([
+                'category' => 'Poll',
+                'departments' => ['ZL'],
+                'lottery_enabled' => true,
+                'lottery_runners' => [$outsider->id, $insider->id],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors(['lottery_runners']);
+    }
+
+    public function test_removing_an_answer_clears_a_specific_eligible_selection(): void
+    {
+        $component = Livewire::actingAs($this->developer())->test(CreateFeed::class)
+            ->fillForm([
+                'category' => 'Poll',
+                'poll_options' => [['option' => 'A'], ['option' => 'B'], ['option' => 'C']],
+                'lottery_enabled' => true,
+                'lottery_pool' => [1],
+            ]);
+
+        $component->callFormComponentAction('poll_options', 'delete', arguments: ['item' => array_key_first($component->get('data.poll_options'))])
+            ->assertSet('data.lottery_pool', []);
+    }
+
+    public function test_create_feed_persists_the_lottery_settings(): void
+    {
+        $admin = $this->developer();
+        $admin->update(['extra' => ['preferences' => ['persian_dates' => false]]]);
+
+        Livewire::actingAs($admin)->test(CreateFeed::class)
+            ->fillForm([
+                'content' => '<p>0-lottery-create</p>',
+                'category' => 'Poll',
+                'user_id' => $admin->id,
+                'poll_options' => [['option' => 'A'], ['option' => 'B']],
+                'lottery_enabled' => true,
+                'lottery_pool' => ['all'],
+                'lottery_runners' => [$admin->id],
+                'lottery_closes_at' => now()->addDay()->format('Y-m-d H:i:s'),
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $lottery = Feed::where('user_id', $admin->id)->latest('id')->firstOrFail()->lottery;
+        $this->assertNull($lottery['pool']);
+        $this->assertSame([$admin->id], $lottery['runners']);
+    }
+
+    public function test_a_closed_lottery_stays_editable_for_the_prize_while_its_rules_and_votes_are_locked(): void
+    {
+        $admin = $this->developer();
+        $admin->update(['extra' => ['preferences' => ['persian_dates' => false]]]);
+        $closesAt = now()->subDay()->toDateTimeString();
+        $feed = Feed::factory()->create([
+            'user_id' => $admin->id,
+            'category' => 'Poll',
+            'content' => '<p>0-lottery-closed</p>',
+            'poll_options' => ['single', '1', '1', 'A', 'B'],
+            'lottery' => ['pool' => [0], 'runners' => [$admin->id], 'closes_at' => $closesAt],
+        ]);
+        $vote = $feed->polls()->create(['user_id' => $admin->id, 'option_index' => 0]);
+        $runner = User::factory()->create(['status' => 'active', 'role' => 'user']);
+
+        Livewire::actingAs($admin)->test(EditFeed::class, ['record' => $feed->getRouteKey()])
+            ->assertFormFieldDisabled('category')
+            ->assertFormFieldDisabled('poll_mode')
+            ->assertFormFieldDisabled('poll_options')
+            ->fillForm(['lottery_prize' => '0-prize', 'lottery_runners' => [$runner->id]])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $saved = $feed->fresh();
+        $this->assertSame('Poll', $saved->category);
+        $this->assertSame(['single', '1', '1', 'A', 'B'], $saved->poll_options);
+        $this->assertSame('0-prize', $saved->lottery['prize']);
+        $this->assertSame([$runner->id], $saved->lottery['runners']);
+        $this->assertSame([0], $saved->lottery['pool']);
+        $this->assertSame($closesAt, $saved->lottery['closes_at']);
+
+        Livewire::actingAs($admin)->test(PollsRelationManager::class, ['ownerRecord' => $saved, 'pageClass' => EditFeed::class])
+            ->assertTableActionHidden(DeleteAction::class, $vote);
+    }
+
+    public function test_export_carries_poll_results_and_lottery_winners(): void
+    {
+        $feed = Feed::factory()->create([
+            'category' => 'Poll',
+            'poll_options' => ['A', 'B'],
+        ]);
+        $feed->polls()->create(['user_id' => User::factory()->create()->id, 'option_index' => 1]);
+        $feed->lottery = ['prize' => 'Gift', 'winners' => [
+            ['user_id' => 1, 'name' => 'Present', 'absent_at' => null],
+            ['user_id' => 2, 'name' => 'Gone', 'absent_at' => now()->toDateTimeString()],
+        ]];
+
+        $columns = ['poll_results', 'lottery_prize', 'lottery_winner_count', 'lottery_winners'];
+        $export = new FeedExporter(new Export(), array_combine($columns, $columns), []);
+
+        $this->assertEquals(
+            ['A: 0، B: 1', 'Gift', 1, 'Present، Gone ' . __('resources/feed/strings.lottery.absent')],
+            $export($feed),
+        );
     }
 
     public function test_group_and_query_closures_use_correct_param_names(): void

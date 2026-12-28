@@ -23,14 +23,11 @@ export default function report() {
         activeId: null,
         showTimeline: false,
         onlySaved: false,
-        loading: false,
 
         _isDestroyed: false,
         _enforce: null,
         _initTimer: null,
         _observer: null,
-        _timelineEl: null,
-        _timelineHandler: null,
         _timelineRaf: null,
         _scrollerEl: null,
         _scrollerHandler: null,
@@ -42,6 +39,7 @@ export default function report() {
             this._isDestroyed = false;
             this.view = this.$wire.get('view');
             this.$watch('onlySaved', () => this.$nextTick(() => this.updateActiveItem()));
+            this.$watch('effectiveView', () => this.$nextTick(() => this.onTimelineScroll()));
 
             this.loadRecent();
 
@@ -53,7 +51,6 @@ export default function report() {
             window.addEventListener('resize', this._enforce, { passive: true });
 
             this.$nextTick(() => {
-                this.setupScrollListener();
                 this.setupFilterCompact();
                 this._initTimer = setTimeout(() => this.updateActiveItem(), INIT_TIMER_DELAY);
 
@@ -109,12 +106,6 @@ export default function report() {
                 this._observer = null;
             }
 
-            if (this._timelineEl && this._timelineHandler) {
-                this._timelineEl.removeEventListener('scroll', this._timelineHandler);
-                this._timelineEl = null;
-                this._timelineHandler = null;
-            }
-
             if (this._scrollerEl && this._scrollerHandler) {
                 this._scrollerEl.removeEventListener('scroll', this._scrollerHandler);
                 this._scrollerEl = null;
@@ -122,28 +113,11 @@ export default function report() {
             }
         },
 
-        setupScrollListener() {
-            const container = this.$refs.timeline;
-            if (!container) return;
-
-            this._timelineEl = container;
-            this._timelineHandler = () => {
-                if (this._timelineRaf) cancelAnimationFrame(this._timelineRaf);
-                this._timelineRaf = requestAnimationFrame(() => {
-                    this._timelineRaf = null;
-                    this.updateActiveItem();
-                });
-            };
-            container.addEventListener('scroll', this._timelineHandler, { passive: true });
-        },
-
-        async loadMore() {
-            if (this.loading) return;
-            this.loading = true;
-            try {
-                await this.$wire.loadMore();
-            } catch {}
-            this.loading = false;
+        onTimelineScroll() {
+            this._timelineRaf ||= requestAnimationFrame(() => {
+                this._timelineRaf = null;
+                this.updateActiveItem();
+            });
         },
 
         openReport(item) {

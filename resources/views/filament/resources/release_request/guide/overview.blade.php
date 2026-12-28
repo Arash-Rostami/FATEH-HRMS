@@ -9,7 +9,7 @@
         ['icon' => 'forum', 'color' => 'primary', 'label' => 'باز', 'code' => 'open', 'hint' => 'وضعیت اولیهٔ هر درخواستِ ثبت‌شده (توسط کاربر یا مدیر). منتظر بررسی شماست.'],
         ['icon' => 'schedule', 'color' => 'tertiary', 'label' => 'در حال بررسی', 'code' => 'in_review', 'hint' => 'درخواست در حال پیگیری است؛ هنوز پاسخ نهایی ثبت نشده.'],
         ['icon' => 'check_circle', 'color' => 'secondary', 'label' => 'حل‌شده', 'code' => 'resolved', 'hint' => 'درخواست انجام شده و (در صورت نیاز) پاسخ شما برای کاربر نمایش داده می‌شود.'],
-        ['icon' => 'cancel', 'color' => 'error', 'label' => 'رد شد', 'code' => 'rejected', 'hint' => 'وضعیت پایانی و بازگشت‌ناپذیر — در فرم ویرایش، «وضعیت» قفل می‌شود و گزینهٔ «رد شد» در فهرست وضعیت‌ها نمی‌آید.'],
+        ['icon' => 'cancel', 'color' => 'error', 'label' => 'رد شد', 'code' => 'rejected', 'hint' => 'درخواست انجام نمی‌شود. فقط با دکمهٔ «رد کردن» ثبت می‌شود و بعداً می‌توانید وضعیت آن را تغییر دهید.'],
     ];
 @endphp
 
@@ -58,7 +58,7 @@
     <div class="flex flex-col rounded-2xl bg-[var(--md-sys-color-surface)] shadow-md shadow-[var(--md-sys-color-shadow)]/5 overflow-hidden animate-slide-up-fade">
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-tertiary-container)] flex items-center gap-2">
             <span class="material-symbols-rounded text-[20px] text-[var(--md-sys-color-on-tertiary-container)]">flag</span>
-            <p class="text-[13px] font-black text-[var(--md-sys-color-on-tertiary-container)]">چهار وضعیت — «رد شد» پایانی است</p>
+            <p class="text-[13px] font-black text-[var(--md-sys-color-on-tertiary-container)]">چهار وضعیت</p>
         </div>
         <div class="divide-y divide-[var(--md-sys-color-outline-variant)]">
             @foreach($statuses as $s)
@@ -89,7 +89,7 @@
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-surface-container-lowest)] border-t border-[var(--md-sys-color-outline-variant)]">
             <p class="text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-2">
                 <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">lightbulb</span>
-                وقتی درخواستی «رد شد» می‌شود، وضعیت آن در فرم ویرایش قفل می‌شود و دکمهٔ «رد کردن» دیگر دیده نمی‌شود — این وضعیت بازگشت‌ناپذیر است.
+                درخواست «رد شد» را می‌توانید از فرم ویرایش یا با دکمهٔ «حل شد» به وضعیت دیگری ببرید.
             </p>
         </div>
     </div>

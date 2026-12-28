@@ -218,11 +218,6 @@ class PersolTeamServiceTest extends TestCase
         $this->assertNotContains($expertInSo->id, $ids);
     }
 
-    public function test_ma_viewer_with_a_gender_outside_female_male_applies_no_extra_position_filter(): void
-    {
-        $this->markTestSkipped('profiles.gender is enum("female","male") NOT NULL (2026_09_19_000031) — a third value can never reach applyMARules, so the no-else gender branch is unreachable.');
-    }
-
     public function test_mk_manager_sees_own_dept_and_managers_in_cp_wp_ch_and_experts_in_ch_so(): void
     {
         $viewer = $this->viewer('MK', ['position' => 'manager']);

@@ -307,9 +307,7 @@
                             <span class="text-[var(--md-sys-color-on-surface)] font-medium">متن نامه</span>
                             <span class="material-symbols-rounded text-[20px] text-[var(--md-sys-color-on-surface-variant)]">fullscreen</span>
                         </div>
-                        <button type="button" title="بستن" x-on:click="close()" class="p-2 !pb-0 rounded-xl bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--md-sys-color-surface-variant-hover)] transition-colors">
-                            <span class="material-symbols-rounded text-[20px]">close</span>
-                        </button>
+                        <x-ui.modals.close-button close="close()" class="bg-[var(--md-sys-color-surface-variant)]"/>
                     </div>
                     <div class="flex flex-wrap items-center gap-1 rounded-xl bg-[var(--md-sys-color-surface-container)] p-1" role="toolbar" aria-label="ابزار متن">
                         @foreach($buttons as $group)
@@ -442,11 +440,8 @@
     @endforeach
 
     <div class="flex flex-wrap items-center gap-2">
-        <label for="correspondence-image" tabindex="{{ $lockHead ? -1 : 0 }}" role="button" x-on:keydown.enter.prevent="$el.click()" x-on:keydown.space.prevent="$el.click()" class="inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-bold bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-surface-variant)] cursor-pointer">
-            <span class="material-symbols-rounded !text-[20px]">image</span>
-            افزودن تصویر داخل متن
-        </label>
-        <input id="correspondence-image" type="file" wire:model="form.image" accept="image/jpeg,image/png,image/webp" class="hidden" @disabled($lockHead)
+        <x-ui.buttons.form type="button" variant="tonal" icon="image" x-on:click="$refs.image.click()" :disabled="$lockHead">افزودن تصویر داخل متن</x-ui.buttons.form>
+        <input x-ref="image" id="correspondence-image" type="file" wire:model="form.image" accept="image/jpeg,image/png,image/webp" class="hidden" @disabled($lockHead)
                x-on:livewire-upload-start="holdImage()" x-on:livewire-upload-progress="touchImage()" x-on:livewire-upload-finish="releaseImage()"
                x-on:livewire-upload-error="releaseImage()" x-on:livewire-upload-cancel="releaseImage()">
         @if($form->image)
@@ -503,7 +498,11 @@
         @unless($lockHead)
             <div wire:key="correspondence-form-party-tools" class="flex gap-1">
                 <x-ui.buttons.form type="button" variant="ghost" icon="add" wire:click="addParty">افزودن فرد</x-ui.buttons.form>
-                <x-ui.buttons.form type="button" variant="ghost" wire:click="applySuggestions">افزودن افراد پیشنهادی</x-ui.buttons.form>
+                @if($form->suggests())
+                    <div wire:key="correspondence-form-suggest" class="contents">
+                        <x-ui.buttons.form type="button" variant="ghost" wire:click="applySuggestions">افزودن افراد پیشنهادی</x-ui.buttons.form>
+                    </div>
+                @endif
             </div>
         @endunless
     </div>

@@ -10,9 +10,13 @@
 - A class list carries exactly one utility per property: two that set the same property (`leading-none` with `leading-relaxed`, two `transition-*`) never merge — compiled CSS order, not intent, picks the winner.
 - `hidden` does not hide a `material-symbols-rounded` span (its `display` wins). Use `!hidden`, or put `hidden` on a wrapper.
 - A server call inside an `@island` uses `wire:click` (on `close-button`: `close=""` plus `wire:click`). A plain `$wire` call does not redraw the island.
+- A box with `backdrop-blur` traps its popovers' `z-*` inside its own layer. If they open over sibling content, lift the box itself, and only while the popover is open (`relative has-[.z-40:not([style*=none])]:z-30`), or it covers panels dropping from the header.
+- An overlay opened from inside a maximized card must have its `z-` class in the `.view-maximized` list in `dashboard.css`, or it opens behind the card.
 
 ## Story
 
+- 2026-12-28: the lottery draw (`z-[90]`) opened out of sight when the feed card was maximized (`z-index: 999999`).
+- 2026-12-27: the last message's hidden toolbar (`z-20`) caught the mouse through the chat emoji card (`z-40`), because the composer footer's blur made its own layer. Both footers are lifted to `z-30` only while their emoji or mention card is open: a permanent lift covered the search panel on Android with the keyboard up.
 - 2026-12-27: the attachment × moved to `close="$wire.…"` and stopped removing the chip on screen in chat.
 - 2026-12-27: the voice player showed play and pause together; the pause icon had a plain `hidden` class.
 

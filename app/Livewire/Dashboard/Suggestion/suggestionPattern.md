@@ -4,6 +4,7 @@
 
 - `SuggestionAccessPolicy` is the only place eligibility and review rows are computed. Neither panel reimplements it.
 - Self-fill and normal are two pipelines. They share one stage machine.
+- Any write based on a suggestion's reviews reloads them under `lockForUpdate()` inside its transaction.
 - Open the heading below for the stage or pipeline you are editing.
 
 ## Story
@@ -121,6 +122,8 @@ Same conditions `SuggestionAccessPolicy` encodes, expressed as a query scope (no
 - `dept_remarks` for any listed department's head, only where that dept hasn't answered yet.
 - referral `complete=false` rows for dept heads whose department was referred by the CEO.
 
+2026-12-27: `SubmitDecisionAction` refuses a referral to a department headed by a top executive; `canMarkComplete` never lets that head finish it.
+
 The user-panel list also rides this scope as a filter: `Main::$attentionOnly` + `setAttentionOnly(bool)` (resets pagination) applies `->when(..., fn($q) => $q->attentionRequired())` inside the existing `suggestions()` computed — the «فقط نیازمند اقدام من» toggle is therefore guaranteed to match the red-edge badge cards (since 2026-11-07: error-coloured RIGHT edge + the `<x-ui.notification-badge/>` dot pinned inside the card's top-left corner via an `absolute top-1 left-2` wrapper, because the component positions itself `absolute -top-1 -right-1` relative to its nearest positioned ancestor) (the cards' red edge comes from `Main::attentionIds`, one `attentionRequired` query per page, not a per-card check). Added 2026-08-31.
 
 **Gotcha — MySQL JSON array-index path syntax.** Laravel's `column->N` query-builder path syntax (e.g. `->where('departments->0', $deptId)`) compiles the segment as a **JSON object key** (`json_extract(col, '$."0"')`), not an array index. Against a JSON array like `["WP","AS"]` that never matches — silently returns zero rows, no error. To address array element 0 you must write `->where('departments->[0]', $deptId)` (bracket syntax — Laravel's `wrapJsonPathSegment()` only emits `$[0]` when the segment itself is wrapped in `[...]`). Verified via `EXPLAIN`/tinker during this rework. `departments` is a `longText` column (not native `JSON` type) — MySQL's `JSON_EXTRACT`/`JSON_UNQUOTE` still work on any column holding valid JSON text regardless of declared SQL type, so this is unrelated to the bug; the bug is purely the missing brackets.
@@ -134,6 +137,8 @@ The user-panel list also rides this scope as a filter: `Main::$attentionOnly` + 
 Two independent chunked (`eachById()`, since the sweep changes the stage column it filters on) sweeps, one transaction per suggestion (no menu flush since 2026-12-24; the 10-minute state TTL covers it), over suggestions whose `updated_at` (= time they entered their current stage, §3) is 48+ hours old. Both sweeps share one rule (private `autoFillNeutral()`): for each targeted department, if its review is still `unknown`/missing, fill `neutral`; any already-given verdict (`agree`/`disagree`/`neutral`/`incomplete`) is preserved untouched. `incomplete` is a final-stage "action needed" signal and is never auto-overwritten (silence = no opinion = `neutral`, not an endorsement = `agree`).
 - `team_remarks` stale → `autoFillNeutral` for the home department (`departments[0]`) only, then `syncStage()`.
 - `dept_remarks` stale → `autoFillNeutral` for **every** department in `departments[]`, then `syncStage()`.
+
+2026-12-27: each transaction reloads the suggestion and its reviews under `lockForUpdate()`, still in the same stage, before filling. Filling from the chunk's earlier copy could overwrite a verdict submitted while the sweep ran.
 
 **No new index added for `updated_at`.** Verified via `EXPLAIN`: MySQL uses the existing `suggestions_stage_index` (type `ref`) to narrow to the handful of suggestions currently in that stage, then filters `updated_at` in-memory ("Using where") over that already-small set — adding a composite index would be marginal and the command only runs hourly, so it was left alone per the "creatively minimal" principle.
 

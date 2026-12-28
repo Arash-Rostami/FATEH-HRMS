@@ -19,12 +19,10 @@ class AutoResolveStaleSuggestions extends Command
 
         Suggestion::where('stage', 'team_remarks')
             ->where('updated_at', '<=', $cutoff)
-            ->with('reviews')
             ->eachById(fn (Suggestion $suggestion) => $this->fillAndSync($suggestion, array_slice((array) $suggestion->departments, 0, 1)));
 
         Suggestion::where('stage', 'dept_remarks')
             ->where('updated_at', '<=', $cutoff)
-            ->with('reviews')
             ->eachById(fn (Suggestion $suggestion) => $this->fillAndSync($suggestion, (array) $suggestion->departments));
     }
 
@@ -33,6 +31,9 @@ class AutoResolveStaleSuggestions extends Command
         if (!$depts) return;
 
         DB::transaction(function () use ($suggestion, $depts): void {
+            $suggestion = Suggestion::with('reviews')->where('stage', $suggestion->stage)->lockForUpdate()->find($suggestion->id);
+            if (!$suggestion) return;
+
             foreach ($depts as $dept) {
                 $this->autoFillNeutral($suggestion, $dept);
             }

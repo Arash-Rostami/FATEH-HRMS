@@ -240,6 +240,7 @@
                             x-cloak
                             class="bg-[color-mix(in_srgb,var(--md-sys-color-surface-container-highest)_90%,transparent)] backdrop-blur-md !rounded-lg shadow-md hover:scale-105 transition-transform"
                         />
+                        @if(empty($event['is_lottery']))
                         <button
                             x-show="!$store.focus.hideTools"
                             x-cloak
@@ -263,6 +264,7 @@
                         >
                             <span class="material-symbols-rounded text-[16px]">delete</span>
                         </button>
+                        @endif
                     </div>
                 @endif
             </div>

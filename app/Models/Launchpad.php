@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class Launchpad extends Model
@@ -114,6 +115,11 @@ class Launchpad extends Model
     public function isAudience(?User $user): bool
     {
         return $user !== null && in_array((int) $user->id, self::ids($this->audience), true);
+    }
+
+    public function audienceCount(Collection $active): int
+    {
+        return $active->only(is_array($this->audience) ? $this->audience : [])->count();
     }
 
     public function isPublic(): bool

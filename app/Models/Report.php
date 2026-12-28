@@ -87,7 +87,6 @@ class Report extends Model
     protected function description(): Attribute
     {
         return Attribute::make(
-            get: fn(?string $value): ?string => $value,
             set: fn(?string $value): ?string => ContentSanitizerService::clean($value),
         );
     }

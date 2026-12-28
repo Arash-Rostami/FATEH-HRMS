@@ -60,7 +60,7 @@
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-surface-container-lowest)] border-t border-[var(--md-sys-color-outline-variant)]">
             <p class="text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-2">
                 <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">lightbulb</span>
-                در پنل کاربر، نشانِ «تفویض مصوب» با همین چهار رنگ روی هر ردیف می‌نشیند؛ «تفویض پیشنهادی» فقط در منظرِ مدیریتیِ باز‌شده دیده می‌شود.
+                در پنل کاربر، نشانِ «تفویض مصوب» با همین چهار رنگ روی هر ردیف می‌نشیند؛ «تفویض پیشنهادی» فقط در «نمای جزئیات»، پس از باز کردن ردیف، دیده می‌شود.
             </p>
         </div>
     </div>

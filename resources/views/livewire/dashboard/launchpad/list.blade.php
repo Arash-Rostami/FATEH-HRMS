@@ -1,48 +1,15 @@
 <x-ui.quota-meter label="تعداد برنامه‌های دپارتمان من" aria="تعداد برنامه‌های دپارتمان من" bar-key="launchpad-cap-bar" :used="$meter['used']" :cap="$meter['cap']" :pct="$meter['pct']" :tone="$meter['tone']"/>
 <x-ui.forms.filters placeholder="جستجو با نام برنامه…" searchModel="search" :declutterHide="true" filterTitle="نمایش برنامه‌ها"
                     activeCondition="this.$wire.get('filter') !== 'all' || this.$wire.get('statusFilter') !== 'all' || this.$wire.get('typeFilter') !== 'all' || this.$wire.get('unseenFilter') !== 'all'" clearAction="this.$wire.call('setFilter', 'all'); this.$wire.call('setStatusFilter', 'all'); this.$wire.call('setTypeFilter', 'all'); this.$wire.call('setUnseenFilter', 'all'); this.$wire.set('search', '')">
-    <div class="flex flex-wrap gap-2" role="group" aria-label="فیلتر برنامه‌ها">
-        @foreach($filters as $key => $label)
-            <button type="button" wire:key="launchpad-filter-{{ $key }}" wire:click="setFilter('{{ $key }}')"
-                    :aria-pressed="$wire.filter === '{{ $key }}'"
-                    class="px-4 py-2 rounded-xl text-sm font-medium transition-colors inline-flex items-center gap-1.5"
-                    :class="$wire.filter === '{{ $key }}'
-                        ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
-                        : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] bg-[var(--md-sys-color-surface-container-highest)]'">
-                {{ $label }}
-            </button>
-        @endforeach
-    </div>
-    <div class="flex flex-col gap-2">
-        <span class="text-xs font-medium text-[var(--md-sys-color-on-surface-variant)] px-1">وضعیت</span>
-        <div class="flex flex-wrap gap-2" role="group" aria-label="وضعیت برنامه‌ها">
-            @foreach($statusFilters as $key => $label)
-                <button type="button" wire:key="launchpad-status-filter-{{ $key }}" wire:click="setStatusFilter('{{ $key }}')"
-                        :aria-pressed="$wire.statusFilter === '{{ $key }}'"
-                        class="px-4 py-2 rounded-xl text-sm font-medium transition-colors inline-flex items-center gap-1.5"
-                        :class="$wire.statusFilter === '{{ $key }}'
-                            ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
-                            : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] bg-[var(--md-sys-color-surface-container-highest)]'">
-                    {{ $label }}
-                </button>
-            @endforeach
-        </div>
-    </div>
-    @foreach([['نوع', 'type', 'typeFilter', 'setTypeFilter', $typeFilters], ['باز شدن', 'unseen', 'unseenFilter', 'setUnseenFilter', $unseenFilters]] as [$groupLabel, $slug, $prop, $setter, $choices])
-        <div wire:key="launchpad-{{ $slug }}-filters" class="flex flex-col gap-2">
-            <span class="text-xs font-medium text-[var(--md-sys-color-on-surface-variant)] px-1">{{ $groupLabel }}</span>
-            <div class="flex flex-wrap gap-2" role="group" aria-label="{{ $groupLabel }}">
-                @foreach($choices as $key => $label)
-                    <button type="button" wire:key="launchpad-{{ $slug }}-filter-{{ $key }}" wire:click="{{ $setter }}('{{ $key }}')"
-                            :aria-pressed="$wire.{{ $prop }} === '{{ $key }}'"
-                            class="px-4 py-2 rounded-xl text-sm font-medium transition-colors inline-flex items-center gap-1.5"
-                            :class="$wire.{{ $prop }} === '{{ $key }}'
-                                ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
-                                : 'text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] bg-[var(--md-sys-color-surface-container-highest)]'">
-                        {{ $label }}
-                    </button>
-                @endforeach
-            </div>
+    @foreach([[null, 'فیلتر برنامه‌ها', 'filter', 'setFilter', $filters], ['وضعیت', 'وضعیت برنامه‌ها', 'statusFilter', 'setStatusFilter', $statusFilters], ['نوع', 'نوع', 'typeFilter', 'setTypeFilter', $typeFilters], ['باز شدن', 'باز شدن', 'unseenFilter', 'setUnseenFilter', $unseenFilters]] as [$groupLabel, $groupAria, $prop, $setter, $choices])
+        <div wire:key="launchpad-{{ $prop }}-group" class="flex flex-col gap-2">
+            @if($groupLabel)
+                <span wire:key="launchpad-{{ $prop }}-label" class="text-xs font-medium text-[var(--md-sys-color-on-surface-variant)] px-1">{{ $groupLabel }}</span>
+            @endif
+            <x-ui.buttons.tab-selector :bare="true" role="group" aria-label="{{ $groupAria }}" :tabs="$presenter->filterTabs($prop, $setter, $choices)"
+                button-base-class="px-4 py-2 rounded-xl text-sm font-medium transition-colors inline-flex items-center gap-1.5"
+                button-active-class="bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
+                button-inactive-class="text-[var(--md-sys-color-on-surface-variant)] hover:bg-[var(--md-sys-color-surface-variant)] bg-[var(--md-sys-color-surface-container-highest)]"/>
         </div>
     @endforeach
 </x-ui.forms.filters>

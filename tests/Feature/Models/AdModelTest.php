@@ -132,19 +132,6 @@ class AdModelTest extends TestCase
         $this->assertContains('active', $ad->getFillable());
     }
 
-    public function test_scope_gender_filters_by_gender_value(): void
-    {
-        $baseline = Ad::gender('Female')->count();
-        $female = Ad::factory()->create(['gender' => 'Female']);
-        $male = Ad::factory()->create(['gender' => 'Male']);
-
-        $ids = Ad::gender('Female')->pluck('id')->all();
-
-        $this->assertContains($female->id, $ids);
-        $this->assertNotContains($male->id, $ids);
-        $this->assertSame($baseline + 1, Ad::gender('Female')->count());
-    }
-
     public function test_get_active_counts_returns_delta_for_active_and_inactive(): void
     {
         $before = Ad::getActiveCounts();
@@ -155,39 +142,5 @@ class AdModelTest extends TestCase
 
         $this->assertSame($before['active'] + 1, $after['active']);
         $this->assertSame($before['inactive'] + 1, $after['inactive']);
-    }
-
-    public function test_get_gender_counts_returns_delta_for_male_and_female(): void
-    {
-        $before = Ad::getGenderCounts();
-        Ad::factory()->create(['gender' => 'Male']);
-        Ad::factory()->create(['gender' => 'Female']);
-
-        $after = Ad::getGenderCounts();
-
-        $this->assertSame($before['Male'] + 1, $after['Male']);
-        $this->assertSame($before['Female'] + 1, $after['Female']);
-    }
-
-    public function test_count_active_jobs_and_count_inactive_jobs_match_get_active_counts(): void
-    {
-        Ad::factory()->create(['active' => true]);
-        Ad::factory()->create(['active' => false]);
-
-        $counts = Ad::getActiveCounts();
-
-        $this->assertSame($counts['active'], Ad::countActiveJobs());
-        $this->assertSame($counts['inactive'], Ad::countInactiveJobs());
-    }
-
-    public function test_count_males_and_count_females_match_get_gender_counts(): void
-    {
-        Ad::factory()->create(['gender' => 'Male']);
-        Ad::factory()->create(['gender' => 'Female']);
-
-        $counts = Ad::getGenderCounts();
-
-        $this->assertSame($counts['Male'], Ad::countMales());
-        $this->assertSame($counts['Female'], Ad::countFemales());
     }
 }

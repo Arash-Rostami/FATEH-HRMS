@@ -2,15 +2,12 @@
 
 namespace App\Models;
 
-use App\Enums\UserType;
 use App\Models\Concerns\HasUser;
 use App\Models\Concerns\HasMenuState;
 use App\Services\Cache\ModelCacheVersion;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use App\Models\Concerns\HasNotifyEvents;
 
 class EnergyTest extends Model
@@ -45,23 +42,6 @@ class EnergyTest extends Model
     public function stateParticipants(?string $event = null): array
     {
         return [$this->user_id, $this->getOriginal('user_id')];
-    }
-
-    public static function getAverageScoresByDepartment(bool $lastMonth = false): Collection
-    {
-        return static::query()
-            ->when($lastMonth, fn($q) => $q->where('completed_at', '>=', now()->subDays(30)))
-            ->join('users', 'energy_tests.user_id', '=', 'users.id')
-            ->where('users.type', '!=', UserType::Guest->value)
-            ->leftJoin('profiles', 'users.id', '=', 'profiles.user_id')
-            ->leftJoin('departments', 'profiles.department_id', '=', 'departments.code')
-            ->select(
-                DB::raw('COALESCE(NULLIF(departments.description, ""), departments.name, departments.code, "Unknown") as department'),
-                DB::raw('ROUND(AVG(energy_tests.overall_score), 2) as average_score')
-            )
-            ->groupBy('departments.description', 'departments.name', 'departments.code', 'profiles.department_id')
-            ->orderBy('department')
-            ->pluck('average_score', 'department');
     }
 
     public static function getAverageScoresForUser(int $userId): array

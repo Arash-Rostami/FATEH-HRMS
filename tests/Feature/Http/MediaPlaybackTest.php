@@ -301,6 +301,20 @@ class MediaPlaybackTest extends TestCase
         $this->assertNull(MediaNote::find($note->id));
     }
 
+    public function test_query_budget_per_media_write_stays_at_the_recorded_ceiling(): void
+    {
+        $note = SaveNoteAction::execute($this->viewer, 'add', ['media_id' => $this->episode->id, 'position' => 1, 'body' => 'x']);
+        $progress = [['type' => 'media', 'id' => $this->episode->id, 'position' => 20, 'last_position' => 20]];
+
+        $this->assertQueryBudget(
+            ['progress_save' => 6, 'note_delete' => 2],
+            [
+                'progress_save' => fn () => SaveProgressAction::execute($this->viewer->fresh(), $progress),
+                'note_delete' => fn () => SaveNoteAction::execute($this->viewer, 'delete', ['id' => $note->id]),
+            ],
+        );
+    }
+
     public function test_a_note_past_the_cap_is_refused_and_writes_no_row(): void
     {
         config(['media.notes_max' => 1]);

@@ -4,7 +4,7 @@
         ['icon' => 'forum', 'label' => 'باز', 'badge' => 'info', 'hint' => 'درخواست‌های در انتظار بازبینی — وضعیت <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">open</code>.'],
         ['icon' => 'schedule', 'label' => 'در حال بررسی', 'badge' => 'warning', 'hint' => 'درخواست‌های در حال پیگیری — وضعیت <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">in_review</code>.'],
         ['icon' => 'check_circle', 'label' => 'حل‌شده', 'badge' => 'success', 'hint' => 'درخواست‌های پایش‌شده — وضعیت <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">resolved</code>.'],
-        ['icon' => 'cancel', 'label' => 'رد شد', 'badge' => 'danger', 'hint' => 'درخواست‌های رد‌شده و غیرقابل‌بازگشت — وضعیت <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">rejected</code>.'],
+        ['icon' => 'cancel', 'label' => 'رد شد', 'badge' => 'danger', 'hint' => 'درخواست‌های رد‌شده — وضعیت <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">rejected</code>.'],
     ];
 
     $filters = [

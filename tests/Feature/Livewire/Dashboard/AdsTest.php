@@ -62,6 +62,21 @@ class AdsTest extends TestCase
             ->assertSet('hasMoreAds', false);
     }
 
+    public function test_query_budget_per_ads_action_stays_at_the_recorded_ceiling(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        Ad::factory()->count(14)->create(['active' => true]);
+        $component = null;
+
+        $this->assertQueryBudget(
+            ['mount' => 4, 'load_more' => 2],
+            [
+                'mount' => function () use (&$component, $user) { $component = Livewire::actingAs($user)->test(Main::class); },
+                'load_more' => function () use (&$component) { $component->call('loadMore'); },
+            ],
+        );
+    }
+
     public function test_ads_listing_and_filter_smoke()
     {
         $user = User::factory()->create(['status' => 'active']);

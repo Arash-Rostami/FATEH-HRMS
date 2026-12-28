@@ -20,6 +20,14 @@ This doc is the **single source of truth** for every file, contract, rule, and g
 
 `scopeProjectArchived` is the one test. `writableBy` applies it (send, edit, delete, react, pin, forward, AI rewrite), `withViewerRole` loads `project_archived_at` so `abilities()` costs no query, and the list's «همه» chip passes `active` to `FetchChannelsAction` (the MCP list tool still gets every channel). «خوانده‌نشده» keeps archived channels so an unread badge always has a row. The «کانال» chip (`readonly`) only narrows the list to rooms where the viewer is a non-owner `viewer`; it is not a channel type and those rooms stay in «همه». List rows carry `kind` (`archived`, `readonly`, null) from columns in the same list query; the presenter picks the avatar icon.
 
+## Voice recording (2026-12-27)
+
+Channels use the direct-chat recorder: `mixins/voiceRecord.js`, `messaging/voice` and the shared `messaging/staged-attachments` list. `channel:voice` hides the microphone only; playback stays. Every `channel.js` path that removes the composer checks `recording` beside `uploading` before `holdDraft`, or the audio is dropped without a warning.
+
+## Shared with Contact (2026-12-27)
+
+The emoji picker and reply bar are `messaging/emoji-picker` and `messaging/reply-bar`. The locked write that records who viewed or heard an attachment is `App\Services\Messaging\AttachmentViews::record`; each module keeps its own rule for who counts and its own poll bump.
+
 ## Persian wording (2026-11-20)
 
 Use «بازارسال»، «واکنش» and «سنجاق» in the interface shared with Contact. Preserve the stored forwarding heading used to read old messages. Before making a group public, explain that newly joined members can see past messages. Explain owner and group-admin permissions next to the relevant actions.

@@ -123,7 +123,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/tasks', TaskBoard::class)->name('tasks');
     Route::get('/projects', Project::class)->name('projects');
     Route::get('/tasksheet', Tasksheet::class)->name('tasksheet');
-    Route::get('/tasksheet/shared/{subject}', Tasksheet::class)->middleware('signed')->name('tasksheet.shared');
+    Route::get('/tasksheet/shared/{subject}', Tasksheet::class)->middleware('signed')->name('tasksheet.shared')->lazy(false);
     Route::get('/launchpad', Launchpad::class)->name('launchpad');
     Route::get('/knowledge', Knowledge::class)->name('knowledge');
     Route::get('/media', fn (Request $request) => redirect()->route('knowledge', ['tab' => 'media'] + $request->only('open', 't'), 302));

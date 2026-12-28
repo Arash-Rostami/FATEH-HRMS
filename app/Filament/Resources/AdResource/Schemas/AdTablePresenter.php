@@ -10,12 +10,15 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Grouping\Group;
 use Illuminate\Database\Eloquent\Builder;
 
+use App\Filament\Resources\AdResource;
+
 class AdTablePresenter
 {
     public static function active(): ToggleColumn
     {
         return ToggleColumn::make('active')
             ->label(__('resources/ad/strings.fields.active'))
+            ->disabled(fn ($record) => ! AdResource::canEdit($record))
             ->onIcon('heroicon-m-check-circle')
             ->offIcon('heroicon-m-x-circle')
             ->onColor('success')

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\EnergyResource\Schemas;
 
 use App\Traits\Filament\FilamentFilters;
+use Carbon\Carbon;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
 use Filament\Support\Enums\IconPosition;
@@ -100,6 +101,9 @@ class EnergyTestTablePresenter
         return Group::make('month_index')
             ->label(__('resources/energy/strings.fields.completed_at'))
             ->getTitleFromRecordUsing(fn(Model $record): string => $record->completed_at ? toJalali($record->completed_at, 'F Y') : '—')
+            ->getKeyFromRecordUsing(fn(Model $record): string => $record->completed_at ? jalaliMonthBounds($record->completed_at)[0]->toDateString() : '-')
+            ->orderQueryUsing(fn(Builder $query, string $direction) => $query->orderBy('completed_at', $direction))
+            ->scopeQueryByKeyUsing(fn(Builder $query, string $key) => $key === '-' ? $query->whereNull('completed_at') : $query->whereBetween('completed_at', jalaliMonthBounds(Carbon::parse($key))))
             ->collapsible();
     }
 

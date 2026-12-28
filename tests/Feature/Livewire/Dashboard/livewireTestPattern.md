@@ -6,8 +6,11 @@
 - Use `useMysql()` and a transaction. Do not use `RefreshDatabase`.
 - Run only the single method a change touches, with `--filter`, one at a time, in the background.
 - Open §1 for the skeleton and §17 for the checklist. Open another section only for that topic.
+- `Livewire::withoutLazyLoading()` covers one component mount only. Call it again before each further `test()`.
 
 ## Story
+
+2026-12-28: the lottery draw test recorded no winner because its second `Feeds` mount was lazy and had an empty `feedIds`.
 
 This is the canonical guide for writing feature tests under `tests/Feature/Livewire/Dashboard/`. It is referenced from `app/Livewire/livewirePattern.md` — keep this file and that reference in sync when you change the test harness conventions.
 

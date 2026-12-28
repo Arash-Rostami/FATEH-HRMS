@@ -11,7 +11,7 @@ use Livewire\Component;
 
 class Notifications extends Component
 {
-    private const PER_PAGE_MAX = 100;
+    public const PER_PAGE_MAX = 500;
 
     public string $activeSection = 'notifications';
 

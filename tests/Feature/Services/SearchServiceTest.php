@@ -150,6 +150,19 @@ class SearchServiceTest extends TestCase
         $this->assertGreaterThan(0, $item['score']);
     }
 
+    public function test_authority_result_is_found_by_persian_duty_and_titled_by_department(): void
+    {
+        $user = $this->departmentHead();
+        $this->actingAs($user);
+        $department = Department::where('code', $user->profile->department_id)->first();
+        $word = 'زتستاختیار';
+        Authority::factory()->create(['department_id' => $department->code, 'details' => ['duty' => "$word ویژه"]]);
+
+        $item = $this->firstItem($this->runResource(AuthorityResource::class, $word));
+
+        $this->assertSame($department->displayLabel(), $item['title']);
+    }
+
     public function test_navigation_service_returns_empty_for_query_under_two_chars(): void
     {
         $this->assertSame([], app(NavigationService::class)->search('a'));
@@ -491,7 +504,7 @@ class SearchServiceTest extends TestCase
 
     public function test_launchpad_search_resource_shows_only_apps_the_viewer_can_open(): void
     {
-        $me = User::factory()->create(['status' => 'active']);
+        $me = User::factory()->create(['status' => 'active', 'role' => 'user']);
         $other = User::factory()->create(['status' => 'active']);
         $this->actingAs($me);
         $token = $this->token();
@@ -511,7 +524,7 @@ class SearchServiceTest extends TestCase
         $this->assertContains($mine->id, $ids);
         $this->assertContains($shared->id, $ids);
         $this->assertNotContains($hidden->id, $ids);
-        $this->assertStringContainsString('a=', $result['items'][0]['action']);
+        $this->assertStringContainsString('q=', $result['items'][0]['action']);
     }
 
     public function test_search_treats_the_half_space_as_a_word_break(): void

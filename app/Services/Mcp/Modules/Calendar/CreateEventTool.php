@@ -4,6 +4,7 @@ namespace App\Services\Mcp\Modules\Calendar;
 
 use App\Livewire\Dashboard\Tab\Actions\SaveEventAction;
 use App\Models\Event;
+use App\Models\Feed;
 use App\Services\Mcp\Contracts\AgentTool;
 use App\Services\ProjectTask\EventSyncService as TaskEventSyncService;
 use App\Services\Reservation\EventSyncService;
@@ -53,7 +54,7 @@ class CreateEventTool extends AgentTool
         $date = $this->jalaliDateTime($data['date'], $data['time'], 'date');
         $duration = $data['duration'] ?? Event::DEFAULT_DURATION_MINUTES;
 
-        if (TaskEventSyncService::isTaskEvent($description) || EventSyncService::isReservationEvent($description)) {
+        if (TaskEventSyncService::isTaskEvent($description) || EventSyncService::isReservationEvent($description) || Feed::isLotteryEvent($description)) {
             throw ValidationException::withMessages(['description' => 'The description uses a reserved prefix of a system-synced event.']);
         }
 

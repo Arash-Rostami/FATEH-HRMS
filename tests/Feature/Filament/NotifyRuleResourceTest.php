@@ -271,6 +271,27 @@ class NotifyRuleResourceTest extends TestCase
             ->assertHasNoFormErrors();
     }
 
+    public function test_create_refuses_a_contact_no_channel_can_reach(): void
+    {
+        Livewire::actingAs($this->developer())->test(CreateNotifyRule::class)
+            ->fillForm([
+                'name' => 'bad contact rule',
+                'model' => Link::class,
+                'events' => ['created'],
+                'channels' => ['mail'],
+                'subject' => 'x',
+                'lines' => [['text' => 'y']],
+                'extra' => ['contacts' => ['not-a-contact']],
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['extra.contacts.0']);
+
+        Livewire::actingAs($this->developer())->test(CreateNotifyRule::class)
+            ->fillForm(['channels' => ['mail'], 'extra' => ['contacts' => ['09121234567']]])
+            ->call('create')
+            ->assertHasFormErrors(['extra.contacts.0']);
+    }
+
     public function test_editing_an_old_rule_without_recipients_demands_one_and_a_departments_audience_needs_no_users(): void
     {
         $admin = $this->developer();
@@ -341,6 +362,7 @@ class NotifyRuleResourceTest extends TestCase
         $admin = $this->developer();
         $rule = $this->makeRule([
             'events' => ['created'],
+            'channels' => ['mail', 'sms'],
             'extra' => ['contacts' => ['keep@example.com', '09121234567'], 'template' => 'styled', 'future_key' => 'kept', 'watch' => ['url_title']],
         ]);
 

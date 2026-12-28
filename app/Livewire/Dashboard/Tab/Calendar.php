@@ -11,6 +11,7 @@ use App\Livewire\Dashboard\Tab\Forms\EventForm;
 use App\Livewire\Dashboard\Tab\Presentation\CalendarPresenter;
 use App\Models\Department;
 use App\Models\Event;
+use App\Models\Feed;
 use App\Models\NotifyLog;
 use App\Models\User;
 use App\Services\Menu\StateService;
@@ -180,6 +181,11 @@ class Calendar extends Component
             return;
         }
 
+        if ($this->refusesLotteryEvent($event?->description)) {
+            $this->deletingEventId = null;
+            return;
+        }
+
         app(DeleteEventAction::class)->execute($eventId, Auth::id());
         $this->deletingEventId = null;
     }
@@ -197,6 +203,15 @@ class Calendar extends Component
             return;
         }
 
+        if (TaskEventSyncService::isTaskEvent($event->description)) {
+            $this->dispatch('toast', message: 'این رویداد از طریق برد وظایف مدیریت می‌شود؛ برای تغییر یا لغو آن به تب «برد وظایف» مراجعه کنید.', type: 'error');
+            return;
+        }
+
+        if ($this->refusesLotteryEvent($event->description)) {
+            return;
+        }
+
         $this->form->editingId = $eventId;
         $this->form->title = $event->title;
         $this->form->description = $event->description ?? '';
@@ -210,6 +225,17 @@ class Calendar extends Component
         $this->form->durationMinutes = $event->duration_minutes ?: Event::DEFAULT_DURATION_MINUTES;
 
         $this->isCreateModalOpen = true;
+    }
+
+    private function refusesLotteryEvent(?string $description): bool
+    {
+        if (!Feed::isLotteryEvent($description)) {
+            return false;
+        }
+
+        $this->dispatch('toast', message: __('resources/feed/strings.lottery.event_locked'), type: 'error');
+
+        return true;
     }
 
     public function reservationHint(): void
@@ -411,6 +437,8 @@ class Calendar extends Component
             'not_owner' => 'شما مالک این رویداد نیستید.',
             'locked' => 'این رویداد از طریق سیستم رزرو مدیریت می‌شود؛ برای تغییر آن به تب رزرو مراجعه کنید.',
             'invalid_input' => $invalidInputMessage,
+            'lottery' => __('resources/feed/strings.lottery.event_locked'),
+            'task' => 'این رویداد از طریق برد وظایف مدیریت می‌شود؛ برای تغییر یا لغو آن به تب «برد وظایف» مراجعه کنید.',
             'stale' => 'رویداد توسط کاربر دیگری تغییر کرد؛ تغییر شما برگردانده شد.',
             'rate_limited' => 'درخواست بیش از حد؛ کمی صبر کنید.',
         ];
@@ -479,6 +507,10 @@ class Calendar extends Component
             return;
         }
 
+        if ($this->refusesLotteryEvent($event->description)) {
+            return;
+        }
+
         $this->sharingEventId = $eventId;
         $this->shareRecipientIds = $event->shares()
             ->pluck('user_id')
@@ -490,7 +522,7 @@ class Calendar extends Component
 
     public function shareEvent(ShareEventAction $action): void
     {
-        if ($this->sharingEventId === null) {
+        if ($this->sharingEventId === null || $this->refusesLotteryEvent($this->sharingEvent?->description)) {
             return;
         }
 

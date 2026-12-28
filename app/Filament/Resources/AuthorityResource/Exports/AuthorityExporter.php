@@ -32,7 +32,7 @@ class AuthorityExporter extends Exporter
                 ->formatStateUsing(fn($state) => $state ? 'بله' : 'خیر'),
             ExportColumn::make('duty')
                 ->label(__('resources/authority/strings.fields.duty'))
-                ->state(fn($record) => $record->details['duty'] ?? ''),
+                ->state(fn($record) => spreadsheetText(superClean($record->details['duty'] ?? '', 32000))),
             ExportColumn::make('execution_procedure')
                 ->label(__('resources/authority/strings.fields.execution_procedure'))
                 ->state(fn($record) => ExecutionProcedure::tryFrom($record->details['execution_procedure'] ?? '')?->getLabel() ?? ''),
@@ -50,7 +50,7 @@ class AuthorityExporter extends Exporter
                 ->state(fn($record) => DelegationLevel::tryFrom($record->details['approved_delegation'] ?? '')?->getLabel() ?? ''),
             ExportColumn::make('co_delegate')
                 ->label(__('resources/authority/strings.fields.co_delegate'))
-                ->state(fn($record) => $record->details['co_delegate'] ?? ''),
+                ->state(fn($record) => spreadsheetText($record->details['co_delegate'] ?? '')),
             ExportColumn::make('created_at')
                 ->label(__('resources/authority/strings.fields.created_at'))
                 ->formatStateUsing(fn($state) => toJalaliSmart($state)),

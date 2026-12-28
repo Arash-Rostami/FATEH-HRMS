@@ -32,7 +32,7 @@ class Countdown extends Component
     {
         if (!auth()->check()) return null;
 
-        $event = Event::activeCountdownEvent();
+        $event = Event::activeCountdownEvent((int) auth()->id());
         $dismissed = auth()->user()->getPreference('countdown_dismissed_at') === today()->toDateString();
 
         return (empty($event) || $dismissed) ? null : $event;

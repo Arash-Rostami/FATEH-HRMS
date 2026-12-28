@@ -10,8 +10,10 @@ use App\Http\Middleware\SecureLetterLink;
 use App\Http\Middleware\UpdateLastSeen;
 use App\Models\Permission;
 use App\Models\User;
+use Illuminate\Cache\Events\RetrievingKey;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Cache\RateLimiter as CacheRateLimiter;
 use Illuminate\Http\Request;
@@ -239,6 +241,28 @@ class MiddlewareTest extends TestCase
         $fresh = $user->fresh();
         $this->assertNotNull($fresh->last_seen);
         $this->assertGreaterThan(now()->subMinute(), $fresh->last_seen);
+    }
+
+    public function test_update_last_seen_skips_cache_until_the_touch_interval_expires(): void
+    {
+        $this->freezeSecond();
+        $seen = now()->subMinutes(User::TOUCH_MINUTES)->addSecond();
+        $user = User::factory()->create(['status' => 'active', 'role' => 'user', 'last_seen' => $seen]);
+        Route::get('/_test/uls', fn () => response('OK'))->middleware([UpdateLastSeen::class]);
+
+        $reads = 0;
+        Event::listen(RetrievingKey::class, function (RetrievingKey $event) use ($user, &$reads) {
+            if ($event->key === 'last_seen:' . $user->id) $reads++;
+        });
+
+        $this->actingAs($user)->get('/_test/uls')->assertOk();
+        $this->assertSame(0, $reads);
+        $this->assertEquals($seen, $user->fresh()->last_seen);
+
+        $this->travel(1)->second();
+        $this->get('/_test/uls')->assertOk();
+        $this->assertSame(1, $reads);
+        $this->assertEquals(now(), $user->fresh()->last_seen);
     }
 
     public function test_update_last_seen_skips_touch_when_cache_key_present(): void

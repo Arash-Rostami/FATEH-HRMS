@@ -112,6 +112,11 @@ class HelpersTest extends TestCase
         $this->assertSame('hello world', superClean('<p>hello <b>world</b></p>'));
     }
 
+    public function test_super_clean_keeps_a_space_between_blocks(): void
+    {
+        $this->assertSame('a b c', superClean('<p>a</p><p>b<br>c</p>'));
+    }
+
     public function test_super_clean_does_not_reactivate_entity_encoded_tags(): void
     {
         $this->assertSame('alert(1)', superClean('&lt;script&gt;alert(1)&lt;/script&gt;'));

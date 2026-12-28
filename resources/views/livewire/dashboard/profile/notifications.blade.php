@@ -85,7 +85,7 @@
         @endforelse
     </x-ui.table>
 
-    @if($this->notifications->hasMorePages())
+    @if($this->notifications->hasMorePages() && $this->notifications->perPage() < $this::PER_PAGE_MAX)
         <x-ui.buttons.load-more page wire:key="profile-notifications-load-more" action="loadMore" />
     @endif
 

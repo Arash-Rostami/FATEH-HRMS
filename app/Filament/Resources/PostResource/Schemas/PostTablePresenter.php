@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\PostResource\Schemas;
 
+use App\Filament\Resources\PostResource;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
@@ -65,6 +66,7 @@ class PostTablePresenter
     {
         return ToggleColumn::make('pinned')
             ->label(__('resources/post/strings.fields.pinned'))
+            ->disabled(fn ($record) => ! PostResource::canEdit($record))
             ->toggleable(isToggledHiddenByDefault: false);
     }
 

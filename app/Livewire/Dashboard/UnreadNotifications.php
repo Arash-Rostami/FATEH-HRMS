@@ -21,6 +21,8 @@ class UnreadNotifications extends DatabaseNotifications
 
     private const AGGREGATE_THRESHOLD = 4;
 
+    private const MAX_ROWS = 50;
+
     protected ?array $dmsCountsCache = null;
 
     protected ?int $unreadCountCache = null;
@@ -130,6 +132,10 @@ class UnreadNotifications extends DatabaseNotifications
 
         $this->unreadCountCache = count($folded);
 
+        if (count($folded) > self::MAX_ROWS) {
+            $folded = [...array_slice($folded, 0, self::MAX_ROWS), $this->historyRow()];
+        }
+
         return new DatabaseNotificationCollection($folded);
     }
 
@@ -146,7 +152,9 @@ class UnreadNotifications extends DatabaseNotifications
     private function computeUnreadCount(): int
     {
         if (Filament::getCurrentPanel()?->getId() !== 'admin') {
-            return $this->getNotifications()->count();
+            $this->getNotifications();
+
+            return $this->unreadCountCache;
         }
 
         $total = parent::getUnreadNotificationsCount();
@@ -188,7 +196,17 @@ class UnreadNotifications extends DatabaseNotifications
         return $this->makeAggregateRow("{$count} اعلان جدید", "آخرین: {$latest}", $key);
     }
 
-    protected function makeAggregateRow(string $title, string $body, string $key, ?string $mode = null): DatabaseNotification
+    protected function historyRow(): DatabaseNotification
+    {
+        return $this->makeAggregateRow(
+            'نمایش ' . convertToPersian((string) self::MAX_ROWS) . ' اعلان اخیر',
+            'اعلان‌های قدیمی‌تر در سابقهٔ اعلان‌ها هستند.',
+            'history',
+            actions: [Action::make('history')->label('مشاهده همه')->url(route('profile', ['tab' => 'notifications']))],
+        );
+    }
+
+    protected function makeAggregateRow(string $title, string $body, string $key, ?string $mode = null, array $actions = []): DatabaseNotification
     {
         $id = 'agg:' . $key . ($mode !== null ? ":{$mode}" : '');
 
@@ -198,6 +216,7 @@ class UnreadNotifications extends DatabaseNotifications
             'data' => Notification::make()
                 ->title($title)
                 ->body($body)
+                ->actions($actions)
                 ->warning()
                 ->persistent()
                 ->getDatabaseMessage(),

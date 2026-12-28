@@ -100,6 +100,15 @@ class UserResourceTest extends TestCase
         config(['database.default' => 'mysql']);
     }
 
+    public function test_the_tasksheet_row_action_hides_when_the_module_is_off(): void
+    {
+        config(['app.off' => ['tasksheet']]);
+        $admin = $this->developer();
+
+        Livewire::actingAs($admin)->test(ListUsers::class)
+            ->assertTableActionHidden('tasksheet', $admin);
+    }
+
     private function developer(): User
     {
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite', 'role' => 'developer']);

@@ -267,8 +267,7 @@ class ModuleAnalyticsWidget extends Widget implements HasSchemas
     public function energyData(): array
     {
         $stats = DB::table('energy_tests')
-            ->join('users', 'users.id', '=', 'energy_tests.user_id')
-            ->where('users.type', '!=', UserType::Guest->value)
+            ->whereIn('energy_tests.user_id', User::visibleOnBoard()->select('users.id'))
             ->selectRaw("
             COUNT(*) AS total,
             COALESCE(ROUND(AVG(overall_score), 1), 0) AS avg_overall,

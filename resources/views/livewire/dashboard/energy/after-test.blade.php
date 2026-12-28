@@ -1,8 +1,7 @@
 <div wire:key="energy-after-test" class="max-w-md mx-auto px-4">
     <div
-        class="rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
-        <div class="h-[3px] bg-[var(--md-sys-color-primary)]"
-             style="box-shadow: 0 0 12px color-mix(in srgb, var(--md-sys-color-primary) 40%, transparent)"></div>
+        class="relative rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
+        <x-ui.card-bar :active="true"/>
         <div class="p-8 flex flex-col items-center text-center gap-4">
             <div
                 class="w-16 h-16 rounded-2xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] flex items-center justify-center">
@@ -16,7 +15,7 @@
                 </p>
             </div>
             @if($this->cooldownDays !== null)
-                <div wire:key="energy-cooldown" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] text-xs font-bold"
+                <x-ui.badge wire:key="energy-cooldown" variant="secondary" class="gap-1.5 !font-bold whitespace-nowrap"
                      title="پرسشنامهٔ بعدی: ۲۵ روز پس از ثبت">
                     <span class="material-symbols-rounded text-[16px]">hourglass_bottom</span>
                     @if($this->cooldownDays === 0)
@@ -24,13 +23,9 @@
                     @else
                         تا ثبت دورهٔ بعدی: {{ convertToPersian((string) $this->cooldownDays) }} روز
                     @endif
-                </div>
+                </x-ui.badge>
             @endif
-            <button @click="activeTab='chart'"
-                    class="flex items-center gap-2 mt-2 px-5 py-2.5 rounded-xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] text-sm font-bold transition-all hover:brightness-95 active:scale-[0.97]">
-                <span class="material-symbols-rounded text-[18px]">bar_chart</span>
-                مشاهدهٔ نتایج
-            </button>
+            <x-ui.buttons.form variant="tonal" icon="bar_chart" class="mt-2" x-on:click="activeTab='chart'">مشاهدهٔ نتایج</x-ui.buttons.form>
         </div>
     </div>
 </div>

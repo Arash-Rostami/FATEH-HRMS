@@ -348,6 +348,24 @@ describe('contact() island-scoped action wiring — wire-capture correctness', (
         expect(c.editingMsg).toEqual({ id: 7, body: 'x' });
     });
 
+    test('selectContact honours a click back to the open room while another room is still loading', async () => {
+        const c = contact();
+        c.$wire = createWireMock({ activeUserId: 5, mobileShowChat: true });
+        c.$nextTick = (cb) => { cb(); return Promise.resolve(); };
+        c._bindViewport = vi.fn();
+        c.scrollToBottom = vi.fn();
+        c.resetAutoResize = vi.fn();
+        c._repollNow = vi.fn();
+        c.$wire._islands.messages = { selectContact: vi.fn(() => Promise.resolve()) };
+
+        await c.selectContact(5);
+        expect(c.$wire._islands.messages.selectContact).not.toHaveBeenCalled();
+
+        c._switching = 1;
+        await c.selectContact(5);
+        expect(c.$wire._islands.messages.selectContact).toHaveBeenCalledWith(5);
+    });
+
     test('selectContact guards a falsy id', async () => {
         const c = contact();
         const wire = installWireProbe(c);

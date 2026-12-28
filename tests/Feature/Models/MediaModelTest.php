@@ -106,7 +106,6 @@ class MediaModelTest extends TestCase
         $this->assertNotContains($inactive->id, $ids);
         $this->assertNotContains($foreign->id, $ids);
         $this->assertTrue($unreleased->fresh()->is_locked);
-        $this->assertSame('سری', $series->kind_label);
     }
 
     public function test_file_url_is_a_public_url_not_the_storage_path(): void

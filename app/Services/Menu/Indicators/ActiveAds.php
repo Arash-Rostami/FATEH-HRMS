@@ -19,7 +19,7 @@ class ActiveAds implements MenuBadge
 
     public function getTitle(): string
     {
-        return 'آگهی‌های فعال نیاز به بررسی دارند';
+        return 'آگهی شغلی فعال';
     }
 
     public function isActive(): bool

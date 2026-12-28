@@ -37,7 +37,7 @@ class AdNudge implements MenuNudge
 
     public function body($subject, User $user): string
     {
-        return 'این آگهی فعال است و نیاز به بررسی دارد.';
+        return 'این آگهی در بخش فرصت‌های شغلی منتشر شده است.';
     }
 
     public function refresh(): bool

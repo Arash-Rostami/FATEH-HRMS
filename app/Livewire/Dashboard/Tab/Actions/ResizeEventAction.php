@@ -3,6 +3,8 @@
 namespace App\Livewire\Dashboard\Tab\Actions;
 
 use App\Models\Event;
+use App\Models\Feed;
+use App\Services\ProjectTask\EventSyncService as TaskEventSyncService;
 use App\Services\Reservation\EventSyncService;
 use App\Values\CalendarLayout;
 use Carbon\Carbon;
@@ -34,6 +36,14 @@ class ResizeEventAction
 
         if (EventSyncService::isReservationEvent($event->description)) {
             return ['ok' => false, 'reason' => 'locked', 'revertTo' => $revertTo];
+        }
+
+        if (Feed::isLotteryEvent($event->description)) {
+            return ['ok' => false, 'reason' => 'lottery', 'revertTo' => $revertTo];
+        }
+
+        if (TaskEventSyncService::isTaskEvent($event->description)) {
+            return ['ok' => false, 'reason' => 'task', 'revertTo' => $revertTo];
         }
 
         $startMinutes = ($event->date->hour * 60) + $event->date->minute;

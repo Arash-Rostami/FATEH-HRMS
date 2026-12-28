@@ -1876,6 +1876,7 @@
 .view-maximized .custom-modal,
 .view-maximized .reaction-picker,
 .view-maximized .hover-popover,
+.view-maximized .z-\[90\],
 .view-maximized .z-\[100\],
 .view-maximized .z-\[110\] {
     z-index: 1000000;

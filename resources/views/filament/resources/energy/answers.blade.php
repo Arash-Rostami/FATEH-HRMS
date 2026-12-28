@@ -20,13 +20,13 @@
             میانگین کلی نمرات این کاربر در
             <span class="font-medium text-gray-700 dark:text-gray-300 tabular-nums" dir="ltr">{{ number_format($records) }}</span>
             آزمون انجام‌شده:
-            <span class="font-medium text-gray-700 dark:text-gray-300 tabular-nums" dir="ltr">{{ number_format($overall, 1) }} / 100</span>
+            <span class="font-medium text-gray-700 dark:text-gray-300 tabular-nums" dir="ltr">{{ number_format($overall, 1) }} / 16</span>
         </p>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
             @foreach($categories as $category => $avg)
                 @php
-                    $width = max(0, min(100, $avg));
+                    $width = max(0, min(100, $avg / 4 * 100));
                     $emoji = $meta[$category]['emoji'] ?? '•';
                     $label = $meta[$category]['label'] ?? $category;
                 @endphp
@@ -39,7 +39,7 @@
 
                         <span class="inline-flex items-center rounded-full bg-primary-50 px-3 py-1 text-xs font-semibold text-primary-700 ring-1 ring-inset ring-primary-600/20 dark:bg-primary-500/10 dark:text-primary-400 dark:ring-primary-500/20"
                               dir="ltr">
-                            {{ number_format($avg, 1) }} / 100
+                            {{ number_format($avg, 1) }} / 4
                         </span>
                     </div>
 

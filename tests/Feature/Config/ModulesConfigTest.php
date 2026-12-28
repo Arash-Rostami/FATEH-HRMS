@@ -191,6 +191,26 @@ class ModulesConfigTest extends TestCase
         $this->assertContains('ai', $module['views'] ?? []);
     }
 
+    public function test_voice_can_be_switched_off_without_hiding_the_chat(): void
+    {
+        $off = config('app.off');
+
+        try {
+            foreach (['contact', 'channel'] as $module) {
+                $this->assertContains('voice', collect(config('modules'))->firstWhere('id', $module)['views']);
+
+                config(['app.off' => [$module . ':voice']]);
+                $this->assertTrue(tenantOff($module . ':voice'));
+                $this->assertFalse(tenantOff($module));
+
+                config(['app.off' => []]);
+                $this->assertFalse(tenantOff($module . ':voice'));
+            }
+        } finally {
+            config(['app.off' => $off]);
+        }
+    }
+
     public function test_notify_module_cascades_off_into_correspondence_but_its_mail_view_alone_does_not(): void
     {
         $notify = collect(config('modules'))->firstWhere('id', 'notify');

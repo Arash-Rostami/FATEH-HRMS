@@ -1063,7 +1063,8 @@ class ChannelTest extends TestCase
 
     public function test_channel_composer_shows_the_upload_row_and_never_disables_the_attach_control(): void
     {
-        $source = file_get_contents(resource_path('views/livewire/dashboard/channel/composer.blade.php'));
+        $source = file_get_contents(resource_path('views/livewire/dashboard/channel/composer.blade.php'))
+            . file_get_contents(resource_path('views/livewire/dashboard/messaging/staged-attachments.blade.php'));
 
         $this->assertStringContainsString("@include('livewire.dashboard.messaging.upload-progress')", $source);
         $this->assertStringContainsString('x-on:livewire-upload-progress="uploadPct = $event.detail.progress"', $source);
@@ -4039,6 +4040,7 @@ class ChannelTest extends TestCase
 
     public function test_channel_assistant_answers_from_the_messages_and_charges_one_quota_unit(): void
     {
+        config(['ai.gateway.response_format' => 'strict']);
         [$member, $channel] = $this->aiMember();
         Http::fake(['*' => Http::response($this->aiReply('• گزارش **فردا** 12'))]);
         $first = ChannelMessage::where('channel_id', $channel->id)->first();

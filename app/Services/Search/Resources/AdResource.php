@@ -12,7 +12,7 @@ class AdResource extends SearchResource
     protected string $group = 'فرصت‌های شغلی';
     protected string $icon = 'work';
     protected string $model = Ad::class;
-    protected array $columns = ['position', 'skill', 'experience'];
+    protected array $columns = ['position', 'skill', 'experience', 'certificate'];
     protected ?string $titleField = 'position';
     protected ?string $subtitleField = 'skill';
 

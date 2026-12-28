@@ -801,13 +801,20 @@ final class CorrespondencePresenter
 
     public function filterLabels(): array
     {
-        return [
+        $labels = [
             'all' => 'همه',
             'draft' => __('resources/correspondence/strings.status.draft'),
             'shared' => __('resources/correspondence/strings.status.shared'),
             'approved' => __('resources/correspondence/strings.status.approved'),
             'overdue' => 'مهلت گذشته',
         ];
+
+        return array_map(fn (string $key, string $label) => [
+            'id' => "filter-$key",
+            'label' => $label,
+            'alpine' => "\$wire.setFilter('$key')",
+            'activeExpr' => "\$wire.filter === '$key'",
+        ], array_keys($labels), $labels);
     }
 
     public function roleLabels(): array
@@ -1249,12 +1256,18 @@ final class CorrespondencePresenter
 
     private function diffOf(Correspondence $letter, array $versions): array
     {
-        $latest = end($versions);
+        $current = is_array($letter->spec['blocks'] ?? null) ? $letter->spec['blocks'] : [];
+        $words = $this->words($current);
+        $base = $current;
 
-        return $this->wordDiff(
-            is_array($latest['spec']['blocks'] ?? null) ? $latest['spec']['blocks'] : [],
-            is_array($letter->spec['blocks'] ?? null) ? $letter->spec['blocks'] : []
-        );
+        foreach (array_reverse($versions) as $version) {
+            if (is_array($version['spec']['blocks'] ?? null) && $this->words($version['spec']['blocks']) !== $words) {
+                $base = $version['spec']['blocks'];
+                break;
+            }
+        }
+
+        return $this->wordDiff($base, $current);
     }
 
     private function refineBlocks(Correspondence $letter): array

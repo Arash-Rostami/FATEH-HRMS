@@ -8,8 +8,13 @@
 - A new Alpine factory for this module goes in the knowledge chunk, never `main.js`.
 - Episode access follows the visible parent. Do not add a second audience check per episode.
 - Open a heading below only for the pane you are editing.
+- Bind listeners on keyed, replaceable elements in the markup, not once in `init()`: an empty search removes the element.
 
 ## Story
+
+2026-12-28: a failed transcript could not be retried, because the hidden track host stayed and `loadTracks()` returned early. `showTranscript()` now clears it on error and loads again. The media write ceilings (progress 6, note delete 2) are held by `test_query_budget_per_media_write_stays_at_the_recorded_ceiling`.
+
+2026-12-28: the Reports card timeline lost its scroll highlight after an empty search. The same pass made download, description and view switch `#[Renderless]`, took departments from the cache and merged the total and filter counts into one query (mount 8→5, load more 5→2, description 6→1, view switch 5→0), held by `test_query_budget_per_reports_action_stays_at_the_recorded_ceiling`.
 
 ### Scope and source of truth
 

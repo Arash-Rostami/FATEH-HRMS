@@ -79,6 +79,55 @@ class LaunchpadTest extends TestCase
         config(['database.default' => 'mysql']);
     }
 
+    public function test_query_budget_per_step_stays_at_the_recorded_ceiling(): void
+    {
+        Storage::fake('public');
+        $dept = $this->dept('LPQ');
+        $owner = $this->deptUser($dept);
+        foreach (range(1, 5) as $i) {
+            $this->fileRow($dept, $owner);
+        }
+        $component = null;
+        User::getCachedActiveOptions();
+
+        $this->assertQueryBudget(['mount' => 7, 'search' => 4], [
+            'mount' => function () use ($owner, &$component) {
+                $component = Livewire::actingAs($owner)->test(Main::class);
+            },
+            'search' => function () use (&$component) {
+                $component->set('search', 'LP');
+            },
+        ]);
+    }
+
+    public function test_replacing_a_private_program_keeps_its_audience(): void
+    {
+        Storage::fake('public');
+        $dept = $this->dept('LPK');
+        $owner = $this->deptUser($dept);
+        $viewer = $this->deptUser($dept);
+        $row = $this->fileRow($dept, $owner, ['title' => 'LP-keep', 'audience' => [$viewer->id]]);
+
+        Livewire::actingAs($owner)->test(Main::class)->call('switchTab', 'create')
+            ->set('form.title', 'LP-keep')->set('form.public', true)->set('form.files', $this->validFiles())
+            ->call('save')->call('confirmReplace');
+
+        $this->assertSame([$viewer->id], $row->fresh()->audience);
+        $this->assertFalse($row->fresh()->isPublic());
+    }
+
+    public function test_audience_count_leaves_out_people_who_left(): void
+    {
+        $dept = $this->dept('LPC');
+        $owner = $this->deptUser($dept);
+        $viewer = $this->deptUser($dept);
+        $gone = $this->deptUser($dept, ['status' => 'inactive']);
+        Storage::fake('public');
+        $row = $this->fileRow($dept, $owner, ['audience' => [$viewer->id, $gone->id]]);
+
+        $this->assertSame('۱', (new LaunchpadPresenter())->listRow($row, $owner)['audience']);
+    }
+
     private function dept(string $code): string
     {
         Department::firstOrCreate(['code' => $code], ['name' => $code, 'description' => $code]);
@@ -2694,8 +2743,7 @@ B7n05Bmpzmfzd+I7+y+mec8=
         $this->fileRow($dept, $owner, ['title' => 'LP-cls-off', 'active' => false]);
 
         Livewire::actingAs($owner)->test(Main::class)
-            ->assertSeeHtml('wire:key="launchpad-status-filter-inactive"')
-            ->assertSeeHtml("wire:click=\"setStatusFilter('inactive')\"")
+            ->assertSeeHtml('data-tab-pill="statusFilter-inactive"')
             ->call('switchTab', 'inactive')
             ->assertSet('listStatus', 'inactive')
             ->assertSee('LP-cls-live')
@@ -4798,7 +4846,7 @@ B7n05Bmpzmfzd+I7+y+mec8=
             ->assertSet('typeFilter', 'all')
             ->assertSee('LP-type-static')
             ->assertSee('LP-type-link')
-            ->assertSeeHtml("wire:click=\"setTypeFilter('link')\"")
+            ->assertSeeHtml('data-tab-pill="typeFilter-link"')
             ->assertSee("this.\$wire.get('typeFilter') !== 'all'")
             ->call('setTypeFilter', 'link')
             ->assertSee('LP-type-link')
@@ -4827,7 +4875,7 @@ B7n05Bmpzmfzd+I7+y+mec8=
         Livewire::actingAs($viewer)->test(Main::class)
             ->assertSet('unseenFilter', 'all')
             ->assertSee('LP-unseen-public')
-            ->assertSeeHtml("wire:click=\"setUnseenFilter('unseen')\"")
+            ->assertSeeHtml('data-tab-pill="unseenFilter-unseen"')
             ->assertSee("this.\$wire.get('unseenFilter') !== 'all'")
             ->call('setUnseenFilter', 'unseen')
             ->assertSee('LP-unseen-new')

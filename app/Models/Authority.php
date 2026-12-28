@@ -9,6 +9,7 @@ use App\Enums\RepeatFrequency;
 use App\Models\Concerns\HasDepartment;
 use App\Models\Concerns\HasUser;
 use App\Models\Concerns\HasModelCache;
+use App\Services\Cache\ModelCacheVersion;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -64,7 +65,7 @@ class Authority extends Model
 
     public static function cachedDepartments(): Collection
     {
-        return static::cached('departments', function () {
+        return static::cached('departments:' . ModelCacheVersion::version(Department::class), function () {
             $codes = static::query()->whereNotNull('department_id')->distinct()->pluck('department_id');
             $models = Department::getCachedModels();
 

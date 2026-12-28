@@ -17,6 +17,7 @@ class HrEngagementChart extends ChartWidget
     use HasFiltersSchema;
 
     protected static bool $isLazy = true;
+    protected ?string $pollingInterval = null;
     protected static ?int $sort = 4;
     protected bool $hasDeferredFilters = true;
     protected int|string|array $columnSpan = ['sm' => 'full', 'md' => 1];

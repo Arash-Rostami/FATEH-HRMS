@@ -4,6 +4,7 @@ namespace App\Livewire\Dashboard\Tab\Actions;
 
 use App\Livewire\Dashboard\Tab\Forms\EventForm;
 use App\Models\Event;
+use App\Models\Feed;
 use Carbon\Carbon;
 use Morilog\Jalali\Jalalian;
 use Throwable;
@@ -24,20 +25,20 @@ class SaveEventAction
             throw new \InvalidArgumentException('Invalid Date');
         }
 
-        Event::updateOrCreate(
-            [
-                'id' => $form->editingId,
-                'user_id' => $userId,
-            ],
-            $this->attributes(
-                $validated['title'],
-                $validated['description'],
-                $gregorianDate,
-                $validated['durationMinutes'],
-                $validated['private'],
-                $validated['remindHours'],
-            )
-        );
+        $event = Event::firstOrNew(['id' => $form->editingId, 'user_id' => $userId]);
+
+        if (Feed::isLotteryEvent($event->description)) {
+            return;
+        }
+
+        $event->fill($this->attributes(
+            $validated['title'],
+            $validated['description'],
+            $gregorianDate,
+            $validated['durationMinutes'],
+            $validated['private'],
+            $validated['remindHours'],
+        ))->save();
     }
 
     public function create(int $userId, string $title, ?string $description, Carbon $date, int $durationMinutes, bool $private, ?int $remindHours = null): Event

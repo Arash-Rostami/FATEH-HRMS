@@ -16,6 +16,7 @@
 
     <div
         x-ref="timeline"
+        x-on:scroll.passive="onTimelineScroll()"
         class="flex overflow-x-auto overflow-y-hidden snap-x snap-mandatory scrollbar-hide w-full h-full items-center gap-4 px-1 md:px-12 z-10"
         style="scroll-behavior: smooth; -webkit-overflow-scrolling: touch;"
     >
@@ -62,6 +63,7 @@
                         <img
                             src="{{ $report->thumbnail }}"
                             alt="{{ $report->title }}"
+                            loading="lazy"
                             class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                         >
 

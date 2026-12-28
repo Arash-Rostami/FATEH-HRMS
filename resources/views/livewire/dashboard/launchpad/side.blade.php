@@ -4,8 +4,7 @@
     </div>
     <h2 class="text-base font-bold text-[var(--md-sys-color-on-surface)] whitespace-nowrap">فهرست برنامه‌ها</h2>
     <div class="flex-1 h-px bg-[var(--md-sys-color-outline-variant)] min-w-[20px] opacity-50"></div>
-    <span wire:key="launchpad-side-total"
-          class="text-[11px] font-bold px-2.5 py-1 rounded-lg whitespace-nowrap tabular-nums bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">{{ convertToPersian((string) $this->counts[$listStatus]) }}</span>
+    <x-ui.badge wire:key="launchpad-side-total" variant="info" class="!text-[11px] !font-bold whitespace-nowrap tabular-nums">{{ convertToPersian((string) $this->counts[$listStatus]) }}</x-ui.badge>
 </div>
 
 <div wire:key="launchpad-side-tabs" class="w-fit max-w-full mx-auto md:mx-0 z-1 mb-2">

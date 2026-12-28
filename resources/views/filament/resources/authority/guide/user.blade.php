@@ -7,7 +7,7 @@
         ],
         [
             'icon' => 'manage_accounts',
-            'label' => 'دو منظر: اجمالی و مدیریتی',
+            'label' => 'دو نما: خلاصه و جزئیات',
             'hint' => '«نمای خلاصه» شرح وظیفه و مسئول را نشان می‌دهد. در «نمای جزئیات»، کاربر می‌تواند هر ردیف را باز کند و روش اجرایی، دفعات تکرار، میزان اثرگذاری و تفویض پیشنهادی را هم ببیند.',
         ],
         [
@@ -26,7 +26,7 @@
             'icon' => 'person',
             'chip' => 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]',
             'label' => 'وظیفهٔ اصلی',
-            'hint' => 'آیکونِ شخص و نامِ مسئولِ مستقیم در ردیف نمایش داده می‌شود. این وظیفه فقط برای همان واحد اعمال می‌شود.',
+            'hint' => 'آیکونِ شخص و نامِ مسئولِ مستقیم در ردیف نمایش داده می‌شود؛ اگر او دیگر همکار فعال نباشد، «بدون مسئول» دیده می‌شود. این وظیفه فقط برای همان واحد اعمال می‌شود.',
         ],
         [
             'icon' => 'groups',
@@ -44,7 +44,7 @@
         <p class="text-[14px] font-black text-[var(--md-sys-color-on-surface)]">کاربر در صفحهٔ اختیارات چه می‌بیند؟</p>
     </div>
     <p class="text-[12.5px] text-[var(--md-sys-color-on-surface-variant)] leading-7 font-medium px-1">
-        صفحهٔ <code class="px-1.5 py-0.5 rounded-md bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] font-mono text-[11px]">/authority</code> کاربر یک فهرستِ اختصاصی از اختیاراتِ واحدِ خودش است — فقط خواندنی، بدون دکمهٔ ساخت یا ویرایش. وقتی کاربری از وضعیتِ یک اختیار یا اینکه چرا وظیفه‌اش را نمی‌بیند شکایت می‌کند، این زبانه مرجعِ شما برای فهمیدنِ آنچه در صفحهٔ خودش می‌بیند است. ویرایش و ایجاد همگی در همین پنلِ مدیریت انجام می‌شود.
+        صفحهٔ <code class="px-1.5 py-0.5 rounded-md bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] font-mono text-[11px]">/authority</code> کاربر اختیاراتِ واحدها را می‌بیند؛ اول واحدِ خودش باز می‌شود و می‌تواند واحد دیگری انتخاب کند — فقط خواندنی، بدون دکمهٔ ساخت یا ویرایش. وقتی کاربری از وضعیتِ یک اختیار یا اینکه چرا وظیفه‌اش را نمی‌بیند شکایت می‌کند، این زبانه مرجعِ شما برای فهمیدنِ آنچه در صفحهٔ خودش می‌بیند است. ویرایش و ایجاد همگی در همین پنلِ مدیریت انجام می‌شود.
     </p>
 
     <div class="flex flex-col rounded-2xl bg-[var(--md-sys-color-surface)] shadow-md shadow-[var(--md-sys-color-shadow)]/5 overflow-hidden animate-slide-up-fade">

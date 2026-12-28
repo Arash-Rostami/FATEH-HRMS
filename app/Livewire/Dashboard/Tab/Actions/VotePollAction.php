@@ -4,64 +4,41 @@ namespace App\Livewire\Dashboard\Tab\Actions;
 
 use App\Models\Feed;
 use App\Models\Poll;
+use App\Support\LotteryAccessPolicy;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class VotePollAction
 {
-    public function execute(int $feedId, int $optionIndex): void
+    public function execute(int $feedId, int $optionIndex): bool
     {
-        DB::transaction(function () use ($feedId, $optionIndex) {
-            $feed = Feed::find($feedId);
+        return DB::transaction(function () use ($feedId, $optionIndex): bool {
+            $feed = Feed::forViewer()->lockForUpdate()->find($feedId);
 
-            if (!$feed) return;
+            if (!$feed) return true;
 
-            $choices = $feed->pollChoices();
+            if (!LotteryAccessPolicy::canVote($feed)) return false;
 
-            if ($optionIndex < 0 || $optionIndex >= count($choices)) return;
+            if ($optionIndex < 0 || $optionIndex >= count($feed->pollChoices())) return true;
 
-            $multiple = ($feed->pollSettings()['mode'] ?? 'single') === 'multiple';
+            $userId = Auth::id();
+            $votes = fn () => Poll::query()->where('feed_id', $feedId)->where('user_id', $userId);
 
-            if ($multiple) {
-                $existing = Poll::query()
-                    ->where('feed_id', $feedId)
-                    ->where('user_id', Auth::id())
-                    ->where('option_index', $optionIndex)
-                    ->first();
-
-                if ($existing) {
+            if ($feed->pollSettings()['mode'] === 'multiple') {
+                if ($existing = $votes()->where('option_index', $optionIndex)->first()) {
                     $existing->delete();
-                    return;
+
+                    return true;
                 }
+            } elseif (($current = $votes()->value('option_index')) !== null) {
+                $votes()->delete();
 
-                Poll::create([
-                    'feed_id'      => $feedId,
-                    'user_id'      => Auth::id(),
-                    'option_index' => $optionIndex,
-                ]);
-
-                return;
+                if ((int) $current === $optionIndex) return true;
             }
 
-            $rows = Poll::query()
-                ->where('feed_id', $feedId)
-                ->where('user_id', Auth::id())
-                ->get();
+            Poll::create(['feed_id' => $feedId, 'user_id' => $userId, 'option_index' => $optionIndex]);
 
-            $current = $rows->isNotEmpty() ? (int) $rows->first()->option_index : null;
-
-            Poll::query()
-                ->where('feed_id', $feedId)
-                ->where('user_id', Auth::id())
-                ->delete();
-
-            if ($current !== $optionIndex) {
-                Poll::create([
-                    'feed_id'      => $feedId,
-                    'user_id'      => Auth::id(),
-                    'option_index' => $optionIndex,
-                ]);
-            }
+            return true;
         });
     }
 }

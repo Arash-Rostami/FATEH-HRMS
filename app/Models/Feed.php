@@ -2,14 +2,17 @@
 
 namespace App\Models;
 
+use App\Enums\FeedCategory;
 use App\Models\Concerns\HasAudience;
 use App\Models\Concerns\HasDailyQuota;
-use App\Models\Concerns\HasModelCache;
+use App\Models\Concerns\HasLottery;
 use App\Models\Concerns\HasMenuState;
+use App\Models\Concerns\HasModelCache;
+use App\Models\Concerns\HasNotifyEvents;
 use App\Models\Concerns\HasNudgeTracking;
-use App\Models\Concerns\Hooks\HasFeedHooks;
 use App\Models\Concerns\HasPublicAssetUrl;
 use App\Models\Concerns\HasUser;
+use App\Models\Concerns\Hooks\HasFeedHooks;
 use App\Services\ContentSanitizerService;
 use App\Traits\CleansAttachedFiles;
 use BackedEnum;
@@ -17,7 +20,6 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use App\Models\Concerns\HasNotifyEvents;
 
 class Feed extends Model
 {
@@ -31,16 +33,12 @@ class Feed extends Model
         HasDailyQuota,
         HasNotifyEvents,
         HasUser,
+        HasLottery,
         HasFeedHooks;
 
     public const NUDGE_KEY = 'feeds:nudge';
     public const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
     public const VIDEO_EXTENSIONS = ['mp4', 'mov', 'webm', 'avi', 'mkv'];
-
-    protected static function quotaFeature(): string
-    {
-        return 'feed';
-    }
 
     protected $fillable = [
         'user_id',
@@ -48,75 +46,44 @@ class Feed extends Model
         'content',
         'media_paths',
         'poll_options',
+        'lottery',
     ];
 
     private ?array $pollSettingsCache = null;
 
+    protected static function quotaFeature(): string
+    {
+        return 'feed';
+    }
+
+    public static function notifyFields(): array
+    {
+        return [
+            'category' => FeedCategory::class,
+            'user_id' => 'user',
+        ];
+    }
+
+    public static function extractPollSettings(array $options): array
+    {
+        $hasSettings = count($options) >= 3 && in_array($options[0], ['single', 'multiple'], true);
+
+        return [
+            'mode' => $hasSettings ? $options[0] : 'single',
+            'comments' => !$hasSettings || in_array($options[1], ['1', 'true', true, 1], true),
+            'reactions' => !$hasSettings || in_array($options[2], ['1', 'true', true, 1], true),
+            'choices' => self::normalizePollChoices($hasSettings ? array_slice($options, 3) : $options),
+        ];
+    }
+
     public function comments(): HasMany
     {
-        return $this->hasMany(Comment::class)->latest();
+        return $this->commentsRel()->latest();
     }
 
     public function commentsRel(): HasMany
     {
         return $this->hasMany(Comment::class);
-    }
-
-    public static function extractPollSettings(array $options): array
-    {
-        if (count($options) >= 3 && in_array($options[0], ['single', 'multiple'], true)) {
-            return [
-                'mode' => $options[0] === 'multiple' ? 'multiple' : 'single',
-                'comments' => in_array($options[1], ['1', 'true', true, 1], true),
-                'reactions' => in_array($options[2], ['1', 'true', true, 1], true),
-                'choices' => self::normalizePollChoices(array_slice($options, 3)),
-            ];
-        }
-
-        return [
-            'mode' => 'single',
-            'comments' => true,
-            'reactions' => true,
-            'choices' => self::normalizePollChoices($options),
-        ];
-    }
-
-    private static function normalizePollChoices(array $choices): array
-    {
-        return array_values(array_map(
-            fn($choice) => is_array($choice) ? implode(', ', $choice) : $choice,
-            $choices
-        ));
-    }
-
-    public function pollChoices(): array
-    {
-        return $this->resolvedPollSettings()['choices'];
-    }
-
-    public function pollResults(): array
-    {
-        $this->loadMissing('polls');
-
-        $votes = $this->polls;
-        $counts = [];
-
-        foreach ($votes as $vote) {
-            $idx = (int)$vote->option_index;
-            $counts[$idx] = ($counts[$idx] ?? 0) + 1;
-        }
-
-        return [
-            'total' => $votes->count(),
-            'counts' => $counts,
-        ];
-    }
-
-    public function pollSettings(): array
-    {
-        $settings = $this->resolvedPollSettings();
-        unset($settings['choices']);
-        return $settings;
     }
 
     public function polls(): HasMany
@@ -134,54 +101,31 @@ class Feed extends Model
         return $query->where('category', $category);
     }
 
-    public static function notifyFields(): array
+    public function pollChoices(): array
     {
+        return $this->resolvedPollSettings()['choices'];
+    }
+
+    public function pollSettings(): array
+    {
+        return array_diff_key($this->resolvedPollSettings(), ['choices' => null]);
+    }
+
+    public function pollResults(): array
+    {
+        $this->loadMissing('polls');
+
+        $counts = [];
+
+        foreach ($this->polls as $vote) {
+            $index = (int) $vote->option_index;
+            $counts[$index] = ($counts[$index] ?? 0) + 1;
+        }
+
         return [
-            'category' => \App\Enums\FeedCategory::class,
-            'user_id' => 'user',
+            'total' => $this->polls->count(),
+            'counts' => $counts,
         ];
-    }
-
-    protected function category(): Attribute
-    {
-        return Attribute::make(
-            set: fn(mixed $value) => $value instanceof BackedEnum ? $value->value : $value,
-        );
-    }
-
-    protected function casts(): array
-    {
-        return [
-            'media_paths' => 'array',
-            'poll_options' => 'array',
-        ];
-    }
-
-    protected function content(): Attribute
-    {
-        return Attribute::make(
-            set: fn(?string $value): ?string => ContentSanitizerService::clean($value),
-        );
-    }
-
-    protected function images(): Attribute
-    {
-        return Attribute::make(
-            get: fn() => array_values(array_filter(
-                $this->media_paths ?? [],
-                fn($p) => in_array(strtolower(pathinfo($p, PATHINFO_EXTENSION)), self::IMAGE_EXTENSIONS)
-            ))
-        );
-    }
-
-    protected function mediaUrls(): Attribute
-    {
-        return Attribute::make(
-            get: fn() => array_map(
-                fn($p) => static::resolvePublicAssetUrl($p),
-                array_values(array_filter($this->media_paths ?? [], fn($p) => !empty($p))),
-            ),
-        )->shouldCache();
     }
 
     protected function resolvedPollSettings(): array
@@ -189,13 +133,66 @@ class Feed extends Model
         return $this->pollSettingsCache ??= self::extractPollSettings($this->poll_options ?? []);
     }
 
+    protected function casts(): array
+    {
+        return [
+            'media_paths' => 'array',
+            'poll_options' => 'array',
+            'lottery' => 'array',
+        ];
+    }
+
+    protected function category(): Attribute
+    {
+        return Attribute::make(
+            set: static fn (mixed $value) => $value instanceof BackedEnum ? $value->value : $value,
+        );
+    }
+
+    protected function content(): Attribute
+    {
+        return Attribute::make(
+            set: static fn (?string $value): ?string => ContentSanitizerService::clean($value),
+        );
+    }
+
+    protected function images(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): array => $this->mediaPathsWithExtension(self::IMAGE_EXTENSIONS),
+        );
+    }
+
     protected function videos(): Attribute
     {
         return Attribute::make(
-            get: fn() => array_values(array_filter(
-                $this->media_paths ?? [],
-                fn($p) => in_array(strtolower(pathinfo($p, PATHINFO_EXTENSION)), self::VIDEO_EXTENSIONS)
-            ))
+            get: fn (): array => $this->mediaPathsWithExtension(self::VIDEO_EXTENSIONS),
         );
+    }
+
+    protected function mediaUrls(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): array => array_map(
+                static::resolvePublicAssetUrl(...),
+                array_values(array_filter($this->media_paths ?? [])),
+            ),
+        )->shouldCache();
+    }
+
+    private function mediaPathsWithExtension(array $extensions): array
+    {
+        return array_values(array_filter(
+            $this->media_paths ?? [],
+            static fn ($path): bool => in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), $extensions, true),
+        ));
+    }
+
+    private static function normalizePollChoices(array $choices): array
+    {
+        return array_values(array_map(
+            static fn ($choice) => is_array($choice) ? implode(', ', $choice) : $choice,
+            $choices,
+        ));
     }
 }

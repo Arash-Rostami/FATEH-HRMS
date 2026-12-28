@@ -5,11 +5,11 @@ namespace App\Filament\Resources\NotifyRuleResource\Schemas;
 use App\Enums\NotifyEvent;
 use App\Models\Department;
 use App\Models\User;
+use App\Rules\NotifyContactAccepted;
 use App\Services\Notify\NotifyConditions;
 use App\Services\Notify\NotifyRegistry;
 use App\Services\PersianDateFieldService;
 use Carbon\Carbon;
-use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Radio;
@@ -248,15 +248,7 @@ class NotifyRuleFormPresenter
             ->helperText(__('resources/notify_rule/strings.hints.contacts'))
             ->required(fn (Get $get) => self::needsRecipient($get, 'user_ids'))
             ->rules(['array', 'max:20'])
-            ->nestedRecursiveRules([
-                fn () => function (string $attribute, mixed $value, Closure $fail): void {
-                    $accepted = collect(NotifyRegistry::channels())->contains(fn ($channel) => $channel->accepts((string) $value));
-
-                    if (! $accepted || mb_strlen((string) $value) > 191) {
-                        $fail(__('resources/notify_rule/strings.validation.contact', ['contact' => $value]));
-                    }
-                },
-            ])
+            ->nestedRecursiveRules([fn (Get $get) => new NotifyContactAccepted((array) $get('channels'))])
             ->columnSpanFull();
     }
 

@@ -2455,15 +2455,37 @@ class ProfileTest extends TestCase
         $this->assertSame(10, $test->instance()->supportRequests->perPage());
     }
 
-    public function test_notifications_page_size_is_clamped_between_ten_and_one_hundred(): void
+    public function test_notifications_page_size_is_clamped_between_ten_and_five_hundred(): void
     {
         $user = User::factory()->create(['status' => 'active']);
 
         $test = Livewire::actingAs($user)->test(Notifications::class)->set('perPage', 100000);
-        $this->assertSame(100, $test->instance()->notifications->perPage());
+        $this->assertSame(500, $test->instance()->notifications->perPage());
 
         $test->set('perPage', 1);
         $this->assertSame(10, $test->instance()->notifications->perPage());
+    }
+
+    public function test_notifications_load_more_is_hidden_once_the_ceiling_is_reached(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        foreach (range(1, 501) as $i) {
+            DB::table('notifications')->insert([
+                'id' => (string) Str::uuid(),
+                'type' => 'test',
+                'notifiable_type' => User::class,
+                'notifiable_id' => $user->id,
+                'data' => '{}',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs($user)->test(Notifications::class)
+            ->assertSeeHtml('wire:key="profile-notifications-load-more"')
+            ->set('perPage', 500)
+            ->assertDontSeeHtml('wire:key="profile-notifications-load-more"');
     }
 
     public function test_tickets_render_shows_assignee_name_and_reply_count_when_present(): void

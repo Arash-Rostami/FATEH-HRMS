@@ -233,8 +233,7 @@ class ModuleAnalyticsWidgetTest extends TestCase
 
         $stats = $this->invoke($this->widget(), 'energyData');
         $expected = DB::table('energy_tests')
-            ->join('users', 'users.id', '=', 'energy_tests.user_id')
-            ->where('users.type', '!=', 'guest')
+            ->whereIn('user_id', User::visibleOnBoard()->select('users.id'))
             ->count();
 
         $this->assertSame($expected, $stats[0]->getValue());

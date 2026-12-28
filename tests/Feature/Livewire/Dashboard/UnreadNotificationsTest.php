@@ -132,6 +132,26 @@ class UnreadNotificationsTest extends TestCase
         $this->assertSame([3, 1], [count($page), count($bell)], "page:\n" . implode("\n", $page) . "\nbell:\n" . implode("\n", $bell));
     }
 
+    public function test_bell_draws_fifty_rows_keeps_the_full_count_and_links_to_the_history()
+    {
+        $user = $this->makeUser();
+        foreach (range(1, 50) as $i) {
+            $this->seedNotifications($user, "test:cap{$i}", 1);
+        }
+
+        $this->assertCount(50, $this->makeComponent($user)->getNotifications());
+
+        $this->seedNotifications($user, 'test:cap51', 3);
+
+        $this->assertSame(53, $this->makeComponent($user)->getUnreadNotificationsCount());
+
+        $rows = $this->makeComponent($user)->getNotifications();
+
+        $this->assertCount(51, $rows);
+        $this->assertSame('agg:history', $rows->last()->id);
+        $this->assertStringContainsString('tab=notifications', json_encode($rows->last()->data, JSON_UNESCAPED_SLASHES));
+    }
+
     public function test_get_notifications_query_applies_unread_scope_on_user_panel()
     {
         $user = $this->makeUser();

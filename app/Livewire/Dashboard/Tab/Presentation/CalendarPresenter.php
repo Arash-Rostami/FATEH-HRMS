@@ -3,6 +3,7 @@
 namespace App\Livewire\Dashboard\Tab\Presentation;
 
 use App\Models\Event;
+use App\Models\Feed;
 use App\Models\Profile;
 use App\Models\Reminder;
 use App\Services\HolidayService;
@@ -171,7 +172,7 @@ class CalendarPresenter
                 'is_reservation_linked' => $isReservation,
                 'reservation_id' => EventSyncService::reservationIdFrom($event->description),
                 'remind_hours' => $event->remind_hours,
-                'locked' => $isReservation || $event->user_id !== $authId,
+                'locked' => $isReservation || $event->user_id !== $authId || Feed::isLotteryEvent($event->description),
                 'mtime' => $event->updated_at?->toIso8601String(),
             ];
         }
@@ -495,6 +496,7 @@ class CalendarPresenter
                     'shared_by_name' => $isShared
                         ? $event->shares->firstWhere('user_id', $authId)?->sharer?->name
                         : null,
+                    'is_lottery' => Feed::isLotteryEvent($event->description),
                     'is_reservation_linked' => EventSyncService::isReservationEvent($event->description),
                     'reservation_id' => EventSyncService::reservationIdFrom($event->description),
                     'remind_hours' => $event->remind_hours,

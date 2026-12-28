@@ -323,6 +323,33 @@ class TaskResourceTest extends TestCase
         $this->assertSame('high', $task->priority->value);
     }
 
+    public function test_create_task_refuses_done_without_a_state_and_a_label_outside_the_project_list()
+    {
+        $admin = $this->developer();
+        $creator = User::factory()->create();
+        $project = Project::factory()->create(['owner_id' => $creator->id, 'member_ids' => [], 'departments' => [], 'settings' => ['labels' => ['bug']]]);
+
+        Livewire::actingAs($admin)
+            ->test(CreateTask::class)
+            ->fillForm([
+                'title' => '0-test-create-rule-refusals',
+                'user_id' => $creator->id,
+                'status' => 'done',
+                'project_id' => $project->id,
+                'labels' => ['not-listed'],
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['status', 'labels']);
+
+        $legacy = Task::factory()->create(['user_id' => $creator->id, 'project_id' => $project->id, 'status' => 'done', 'labels' => ['old']]);
+
+        Livewire::actingAs($admin)
+            ->test(EditTask::class, ['record' => $legacy->getRouteKey()])
+            ->fillForm(['title' => '0-test-legacy-done-retitled'])
+            ->call('save')
+            ->assertHasNoFormErrors(['status', 'labels']);
+    }
+
     public function test_create_task_rejects_deadline_past_project_cap()
     {
         $admin = $this->developer();

@@ -15,6 +15,6 @@ class CreateFeed extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
-        return FeedFormPresenter::packPollSettings(FeedFormPresenter::mergeMediaPaths($data));
+        return FeedFormPresenter::packLottery(FeedFormPresenter::packPollSettings(FeedFormPresenter::mergeMediaPaths($data)));
     }
 }

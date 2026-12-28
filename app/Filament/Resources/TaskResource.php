@@ -337,6 +337,7 @@ class TaskResource extends Resource
                     ->icon('heroicon-o-arrow-top-right-on-square')
                     ->iconButton()
                     ->url(fn($record) => route('tasksheet', ['user' => $record->assigned_to ?? $record->user_id]))
+                    ->visible(fn() => !tenantOff('tasksheet'))
                     ->openUrlInNewTab(),
                 self::viewAction(),
                 self::editAction()->visible(fn($record) => !$record->ticket_id),

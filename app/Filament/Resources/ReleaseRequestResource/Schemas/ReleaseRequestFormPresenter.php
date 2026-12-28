@@ -48,6 +48,7 @@ class ReleaseRequestFormPresenter
                 Hidden::make('mime'),
                 Hidden::make('size'),
             ])
+            ->defaultItems(0)
             ->maxItems(config('uploads.max_files.form'))
             ->helperText(__('resources/release_request/strings.hints.attachments', ['count' => convertToPersian((string) config('uploads.max_files.form'))]))
             ->columnSpanFull();
@@ -98,14 +99,11 @@ class ReleaseRequestFormPresenter
     {
         return Select::make('status')
             ->label(__('resources/release_request/strings.fields.status'))
-            ->options(ReleaseRequestStatus::selectableOptions())
+            ->options(fn(?Model $record) => $record?->status === ReleaseRequestStatus::Rejected->value
+                ? ReleaseRequestStatus::options()
+                : ReleaseRequestStatus::selectableOptions())
             ->required()
-            ->default(ReleaseRequestStatus::Open->value)
-            ->disabled(fn(?Model $record) => $record?->status === ReleaseRequestStatus::Rejected->value)
-            ->validatedWhenNotDehydrated(false)
-            ->hint(fn(?Model $record) => $record?->status === ReleaseRequestStatus::Rejected->value
-                ? __('resources/release_request/strings.hint.status_locked_rejected')
-                : null);
+            ->default(ReleaseRequestStatus::Open->value);
     }
 
     public static function title(): TextInput

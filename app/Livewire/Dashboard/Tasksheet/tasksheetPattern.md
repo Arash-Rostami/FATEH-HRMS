@@ -43,7 +43,10 @@ One Livewire component, `Tasksheet\Main`, serves both the interactive self-view 
 shared view — not two parallel components — because the two share ~90% of their rendering and state
 shape. `mount(?int $subject = null)` sets `readOnly = $subject !== null` and resolves
 `subjectUserId` from either the route parameter (signed share) or the `?user=` query param /
-`auth()->id()` (self or admin-entry-point). The `?user=` path is otherwise unauthenticated by
+`auth()->id()` (self or admin-entry-point). The query param is read from the `#[Locked] #[Url(as: 'user')]`
+property, never `request()`: under `#[Lazy]`, `mount()` runs on a POST with no query string. A subject
+other than the viewer must be `visibleOnBoard()` (admin and developer excepted). The shared route is
+`->lazy(false)`: until a lazy mount runs, `readOnly` is false and the guards are inert. The `?user=` path is otherwise unauthenticated by
 routing/middleware, so `mount()` itself gates it: when `!$readOnly` and `subjectUserId !== auth()->id()`,
 the viewer must be `isAdmin()`, `isDeveloper()`, or one of `TasksheetShareService::managersFor($subject)` (his department's heads, or the parent department's heads when he is a head) —
 anything else is a 403. This does not apply to the signed-share path, which is already gated by the
@@ -51,7 +54,7 @@ route's `signed` middleware. Two routes point at the same class:
 
 ```php
 Route::get('/tasksheet', Tasksheet\Main::class)->name('tasksheet');
-Route::get('/tasksheet/shared/{subject}', Tasksheet\Main::class)->middleware('signed')->name('tasksheet.shared');
+Route::get('/tasksheet/shared/{subject}', Tasksheet\Main::class)->middleware('signed')->name('tasksheet.shared')->lazy(false);
 ```
 
 **Security note, must not be relaxed:** every mutating method that changes window/scope

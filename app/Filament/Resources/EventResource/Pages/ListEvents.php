@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\EventResource\Pages;
 
 use App\Filament\Resources\EventResource;
-use App\Models\Event;
 use App\Traits\Filament\FilamentHeaderActions;
 use App\Filament\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -53,7 +52,8 @@ class ListEvents extends ListRecords
 
     private function getStats(): object
     {
-        return once(fn() => Event::query()
+        return once(fn() => EventResource::getEloquentQuery()
+            ->without('user')
             ->selectRaw("
                 SUM(CASE WHEN date >= NOW() THEN 1 ELSE 0 END) AS upcoming_count,
                 SUM(CASE WHEN date < NOW() THEN 1 ELSE 0 END) AS past_count,

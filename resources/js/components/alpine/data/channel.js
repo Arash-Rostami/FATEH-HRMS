@@ -4,6 +4,8 @@ import sidebarRailMixin from "../mixins/sidebarRail.js";
 import chatScaleMixin from "../mixins/chatScale.js";
 import clipboardMixin from "../mixins/clipboard.js";
 import pasteImageMixin from "../mixins/pasteImage.js";
+import voiceRecordMixin from "../mixins/voiceRecord.js";
+import { forgetRecordings } from "../../../core/voice-player.js";
 import chatBase, { NEAR_BOTTOM_PX } from "../mixins/chatBase.js";
 import chatOutbox from "../mixins/chatOutbox.js";
 import chatSignal from "../mixins/chatSignal.js";
@@ -48,6 +50,7 @@ export default function channel() {
         ...chatScaleMixin(),
         ...clipboardMixin(),
         ...pasteImageMixin(),
+        ...voiceRecordMixin(),
         ...chatBase(SCOPE),
         ...chatOutbox(SCOPE),
         ...chatSignal(SCOPE),
@@ -135,6 +138,7 @@ export default function channel() {
                 this.sending = false;
                 this.replyingTo = null;
                 this._draftSent(e);
+                if (!this.uploading) forgetRecordings();
                 this.$store.sound?.playOutgoing(this.$wire.activeChannelId, SCOPE);
             });
 
@@ -160,13 +164,15 @@ export default function channel() {
                 this._clearEdit();
             });
 
-            this.$watch('$wire.activeChannelId', (id) => this._persistLastOpen(id));
+            this.$watch('$wire.activeChannelId', (id) => { this.discardRecording(); forgetRecordings(); this._persistLastOpen(id); });
 
             this._persistLastOpen(this.$wire.activeChannelId);
             this.initMaximize();
         },
 
         destroy() {
+            this.discardRecording();
+            forgetRecordings();
             this._ghostHide();
             this._destroyed = true;
             this.stopPolling();
@@ -517,7 +523,7 @@ export default function channel() {
             if (!id) return;
             const wire = this.$wire;
             const same = id === wire.activeChannelId;
-            if (same && wire.mobileShowChat && !wire.browseMode && !wire.createMode) return;
+            if (same && wire.mobileShowChat && !wire.browseMode && !wire.createMode && !this._switching) return;
             if (!same && this.holdDraft(id, ta())) return;
             const seq = ++selectSeq;
             this.showUndo = false;
@@ -616,7 +622,7 @@ export default function channel() {
         },
 
         toggleBrowse() {
-            if (this.uploading > 0 && this.holdDraft('upload', ta())) return;
+            if ((this.recording || this.uploading > 0) && this.holdDraft('upload', ta())) return;
             const wire = this.$wire;
             return wire.$island('messages').toggleBrowse()
                 .then(() => { this._afterPaneSwap(); return wire.$island('sidebar').refreshUnread(); });
@@ -656,7 +662,7 @@ export default function channel() {
 
         leaveChannel(id) {
             if (!id) return;
-            if (this.uploading > 0 && this.holdDraft('upload', ta())) return;
+            if ((this.recording || this.uploading > 0) && this.holdDraft('upload', ta())) return;
             this.searchMessages = false;
             const wire = this.$wire;
             wire.$island('messages').leaveChannel(id)
@@ -666,7 +672,7 @@ export default function channel() {
         },
 
         createChannel() {
-            if (this.uploading > 0 && this.holdDraft('upload', ta())) return;
+            if ((this.recording || this.uploading > 0) && this.holdDraft('upload', ta())) return;
             const wire = this.$wire;
             wire.$island('messages').createChannel()
                 .then(() => { this._afterPaneSwap(); return wire.$island('sidebar').refreshUnread(); })
@@ -675,7 +681,7 @@ export default function channel() {
 
         joinChannel(id) {
             if (!id) return;
-            if (this.uploading > 0 && this.holdDraft('upload', ta())) return;
+            if ((this.recording || this.uploading > 0) && this.holdDraft('upload', ta())) return;
             const wire = this.$wire;
             wire.$island('messages').joinChannel(id)
                 .then(() => { this._afterPaneSwap(); return wire.$island('sidebar').refreshUnread(); })
@@ -791,7 +797,7 @@ export default function channel() {
 
         async doDeleteChannel(id) {
             if (!id) return;
-            if (this.uploading > 0 && this.holdDraft('upload', ta())) return;
+            if ((this.recording || this.uploading > 0) && this.holdDraft('upload', ta())) return;
             const wire = this.$wire;
             try {
                 await wire.$island('messages').deleteChannel(id);
@@ -805,12 +811,16 @@ export default function channel() {
 
         async sendMessage() {
             if (this._switching) return;
+            if (this.recording) {
+                this.toast('ابتدا ضبط پیام صوتی را پایان دهید یا لغو کنید.', 'warning');
+                return;
+            }
             if (this._obTry()) return;
             if (this.sending) return;
 
             const body = ta()?.value?.trim() ?? '';
             if (!body && !(this.$wire.composer?.attachments?.length)) {
-                this.toast('پیام نمی‌تواند خالی باشد.', 'warning');
+                this.toast(this.uploading > 0 ? 'تا پایان بارگذاری فایل صبر کنید.' : 'پیام نمی‌تواند خالی باشد.', 'warning');
                 return;
             }
             if (this._overLimit(body)) return;

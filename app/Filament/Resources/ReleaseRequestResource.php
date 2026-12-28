@@ -147,6 +147,7 @@ class ReleaseRequestResource extends Resource
             ->recordActions([
                 self::viewAction(),
                 self::editAction(),
+                ReleaseRequestTablePresenter::resolve(),
                 ReleaseRequestTablePresenter::reject(),
                 self::deleteAction(),
             ], RecordActionsPosition::AfterCells)

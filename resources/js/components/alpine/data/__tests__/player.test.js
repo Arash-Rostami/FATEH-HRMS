@@ -700,7 +700,7 @@ describe('playerMixin — local-first progress and flush', () => {
     test('flush is a no-op for a never-played item (no element src or t=0)', () => {
         const p = makePlayer()
         const send = vi.spyOn(navigator, 'sendBeacon').mockReturnValue(true)
-        p.selectItem(1)
+        p.cur = { sid: 1, idx: 0 }
         p.flush('pagehide')
         expect(send).not.toHaveBeenCalled()
         p.t = 0

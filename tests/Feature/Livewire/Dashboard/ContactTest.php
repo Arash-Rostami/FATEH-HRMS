@@ -1297,8 +1297,10 @@ class ContactTest extends TestCase
         $msg = Message::where('sender_id', $me->id)->where('recipient_id', $contact->id)->firstOrFail();
         $this->assertSame(['audio/mp4', 'audio/webm'], array_column($msg->attachments, 'mime'));
 
+        $this->assertStringContainsString('wire:click="removeAttachment(', file_get_contents(resource_path('views/livewire/dashboard/messaging/staged-attachments.blade.php')));
+
         foreach (['contact', 'channel'] as $module) {
-            $this->assertStringContainsString('wire:click="removeAttachment(', file_get_contents(resource_path("views/livewire/dashboard/{$module}/composer.blade.php")));
+            $this->assertStringContainsString("@include('livewire.dashboard.messaging.staged-attachments'", file_get_contents(resource_path("views/livewire/dashboard/{$module}/composer.blade.php")));
         }
     }
 
@@ -1986,7 +1988,8 @@ class ContactTest extends TestCase
 
     public function test_contact_composer_shows_the_upload_row_and_never_disables_the_attach_control(): void
     {
-        $source = file_get_contents(resource_path('views/livewire/dashboard/contact/composer.blade.php'));
+        $source = file_get_contents(resource_path('views/livewire/dashboard/contact/composer.blade.php'))
+            . file_get_contents(resource_path('views/livewire/dashboard/messaging/staged-attachments.blade.php'));
 
         $this->assertStringContainsString("@include('livewire.dashboard.messaging.upload-progress')", $source);
         $this->assertStringContainsString('x-on:livewire-upload-progress="uploadPct = $event.detail.progress"', $source);

@@ -6,6 +6,7 @@ use App\Enums\ReleaseRequestStatus;
 use App\Livewire\Dashboard\ReleaseRequest\Forms\ReleaseRequestForm;
 use App\Models\ReleaseRequest;
 use App\Support\FileNamer;
+use App\Traits\CleansAttachedFiles;
 use App\Traits\StoresAttachedFiles;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -15,8 +16,7 @@ use Illuminate\Validation\ValidationException;
 
 class SubmitReleaseRequestAction
 {
-    use StoresAttachedFiles;
-
+    use CleansAttachedFiles, StoresAttachedFiles;
 
     public function execute(ReleaseRequestForm $form): void
     {
@@ -62,21 +62,13 @@ class SubmitReleaseRequestAction
                 'title'       => $validated['title'],
                 'body'        => $validated['body'],
                 'status'      => ReleaseRequestStatus::Open->value,
-                'attachments' => $this->storeAttachments($form),
+                'attachments' => $this->storeAttachments($form->attachments, 'release_request/attachments', fn($f) => FileNamer::stored('release_request', $f)),
             ]);
 
             RateLimiter::hit($key, 3600);
         } finally {
             $lock->release();
         }
-    }
-
-    private function storeAttachments(ReleaseRequestForm $form): array
-    {
-        return collect($form->attachments)
-            ->map(fn($file) => static::storeAttachment($file, 'release_request/attachments', fn($f) => FileNamer::stored('release_request', $f)))
-            ->values()
-            ->all();
     }
 
     private function validateAttachments(ReleaseRequestForm $form): void

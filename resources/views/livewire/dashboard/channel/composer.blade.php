@@ -1,6 +1,6 @@
 @use('App\Services\Messaging\AttachmentScreening')
 @php($draftAi = channelAiOn())
-<footer data-room="{{ $this->activeChannelId }}" @if(chatLiveOn('channel')) data-live="1" @endif @if(chatPulseOn('channel')) data-pulse="1" @endif data-no-keep class="flex-shrink-0 shadow-[0_-1px_3px_rgb(0_0_0/0.08)] backdrop-blur-sm bg-[color-mix(in_srgb,var(--md-sys-color-surface)_90%,transparent)]">
+<footer data-room="{{ $this->activeChannelId }}" @if(chatLiveOn('channel')) data-live="1" @endif @if(chatPulseOn('channel')) data-pulse="1" @endif data-no-keep class="relative has-[.z-40:not([style*=none])]:z-30 flex-shrink-0 shadow-[0_-1px_3px_rgb(0_0_0/0.08)] backdrop-blur-sm bg-[color-mix(in_srgb,var(--md-sys-color-surface)_90%,transparent)]">
     @include('livewire.dashboard.messaging.connection-badge')
     @error('composer.body')
     <div class="flex items-center gap-1.5 px-4 pt-2.5 text-[11px] text-[var(--md-sys-color-error)]" role="alert">
@@ -10,23 +10,7 @@
     @enderror
 
     <div class="relative">
-        <div x-show="emojiOpen" x-on:click.outside="emojiOpen = false"
-             class="absolute bottom-full end-4 mb-2 p-3 rounded-xl z-40 w-[26.875rem] max-w-[calc(100%-1rem)] bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] shadow-[0_12px_48px_color-mix(in_srgb,var(--md-sys-color-shadow)_18%,transparent)]"
-             role="dialog" aria-label="ایموجی">
-            <div class="grid grid-cols-12 gap-0.5 mb-2.5 pb-2 border-b border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_20%,transparent)]">
-                <template x-for="(cat, idx) in emojis" :key="idx">
-                    <button x-on:click="activeCat=idx" x-text="cat.cat"
-                            class="aspect-square w-full min-w-0 rounded-lg flex items-center justify-center text-[clamp(0.8rem,4vw,1rem)] transition-all duration-150"
-                            :class="activeCat===idx ? 'bg-[var(--md-sys-color-primary-container)] scale-110' : 'opacity-50 hover:opacity-80'"></button>
-                </template>
-            </div>
-            <div class="grid grid-cols-12 gap-0.5">
-                <template x-for="(e, i) in emojis[activeCat].items" :key="i">
-                    <button x-on:click="insertEmoji(e)" x-text="e"
-                            class="aspect-square w-full min-w-0 rounded-lg flex items-center justify-center text-[clamp(0.9rem,4.5vw,1.125rem)] hover:bg-[var(--md-sys-color-surface-variant)] transition-colors"></button>
-                </template>
-            </div>
-        </div>
+        @include('livewire.dashboard.messaging.emoji-picker')
 
         <div x-show="mentionOpen" x-on:click.outside="mentionOpen = false" x-cloak x-transition
              class="absolute bottom-full end-4 mb-2 p-1.5 rounded-xl z-40 min-w-[220px] max-h-[240px] overflow-y-auto bg-[var(--md-sys-color-surface)] border border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_35%,transparent)] shadow-[0_12px_48px_color-mix(in_srgb,var(--md-sys-color-shadow)_18%,transparent)]"
@@ -45,40 +29,11 @@
             <p x-show="mentionOpen && mentionMatches.length === 0" class="px-2.5 py-2 text-[11px] text-[var(--md-sys-color-on-surface-variant)] opacity-60">کاربری یافت نشد</p>
         </div>
 
-        <div x-show="replyingTo" style="display: none;"
-             class="mx-4 mt-3 flex items-center gap-2.5 px-3 py-2 rounded-t-xl rounded-b-md bg-[var(--md-sys-color-surface-variant)] border-r-2 border-[var(--md-sys-color-primary)]">
-            <span class="material-symbols-rounded text-[13px] flex-shrink-0 text-[var(--md-sys-color-primary)]">reply</span>
-            <div class="flex-1 min-w-0">
-                <p class="text-[10px] font-bold text-[var(--md-sys-color-primary)]" x-text="replyingTo?.sender?.name ?? ''"></p>
-                <p class="text-[11px] truncate text-[color-mix(in_srgb,var(--md-sys-color-on-surface-variant)_70%,transparent)]" x-text="replyingTo?.body ?? ''"></p>
-            </div>
-            <button x-on:click.prevent="cancelReply" aria-label="لغو پاسخ"
-                    class="w-6 h-6 rounded-lg flex items-center justify-center transition-all hover:brightness-90 active:scale-90 text-[var(--md-sys-color-on-surface-variant)]">
-                <span class="material-symbols-rounded text-[14px]">close</span>
-            </button>
-        </div>
+        @include('livewire.dashboard.messaging.reply-bar')
 
         @include('livewire.dashboard.messaging.upload-progress')
 
-        @if(count($composer->attachments))
-            <div class="flex flex-wrap items-center gap-1.5 mx-4 mt-3 px-3 py-2 rounded-xl bg-[var(--md-sys-color-surface-container-highest)]">
-                @foreach($composer->attachments as $i => $file)
-                    <div wire:key="staged-catt-{{ $i }}"
-                         class="flex items-center gap-1.5 ps-1 pe-2 py-0.5 rounded-lg max-w-[180px] bg-[var(--md-sys-color-surface-container-highest)]">
-                        @if(str_starts_with($file->getMimeType() ?? '', 'image/'))
-                            <img src="{{ $file->temporaryUrl() }}" class="w-5 h-5 rounded-lg object-cover flex-shrink-0" alt="">
-                        @else
-                            <span class="material-symbols-rounded text-[13px] flex-shrink-0 text-[var(--md-sys-color-on-surface-variant)]">description</span>
-                        @endif
-                        <span class="text-[10px] font-medium truncate text-[var(--md-sys-color-on-surface)]">{{ $file->getClientOriginalName() }}</span>
-                        <x-ui.modals.close-button close="" wire:click="removeAttachment({{ $i }})" label="حذف فایل" size="sm"/>
-                    </div>
-                @endforeach
-                @if(count($composer->attachments) > 3)
-                    <x-ui.buttons.form variant="ghost" size="sm" wire:click="clearAttachments" x-bind:disabled="uploading > 0" wire:key="channel-clear-attachments">حذف همه</x-ui.buttons.form>
-                @endif
-            </div>
-        @endif
+        @include('livewire.dashboard.messaging.staged-attachments', ['room' => 'channel'])
 
         @error('composer.attachments')<p class="text-[10px] text-[var(--md-sys-color-error)] mx-4 mt-1.5">{{ $message }}</p> @enderror
         @error('composer.attachments.*') <p class="text-[10px] text-[var(--md-sys-color-error)] mx-4 mt-1.5">{{ $message }}</p> @enderror
@@ -125,13 +80,13 @@
 
             <div class="contents md:flex md:flex-col md:justify-between md:items-center md:h-[42px] md:order-2 md:flex-shrink-0">
             <div class="contents md:flex md:items-center md:gap-1.5">
-            <x-ui.buttons.form size="sm-icon" x-on:click.prevent="sendMessage"
+            <x-ui.buttons.form size="sm-icon" x-on:click.prevent="sendMessage" x-show="!$data.recording"
                     wire:loading.attr="disabled" wire:target="send"
                     loading="send"
                     class="flex-shrink-0 order-3 md:order-4 shadow-none hover:brightness-110 hover:-translate-y-0.5 disabled:hover:translate-y-0"
                     x-bind:class="($wire.composer.body && $wire.composer.body.length > 0) || $wire.composer.attachments.length > 0
                         ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
-                        : 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] md:bg-transparent'"
+                        : 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] md:bg-transparent{{ tenantOff('channel:voice') ? '' : ' !hidden' }}'"
                     aria-label="ارسال پیام">
                 <span wire:loading.remove wire:target="send" class="material-symbols-rounded text-[18px] md:text-[14px] font-fill rotate-180">send</span>
             </x-ui.buttons.form>
@@ -151,11 +106,14 @@
             <label for="composer-cattachments" aria-label="افزودن فایل ضمیمه" class="flex-shrink-0 w-8 h-8 md:w-8 md:h-7 order-5 md:order-3 rounded-lg hidden md:flex items-center justify-center transition-all hover:brightness-95 active:scale-90 cursor-pointer bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] md:bg-transparent md:hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_12%,transparent)] md:hover:text-[var(--md-sys-color-primary)]">
                 <span class="material-symbols-rounded text-[18px] md:text-[14px]">attach_file</span>
             </label>
+            @unless(tenantOff('channel:voice'))
+                @include('livewire.dashboard.messaging.voice', ['inputId' => 'composer-cattachments'])
+            @endunless
             </div>
-            <div class="hidden md:flex items-center justify-center w-full h-[14px]" title="کاراکتر باقی‌مانده" aria-hidden="true">
+            <div class="hidden md:flex items-center justify-center w-full h-[14px]" aria-hidden="true">
                 <span class="text-[10px] leading-[11px] font-medium tabular-nums whitespace-nowrap"
                       :class="(4000 - chars($wire.composer.body)) < 100 ? 'text-[var(--md-sys-color-error)]' : 'text-[var(--md-sys-color-on-surface-variant)] opacity-60'"
-                      x-text="(4000 - chars($wire.composer.body)).toLocaleString('fa-IR') + ' باقی‌مانده'"></span>
+                      x-text="{{ tenantOff('channel:voice') ? '' : "\$data.recording || (!\$wire.composer.body && !\$wire.composer.attachments.length) ? 'صدا تا ۵ دقیقه' : " }}(4000 - chars($wire.composer.body)).toLocaleString('fa-IR') + ' باقی‌مانده'"></span>
             </div>
             <span class="sr-only" aria-live="polite"
                   x-text="(4000 - chars($wire.composer.body)) < 100 ? (4000 - chars($wire.composer.body)) + ' کاراکتر باقی‌مانده' : ''"></span>
@@ -169,7 +127,7 @@
                    x-on:livewire-upload-cancel="uploading = Math.max(0, uploading - 1)"
                    accept=".{{ implode(',.', AttachmentScreening::rules()['accept']) }}"/>
 
-            <div x-data="{ open: false, pos: {} }" class="order-2 md:hidden">
+            <div x-data="{ open: false, pos: {} }" x-show="!$data.recording" class="order-2 md:hidden">
                 <button type="button" id="composer-tools-trigger"
                         x-on:click="pos = $el.getBoundingClientRect().toJSON(); open = !open"
                         aria-label="ابزارهای بیشتر" title="ابزارهای بیشتر"

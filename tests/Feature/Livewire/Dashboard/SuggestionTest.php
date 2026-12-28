@@ -565,6 +565,22 @@ class SuggestionTest extends TestCase
             ->assertHasErrors(['decisionForm.referralDepts.0' => 'in']);
     }
 
+    public function test_referral_to_a_unit_headed_by_a_top_executive_is_refused()
+    {
+        $this->deptUser('TPX', 'chairman');
+        [$ceo, $suggestion] = $this->awaitingDecision();
+
+        Livewire::actingAs($ceo)
+            ->test(Detail::class, ['suggestionId' => $suggestion->id])
+            ->set('decisionForm.decision', 'accepted')
+            ->set('decisionForm.referralDepts', ['TPX'])
+            ->set('decisionForm.referralActions', 'Implement it.')
+            ->call('submitDecision')
+            ->assertHasErrors(['decisionForm.referralDepts']);
+
+        $this->assertSame('awaiting_decision', $suggestion->fresh()->stage);
+    }
+
     public function test_decision_must_be_one_of_the_three_options()
     {
         [$ceo, $suggestion] = $this->awaitingDecision();

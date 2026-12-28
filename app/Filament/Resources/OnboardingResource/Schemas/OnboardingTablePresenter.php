@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\OnboardingResource\Schemas;
 
+use App\Filament\Resources\OnboardingResource;
 use App\Filament\Resources\OnboardingResource\Pages\Action\EnforcesActiveOnboarding;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
@@ -83,6 +84,7 @@ class OnboardingTablePresenter
     {
         return ToggleColumn::make('is_active')
             ->label(__('resources/onboarding/strings.fields.is_active'))
+            ->disabled(fn ($record) => ! OnboardingResource::canEdit($record))
             ->afterStateUpdated(fn($record) => EnforcesActiveOnboarding::deactivateConflicting($record))
             ->toggleable(isToggledHiddenByDefault: false);
     }

@@ -113,7 +113,7 @@ class Main extends Component
         $this->listTab = $this->allowedListTab($this->listTab);
         $this->search = mb_substr(trim($this->search), 0, self::SEARCH_MAX);
         $this->listLimit = $this->pageSize();
-        $open = request()->integer('open');
+        $open = request()->has('r') ? 0 : request()->integer('open');
         if ($open > 0) {
             $this->letterId = $open;
         }
@@ -357,7 +357,9 @@ class Main extends Component
                 ->orWhereRaw("INSTR(JSON_UNQUOTE(JSON_EXTRACT(meta, '$.template_name')), ?) > 0", [$search]));
         }
 
-        return $query->get()->map(fn (Correspondence $row) => $this->presenter()->templateRow($row))->all();
+        $rows = fn () => $query->get()->map(fn (Correspondence $row) => $this->presenter()->templateRow($row))->all();
+
+        return $search === '' ? ModelCacheVersion::remember(Correspondence::class, "template-list:{$user->id}:{$user->profile?->department_id}", now()->addSeconds(60), $rows) : $rows();
     }
 
     public function pollList(): void
@@ -405,7 +407,7 @@ class Main extends Component
     {
         $user = $this->user();
 
-        return $user ? Correspondence::query()->visibleTo($user)->count() : 0;
+        return $user ? ModelCacheVersion::remember(Correspondence::class, "total:{$user->id}", now()->addSeconds(60), fn () => Correspondence::query()->visibleTo($user)->count()) : 0;
     }
 
     #[Computed]
@@ -438,7 +440,7 @@ class Main extends Component
             return [];
         }
 
-        return ModelCacheVersion::remember(Correspondence::class, "template-chips:{$user->id}", now()->addSeconds(60), fn () => TemplateAction::templatesFor($user)
+        return ModelCacheVersion::remember(Correspondence::class, "template-chips:{$user->id}:{$user->profile?->department_id}", now()->addSeconds(60), fn () => TemplateAction::templatesFor($user)
             ->select(['id', 'subject', 'type', 'meta'])
             ->orderByDesc('updated_at')
             ->limit(5)
@@ -450,7 +452,7 @@ class Main extends Component
     public function placeholder(): View
     {
         $tab = request()->query('tab');
-        $open = request()->integer('open');
+        $open = request()->has('r') ? 0 : request()->integer('open');
 
         if ($open > 0) {
             $this->letterId = $open;

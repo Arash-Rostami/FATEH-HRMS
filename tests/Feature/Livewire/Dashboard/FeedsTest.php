@@ -199,7 +199,7 @@ class FeedsTest extends TestCase
         $this->assertCount(30, $component->instance()->feedIds, 'a filtered search loads one page of 30, not every match');
 
         $component->call('loadMore');
-        $this->assertCount(32, $component->instance()->feedIds, 'loadMore pages through the filtered baseQuery');
+        $this->assertCount(32, $component->instance()->feedIds, 'loadMore pages through the filtered query');
     }
 
     public function test_total_feeds_is_cached_under_the_model_cache_version_key(): void
@@ -606,6 +606,125 @@ class FeedsTest extends TestCase
             ->call('vote', $feed->id, 0);
 
         $this->assertSame(0, Poll::where('feed_id', $feed->id)->count());
+    }
+
+    private function lotteryFeed(User $creator, User $runner): Feed
+    {
+        return Feed::factory()->create([
+            'user_id' => $creator->id,
+            'category' => 'Poll',
+            'poll_options' => ['single', '1', '1', 'A', 'B'],
+            'lottery' => ['pool' => null, 'runners' => [$runner->id], 'closes_at' => now()->subDay()->toDateTimeString()],
+        ]);
+    }
+
+    public function test_vote_after_the_lottery_closed_is_refused_with_a_toast(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $this->cleanSlate();
+        $feed = $this->lotteryFeed($user, $user);
+
+        Livewire::actingAs($user)->test(Feeds::class)
+            ->call('vote', $feed->id, 0)
+            ->assertDispatched('toast', type: 'warning');
+
+        $this->assertSame(0, Poll::where('feed_id', $feed->id)->count());
+    }
+
+    public function test_a_page_left_open_cannot_vote_after_the_feed_leaves_the_viewers_audience(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $this->cleanSlate();
+        $feed = $this->lotteryFeed($user, $user);
+        $feed->update(['lottery' => [...$feed->lottery, 'closes_at' => now()->addDay()->toDateTimeString()]]);
+        Livewire::withoutLazyLoading();
+        $page = Livewire::actingAs($user)->test(Feeds::class);
+        $feed->update(['departments' => ['ZZ']]);
+
+        $page->call('vote', $feed->id, 0);
+
+        $this->assertSame(0, Poll::where('feed_id', $feed->id)->count());
+    }
+
+    public function test_a_reaction_outside_the_picker_list_is_refused(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $this->cleanSlate();
+        $feed = $this->lotteryFeed($user, $user);
+        Livewire::withoutLazyLoading();
+
+        Livewire::actingAs($user)->test(Feeds::class)
+            ->call('toggleReaction', $feed->id, "');alert(1);//")
+            ->assertStatus(422);
+
+        $this->assertSame(0, $feed->reactions()->count());
+    }
+
+    public function test_a_page_left_open_stops_showing_a_feed_that_left_the_viewers_audience(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $this->cleanSlate();
+        $feed = $this->lotteryFeed($user, $user);
+        Livewire::withoutLazyLoading();
+        $page = Livewire::actingAs($user)->test(Feeds::class);
+        $this->assertTrue($page->instance()->feeds->contains('id', $feed->id));
+
+        $feed->update(['departments' => ['ZZ']]);
+        $page->call('$refresh');
+
+        $this->assertFalse($page->instance()->feeds->contains('id', $feed->id));
+    }
+
+    public function test_lottery_draw_adds_one_winner_per_burst_ignores_a_stale_count_and_marks_absence(): void
+    {
+        [$creator, $runner, $first, $second] = User::factory()->count(4)->create(['status' => 'active', 'role' => 'user'])->all();
+        $this->cleanSlate();
+        $feed = $this->lotteryFeed($creator, $runner);
+        foreach ([$first, $second] as $voter) {
+            Poll::create(['feed_id' => $feed->id, 'user_id' => $voter->id, 'option_index' => 0]);
+        }
+        $winners = fn (): array => array_column($feed->fresh()->lottery['winners'] ?? [], 'user_id');
+        Livewire::withoutLazyLoading();
+
+        Livewire::actingAs($first)->test(Feeds::class)->call('burst', $feed->id, 0)->assertForbidden();
+        $this->assertSame([], $winners());
+
+        Livewire::withoutLazyLoading();
+        $component = Livewire::actingAs($runner)->test(Feeds::class)
+            ->call('openDraw', $feed->id)
+            ->call('burst', $feed->id, 0)
+            ->call('burst', $feed->id, 0);
+        $this->assertCount(1, $winners());
+        $this->assertSame(2, $feed->fresh()->lottery['participants']);
+
+        $component->call('burst', $feed->id, 1);
+        $this->assertEqualsCanonicalizing([$first->id, $second->id], $winners());
+
+        $absent = $winners()[0];
+        $component->call('markAbsent', $feed->id, $absent);
+        $this->assertSame([$winners()[1]], $feed->fresh()->presentWinnerIds());
+        $this->assertCount(2, $winners());
+    }
+
+    public function test_lottery_card_data_hides_the_pool_rule_until_drawn_and_flags_a_delayed_draw(): void
+    {
+        $runner = User::factory()->create(['status' => 'active']);
+        $feed = $this->lotteryFeed($runner, $runner);
+        $feed->active = true;
+        $feed->lottery = [...$feed->lottery, 'pool' => [1], 'closes_at' => now()->subDays(2)->toDateTimeString()];
+        $presenter = new FeedPresenter();
+        $this->actingAs($runner);
+
+        $data = $presenter->lotteryData($feed);
+        $this->assertNull($data['rule']);
+        $this->assertTrue($data['delayed']);
+        $this->assertTrue($data['canRun']);
+        $this->assertTrue($presenter->hasRunnableLottery([$feed]));
+
+        $feed->lottery = [...$feed->lottery, 'winners' => [['user_id' => $runner->id, 'at' => now()->toDateTimeString(), 'absent_at' => null]]];
+        $data = $presenter->lotteryData($feed);
+        $this->assertStringContainsString('B', $data['rule']);
+        $this->assertFalse($data['delayed']);
     }
 
     public function test_search_filters_feeds_by_content(): void

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\AuthorityResource\Schemas;
 
 use App\Enums\{DelegationLevel, ExecutionProcedure, ImpactScore, RepeatFrequency};
+use App\Filament\Resources\AuthorityResource;
 use App\Filament\Resources\AuthorityResource\Schemas\Grouping\JsonEnumGroup;
 use App\Models\Department;
 use Filament\Tables\Columns\{TextColumn, ToggleColumn};
@@ -179,6 +180,7 @@ class AuthorityTablePresenter
     {
         return ToggleColumn::make('sub_duty')
             ->label(__('resources/authority/strings.fields.sub_duty'))
+            ->disabled(fn ($record) => ! AuthorityResource::canEdit($record))
             ->toggleable(isToggledHiddenByDefault: true);
     }
 

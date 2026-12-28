@@ -212,6 +212,21 @@ describe('countdown.destroy', () => {
     })
 })
 
+describe('countdown.init', () => {
+    test('still loads the confetti library when confetti is on', () => {
+        vi.useFakeTimers()
+        delete window.confetti
+        document.head.innerHTML = ''
+        const c = countdown({ dateIso: new Date(Date.now() + 100000).toISOString() })
+        c.$refs = {}
+
+        c.init()
+
+        expect(document.head.querySelector('script[src="/js/lib/confetti.browser.min.js"]')).not.toBeNull()
+        c.destroy()
+    })
+})
+
 describe('countdown.createConfetti', () => {
     test('returns null when confetti is disabled, unavailable, or the canvas ref is missing', () => {
         const c = countdown({ dateIso: new Date().toISOString(), confetti: false })

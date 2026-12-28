@@ -35,9 +35,9 @@
                 </div>
 
                 @if($approved)
-                    <span class="hidden sm:inline text-[10px] font-medium px-2 py-0.5 rounded-lg {{ $badge['class'] }}">
+                    <x-ui.badge compact variant="bare" class="max-sm:!hidden {{ $badge['class'] }}">
                         {{ $badge['label'] }}
-                    </span>
+                    </x-ui.badge>
                 @endif
 
                 <span
@@ -58,8 +58,7 @@
                                 <div class="flex items-center gap-2">
                                     <span
                                         class="text-[10px] uppercase tracking-widest text-[var(--md-sys-color-on-surface-variant)]">تفویض مصوب</span>
-                                    <span
-                                        class="text-[10px] font-semibold px-2 py-0.5 rounded-lg {{ $badge['class'] }}">{{ $badge['label'] }}</span>
+                                    <x-ui.badge compact variant="bare" class="!font-semibold {{ $badge['class'] }}">{{ $badge['label'] }}</x-ui.badge>
                                 </div>
                             @endif
                             @if($coDelegate)

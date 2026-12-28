@@ -3,7 +3,9 @@
 namespace App\Livewire\Dashboard\Tab\Actions;
 
 use App\Models\Event;
+use App\Models\Feed;
 use App\Rules\JalaliDateRule;
+use App\Services\ProjectTask\EventSyncService as TaskEventSyncService;
 use App\Services\Reservation\EventSyncService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -38,6 +40,14 @@ class MoveEventAction
 
         if (EventSyncService::isReservationEvent($event->description)) {
             return ['ok' => false, 'reason' => 'locked', 'revertTo' => $revertTo];
+        }
+
+        if (Feed::isLotteryEvent($event->description)) {
+            return ['ok' => false, 'reason' => 'lottery', 'revertTo' => $revertTo];
+        }
+
+        if (TaskEventSyncService::isTaskEvent($event->description)) {
+            return ['ok' => false, 'reason' => 'task', 'revertTo' => $revertTo];
         }
 
         if ($dateJalali === null && $timePart === null) {

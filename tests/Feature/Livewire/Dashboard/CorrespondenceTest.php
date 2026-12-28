@@ -32,6 +32,7 @@ use App\Models\Department;
 use App\Models\Letterhead;
 use App\Models\Profile;
 use App\Models\User;
+use App\Services\Cache\ModelCacheVersion;
 use App\Services\Menu\BadgeLegendCatalog;
 use App\Services\Correspondence\CorrespondenceFonts;
 use Illuminate\Cache\RateLimiter as CacheRateLimiter;
@@ -250,6 +251,121 @@ class CorrespondenceTest extends TestCase
         }
 
         $this->fail('Expected the action to deny access.');
+    }
+
+    public function test_query_budget_per_step_stays_at_the_recorded_ceiling(): void
+    {
+        $author = $this->user();
+        foreach (range(1, 5) as $i) {
+            $this->letter($author);
+        }
+        $component = null;
+
+        $this->assertQueryBudget(['mount' => 12, 'search' => 4], [
+            'mount' => function () use ($author, &$component) {
+                $component = Livewire::actingAs($author)->test(Main::class);
+            },
+            'search' => function () use (&$component) {
+                $component->set('search', 'آزمون');
+            },
+        ]);
+    }
+
+    public function test_diff_marks_changes_when_the_last_version_is_the_current_text(): void
+    {
+        $author = $this->user();
+        $approver = $this->user();
+        $letter = $this->diffed($author, $approver);
+        $letter->versions = [...$letter->versions, ['user_id' => $author->id, 'at' => now()->toIso8601String(), 'spec' => $letter->spec]];
+        $letter->save();
+
+        $this->assertContains('add', array_column($this->viewerOf($approver, $letter)['diff']['segments'], 'kind'));
+    }
+
+    public function test_a_colleagues_template_is_copied_on_click_instead_of_opened(): void
+    {
+        $owner = $this->user();
+        $colleague = $this->user();
+        $department = $this->profile($owner);
+        Profile::factory()->create(['user_id' => $colleague->id, 'department_id' => $department, 'position' => 'employee']);
+        $shared = $this->letter($owner, ['is_template' => true, 'meta' => ['template_scope' => 'department', 'department' => $department]]);
+
+        Livewire::actingAs($colleague)->test(Main::class)->call('switchTab', 'templates')
+            ->assertSeeHtml("wire:click=\"useTemplate({$shared->id})\"");
+    }
+
+    public function test_the_all_templates_window_lists_every_template(): void
+    {
+        $author = $this->user();
+        foreach (range(1, 7) as $i) {
+            $this->letter($author, ['is_template' => true]);
+        }
+
+        $html = Livewire::actingAs($author)->test(Main::class)->html();
+
+        $this->assertSame(7, preg_match_all('/wire:key="correspondence-template-\d+"/', $html));
+    }
+
+    public function test_table_filters_use_the_shared_tab_selector(): void
+    {
+        $author = $this->user();
+        $this->letter($author);
+
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs($author)->test(Main::class)
+            ->call('toggleView', 'table')
+            ->assertSeeHtml('data-tab-pill="filter-draft"');
+    }
+
+    public function test_officer_help_does_not_promise_printing(): void
+    {
+        $this->assertStringNotContainsString('مسئول دبیرخانه نامه را چاپ', __('resources/correspondence/strings.legend.sign.wet_text'));
+    }
+
+    public function test_suggest_people_button_is_hidden_when_it_can_suggest_nobody(): void
+    {
+        $author = $this->user();
+
+        Livewire::actingAs($author)->test(Workspace::class)->assertDontSeeHtml('wire:click="applySuggestions"');
+    }
+
+    public function test_a_guest_cannot_be_signed_for(): void
+    {
+        $author = $this->user();
+        $approver = $this->withCode($this->user());
+        $proxy = $this->user();
+        $letter = $this->letter($author, [
+            'route_mode' => Correspondence::ROUTE_PARALLEL,
+            'parties' => [$this->party($approver), $this->party($proxy, LetterForm::ROLE_FYI)],
+        ]);
+        $this->act($author, $letter, 'share');
+        $approver->update(['type' => 'guest']);
+
+        $this->expectValidation(fn () => $this->act($proxy, $letter, 'approve', ['target_id' => $approver->id, 'code' => 'secret-123']), 'signCode');
+    }
+
+    public function test_refresh_keeps_the_letter_in_the_address_over_the_notification_one(): void
+    {
+        $author = $this->user();
+        $first = $this->letter($author);
+        $second = $this->letter($author);
+        $this->actingAs($author);
+        request()->merge(['open' => $first->id, 'r' => $second->id]);
+
+        $component = new Main();
+        $component->placeholder();
+
+        $this->assertNull($component->letterId);
+    }
+
+    public function test_total_letter_count_is_cached(): void
+    {
+        $author = $this->user();
+        $this->letter($author);
+
+        Livewire::actingAs($author)->test(Main::class)->instance()->totalLetters;
+
+        $this->assertTrue(Cache::has(ModelCacheVersion::key(Correspondence::class, "total:{$author->id}")));
     }
 
     public function test_share_requires_an_approver_and_blocks_unfilled_placeholders(): void

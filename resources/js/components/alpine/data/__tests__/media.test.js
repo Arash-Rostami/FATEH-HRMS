@@ -8,7 +8,7 @@ vi.mock('../../mixins/player.js', async importOriginal => {
         default: () => mixin.real ? actual.default() : ({
             library: { items: [], progress: {}, notes: {} },
             cur: { sid: null, idx: 0 }, t: 0, playing: false,
-            loadLibrary: vi.fn(), selectItem: vi.fn(), playEpisode: vi.fn(),
+            loadLibrary: vi.fn(), playEpisode: vi.fn(),
             toggle: vi.fn(), seek: vi.fn(), destroyPlayer: vi.fn(), toast: vi.fn(),
             _k: key => key,
             faTime: value => String(value),
@@ -67,6 +67,20 @@ describe('media library', () => {
         expect(root.visibleItems.map(row => row.id)).toEqual([2, 1]);
     });
 
+    it('retries a failed transcript when its tab is clicked again', () => {
+        const root = component([item(1, { episodes: [episode(1, { transcript_url: '/t.vtt' })] })]);
+        root.$refs = { mediaTracks: document.createElement('div') };
+        root._track = vi.fn(() => Object.assign(document.createElement('track'), { track: {} }));
+        root.showTranscript();
+        root.$refs.mediaTracks.querySelector('track').dispatchEvent(new Event('error'));
+        expect(root.tracksError).not.toBe('');
+
+        root.showTranscript();
+        expect(root._track).toHaveBeenCalledTimes(2);
+        expect(root.tracksError).toBe('');
+        root.clearTracks();
+    });
+
     it('opens on the master list without auto-selecting an item', () => {
         const root = component([item(1), item(2)], media, '', false);
         expect(root.selectedId).toBeNull();
@@ -77,7 +91,6 @@ describe('media library', () => {
         const root = component([item(1), item(2)]);
         root.choose(2);
         expect(root.selectedId).toBe(2);
-        expect(root.selectItem).not.toHaveBeenCalled();
         expect(root.$wire.$refresh).not.toHaveBeenCalled();
     });
 

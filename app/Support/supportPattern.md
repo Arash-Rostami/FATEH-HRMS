@@ -64,7 +64,7 @@ Cycle lock (`Task::isCycleLocked()`): the CURRENT step task of an ACTIVE cycle c
 
 ## 3h. `TasksheetAccessPolicy` (final, all static; 2026-12-15)
 
-`seesInactive(?User)` (admin or developer: may open an inactive subject, so `Main::mount()` 404s every other viewer for an inactive subject) and `canView(User $subject, ?User $viewer)` (self, then admin/developer, then the subject's managers from `TasksheetShareService::managersFor`; a null viewer is denied). Called by `Main::mount()` (403, skipped for the signed read-only share link) and re-checked inside `ExportTasksheetAction::execute()` whenever a viewer is passed (`Main` always passes `auth()->user()`; the null-viewer call is the internal/test path).
+`seesInactive(?User)` (admin or developer: may open an inactive subject, so `Main::mount()` 404s every other viewer for a subject that is not `visibleOnBoard()`, their own sheet excepted) and `canView(User $subject, ?User $viewer)` (self, then admin/developer, then the subject's managers from `TasksheetShareService::managersFor`; a null viewer is denied). Called by `Main::mount()` (403, skipped for the signed read-only share link) and re-checked inside `ExportTasksheetAction::execute()` whenever a viewer is passed (`Main` always passes `auth()->user()`; the null-viewer call is the internal/test path).
 
 ## 5. `FileNamer` (2026-10-14) — the one upload-naming standard
 

@@ -27,6 +27,18 @@ class FeedExporter extends Exporter
             ExportColumn::make('content')
                 ->label(__('resources/feed/strings.fields.content'))
                 ->state(fn($record) => strip_tags($record->content ?? '')),
+            ExportColumn::make('poll_results')
+                ->label(__('resources/feed/strings.fields.poll_option'))
+                ->state(function (Feed $record): string {
+                    $counts = $record->pollResults()['counts'];
+                    $lines = [];
+
+                    foreach ($record->pollChoices() as $index => $choice) {
+                        $lines[] = $choice . ': ' . ($counts[$index] ?? 0);
+                    }
+
+                    return implode('، ', $lines);
+                }),
             self::activeExportColumn(),
             self::audienceExportColumn(),
             ExportColumn::make('comments_count')
@@ -37,6 +49,28 @@ class FeedExporter extends Exporter
                 ->state(fn($record) => isset($record->reactions_count) ? $record->reactions_count : $record->reactions()->count()),
             ExportColumn::make('created_at')->label(__('resources/feed/strings.fields.created_at'))
                 ->formatStateUsing(fn($state) => toJalaliSmart($state)),
+            ...(tenantOff('feed:lottery') ? [] : self::lotteryColumns()),
+        ];
+    }
+
+    private static function lotteryColumns(): array
+    {
+        return [
+            ExportColumn::make('lottery_closes_at')
+                ->label(__('resources/feed/strings.lottery.closes_at'))
+                ->state(fn (Feed $record): ?string => ($at = $record->lotterySettings()['closes_at'] ?? null) ? toJalali($at, 'Y/m/d H:i') : null),
+            ExportColumn::make('lottery_prize')
+                ->label(__('resources/feed/strings.lottery.prize'))
+                ->state(fn (Feed $record): ?string => $record->lotterySettings()['prize'] ?? null),
+            ExportColumn::make('lottery_winner_count')
+                ->label(__('resources/feed/strings.lottery.winner_count'))
+                ->state(fn (Feed $record): ?int => $record->lotterySettings() ? count($record->presentWinnerIds()) : null),
+            ExportColumn::make('lottery_winners')
+                ->label(__('resources/feed/strings.lottery.winners'))
+                ->state(fn (Feed $record): string => implode('، ', array_map(
+                    static fn (array $winner): string => $winner['name'] . (empty($winner['absent_at']) ? '' : ' ' . __('resources/feed/strings.lottery.absent')),
+                    $record->lotterySettings()['winners'] ?? [],
+                ))),
         ];
     }
 
@@ -49,6 +83,6 @@ class FeedExporter extends Exporter
 
     public static function modifyQuery(Builder $query): Builder
     {
-        return $query->with(['user'])->withCount(['comments', 'reactions']);
+        return $query->with(['user', 'polls'])->withCount(['comments', 'reactions']);
     }
 }

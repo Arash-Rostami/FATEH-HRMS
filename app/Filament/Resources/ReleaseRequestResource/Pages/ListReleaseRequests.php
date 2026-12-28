@@ -79,7 +79,6 @@ class ListReleaseRequests extends ListRecords
                 ->icon('heroicon-o-sparkles')
                 ->color('primary')
                 ->visible(fn() => $this->getResource()::canCreate())
-                ->authorize('create', ReleaseRequest::class)
                 ->modalHeading(__('resources/release_request/strings.action.submit_heading'))
                 ->modalDescription(__('resources/release_request/strings.action.submit_description'))
                 ->modalSubmitActionLabel(__('resources/release_request/strings.action.submit'))

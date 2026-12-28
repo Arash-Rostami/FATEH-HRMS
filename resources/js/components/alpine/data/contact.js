@@ -326,7 +326,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
 
         selectContact(id) {
             if (!id) return;
-            if (id === this.$wire.activeUserId && this.$wire.mobileShowChat) return;
+            if (id === this.$wire.activeUserId && this.$wire.mobileShowChat && !this._switching) return;
             if (id !== this.$wire.activeUserId && this.holdDraft(id, ta())) return;
             const seq = ++selectSeq;
             this._queuedSend = null;

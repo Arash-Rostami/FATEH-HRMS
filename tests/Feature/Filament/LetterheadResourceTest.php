@@ -129,6 +129,12 @@ class LetterheadResourceTest extends TestCase
         return Livewire::actingAs($this->developer())->test(CreateLetterhead::class)->fillForm($data)->call('create');
     }
 
+    public function test_create_page_refuses_an_overlong_sender_block_entry(): void
+    {
+        $this->create($this->valid(['sender_block' => ['phone' => str_repeat('1', 121)]]))->assertHasFormErrors(['sender_block']);
+        $this->create($this->valid(['sender_block' => [['key' => 'phone', 'value' => str_repeat('1', 121)]]]))->assertHasFormErrors(['sender_block']);
+    }
+
     public function test_create_page_stores_the_numbering_pattern_prefix_and_start_number(): void
     {
         $this->create($this->valid(['start_at' => 25]))->assertHasNoFormErrors();

@@ -11,6 +11,7 @@ use App\Services\Menu\StateService;
 use App\Support\LaunchpadAccessPolicy;
 use App\Traits\CleansAttachedFiles;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -78,7 +79,7 @@ class CreateLaunchpadAction
             [$row, $oldDirectory, $replaced] = DB::transaction(function () use ($form, $user, $title, $dept, $replace, $kind, $folder, $settings, $source, $items, $base) {
                 Department::query()->whereKey($dept)->lockForUpdate()->first(['code']);
 
-                $existing = Launchpad::query()->where('department_id', $dept)->where('title', $title)->lockForUpdate()->first(['id', 'user_id', 'department_id', 'title', 'folder', 'refresh_due_at', 'active', 'audience', 'accessible_from', 'accessible_to', 'expire_at']);
+                $existing = Launchpad::query()->where('department_id', $dept)->where('title', $title)->lockForUpdate()->first(['id', 'user_id', 'department_id', 'title', 'folder', 'refresh_due_at', 'active', 'audience', 'accessible_from', 'accessible_to', 'expire_at', 'settings']);
 
                 if ($existing !== null) {
                     if (!$replace || !LaunchpadAccessPolicy::canManage($existing, $user)) {
@@ -93,9 +94,8 @@ class CreateLaunchpadAction
                         'kind' => $kind,
                         'folder' => $folder,
                         'description' => filled($form->description) ? $form->description : null,
-                        'settings' => $settings,
+                        'settings' => $existing->isPublic() ? [...$settings, 'public' => true] : Arr::except($settings, 'public'),
                         'seen_by' => [],
-                        ...($form->public ? ['audience' => []] : []),
                         ...match (true) {
                             $kind === 'link' => ['source' => null, 'refresh_due_at' => null],
                             $source !== null => ['source' => $source, 'refresh_due_at' => now()],

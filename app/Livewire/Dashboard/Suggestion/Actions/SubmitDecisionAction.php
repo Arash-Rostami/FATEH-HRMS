@@ -21,10 +21,11 @@ class SubmitDecisionAction
 
         $form->validate();
 
-        $rankedByDept = User::highestRankingInDepartments($form->referralDepts);
+        $rankedByDept = User::highestRankingInDepartments($form->referralDepts)
+            ->reject(fn (User $user) => $user->isTopExecutive());
         if ($form->decision === 'accepted' && array_diff($form->referralDepts, $rankedByDept->keys()->all())) {
             throw ValidationException::withMessages([
-                'decisionForm.referralDepts' => 'یک یا چند واحد انتخاب‌شده سرپرست فعال ندارند. برای ارجاع، فقط واحدهای دارای سرپرست فعال را انتخاب کنید.',
+                'decisionForm.referralDepts' => 'به یک یا چند واحد انتخاب‌شده نمی‌توان کار ارجاع داد. فقط واحدی را انتخاب کنید که سرپرست فعال دارد و سرپرست آن مدیرعامل یا رئیس هیئت‌مدیره نیست.',
             ]);
         }
 

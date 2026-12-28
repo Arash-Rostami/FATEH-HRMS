@@ -13,6 +13,7 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Isolate;
 use Livewire\Attributes\Lazy;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 use Livewire\Component;
 
 #[Isolate]
@@ -34,6 +35,7 @@ class Reports extends Component
 
     private ?Collection $reportsPage = null;
 
+    #[Renderless]
     public function download(int $id)
     {
         $report = $this->visibleReportsQuery()->whereKey($id)->first();
@@ -61,6 +63,7 @@ class Reports extends Component
         $this->dispatch('toast', message: 'فایل گزارش پیدا نشد.', type: 'error');
     }
 
+    #[Renderless]
     public function reportDescription(int $id): string
     {
         return (string) $this->visibleReportsQuery()->whereKey($id)->value('description');
@@ -118,12 +121,18 @@ class Reports extends Component
 
     private function loadReportsPage(): Collection
     {
-        return $this->reportsPage ??= $this->scopedReportsQuery()
-            ->with(['department', 'user'])
+        if ($this->reportsPage) {
+            return $this->reportsPage;
+        }
+
+        $departments = Department::getCachedModels();
+
+        return $this->reportsPage = $this->scopedReportsQuery()
             ->orderByDesc('pinned')
             ->latest()
             ->take($this->perPage + 1)
-            ->get();
+            ->get()
+            ->each(fn (Report $report) => $report->setRelation('department', $departments->get($report->department_id)));
     }
 
     protected function scopedReportsQuery()
@@ -141,15 +150,22 @@ class Reports extends Component
     }
 
     #[Computed]
+    public function departmentCounts()
+    {
+        return $this->visibleReportsQuery()->toBase()->selectRaw('department_id, count(*) as total')->groupBy('department_id')->get();
+    }
+
+    #[Computed]
     public function departments()
     {
-        $codes = $this->visibleReportsQuery()->whereNotNull('department_id')->distinct()->pluck('department_id');
+        $codes = $this->departmentCounts->pluck('department_id');
 
         return Department::getCachedModels()
             ->filter(fn ($model, $code) => $codes->contains($code))
             ->values();
     }
 
+    #[Renderless]
     public function toggleView($view)
     {
         if (in_array($view, ['card', 'list'])) {
@@ -161,6 +177,6 @@ class Reports extends Component
     #[Computed]
     public function totalReports()
     {
-        return $this->visibleReportsQuery()->count();
+        return (int) $this->departmentCounts->sum('total');
     }
 }

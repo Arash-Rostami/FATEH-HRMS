@@ -1,6 +1,5 @@
 import { describe, expect, test, vi, beforeEach } from 'vitest'
 import report from '../report.js'
-import { installWireProbe } from '../../mixins/__tests__/_wireMock.js'
 
 const RECENT_KEY = 'recent:reports:'
 
@@ -193,31 +192,6 @@ describe('report.destroy', () => {
     })
 })
 
-describe('report.loadMore', () => {
-    test('is a re-entrancy guard: a second call while already loading is a no-op', async () => {
-        const c = report()
-        c.loading = true
-        c.$wire = { loadMore: vi.fn(() => Promise.resolve()) }
-        await c.loadMore()
-        expect(c.$wire.loadMore).not.toHaveBeenCalled()
-    })
-
-    test('captures $wire before the await and does not re-read it afterwards', async () => {
-        const c = report()
-        const wire = installWireProbe(c, { loadMore: vi.fn(() => Promise.resolve()) }, 1)
-        await c.loadMore()
-        expect(wire.loadMore).toHaveBeenCalled()
-        expect(c.loading).toBe(false)
-    })
-
-    test('a rejected $wire.loadMore() is swallowed and loading still resets to false', async () => {
-        const c = report()
-        c.$wire = { loadMore: vi.fn(() => Promise.reject(new Error('fail'))) }
-        await c.loadMore()
-        expect(c.loading).toBe(false)
-    })
-})
-
 describe('report.updateActiveItem', () => {
     function rect(right) {
         return { top: 0, right, width: 0, height: 0, left: 0, bottom: 0 }
@@ -336,24 +310,16 @@ describe('report.setupFilterCompact — scroll-driven compact toggling', () => {
     })
 })
 
-describe('report.setupScrollListener', () => {
-    test('wires a rAF-throttled scroll handler on $refs.timeline that calls updateActiveItem', async () => {
+describe('report.onTimelineScroll', () => {
+    test('coalesces scroll events into one updateActiveItem call per frame', async () => {
         global.requestAnimationFrame = (cb) => setTimeout(cb, 0)
         const c = report()
-        const container = document.createElement('div')
-        c.$refs = { timeline: container }
         c.updateActiveItem = vi.fn()
 
-        c.setupScrollListener()
-        container.dispatchEvent(new Event('scroll'))
+        c.onTimelineScroll()
+        c.onTimelineScroll()
         await new Promise((resolve) => setTimeout(resolve, 0))
 
-        expect(c.updateActiveItem).toHaveBeenCalled()
-    })
-
-    test('is a no-op when $refs.timeline is missing', () => {
-        const c = report()
-        c.$refs = {}
-        expect(() => c.setupScrollListener()).not.toThrow()
+        expect(c.updateActiveItem).toHaveBeenCalledTimes(1)
     })
 })

@@ -61,6 +61,7 @@ class MessageEnhancerTest extends TestCase
 
     public function test_it_returns_the_rewritten_text_and_charges_one_unit_to_the_module_counter(): void
     {
+        config(['ai.gateway.response_format' => 'strict']);
         Http::fake(['*' => Http::response($this->reply('سلام، امیدوارم حالتون خوب باشه'))]);
 
         $result = $this->enhance($this->channel);
@@ -80,6 +81,7 @@ class MessageEnhancerTest extends TestCase
 
     public function test_the_contact_descriptor_uses_its_own_counter_and_config(): void
     {
+        config(['ai.gateway.response_format' => 'strict']);
         Http::fake(['*' => Http::response($this->reply('ok'))]);
 
         $result = $this->enhance($this->contact);

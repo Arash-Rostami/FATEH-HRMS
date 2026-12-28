@@ -7,12 +7,25 @@ use App\Models\Launchpad;
 use App\Models\User;
 use App\Support\LaunchpadAccessPolicy;
 use App\Traits\Livewire\FormatsMeters;
+use Illuminate\Support\Collection;
 
 class LaunchpadPresenter
 {
     use FormatsMeters;
 
     private ?array $departments = null;
+
+    private ?Collection $active = null;
+
+    public function filterTabs(string $prop, string $setter, array $choices): array
+    {
+        return array_map(fn (string $key, string $label) => [
+            'id' => "$prop-$key",
+            'label' => $label,
+            'alpine' => "\$wire.$setter('$key')",
+            'activeExpr' => "\$wire.$prop === '$key'",
+        ], array_keys($choices), $choices);
+    }
 
     public function listRow(Launchpad $row, User $user, array $sites = []): array
     {
@@ -26,7 +39,7 @@ class LaunchpadPresenter
             'title' => $row->title,
             'department' => $this->departments[$row->department_id] ?? $row->department_id,
             'owner' => $row->user?->name ?? '—',
-            'audience' => $row->isPublic() ? 'همهٔ کاربران' : convertToPersian((string) count(is_array($row->audience) ? $row->audience : [])),
+            'audience' => $row->isPublic() ? 'همهٔ کاربران' : convertToPersian((string) $row->audienceCount($this->active ??= User::getCachedActiveOptions())),
             'status' => $label,
             'description' => (string) $row->description,
             'access' => $row->accessible_from === null && $row->accessible_to === null ? '—' : $this->date($row->accessible_from) . ' تا ' . $this->date($row->accessible_to),
@@ -73,7 +86,7 @@ class LaunchpadPresenter
         $rows[] = ['آخرین تغییر', $this->date($row->updated_at)];
         $access = [
             ['وضعیت', $this->statusLabel($row, $row->status())],
-            ['مخاطبان', $row->isPublic() ? 'همهٔ کاربران' : convertToPersian((string) count(is_array($row->audience) ? $row->audience : [])) . ' نفر'],
+            ['مخاطبان', $row->isPublic() ? 'همهٔ کاربران' : convertToPersian((string) $row->audienceCount($this->active ??= User::getCachedActiveOptions())) . ' نفر'],
             ['شروع دسترسی', $this->date($row->accessible_from)],
             ['پایان دسترسی', $this->date($row->accessible_to)],
             ['آخرین روز نگهداری برنامه', $this->date($row->expire_at)],

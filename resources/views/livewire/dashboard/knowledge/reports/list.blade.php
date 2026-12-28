@@ -10,7 +10,7 @@
 
             <div
                 class="w-full md:w-32 h-56 md:h-24 rounded-xl overflow-hidden flex-shrink-0 relative md:ml-6 mb-4 md:mb-0">
-                <img src="{{ $report->thumbnail }}"
+                <img src="{{ $report->thumbnail }}" loading="lazy"
                      class="absolute inset-0 w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500">
                 <div
                     class="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors duration-300"></div>

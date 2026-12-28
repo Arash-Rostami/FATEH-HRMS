@@ -11,7 +11,7 @@ export default function tasksheet(readOnly = false) {
         init() {
             const remembered = this._loadState(RECIPIENT_KEY);
             if (!readOnly && Array.isArray(remembered) && remembered.length && !this.$wire.shareRecipientIds.length) {
-                this.$wire.set('shareRecipientIds', remembered);
+                this.$wire.set('shareRecipientIds', remembered, false);
             }
             window.addEventListener('afterprint', () => { this.printMode = false; });
         },

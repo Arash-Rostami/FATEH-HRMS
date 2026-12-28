@@ -13,11 +13,9 @@
             <p class="text-xs font-bold text-[var(--md-sys-color-on-surface-variant)]">شروع از الگو</p>
             <div class="flex flex-wrap gap-1.5">
                 @foreach($chips as $chip)
-                    <button type="button" wire:key="correspondence-chip-{{ $chip['id'] }}" wire:click="useTemplate({{ (int) $chip['id'] }})" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)]">
-                        <bdi>{{ $chip['name'] }}</bdi>
-                    </button>
+                    <x-ui.buttons.form type="button" variant="neutral" size="sm" wire:key="correspondence-chip-{{ $chip['id'] }}" class="max-w-full" loading="useTemplate({{ (int) $chip['id'] }})" wire:click="useTemplate({{ (int) $chip['id'] }})"><bdi class="truncate min-w-0">{{ $chip['name'] }}</bdi></x-ui.buttons.form>
                 @endforeach
-                <button type="button" wire:key="correspondence-templates-open" x-on:click="openModal('correspondence-templates')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-[var(--md-sys-color-primary)]">همه الگوها</button>
+                <x-ui.buttons.form type="button" variant="ghost" size="sm" wire:key="correspondence-templates-open" x-on:click="openModal('correspondence-templates')" class="!text-[var(--md-sys-color-primary)]">همه الگوها</x-ui.buttons.form>
             </div>
         </div>
     @endif
@@ -26,7 +24,7 @@
         <div class="flex flex-col gap-3">
             <x-ui.forms.input label="جست‌وجوی الگو" name="templateSearch" wire:model.live.debounce.500ms="templateSearch"/>
             @php
-                $found = $templateSearch !== '' ? $this->templates : ($listTab === 'templates' ? $rows : $chips);
+                $found = $chips === [] ? [] : $this->templates;
             @endphp
             @forelse($found as $item)
                 <div wire:key="correspondence-template-{{ $item['id'] }}" class="contents">
@@ -64,7 +62,7 @@
     </x-ui.modals.dialog>
 
     @forelse($rows as $row)
-        <button type="button" wire:key="correspondence-row-{{ $row['id'] }}" wire:click="open({{ (int) $row['id'] }})" class="group relative overflow-hidden w-full text-start rounded-xl shadow-sm px-3 py-2.5 flex flex-col gap-1 bg-[var(--md-sys-color-surface-container-highest)]">
+        <button type="button" wire:key="correspondence-row-{{ $row['id'] }}" wire:click="{{ $listTab === 'templates' && !$row['is_mine'] ? 'useTemplate' : 'open' }}({{ (int) $row['id'] }})" class="group relative overflow-hidden w-full text-start rounded-xl shadow-sm px-3 py-2.5 flex flex-col gap-1 bg-[var(--md-sys-color-surface-container-highest)]">
             <x-ui.card-bar :active="$letterId === $row['id']"/>
             <span class="flex items-center gap-2 min-w-0">
                 <span class="h-2.5 w-2.5 rounded-full shrink-0 {{ $row['dot'] }}"></span>

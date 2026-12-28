@@ -75,6 +75,13 @@ if (!function_exists('stripHtml')) {
     }
 }
 
+if (!function_exists('spreadsheetText')) {
+    function spreadsheetText(?string $text): string
+    {
+        return preg_replace('/^=/', "\u{200F}=", (string) $text);
+    }
+}
+
 if (!function_exists('superClean')) {
     function superClean(?string $text, int $limit = 100, bool $nl2br = false): string
     {
@@ -83,6 +90,7 @@ if (!function_exists('superClean')) {
         }
 
         $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = preg_replace('/<(br|\/p|\/div|\/li|\/h[1-6]|\/blockquote|\/tr|\/td|\/th)\b[^>]*>/i', '$0 ', $text);
         $text = strip_tags($text);
         $text = preg_replace($nl2br ? '/[ \t]+/u' : '/\s+/u', ' ', $text);
         $text = Str::limit(trim((string)$text), $limit);

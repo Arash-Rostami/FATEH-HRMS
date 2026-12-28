@@ -53,6 +53,7 @@ class FeedResource extends Resource
                 ->icon('heroicon-o-document-text')
                 ->schema([
                     FeedFormPresenter::content(),
+                    FeedFormPresenter::pollOptions(),
                 ])
                 ->columns(1),
 
@@ -65,9 +66,9 @@ class FeedResource extends Resource
                     self::departmentsSelect(),
                     FeedFormPresenter::divider(),
                     FeedFormPresenter::pollSettings(),
-                    FeedFormPresenter::pollOptions(),
-                    FeedFormPresenter::mediaImages(),
-                    FeedFormPresenter::mediaVideos(),
+                    FeedFormPresenter::lottery(),
+                    FeedFormPresenter::mediaImages()->columnSpan(1),
+                    FeedFormPresenter::mediaVideos()->columnSpan(1),
                 ])
                 ->columns(2),
         ]);
@@ -155,6 +156,7 @@ class FeedResource extends Resource
                     FeedInfolistPresenter::pollOptions(),
                     FeedInfolistPresenter::pollSettings(),
                     FeedInfolistPresenter::pollsTotal(),
+                    FeedInfolistPresenter::lotteryWinners(),
 
                     FeedInfolistPresenter::divider(),
                     FeedInfolistPresenter::mediaImages(),

@@ -56,7 +56,7 @@ class ModelHooksTest extends TestCase
             'App\\Models\\Correspondence' => ['HasDailyQuota', 'HasGenerationLifecycle', 'HasSharedRecipients', 'HasVersionHistory'],
             'App\\Models\\Letterhead' => ['HasActive', 'HasLetterheadNumbering'],
             'App\\Models\\Channel' => ['HasDailyQuota'],
-            'App\\Models\\Feed' => ['HasDailyQuota'],
+            'App\\Models\\Feed' => ['HasDailyQuota', 'HasLottery'],
         ];
 
         $relationTraits = [

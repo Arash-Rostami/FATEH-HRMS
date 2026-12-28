@@ -154,6 +154,17 @@ class EnergyTest extends TestCase
         $this->assertSame('پرسشنامهٔ بعدی در دسترس است', $presenter->cooldownHint($now->copy()->subDays(26)));
     }
 
+    public function test_chart_presenter_score_colours_match_the_stated_thresholds(): void
+    {
+        $presenter = new ChartPresenter();
+
+        $this->assertSame('--md-sys-color-secondary', $presenter->getScoreColorVar(8));
+        $this->assertSame('--md-sys-color-tertiary', $presenter->getScoreColorVar(9));
+        $this->assertSame('--md-sys-color-error', $presenter->getScoreColorVar(12));
+        $this->assertSame('--md-sys-color-tertiary', $presenter->getScoreColorVar(2, 4));
+        $this->assertSame('--md-sys-color-error', $presenter->getScoreColorVar(3, 4));
+    }
+
     public function test_chart_presenter_history_extremes_pick_highest_and_lowest_overall(): void
     {
         $extremes = (new ChartPresenter())->historyExtremes([['overall' => 5], ['overall' => 12], ['overall' => 2]]);
@@ -556,6 +567,18 @@ class EnergyTest extends TestCase
         }
     }
 
+    public function test_query_budget_per_energy_results_mount_stays_at_the_recorded_ceiling(): void
+    {
+        $head = User::factory()->create(['status' => 'active']);
+        Profile::factory()->create(['user_id' => $head->id, 'department_id' => 'MK', 'position' => 'manager']);
+        EnergyModel::factory()->forUser($head)->create(['overall_score' => 8]);
+
+        $this->assertQueryBudget(
+            ['mount' => 8],
+            ['mount' => fn () => Livewire::actingAs($head->fresh())->test(Chart::class)],
+        );
+    }
+
     public function test_company_averages_excludes_guest_type_users(): void
     {
         $viewer = User::factory()->create(['status' => 'active']);
@@ -606,6 +629,22 @@ class EnergyTest extends TestCase
 
         $this->assertContains($manager->name, $names, 'a chairman must see a manager\'s energy results company-wide, outside their own department');
         $this->assertNotContains($employee->name, $names, 'a chairman only sees manager rank and above, not every employee');
+    }
+
+    public function test_people_of_equal_rank_in_one_department_do_not_see_each_others_scores(): void
+    {
+        Department::firstOrCreate(['code' => 'ZZ-PEER'], ['name' => 'ZZ-PEER', 'description' => '']);
+        [$viewer, $peer, $junior] = User::factory()->count(3)->create(['status' => 'active']);
+
+        foreach ([[$viewer, 'expert'], [$peer, 'expert'], [$junior, 'employee']] as [$member, $position]) {
+            Profile::factory()->create(['user_id' => $member->id, 'department_id' => 'ZZ-PEER', 'position' => $position]);
+            EnergyModel::factory()->forUser($member)->create(['overall_score' => 5]);
+        }
+
+        $names = collect(Livewire::actingAs($viewer)->test(Chart::class)->instance()->teamMembersData)->pluck('name');
+
+        $this->assertContains($junior->name, $names);
+        $this->assertNotContains($peer->name, $names);
     }
 
     public function test_cooldown_days_counts_remaining_days_until_survey_reopens(): void

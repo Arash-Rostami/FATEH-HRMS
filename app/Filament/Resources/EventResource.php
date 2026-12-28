@@ -8,6 +8,7 @@ use App\Traits\Filament\AuthorizesByPermission;
 use App\Filament\Resources\EventResource\Pages\{CreateEvent, EditEvent, ListEvents};
 use App\Filament\Resources\EventResource\Schemas\{EventFormPresenter, EventInfolistPresenter, EventTablePresenter};
 use App\Models\Event;
+use App\Models\Feed;
 use App\Traits\Filament\{FilamentActions, FilamentAdminGuide};
 use BackedEnum;
 use Filament\Actions\Action;
@@ -15,7 +16,6 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Enums\RecordActionsPosition;
 use Filament\Tables\Table;
@@ -83,7 +83,6 @@ class EventResource extends Resource
                             Section::make(__('resources/event/strings.form.section_countdown'))
                                 ->icon('heroicon-o-clock')
                                 ->description(__('resources/event/strings.form.section_countdown_description'))
-                                ->visible(fn (Get $get) => ! (bool) $get('private'))
                                 ->schema([
                                     Grid::make(2)->schema([
                                         EventFormPresenter::countdownEnabled(),
@@ -99,7 +98,9 @@ class EventResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with('user');
+        return parent::getEloquentQuery()->with('user')->where(fn (Builder $query) => $query
+            ->whereNull('description')
+            ->orWhere('description', 'not like', Feed::LOTTERY_EVENT_PREFIX . '%'));
     }
 
     public static function getGlobalSearchResultActions(Model $record): array

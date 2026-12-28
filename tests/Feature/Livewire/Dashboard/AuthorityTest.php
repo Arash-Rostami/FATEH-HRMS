@@ -57,6 +57,49 @@ class AuthorityTest extends TestCase
         return Department::firstOrCreate(['code' => $code], ['name' => $code, 'description' => $code]);
     }
 
+    public function test_query_budget_per_step_stays_at_the_recorded_ceiling(): void
+    {
+        $this->dept('AUQ');
+        $user = User::factory()->create(['status' => 'active']);
+        Profile::factory()->create(['user_id' => $user->id, 'department_id' => 'AUQ']);
+        Authority::factory()->count(10)->create(['department_id' => 'AUQ', 'user_id' => $user->id]);
+        $component = null;
+
+        $this->assertQueryBudget(['mount' => 9, 'search' => 4], [
+            'mount' => function () use ($user, &$component) {
+                $component = Livewire::actingAs($user)->test(Main::class);
+            },
+            'search' => function () use (&$component) {
+                $component->set('search', 'a');
+            },
+        ]);
+    }
+
+    public function test_a_departed_responsible_person_is_not_named(): void
+    {
+        $this->dept('AUG');
+        $viewer = User::factory()->create(['status' => 'active']);
+        Profile::factory()->create(['user_id' => $viewer->id, 'department_id' => 'AUG']);
+        $gone = User::factory()->create(['status' => 'active', 'name' => 'زتست رفته']);
+        Profile::factory()->create(['user_id' => $gone->id, 'department_id' => 'AUG', 'employment_status' => 'terminated']);
+        Authority::factory()->create(['department_id' => 'AUG', 'user_id' => $gone->id, 'sub_duty' => false]);
+
+        Livewire::actingAs($viewer)->test(Main::class)
+            ->assertSee('بدون مسئول')
+            ->assertDontSee($gone->name);
+    }
+
+    public function test_renaming_a_department_refreshes_the_cached_list(): void
+    {
+        $department = $this->dept('AUN');
+        Authority::factory()->create(['department_id' => 'AUN']);
+        Authority::cachedDepartments();
+
+        $department->update(['name' => 'زتست نام تازه']);
+
+        $this->assertSame('زتست نام تازه', Authority::cachedDepartments()->firstWhere('code', 'AUN')->name);
+    }
+
     public function test_authority_render_and_filter()
     {
         Department::firstOrCreate(['code' => 'IT'], ['name' => 'IT']);

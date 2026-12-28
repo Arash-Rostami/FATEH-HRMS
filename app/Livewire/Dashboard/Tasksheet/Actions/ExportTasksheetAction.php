@@ -108,7 +108,7 @@ class ExportTasksheetAction
                 ? convertToPersian($row['comments_count'] ?? 0) . ' نظر'
                 : convertToPersian(number_format($row['cycle_time_days'], 1)) . ' روز';
 
-            $writer->addRow(Row::fromValues([$label, $row['title'] ?? '', $extra]));
+            $writer->addRow(Row::fromValues([$label, spreadsheetText($row['title'] ?? ''), $extra]));
         }
 
         $writer->addRow(Row::fromValues(['']));
@@ -137,7 +137,7 @@ class ExportTasksheetAction
 
         foreach ($projects as $project) {
             $writer->addRow(Row::fromValues([
-                $project['project_name'] ?? 'بدون نام',
+                spreadsheetText($project['project_name'] ?? 'بدون نام'),
                 self::ROLE_LABELS[$project['role']] ?? $project['role'],
                 $project['completed'],
                 $project['on_time_percent'] !== null ? convertToPersian($project['on_time_percent']) . '٪' : '—',
@@ -178,7 +178,7 @@ class ExportTasksheetAction
                 continue;
             }
 
-            $writer->addRow(Row::fromValues([$group['name']], $boldStyle));
+            $writer->addRow(Row::fromValues([spreadsheetText($group['name'])], $boldStyle));
             $writer->addRow(Row::fromValues([
                 'شناسه', 'عنوان', 'اولویت', 'وضعیت', 'مهلت', 'تاریخ انجام', 'از ساخت تا انجام (روز)', 'به‌موقع',
             ], $boldStyle));
@@ -186,7 +186,7 @@ class ExportTasksheetAction
             foreach ($group['tasks'] as $row) {
                 $writer->addRow(Row::fromValues([
                     $row['task_id'],
-                    ($row['title'] ?? '') . (!empty($row['trashed']) ? ' (حذف‌شده)' : ''),
+                    spreadsheetText($row['title'] ?? '') . (!empty($row['trashed']) ? ' (حذف‌شده)' : ''),
                     TaskPriority::tryFrom((string) $row['priority'])?->getLabel() ?? '—',
                     TaskStatus::tryFrom((string) $row['status'])?->getLabel() ?? ($row['status'] ?? '—'),
                     $row['deadline'] ? toJalali($row['deadline'], 'Y/m/d') : '—',

@@ -40,9 +40,8 @@ class Main extends Component
 
     public function loadMore(): void
     {
-        if ($this->hasMoreAds) {
+        if (! $this->open) {
             $this->page++;
-            unset($this->adsPage, $this->ads, $this->hasMoreAds);
         }
     }
 

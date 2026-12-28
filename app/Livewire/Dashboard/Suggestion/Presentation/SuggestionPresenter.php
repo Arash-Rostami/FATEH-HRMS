@@ -204,14 +204,17 @@ class SuggestionPresenter
     {
         $deps = $suggestion->departments ?? [];
         $count = count($deps);
-        $models = Department::getCachedModels();
         $glue = ' ⭑ ';
 
-        $labelize = fn(array $codes, callable $pick) => collect($codes)
-            ->map(fn($code) => $models->get($code))
-            ->filter()
-            ->map($pick)
-            ->implode($glue);
+        $labelize = function (array $codes, callable $pick) use ($glue) {
+            $models = Department::getCachedModels();
+
+            return collect($codes)
+                ->map(fn($code) => $models->get($code))
+                ->filter()
+                ->map($pick)
+                ->implode($glue);
+        };
 
         return match ($item) {
             'truncated_deps' => $count ? $labelize(array_slice($deps, 0, 2), fn($d) => $d->displayLabel()) : '—',

@@ -126,11 +126,11 @@
                         @php($td = 'border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-4 align-top')
                         <tr wire:key="release-request-{{ $item->id }}" class="group transition-colors duration-200 hover:bg-[var(--md-sys-color-surface-container-low)]">
                             <td data-col="type" class="{{ $td }} hidden sm:table-cell whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold"
+                                <x-ui.badge compact variant="bare" class="gap-1 !font-bold"
                                       style="background: color-mix(in srgb, {{ $type['color'] }} 15%, transparent); color: {{ $type['color'] }};">
                                     <span class="material-symbols-rounded text-xs">{{ $type['icon'] }}</span>
                                     {{ $type['label'] }}
-                                </span>
+                                </x-ui.badge>
                             </td>
 
                             <td class="{{ $td }} text-start min-w-[200px] max-w-[280px]">
@@ -152,11 +152,11 @@
                             </td>
 
                             <td data-col="status" class="{{ $td }} text-center whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold"
+                                <x-ui.badge compact variant="bare" class="gap-1 !font-bold"
                                       style="background: color-mix(in srgb, {{ $stat['color'] }} 15%, transparent); color: {{ $stat['color'] }};">
                                     <span class="material-symbols-rounded text-xs">{{ $stat['icon'] }}</span>
                                     {{ $stat['label'] }}
-                                </span>
+                                </x-ui.badge>
                             </td>
 
                             <td data-col="date" class="{{ $td }} hidden md:table-cell whitespace-nowrap text-right text-[13px] text-[var(--md-sys-color-on-surface-variant)]" dir="ltr">

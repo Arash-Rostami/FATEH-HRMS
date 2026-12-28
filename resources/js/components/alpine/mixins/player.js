@@ -386,11 +386,6 @@ export default function playerMixin() {
             return stop > back ? stop - back : stop;
         },
 
-        selectItem(id) {
-            if (!id || this.cur.sid === id) return;
-            this.cur = { sid: id, idx: 0 };
-        },
-
         playEpisode(sid, idx) {
             const item = this.item(sid);
             const ep = this.episode(sid, idx);
@@ -570,7 +565,7 @@ export default function playerMixin() {
             const ep = this.episode();
             if (!ep || (this.t <= 0 && !this._touched[ep.id])) return;
             const tolerance = this.sync.position_tolerance;
-            const cap =(ep.duration || this.duration || 0) + tolerance;
+            const cap = (ep.duration || this.duration || 0) + tolerance;
             const position = Math.max(0, Math.min(Math.floor(Math.max(this.t, this._storedPos(ep.id))), cap));
             const lastPosition = Math.max(0, Math.floor(this.t));
             const ack = this._synced[ep.id];

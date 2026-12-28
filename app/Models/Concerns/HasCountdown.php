@@ -8,36 +8,42 @@ use Throwable;
 
 trait HasCountdown
 {
-    public static function activeCountdownEvent(): array
+    public static function activeCountdownEvent(int $userId): array
     {
-        return Cache::remember('countdown:active', 60, function (): array {
-            $active = static::query()
-                ->where('private', false)
-                ->where('date', '>=', now())
-                ->where('countdown->enabled', true)
-                ->orderBy('date', 'asc')
-                ->first(['id', 'title', 'date', 'countdown']);
+        $upcoming = Cache::remember('countdown:upcoming', 60, fn (): array => static::query()
+            ->where('date', '>=', now())
+            ->where('countdown->enabled', true)
+            ->with('shares:id,event_id,user_id')
+            ->orderBy('date')
+            ->get(['id', 'user_id', 'private', 'title', 'date', 'countdown'])
+            ->map(static fn (self $event): array => [
+                'viewers' => $event->private ? array_map('intval', [$event->user_id, ...$event->shares->pluck('user_id')->all()]) : null,
+                'payload' => self::countdownPayload($event),
+            ])
+            ->all());
 
-            if (!$active) {
-                return [];
+        foreach ($upcoming as ['viewers' => $viewers, 'payload' => $payload]) {
+            if ($viewers === null || in_array($userId, $viewers, true)) {
+                return $payload;
             }
+        }
 
-            $mood = ($active->countdown['mood'] ?? 'happy') === 'mourning' ? 'mourning' : 'happy';
-            $confetti = (bool)($active->countdown['confetti'] ?? true);
-            $messages = array_values(array_filter(
-                $active->countdown['messages'] ?? [],
-                fn(mixed $m): bool => is_string($m) && trim($m) !== ''
-            ));
+        return [];
+    }
 
-            return [
-                'id' => $active->id,
-                'title' => $active->title,
-                'date_iso' => $active->date->toIso8601String(),
-                'mood' => $mood,
-                'confetti' => $confetti,
-                'messages' => $messages,
-            ];
-        });
+    private static function countdownPayload(self $event): array
+    {
+        return [
+            'id' => $event->id,
+            'title' => $event->title,
+            'date_iso' => $event->date->toIso8601String(),
+            'mood' => ($event->countdown['mood'] ?? 'happy') === 'mourning' ? 'mourning' : 'happy',
+            'confetti' => (bool) ($event->countdown['confetti'] ?? true),
+            'messages' => array_values(array_filter(
+                $event->countdown['messages'] ?? [],
+                static fn (mixed $m): bool => is_string($m) && trim($m) !== ''
+            )),
+        ];
     }
 
     public static function packCountdown(array $data): array
@@ -80,7 +86,7 @@ trait HasCountdown
     {
         $clearCache = fn() => DB::afterCommit(function (): void {
             try {
-                Cache::forget('countdown:active');
+                Cache::forget('countdown:upcoming');
             } catch (Throwable $e) {
                 report($e);
             }

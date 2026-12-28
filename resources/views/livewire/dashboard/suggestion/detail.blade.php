@@ -37,16 +37,13 @@
                         <x-ui.decor.status-pill title="{{ $stage['badge_icon'] }} {{ $stage['label'] }}" :color="$stage['color']"/>
 
                         @php($pr = $p->priorityConfig())
-                        <span
-                            title="اولویت"
-                            class="cursor-help px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap flex items-center gap-1
-                                   {{ 'bg-[var(--md-sys-color-' . $pr[0] . ')]' }}
-                                   {{ 'text-[var(--md-sys-color-' . $pr[1] . ')]' }}">
+                        <x-ui.badge variant="bare" title="اولویت"
+                                    class="cursor-help gap-1 !font-bold whitespace-nowrap {{ 'bg-[var(--md-sys-color-' . $pr[0] . ')] text-[var(--md-sys-color-' . $pr[1] . ')]' }}">
                             <span class="material-symbols-rounded !text-xs">
                                 {{ $pr[2] }}
                             </span>
                             {{ $pr[3] }}
-                        </span>
+                        </x-ui.badge>
 
                         @if($p->isSelfFill())
                             <x-ui.badge wire:key="suggestion-selffill-chip" compact variant="secondary" class="gap-1">
@@ -64,16 +61,9 @@
                             <img src="{{ $p->attachmentUrl() }}" alt="پیوست" loading="lazy" class="w-full h-full object-cover">
                         </a>
                     @else
-                        <a
-                            wire:key="suggestion-attachment-file-link"
-                            href="{{ $p->attachmentUrl() }}"
-                            target="_blank"
-                            class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition hover:brightness-95
-                                   bg-[var(--md-sys-color-primary-container)]
-                                   text-[var(--md-sys-color-on-primary-container)]">
-                            <span class="material-symbols-rounded text-sm">attach_file</span>
+                        <x-ui.buttons.form wire:key="suggestion-attachment-file-link" variant="tonal" icon="attach_file" :href="$p->attachmentUrl()" target="_blank" class="shrink-0 no-underline">
                             پیوست
-                        </a>
+                        </x-ui.buttons.form>
                     @endif
                 @endif
             </div>
@@ -107,9 +97,7 @@
                     <span class="material-symbols-rounded text-base text-[var(--md-sys-color-primary)]">description</span>
                     شرح
                 </p>
-                <p class="text-sm leading-relaxed text-justify whitespace-pre-wrap text-[var(--md-sys-color-on-surface-variant)] rich-colors">
-                    {!! $p->descriptionHtml() !!}
-                </p>
+                <div class="text-sm leading-relaxed text-justify whitespace-pre-wrap text-[var(--md-sys-color-on-surface-variant)] rich-colors">{!! $p->descriptionHtml() !!}</div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
@@ -174,15 +162,13 @@
                                     </x-ui.badge>
                                 @endif
                             </div>
-                            <span class="text-[10px] px-2 py-0.5 rounded-lg font-bold shrink-0 whitespace-nowrap {{ $item['badge_bg_class'] }} {{ $item['badge_text_class'] }}">
-                            {{ $item['feedback_label'] }}
-                        </span>
+                            <x-ui.badge variant="bare" compact class="!font-bold shrink-0 {{ $item['badge_bg_class'] }} {{ $item['badge_text_class'] }}">
+                                {{ $item['feedback_label'] }}
+                            </x-ui.badge>
                         </div>
 
                         @if($item['review']->comments)
-                            <p wire:key="suggestion-review-comments" class="text-xs leading-relaxed whitespace-pre-wrap text-[var(--md-sys-color-on-surface-variant)] px-1">
-                                {{ $item['is_system_generated'] ? 'این واحد در مهلت بررسی پاسخ نداد؛ سامانه «بدون نظر قطعی» ثبت کرد. این نظر به معنی موافقت نیست.' : $item['review']->comments }}
-                            </p>
+                            <p wire:key="suggestion-review-comments" class="text-xs leading-relaxed whitespace-pre-wrap text-[var(--md-sys-color-on-surface-variant)] px-1">{{ $item['is_system_generated'] ? 'این واحد در مهلت بررسی پاسخ نداد؛ سامانه «بدون نظر قطعی» ثبت کرد. این نظر به معنی موافقت نیست.' : $item['review']->comments }}</p>
                         @endif
 
                         @if($item['review']->actions)
@@ -193,18 +179,15 @@
                                     @if($item['review']->referral)
                                         <div wire:key="suggestion-review-referral" class="flex flex-wrap gap-1 mr-auto cursor-help" title="واحدهای مسئول اجرا">
                                             @foreach($item['referral_labels'] as $rl)
-                                                <span class="inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-lg whitespace-nowrap
-                                                         bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
-                                                      title="{{ $rl['tooltip'] }}">
-                                                {{ $rl['label'] }}
-                                            </span>
+                                                <x-ui.badge variant="bare" compact class="bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
+                                                            title="{{ $rl['tooltip'] }}">
+                                                    {{ $rl['label'] }}
+                                                </x-ui.badge>
                                             @endforeach
                                         </div>
                                     @endif
                                 </div>
-                                <p class="px-3 py-2.5 text-xs leading-6 whitespace-pre-wrap text-[var(--md-sys-color-on-primary-container)]/85">
-                                    {{ $item['review']->actions }}
-                                </p>
+                                <p class="px-3 py-2.5 text-xs leading-6 whitespace-pre-wrap text-[var(--md-sys-color-on-primary-container)]/85">{{ $item['review']->actions }}</p>
                             </div>
                         @endif
 
@@ -266,13 +249,12 @@
                                     </p>
                                 </div>
 
-                                <span
-                                    class="inline-flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded-lg font-semibold whitespace-nowrap {{ $item['badge_classes'] }}">
+                                <x-ui.badge variant="bare" compact class="gap-1.5 !font-semibold {{ $item['badge_classes'] }}">
                                     <span class="material-symbols-rounded text-[14px]">
                                         {{ $item['display_icon'] }}
                                     </span>
                                     {{ $item['badge_label'] }}
-                                </span>
+                                </x-ui.badge>
                             </div>
                         </div>
 
@@ -320,18 +302,18 @@
                                                 {{ $row['value'] }}
                                             </x-ui.badge>
                                         @else
-                                            <span wire:key="suggestion-info-bool-no" class="inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-medium whitespace-nowrap text-[var(--md-sys-color-on-surface-variant)]">
+                                            <x-ui.badge wire:key="suggestion-info-bool-no" variant="bare" compact class="gap-1.5 text-[var(--md-sys-color-on-surface-variant)]">
                                                 <span class="material-symbols-rounded text-[13px]">cancel</span>
                                                 {{ $row['value'] }}
-                                            </span>
+                                            </x-ui.badge>
                                         @endif
                                         @break
 
                                     @case('warning')
-                                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[10px] font-bold whitespace-nowrap bg-[var(--md-sys-color-warning-container)] text-[var(--md-sys-color-on-warning-container)]">
+                                        <x-ui.badge variant="bare" compact class="gap-1.5 !font-bold bg-[var(--md-sys-color-warning-container)] text-[var(--md-sys-color-on-warning-container)]">
                                             <span class="material-symbols-rounded text-[13px]">warning_amber</span>
                                             {{ str_replace('⚠', '', $row['value']) }}
-                                        </span>
+                                        </x-ui.badge>
                                         @break
 
                                     @case('zero')

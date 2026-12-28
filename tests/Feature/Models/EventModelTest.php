@@ -17,14 +17,14 @@ class EventModelTest extends TestCase
     {
         parent::setUp();
         $this->useMysql();
-        Cache::forget('countdown:active');
+        Cache::forget('countdown:upcoming');
         DB::beginTransaction();
     }
 
     protected function tearDown(): void
     {
         DB::rollBack();
-        Cache::forget('countdown:active');
+        Cache::forget('countdown:upcoming');
         parent::tearDown();
     }
 
@@ -375,13 +375,30 @@ class EventModelTest extends TestCase
             'private' => false,
             'countdown' => ['enabled' => true, 'mood' => 'happy', 'messages' => ['hello']],
         ]);
-        Cache::forget('countdown:active');
+        Cache::forget('countdown:upcoming');
 
-        $result = Event::activeCountdownEvent();
+        $result = Event::activeCountdownEvent($user->id);
 
         $this->assertSame($event->id, $result['id']);
         $this->assertSame($event->title, $result['title']);
         $this->assertArrayHasKey('date_iso', $result);
         $this->assertArrayHasKey('mood', $result);
+    }
+
+    public function test_a_private_events_countdown_reaches_only_its_owner_and_shared_users(): void
+    {
+        [$owner, $shared, $other] = User::factory()->count(3)->create(['status' => 'active'])->all();
+        $event = Event::factory()->create([
+            'user_id' => $owner->id,
+            'date' => now()->addMinutes(5),
+            'private' => true,
+            'countdown' => ['enabled' => true],
+        ]);
+        $event->shares()->create(['user_id' => $shared->id, 'shared_by' => $owner->id]);
+        Cache::forget('countdown:upcoming');
+
+        $this->assertSame($event->id, Event::activeCountdownEvent($owner->id)['id']);
+        $this->assertSame($event->id, Event::activeCountdownEvent($shared->id)['id']);
+        $this->assertNotSame($event->id, Event::activeCountdownEvent($other->id)['id'] ?? null);
     }
 }

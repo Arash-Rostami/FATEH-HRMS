@@ -8,6 +8,7 @@ use App\Models\EventShare;
 use App\Models\User;
 use App\Services\Cache\ModelCacheVersion;
 use App\Services\Menu\StateService;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class ShareEventAction
@@ -57,6 +58,7 @@ class ShareEventAction
         }
 
         ModelCacheVersion::bump(Event::class);
+        DB::afterCommit(static fn () => Cache::forget('countdown:upcoming'));
         StateService::refreshUsersOrFlush(array_unique([$sharerId, ...$toAdd, ...$toRemove]));
 
         dispatch(new ReconcileNudgeJob('shared-events:nudge', Event::class, $event->id))->afterCommit();

@@ -52,8 +52,8 @@
             <div
                 role="button" tabindex="0"
                 wire:click="selectSuggestion({{ $item->id }})"
-                x-on:keydown.enter.prevent="$wire.selectSuggestion({{ $item->id }})"
-                x-on:keydown.space.prevent="$wire.selectSuggestion({{ $item->id }})"
+                x-on:keydown.enter.self.prevent="$wire.selectSuggestion({{ $item->id }})"
+                x-on:keydown.space.self.prevent="$wire.selectSuggestion({{ $item->id }})"
                 class="relative overflow-hidden w-full text-start rounded-xl p-4 cursor-pointer bg-[var(--md-sys-color-surface-container-highest)]"
             >
                 <x-ui.card-bar :active="$selectedId === $item->id || $needsAction" :tone="$needsAction && $selectedId !== $item->id ? 'error' : 'primary'"/>
@@ -71,10 +71,10 @@
 
                     <div class="flex shrink-0 items-center gap-2">
                         @php([$prioBg, $prioOn, $prioIcon, $prioLabel] = $p->priorityConfig())
-                        <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold whitespace-nowrap flex items-center gap-1 bg-[var(--md-sys-color-{{ $prioBg }})] text-[var(--md-sys-color-{{ $prioOn }})]"
-                              title="اولویت: {{ $prioLabel }}">
+                        <x-ui.badge variant="bare" compact class="gap-1 !font-bold {{ 'bg-[var(--md-sys-color-' . $prioBg . ')] text-[var(--md-sys-color-' . $prioOn . ')]' }}"
+                                    title="اولویت: {{ $prioLabel }}">
                             <span class="material-symbols-rounded !text-[13px]">{{ $prioIcon }}</span>{{ $prioLabel }}
-                        </span>
+                        </x-ui.badge>
 
                         <x-ui.decor.status-pill :color="$stage['color']" :title="$stage['badge_icon'] . ' ' . $stage['label']"/>
                     </div>

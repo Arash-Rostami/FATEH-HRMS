@@ -65,6 +65,10 @@
         @include('livewire.dashboard.tab.feeds.legend')
     </x-ui.modals.dialog>
 
+    @if($presenter->hasRunnableLottery($this->feeds))
+        @include('livewire.dashboard.tab.feeds.draw')
+    @endif
+
     <div :class="{ 'hidden': maximizedFeed }" class="flex flex-col gap-6">
 
         @include('components.dashboard.header.focus-chip')

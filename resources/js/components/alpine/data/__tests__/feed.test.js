@@ -347,6 +347,47 @@ describe('feed.init', () => {
     })
 })
 
+describe('feed lottery draw', () => {
+    const people = (n) => Array.from({ length: n }, () => ({}))
+
+    test('closeDraw releases the busy state and refreshes the feed', () => {
+        const c = feed()
+        c.$wire = { $refresh: vi.fn() }
+        c.draw = { id: 1 }
+        c.drawBusy = true
+
+        c.closeDraw()
+
+        expect(c.drawBusy).toBe(false)
+        expect(c.draw).toBeNull()
+        expect(c.$wire.$refresh).toHaveBeenCalled()
+    })
+
+    test('balloons never exceed the pool or 24', () => {
+        const c = feed()
+
+        c.draw = { people: people(3) }
+        c.fillBalloons()
+        expect(c.balloons).toHaveLength(3)
+
+        c.balloons = []
+        c.draw = { people: people(100) }
+        c.fillBalloons()
+        expect(c.balloons).toHaveLength(24)
+    })
+
+    test('a second burst while one is in flight is ignored', () => {
+        const c = feed()
+        c.$wire = { burst: vi.fn(() => new Promise(() => {})) }
+        c.draw = { id: 1, winners: [], people: [] }
+
+        c.burst({ id: 0, popped: false })
+        c.burst({ id: 1, popped: false })
+
+        expect(c.$wire.burst).toHaveBeenCalledTimes(1)
+    })
+})
+
 describe('feed.destroy', () => {
     test('tears down listeners/timers/morph hook without throwing', () => {
         const c = feed()

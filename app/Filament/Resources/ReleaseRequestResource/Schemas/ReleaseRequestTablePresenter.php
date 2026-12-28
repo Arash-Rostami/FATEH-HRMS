@@ -15,6 +15,39 @@ use Illuminate\Database\Eloquent\Model;
 
 class ReleaseRequestTablePresenter
 {
+    public static function resolve(): Action
+    {
+        return Action::make('resolve')
+            ->tooltip(__('resources/release_request/strings.action.resolve'))
+            ->icon('heroicon-o-check-circle')
+            ->color('success')
+            ->iconButton()
+            ->visible(fn(ReleaseRequest $record) => $record->status !== ReleaseRequestStatus::Resolved->value
+                && ReleaseRequestResource::canEdit($record))
+            ->modalHeading(__('resources/release_request/strings.action.resolve_heading'))
+            ->fillForm(fn(ReleaseRequest $record) => ['response' => $record->status === ReleaseRequestStatus::Rejected->value ? null : $record->response])
+            ->schema([
+                Textarea::make('response')
+                    ->label(__('resources/release_request/strings.fields.response'))
+                    ->nullable()
+                    ->maxLength(1000)
+                    ->rows(3),
+            ])
+            ->action(function (ReleaseRequest $record, array $data): void {
+                abort_unless(ReleaseRequestResource::canEdit($record), 403);
+
+                $record->update([
+                    'status' => ReleaseRequestStatus::Resolved->value,
+                    'response' => $data['response'] ?? null,
+                ]);
+
+                Notification::make()
+                    ->title(__('resources/release_request/strings.notifications.resolved'))
+                    ->success()
+                    ->send();
+            });
+    }
+
     public static function reject(): Action
     {
         return Action::make('reject')

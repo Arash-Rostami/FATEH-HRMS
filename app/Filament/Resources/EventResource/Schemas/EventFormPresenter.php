@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\EventResource\Schemas;
 
 use App\Models\Event;
+use App\Models\Feed;
 use App\Services\PersianDateFieldService;
 use App\Traits\Filament\FilamentFormDivider;
 use Filament\Forms\Components\{Repeater, Select, Textarea, TextInput, TimePicker, Toggle};
@@ -40,6 +41,8 @@ class EventFormPresenter
             ->label(__('resources/event/strings.fields.description'))
             ->rows(5)
             ->maxLength(3000)
+            ->doesntStartWith(Feed::LOTTERY_EVENT_PREFIX)
+            ->validationMessages(['doesnt_start_with' => __('resources/event/strings.hints.reserved_prefix')])
             ->helperText(__('resources/event/strings.hints.description'))
             ->columnSpanFull();
     }

@@ -147,6 +147,26 @@ describe('voiceRecord', () => {
         for (const c of [typed, failed, moved, cutOff, replied, stopped, queued, dropped, lateText]) expect(c.sendMessage).not.toHaveBeenCalled()
     })
 
+    test('a channel recording sends to its own channel only', async () => {
+        const channel = () => {
+            const c = mixin()
+            const state = { activeChannelId: 1, composer: { body: '', attachments: [] } }
+            c.$wire = new Proxy(state, { get: (target, key) => key in target ? target[key] : () => {} })
+            return c
+        }
+        const stayed = channel()
+        await record(stayed)
+        upload('finish')
+
+        const left = channel()
+        await record(left)
+        left.$wire.activeChannelId = 2
+        upload('finish')
+
+        expect(stayed.sendMessage).toHaveBeenCalledTimes(1)
+        expect(left.sendMessage).not.toHaveBeenCalled()
+    })
+
     test('a removed composer releases the microphone and stages nothing', async () => {
         const c = mixin()
         await c.startRecording('x')

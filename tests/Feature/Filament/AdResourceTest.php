@@ -73,6 +73,19 @@ class AdResourceTest extends TestCase
             ->assertCanSeeTableRecords([$ad]);
     }
 
+    public function test_a_view_only_admin_cannot_switch_an_ad_on_from_the_list()
+    {
+        $viewer = User::factory()->create(['status' => 'active', 'role' => 'admin']);
+        Permission::create(['user_id' => $viewer->id, 'abilities' => [['module' => 'ad', 'actions' => ['view']]]]);
+        $ad = Ad::factory()->create(['active' => false]);
+
+        Livewire::actingAs($viewer)->test(ListAds::class)
+            ->assertSuccessful()
+            ->call('updateTableColumnState', 'active', (string) $ad->getKey(), true);
+
+        $this->assertFalse($ad->fresh()->active);
+    }
+
     public function test_create_ad_persists_position_gender_link_and_active()
     {
         $admin = $this->developer();
@@ -110,6 +123,18 @@ class AdResourceTest extends TestCase
             ])
             ->call('create')
             ->assertHasFormErrors(['link' => 'required']);
+    }
+
+    public function test_create_ad_requires_a_job_title()
+    {
+        Livewire::actingAs($this->developer())->test(CreateAd::class)
+            ->fillForm([
+                'position' => '',
+                'link' => 'https://example.com/jobs/dev',
+                'gender' => 'Female',
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['position' => 'required']);
     }
 
     public function test_create_ad_requires_gender()

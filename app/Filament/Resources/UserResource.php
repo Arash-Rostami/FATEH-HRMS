@@ -266,6 +266,7 @@ class UserResource extends Resource
                     ->icon('heroicon-o-arrow-top-right-on-square')
                     ->iconButton()
                     ->url(fn($record) => route('tasksheet', ['user' => $record->id]))
+                    ->visible(fn() => !tenantOff('tasksheet'))
                     ->openUrlInNewTab(),
                 UserTablePresenter::shareTasksheet(),
                 self::viewAction(),

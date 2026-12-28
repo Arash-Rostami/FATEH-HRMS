@@ -11,7 +11,6 @@ use App\Filament\Resources\ReleaseRequestResource;
 use App\Filament\Resources\ReleaseRequestResource\Pages\CreateReleaseRequest;
 use App\Filament\Resources\ReleaseRequestResource\Pages\EditReleaseRequest;
 use App\Filament\Resources\ReleaseRequestResource\Pages\ListReleaseRequests;
-use App\Filament\Resources\ReleaseRequestResource\Schemas\ReleaseRequestFormPresenter;
 use App\Traits\Filament\HandlesActionExceptions;
 use App\Traits\Filament\HandlesDroppedFiles;
 use App\Traits\Filament\HandlesSaveExceptions;
@@ -120,6 +119,51 @@ class ReleaseRequestResourceTest extends TestCase
             'status' => ReleaseRequestStatus::Open->value,
             'title' => 'New bug report title',
         ]);
+
+        $this->assertEmpty(ReleaseRequest::where('title', 'New bug report title')->firstOrFail()->attachments);
+    }
+
+    public function test_query_budget_of_the_list_stays_at_the_recorded_ceiling()
+    {
+        $admin = $this->developer();
+        ReleaseRequest::factory()->count(10)->create();
+
+        $this->assertQueryBudget(['list' => 5], [
+            'list' => fn () => Livewire::actingAs($admin)->test(ListReleaseRequests::class),
+        ]);
+    }
+
+    public function test_list_offers_the_quick_submit_button()
+    {
+        Livewire::actingAs($this->developer())->test(ListReleaseRequests::class)
+            ->assertActionVisible('submitRequest');
+    }
+
+    public function test_a_rejected_request_can_be_moved_to_another_status()
+    {
+        $record = ReleaseRequest::factory()->create(['status' => ReleaseRequestStatus::Rejected->value]);
+
+        Livewire::actingAs($this->developer())->test(EditReleaseRequest::class, ['record' => $record->getRouteKey()])
+            ->fillForm(['status' => ReleaseRequestStatus::InReview->value])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(ReleaseRequestStatus::InReview->value, $record->fresh()->status);
+    }
+
+    public function test_resolve_action_marks_resolved_and_drops_a_rejection_note()
+    {
+        $admin = $this->developer();
+        $rejected = ReleaseRequest::factory()->create(['status' => ReleaseRequestStatus::Rejected->value, 'response' => 'دلیل رد']);
+        $answered = ReleaseRequest::factory()->create(['status' => ReleaseRequestStatus::InReview->value, 'response' => 'در دست اقدام']);
+
+        Livewire::actingAs($admin)->test(ListReleaseRequests::class)
+            ->callTableAction('resolve', $rejected)
+            ->callTableAction('resolve', $answered)
+            ->assertTableActionHidden('resolve', $answered);
+
+        $this->assertSame([ReleaseRequestStatus::Resolved->value, null], [$rejected->fresh()->status, $rejected->fresh()->response]);
+        $this->assertSame([ReleaseRequestStatus::Resolved->value, 'در دست اقدام'], [$answered->fresh()->status, $answered->fresh()->response]);
     }
 
     public function test_create_validation_requires_title()
@@ -273,10 +317,8 @@ class ReleaseRequestResourceTest extends TestCase
 
     public function test_status_select_excludes_rejected_option()
     {
-        $options = ReleaseRequestFormPresenter::status()->getOptions();
-
-        $this->assertArrayNotHasKey(ReleaseRequestStatus::Rejected->value, $options);
-        $this->assertArrayHasKey(ReleaseRequestStatus::Open->value, $options);
+        Livewire::actingAs($this->developer())->test(CreateReleaseRequest::class)
+            ->assertFormFieldExists('status', fn ($field) => array_keys($field->getOptions()) === ['open', 'in_review', 'resolved']);
     }
 
     public function test_edit_page_saves_without_error_when_record_already_rejected()

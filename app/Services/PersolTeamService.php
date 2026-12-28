@@ -55,6 +55,8 @@ class PersolTeamService
                 $q->whereHas('profile', fn(Builder $pq) => $pq->where('position', 'manager')->whereNotIn('department_id', ['CP', 'WP', 'CH', 'MA']))
                     ->orWhereHas('profile', fn(Builder $pq) => $pq->where('department_id', 'SO')->where('position', 'senior'));
             });
+        } else {
+            return false;
         }
 
         return true;

@@ -28,7 +28,7 @@ class SaveProgressAction
             ->where('user_id', $user->id)
             ->whereIn('media_id', $playable->keys())
             ->get(['media_id', 'position', 'last_position', 'completed_at'])
-            ->keyBy(fn (KnowledgeProgress $row) => 'media:'.$row->media_id);
+            ->keyBy('media_id');
 
         $stamp = now()->format('Y-m-d H:i:s');
         $mediaRows = [];
@@ -43,17 +43,17 @@ class SaveProgressAction
             $sent = self::sane($item['duration']);
             $sent = $sent !== null && $sent >= 10 && $sent >= $item['position'] ? $sent : null;
             $stored = $row->duration_seconds >= 1 ? $row->duration_seconds : null;
-            $built = self::build($user->id, $item, $existing->get('media:'.$item['id']), $stored ?? $sent, $stamp, 'media_id');
+            $built = self::build($user->id, $item, $existing->get($item['id']), $stored ?? $sent, $stamp);
 
             if ($built !== null) {
                 $mediaRows[] = $built;
             }
         }
 
-        $firstPlay = array_filter($mediaRows, fn (array $row) => !$existing->has('media:'.$row['media_id'])) !== []
+        $firstPlay = array_filter($mediaRows, fn (array $row) => !$existing->has($row['media_id'])) !== []
             && StateService::lit($user->id, 'media-controller');
 
-        self::upsert('media_id', $mediaRows);
+        self::upsert($mediaRows);
 
         if ($firstPlay) {
             DB::afterCommit(fn () => StateService::refreshUsersOrFlush([$user->id]));
@@ -80,7 +80,6 @@ class SaveProgressAction
             }
 
             $parsed[] = [
-                'type' => $item['type'],
                 'id' => $id,
                 'position' => max(0, $position),
                 'last_position' => max(0, $last),
@@ -97,7 +96,7 @@ class SaveProgressAction
         $byKey = [];
 
         foreach ($items as $item) {
-            $key = $item['type'].':'.$item['id'];
+            $key = $item['id'];
 
             if (!isset($byKey[$key])) {
                 $byKey[$key] = $item;
@@ -113,7 +112,7 @@ class SaveProgressAction
         return array_values($byKey);
     }
 
-    private static function build(int $userId, array $item, ?KnowledgeProgress $stored, ?int $duration, string $stamp, string $idColumn): ?array
+    private static function build(int $userId, array $item, ?KnowledgeProgress $stored, ?int $duration, string $stamp): ?array
     {
         $storedPosition = (int) ($stored->position ?? 0);
         $position = self::clamp($item['position'], $duration, $storedPosition);
@@ -129,7 +128,7 @@ class SaveProgressAction
 
         return [
             'user_id' => $userId,
-            $idColumn => $item['id'],
+            'media_id' => $item['id'],
             'position' => max($position, $storedPosition),
             'last_position' => $last,
             'completed_at' => $completing && !$alreadyDone ? $stamp : null,
@@ -155,7 +154,7 @@ class SaveProgressAction
         return $seconds !== false && $seconds >= 1 && $seconds <= Media::MAX_SECONDS ? $seconds : null;
     }
 
-    private static function upsert(string $uniqueColumn, array $rows): void
+    private static function upsert(array $rows): void
     {
         if ($rows === []) {
             return;
@@ -167,7 +166,7 @@ class SaveProgressAction
 
         KnowledgeProgress::upsert(
             $rows,
-            ['user_id', $uniqueColumn],
+            ['user_id', 'media_id'],
             [
                 'position' => DB::raw('GREATEST(COALESCE(`position`, 0), COALESCE('.$incoming('position').', 0))'),
                 'last_position' => DB::raw('IF('.$incoming('last_seen_at').' >= COALESCE(`last_seen_at`, \'1970-01-01 00:00:00\'), '.$incoming('last_position').', `last_position`)'),

@@ -2,13 +2,10 @@
 
 namespace App\Livewire\Dashboard\Energy\Presentation;
 
-use App\Traits\Livewire\FormatsMeters;
 use Carbon\CarbonInterface;
 
 class ChartPresenter extends BaseEnergyPresenter
 {
-    use FormatsMeters;
-
     public function getDimensions(): array
     {
         return ['physique', 'emotion', 'mind', 'soul'];
@@ -27,16 +24,27 @@ class ChartPresenter extends BaseEnergyPresenter
 
     public function getScoreColorVar(int $score, int $max = 16): string
     {
-        // Score is a raw yes-count (dimension max = 4, overall max = 16).
-        // Normalize to a 0-100 percentage, then apply the burnout thresholds:
-        // >=70 danger (error) / >=45 warning (tertiary) / else success (secondary).
-        $pct = (int) self::percent($score, $max);
+        [$danger, $warning] = $max === 4 ? [3, 2] : [12, 9];
 
         return match (true) {
-            $pct >= 70 => '--md-sys-color-error',
-            $pct >= 45 => '--md-sys-color-tertiary',
-            default   => '--md-sys-color-secondary',
+            $score >= $danger => '--md-sys-color-error',
+            $score >= $warning => '--md-sys-color-tertiary',
+            default => '--md-sys-color-secondary',
         };
+    }
+
+    public function dimensionTiles(array $latestTest, array $sections): array
+    {
+        return array_map(function (string $dim) use ($latestTest, $sections): array {
+            $score = $latestTest[$dim . '_score'] ?? 0;
+
+            return [
+                'icon' => $this->getIcon($dim),
+                'title' => $this->formatSectionTitle($sections[$dim] ?? $dim),
+                'score' => $score,
+                'color' => $this->getScoreColorVar($score, 4),
+            ];
+        }, $this->getDimensions());
     }
 
     public function historyExtremes(array $history): array
@@ -86,18 +94,5 @@ class ChartPresenter extends BaseEnergyPresenter
         }
 
         return implode(' · ', $parts);
-    }
-
-    public function getScoreLabel(int $score): string
-    {
-        $labels = [
-            0 => 'عالی 😍',
-            1 => 'خوب 🙂',
-            2 => 'متوسط 😌',
-            3 => 'نیاز به بهبود 😕',
-            4 => 'نیاز جدی 😔',
-        ];
-
-        return $labels[min($score, 4)] ?? '';
     }
 }

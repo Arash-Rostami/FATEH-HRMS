@@ -3,6 +3,7 @@
 namespace App\Livewire\Dashboard\Tab\Forms;
 
 use App\Models\Event;
+use App\Models\Feed;
 use Closure;
 use Livewire\Form;
 use Morilog\Jalali\CalendarUtils;
@@ -48,7 +49,7 @@ class EventForm extends Form
     {
         return [
             'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:1000'],
+            'description' => ['nullable', 'string', 'max:1000', 'doesnt_start_with:' . Feed::LOTTERY_EVENT_PREFIX],
             'dateYear' => ['required', 'numeric', 'min:1300', 'max:1500'],
             'dateMonth' => ['required', 'numeric', 'min:1', 'max:12'],
             'dateDay' => [
@@ -98,6 +99,7 @@ class EventForm extends Form
             'description.string' => 'توضیحات باید متن باشد',
             'remindHours.in' => 'زمان یادآوری را از فهرست انتخاب کنید.',
             'description.max' => 'توضیحات نمی‌تواند بیشتر از ۱۰۰۰ کاراکتر باشد',
+            'description.doesnt_start_with' => __('resources/event/strings.hints.reserved_prefix'),
             'private.boolean' => 'گزینهٔ «حریم خصوصی» را دوباره تنظیم کنید.',
         ];
     }

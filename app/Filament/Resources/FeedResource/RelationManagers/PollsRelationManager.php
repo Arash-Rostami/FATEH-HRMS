@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\FeedResource\RelationManagers;
 
+use App\Models\Feed;
 use App\Models\Poll;
+use App\Support\LotteryAccessPolicy;
 use App\Traits\Filament\FilamentActions;
 use Filament\Actions\BulkAction;
 use Filament\Actions\DeleteAction;
@@ -20,6 +22,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class PollsRelationManager extends RelationManager
 {
@@ -160,45 +163,45 @@ class PollsRelationManager extends RelationManager
             ->recordActions([
                 self::viewAction(),
                 DeleteAction::make()
+                    ->visible(fn (): bool => LotteryAccessPolicy::canEditSettings($this->ownerRecord))
                     ->tooltip(__('resources/general/strings.table.action_delete'))
                     ->iconButton()
                     ->requiresConfirmation()
                     ->modalHeading(__('resources/feed/strings.poll.delete_voter_heading'))
                     ->modalDescription(__('resources/feed/strings.poll.delete_voter_body'))
-                    ->action(function (Model $record) use ($ownerId): void {
-                        Poll::query()
-                            ->where('feed_id', $ownerId)
-                            ->where('user_id', $record->user_id)
-                            ->delete();
-
-                        Notification::make()
-                            ->title(__('resources/feed/strings.poll.voter_deleted'))
-                            ->success()
-                            ->send();
-                    }),
+                    ->action(fn (Model $record) => self::deleteVotes($ownerId, [$record->user_id])),
             ], RecordActionsPosition::AfterCells)
             ->groupedBulkActions([
                 BulkAction::make('delete')
+                    ->visible(fn (): bool => LotteryAccessPolicy::canEditSettings($this->ownerRecord))
                     ->label(__('resources/general/strings.table.bulk_delete'))
                     ->icon('heroicon-o-trash')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->action(function (Collection $records) use ($ownerId): void {
-                        $voters = $records->pluck('user_id')->filter()->unique()->all();
-
-                        Poll::query()
-                            ->where('feed_id', $ownerId)
-                            ->whereIn('user_id', $voters)
-                            ->delete();
-
-                        Notification::make()
-                            ->title(__('resources/feed/strings.poll.voter_deleted'))
-                            ->success()
-                            ->send();
-                    }),
+                    ->action(fn (Collection $records) => self::deleteVotes($ownerId, $records->pluck('user_id')->filter()->unique()->all())),
             ])
             ->defaultSort('created_at', 'desc')
             ->emptyStateIcon('heroicon-o-chart-bar')
             ->striped();
+    }
+
+    private static function deleteVotes(int $feedId, array $userIds): void
+    {
+        $deleted = DB::transaction(function () use ($feedId, $userIds): bool {
+            $feed = Feed::query()->lockForUpdate()->find($feedId);
+
+            if (!$feed || !LotteryAccessPolicy::canEditSettings($feed)) return false;
+
+            Poll::query()->where('feed_id', $feedId)->whereIn('user_id', $userIds)->delete();
+
+            return true;
+        });
+
+        if ($deleted) {
+            Notification::make()
+                ->title(__('resources/feed/strings.poll.voter_deleted'))
+                ->success()
+                ->send();
+        }
     }
 }

@@ -8,6 +8,7 @@
 - Each row is a FAQ-style accordion: `rounded-2xl`, surface fill, `shadow-sm`, `x-ui.card-bar` on hover, open area on the lowest surface with faint dividers. No row fill darker than the page surface.
 - Row data (details, approved delegation, badge, co-delegate) comes from `AuthorityPresenter::rowState()`. The view keeps no business logic.
 - The two view toggles and the summary/detail switch are desktop only. Phones always see the active tab.
+- A responsible person who is not `visibleOnBoard()` shows «بدون مسئول». `details` is JSON with escaped Persian, so search it through `Authority::scopeSearch`, never a plain `LIKE`.
 
 ## Story
 

@@ -119,7 +119,7 @@ Optional `request_id` on send (8..64 of `[A-Za-z0-9_-]`): a 24 h receipt per use
 | Tool | Reuses | Limits |
 |---|---|---|
 | `calendar_list_events` | `Event::scopeVisibleTo` (shared with `CalendarPresenter`) + `withoutOffModuleSyncs` + `withExists` for the origin | Jalali from/to, at most 92 days, limit 1..30 oldest first, description cut to 200; a full page may be cut; events synced by Reservation or Taskboard (description prefix) are listed only when the key ALSO has that section's `:read` and its `:mcp` switch is on, the same boundary the bell applies (a calendar-only key never sees a booking's participants) |
-| `calendar_create_event` | `SaveEventAction::create()` (form-free split) | private personal event only, duration from `Event::DURATION_MINUTES_OPTIONS`, description up to 1000, reserved reservation/taskboard prefixes rejected; required `request_id` |
+| `calendar_create_event` | `SaveEventAction::create()` (form-free split) | private personal event only, duration from `Event::DURATION_MINUTES_OPTIONS`, description up to 1000, reserved reservation/taskboard/lottery prefixes rejected; required `request_id` |
 
 ## Taskboard tools (`taskboard:read` / `taskboard:write`; Tasksheet is not a separate module)
 

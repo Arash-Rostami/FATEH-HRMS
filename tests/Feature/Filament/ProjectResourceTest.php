@@ -303,6 +303,21 @@ class ProjectResourceTest extends TestCase
         $this->assertSame('updated title', $task->fresh()->title);
     }
 
+    public function test_tasks_relation_manager_reads_the_saved_state_when_completing(): void
+    {
+        $admin = $this->developer();
+        $owner = User::factory()->create();
+        $project = Project::factory()->create(['owner_id' => $owner->id, 'member_ids' => [], 'departments' => []]);
+        [$with, $without] = Task::factory()->count(2)->create(['project_id' => $project->id, 'user_id' => $owner->id, 'status' => 'todo']);
+        $with->detail()->create(['state' => 'result']);
+
+        $manager = Livewire::actingAs($admin)->test(TasksRelationManager::class, ['ownerRecord' => $project, 'pageClass' => EditProject::class]);
+        $data = ['user_id' => $owner->id, 'title' => 'done', 'status' => 'done'];
+
+        $manager->callTableAction('edit', $with, data: $data)->assertHasNoTableActionErrors();
+        $manager->callTableAction('edit', $without, data: $data)->assertHasTableActionErrors(['status']);
+    }
+
     public function test_tasks_relation_manager_delete_action_soft_deletes_the_task(): void
     {
         $admin = $this->developer();

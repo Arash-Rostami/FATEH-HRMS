@@ -182,6 +182,6 @@ class AuthorityPresenter
     public function responsibleLabel(Authority $authority): string
     {
         if ($authority->sub_duty) return 'وظایف زیرمجموعه';
-        return $authority->user?->name ?? 'بدون مسئول';
+        return $authority->user?->isVisibleOnBoard() ? $authority->user->name : 'بدون مسئول';
     }
 }

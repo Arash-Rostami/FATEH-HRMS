@@ -80,6 +80,10 @@
             </div>
         @endif
 
+        @if($lottery = $presenter->lotteryData($feed))
+            @include('livewire.dashboard.tab.feeds.lottery', ['feed' => $feed, 'lottery' => $lottery])
+        @endif
+
         @if($flags['showComments'])
         <div x-data="{ open: false, loaded: false }" class="mt-4">
             <button

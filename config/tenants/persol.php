@@ -72,7 +72,9 @@ return array_replace_recursive(require __DIR__ . '/_base.php', [
         ],
     ],
 
-    'modules' => [],
+    'modules' => [
+        'contact:voice' => false, 'channel:voice' => false, 'feed:lottery' => true
+    ],
     'sibling' => tenantSiblings('persol', [
         ['name' => 'ai', 'title' => 'AI Assistant', 'url' => 'https://ai.bmsflow.org/', 'sso' => ['on' => true, 'receiver' => 'https://ai.bmsflow.org/sso/receive', 'aud' => 'ai']],
         ['name' => 'bms', 'title' => 'Export BMS', 'url' => 'https://export.bmsflow.org/', 'sso' => ['on' => true, 'receiver' => 'https://export.bmsflow.org/sso/receive', 'aud' => 'bms']],

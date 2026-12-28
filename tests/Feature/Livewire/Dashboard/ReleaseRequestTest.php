@@ -229,6 +229,17 @@ class ReleaseRequestTest extends TestCase
         $this->assertStringContainsString('متن ساده اینجا', $rr->body);
     }
 
+    public function test_query_budget_per_history_tab_stays_at_the_recorded_ceiling(): void
+    {
+        $owner = User::factory()->create(['status' => 'active', 'presence' => 'remote']);
+        ReleaseRequest::factory()->count(10)->create(['user_id' => $owner->id]);
+        $component = Livewire::actingAs($owner)->test(Main::class)->set('show', true);
+
+        $this->assertQueryBudget(['history_tab' => 2], [
+            'history_tab' => fn () => $component->call('switchTab', 'history'),
+        ]);
+    }
+
     public function test_history_tab_lists_only_own_requests(): void
     {
         $owner = User::factory()->create(['status' => 'active', 'presence' => 'remote']);

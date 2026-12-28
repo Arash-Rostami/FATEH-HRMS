@@ -7,9 +7,12 @@
 - HR charts are org-wide. Operational and Structural charts are scoped to the viewer's department. Do not flatten that.
 - A new admin resource gets a stats tab on `ModuleAnalyticsWidget` in the same change. Call the method as a property, not `$this->xData()`.
 - Org-wide counts are current staff only. VIP is not excluded.
+- A chart over cached data sets `$pollingInterval = null`: Filament polls every 5 seconds by default.
 - Open the heading below for the widget you are changing.
 
 ## Story
+
+2026-12-28: the four HR charts each polled every 5 seconds, up to 48 requests a minute per open tab, for data cached 300 seconds.
 
 Catalog and conventions for every widget in this directory. Cross-cuts with `app/Filament/filamentPattern.md` (rules 59 COW-alias-trap and 60 nullsafe-on-grouped-lookup live there).
 
@@ -64,7 +67,7 @@ Lower `$sort` = higher on the page. Utility widgets occupy the negatives; `Modul
 private function topDepartments(int $limit = 10, bool $everyone = false): array
 ```
 
-Returns `[$codes, $labels, $idx]` — the top-N departments by profile count (current staff; `everyone: true` keeps terminated/inactive people, only guests out, and is used by the employment-status breakdown `rawHrLData`), with a **deterministic `orderByDesc('cnt')->orderBy('department_id')` tie-breaker** and labels via `COALESCE(NULLIF(description,''), name, code)`. Since the HR-analytics extraction, the actual computation is called from `App\Services\HrAnalyticsService` (`getHrI..MData`, `getHrN..QData`), which `use`s the trait directly — neither `HrUnitHealthChart` nor `HrEngagementChart` `use`s it anymore (both delegate entirely to the Service), and `topDepartments()` coverage lives in `tests/Feature/Services/HrAnalyticsServiceTest.php`, not the widget test files. The tie-breaker matters: without it, equal-count departments return in arbitrary order and the chart bar order flickers between renders.
+Returns `[$codes, $labels, $idx]` — the top-N departments by profile count (current staff; `everyone: true` keeps terminated/inactive people, only guests out, and is used by the employment-status breakdown `rawHrLData`, whose own counts skip switched-off accounts that were not terminated), with a **deterministic `orderByDesc('cnt')->orderBy('department_id')` tie-breaker** and labels via `COALESCE(NULLIF(description,''), name, code)`. Since the HR-analytics extraction, the actual computation is called from `App\Services\HrAnalyticsService` (`getHrI..MData`, `getHrN..QData`), which `use`s the trait directly — neither `HrUnitHealthChart` nor `HrEngagementChart` `use`s it anymore (both delegate entirely to the Service), and `topDepartments()` coverage lives in `tests/Feature/Services/HrAnalyticsServiceTest.php`, not the widget test files. The tie-breaker matters: without it, equal-count departments return in arbitrary order and the chart bar order flickers between renders.
 
 ### Chart-widget shape
 
@@ -116,7 +119,7 @@ A custom `Widget` (not `StatsOverviewWidget`) rendering `livewire.admin.widgets.
 Every org-wide aggregate touching `users`/`profiles` (the `Hr*Chart` widgets via `HrAnalyticsService`, `OperationalChart`/`StructuralChart`, `ModuleAnalyticsWidget`, `DepartmentAxis::topDepartments()`, `UserCountGroup`, and the user-panel `/analytics` page which rides `HrAnalyticsService`) counts CURRENT STAFF only: active, not guest, profile not terminated — the same rule as `User::scopeVisibleOnBoard()` (modelPattern "Current staff…", four spellings kept in sync). **VIP is not excluded.**
 - Query-builder/raw joins use `->tap(User::currentStaff(...))`, and raw subselects interpolate `User::CURRENT_STAFF_SQL`. It needs the UNALIASED `users` and `profiles` tables joined (the SQL names them literally); never alias either.
 - Eloquent counts use `Department::currentUsers()` (`withCount('currentUsers as users_count')`); `Department::users()` stays unfiltered for the admin RelationManager (users list shows everyone).
-- The employment-status BREAKDOWN charts (`rawHrLData`) deliberately keep terminated people: they call `topDepartments(everyone: true)` (guests still out), so a department whose only people are terminated still appears.
+- The employment-status BREAKDOWN charts (`rawHrLData`) deliberately keep terminated people: they call `topDepartments(everyone: true)` (guests still out), so a department whose only people are terminated still appears. A switched-off account that was not terminated is not counted.
 
 **Ambiguous-column trap when adding the join:** a `profiles`-only query that adds `->join('users', ...)` can silently break any bare (unqualified) `id`/`created_at`/`status` reference, since both tables have those columns — MySQL throws `Column '...' in field list is ambiguous`. Qualify every such column (`profiles.id`, `energy_tests.created_at`, …) at the same time the join is added, not after a test catches it.
 

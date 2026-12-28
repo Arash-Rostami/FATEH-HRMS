@@ -3,7 +3,9 @@
 namespace App\Services\Search\Resources;
 
 use App\Models\Authority;
+use App\Models\Department;
 use App\Services\Search\Contracts\SearchResource;
+use Illuminate\Database\Eloquent\Builder;
 
 class AuthorityResource extends SearchResource
 {
@@ -11,9 +13,20 @@ class AuthorityResource extends SearchResource
     protected string $group = 'اختیارات';
     protected string $icon = 'verified_user';
     protected string $model = Authority::class;
-    protected array $columns = ['sub_duty', 'details'];
-    protected ?string $titleField = 'sub_duty';
+    protected array $columns = ['details'];
     protected ?string $subtitleField = 'details';
+
+    protected function titleFor($row): string
+    {
+        return (string) Department::getCachedOptions()->get($row->department_id, $this->group);
+    }
+
+    protected function applyTokenFilter(Builder $builder, array $tokens): void
+    {
+        foreach ($tokens as $token) {
+            $builder->search($this->like($token));
+        }
+    }
 
     protected function subtitleFor($row): string
     {

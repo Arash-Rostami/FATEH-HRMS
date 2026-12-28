@@ -18,6 +18,10 @@ class UpdateLastSeen
                 return redirect('/login');
             }
 
+            if ($user->last_seen?->gt(now()->subMinutes(User::TOUCH_MINUTES))) {
+                return $next($request);
+            }
+
             $cacheKey = 'last_seen:' . $user->id;
 
             if (!Cache::has($cacheKey) && $user->touchLastSeen()) {

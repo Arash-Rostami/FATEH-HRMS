@@ -13,21 +13,16 @@
 >
     <div class="flex flex-col gap-2">
         <span class="text-xs font-medium text-[var(--md-sys-color-on-surface-variant)] px-1">فهرست</span>
-        <div class="flex flex-wrap gap-2" role="group" aria-label="فهرست نامه‌ها">
-            @foreach($listTabs as $tab)
-                <button type="button" wire:key="correspondence-list-tab-{{ $tab['id'] }}" wire:click="switchTab('{{ $tab['id'] }}')" class="px-4 py-2 rounded-xl text-sm font-medium transition-colors inline-flex items-center gap-1.5 {{ $listTab === $tab['id'] ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]' : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]' }}">
-                    {{ $tab['label'] }}
-                </button>
-            @endforeach
-        </div>
+        <x-ui.buttons.tab-selector :bare="true" wire:key="correspondence-list-tabs" role="group" aria-label="فهرست نامه‌ها"
+            :tabs="array_map(fn ($tab) => ['id' => $tab['id'], 'label' => $tab['label']], $listTabs)" :active-tab="$listTab"
+            button-base-class="px-4 py-2 rounded-xl text-sm font-medium transition-colors inline-flex items-center gap-1.5"
+            button-active-class="bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
+            button-inactive-class="bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]"/>
     </div>
-    <div class="flex flex-wrap gap-2" role="group" aria-label="فیلتر نامه‌ها">
-        @foreach($filters as $key => $label)
-            <button type="button" wire:key="correspondence-filter-{{ $key }}" wire:click="setFilter('{{ $key }}')" class="px-4 py-2 rounded-xl text-sm font-medium transition-colors inline-flex items-center gap-1.5 {{ $filter === $key ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]' : 'bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]' }}">
-                {{ $label }}
-            </button>
-        @endforeach
-    </div>
+    <x-ui.buttons.tab-selector :bare="true" wire:key="correspondence-filters" role="group" aria-label="فیلتر نامه‌ها" :tabs="$filters"
+        button-base-class="px-4 py-2 rounded-xl text-sm font-medium transition-colors inline-flex items-center gap-1.5"
+        button-active-class="bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
+        button-inactive-class="bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface-variant)]"/>
 </x-ui.forms.filters>
 
 <x-ui.table
@@ -54,7 +49,7 @@
     </x-slot:head>
 
     @forelse($rows as $row)
-        <tr wire:key="correspondence-table-{{ $row['id'] }}" wire:click="open({{ (int) $row['id'] }})" tabindex="0" x-on:keydown.enter.self.prevent="activate($el)" class="group relative isolate cursor-pointer transition-colors hover:bg-[var(--md-sys-color-surface-container-low)] {{ $letterId === $row['id'] ? 'bg-[var(--md-sys-color-primary-container)]' : '' }}">
+        <tr wire:key="correspondence-table-{{ $row['id'] }}" wire:click="{{ $listTab === 'templates' && !$row['is_mine'] ? 'useTemplate' : 'open' }}({{ (int) $row['id'] }})" tabindex="0" x-on:keydown.enter.self.prevent="activate($el)" class="group relative isolate cursor-pointer transition-colors hover:bg-[var(--md-sys-color-surface-container-low)] {{ $letterId === $row['id'] ? 'bg-[var(--md-sys-color-primary-container)]' : '' }}">
             <td class="border-b border-[var(--md-sys-color-outline-variant)] px-4 md:px-6 py-3.5 text-start max-w-[22rem]">
                 <div class="absolute inset-0 -z-10 pointer-events-none transition-colors duration-200"
                      :style="{ 'background-color': $store.tagged.tagBg(@js((int) $row['id']), @js('correspondence')) }"></div>

@@ -93,7 +93,7 @@ class ApproveLetterAction
 
         $hash = strlen($code) > self::CODE_BYTES
             ? null
-            : User::query()->active()->whereKey($targetId)->first(['id', 'extra'])?->getExtraValue('admin.sign_code_hash');
+            : User::query()->visibleOnBoard()->whereKey($targetId)->first(['id', 'extra'])?->getExtraValue('admin.sign_code_hash');
 
         if (is_string($hash) && $hash !== '') {
             $valid = Hash::check($code, $hash);

@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\LetterheadResource\Schemas;
 
-use Closure;
 use App\Models\Letterhead;
+use App\Rules\EntryTextLength;
 use App\Services\Correspondence\CorrespondenceFonts;
 use App\Support\FileNamer;
 use App\Traits\Filament\FilamentFormDivider;
@@ -223,14 +223,7 @@ class LetterheadFormPresenter
             ->addActionLabel(__('resources/correspondence/strings.admin.letterhead.add_row'))
             ->rules([
                 'max:' . self::SENDER_BLOCK_ROWS,
-                fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-                    $tooLong = collect((array) $value)->contains(
-                        fn ($text, $key): bool => mb_strlen((string) $key) > self::SENDER_BLOCK_CHARS
-                            || (is_scalar($text) && mb_strlen((string) $text) > self::SENDER_BLOCK_CHARS)
-                    );
-
-                    $tooLong && $fail('validation.max.string')->translate(['max' => self::SENDER_BLOCK_CHARS]);
-                },
+                new EntryTextLength(self::SENDER_BLOCK_CHARS),
             ])->columnSpanFull();
     }
 

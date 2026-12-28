@@ -31,16 +31,7 @@ class AdExporter extends Exporter
             ExportColumn::make('experience')->label(__('resources/ad/strings.fields.experience')),
             ExportColumn::make('extra')
                 ->label(__('resources/ad/strings.fields.extra'))
-                ->formatStateUsing(function ($state) {
-                    if (!is_array($state)) return '-';
-                    $formatted = [];
-                    foreach ($state as $item) {
-                        if (isset($item['key']) && isset($item['value'])) {
-                            $formatted[] = $item['key'] . ': ' . $item['value'];
-                        }
-                    }
-                    return implode(', ', $formatted) ?: '-';
-                }),
+                ->formatStateUsing(fn($state) => isset($state['key'], $state['value']) ? $state['key'] . ': ' . $state['value'] : '-'),
             ExportColumn::make('created_at')->label(__('resources/ad/strings.fields.created_at'))
                 ->formatStateUsing(fn($state) => toJalaliSmart($state)),
         ];

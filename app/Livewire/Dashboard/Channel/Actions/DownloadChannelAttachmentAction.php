@@ -4,8 +4,8 @@ namespace App\Livewire\Dashboard\Channel\Actions;
 
 use App\Models\ChannelMessage;
 use App\Services\Messaging\AttachmentScreening;
+use App\Services\Messaging\AttachmentViews;
 use App\Services\Messaging\PollDigestService;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -54,7 +54,7 @@ class DownloadChannelAttachmentAction
 
     private function markViewed(ChannelMessage $message, int $index, int $userId): void
     {
-        if (! isset($message->attachments[$index]['views'][(string) $userId]) && $this->recordView($message->id, $index, $userId)) {
+        if (! isset($message->attachments[$index]['views'][(string) $userId]) && AttachmentViews::record($message, $index, $userId)) {
             PollDigestService::bump("ch:rv:{$message->channel_id}");
         }
     }
@@ -71,24 +71,5 @@ class DownloadChannelAttachmentAction
             && str_starts_with($real, $root.DIRECTORY_SEPARATOR)
                 ? $real
                 : null;
-    }
-
-    private function recordView(int $messageId, int $index, int $userId): bool
-    {
-        return DB::transaction(function () use ($messageId, $index, $userId): bool {
-            $attachments = ChannelMessage::withoutTrashed()->lockForUpdate()->find($messageId)?->attachments;
-
-            if (! isset($attachments[$index]) || isset($attachments[$index]['views'][(string) $userId])) {
-                return false;
-            }
-
-            $attachments[$index]['views'][(string) $userId] = now()->toISOString();
-
-            DB::table('channel_messages')->where('id', $messageId)->update([
-                'attachments' => json_encode($attachments, JSON_UNESCAPED_UNICODE),
-            ]);
-
-            return true;
-        });
     }
 }

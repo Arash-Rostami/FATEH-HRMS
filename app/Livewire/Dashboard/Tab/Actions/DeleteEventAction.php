@@ -26,7 +26,7 @@ class DeleteEventAction
             ->delete();
 
         DB::afterCommit(function () use ($userId, $recipientIds, $event): void {
-            Cache::forget('countdown:active');
+            Cache::forget('countdown:upcoming');
             ModelCacheVersion::bump(Event::class);
             if (!$event->private) {
                 ModelCacheVersion::bump(Event::PUBLIC_VERSION_KEY);

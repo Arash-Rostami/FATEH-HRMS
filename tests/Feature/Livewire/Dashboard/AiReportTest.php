@@ -382,7 +382,7 @@ class AiReportTest extends TestCase
     public function test_report_ai_service_repairs_once(): void
     {
         Http::swap(new HttpClientFactory);
-        config(['ai.gateway.model' => 'Gemini-3-Flash-Preview', 'ai.gateway.max_output' => 16384]);
+        config(['ai.gateway.model' => 'Gemini-3-Flash-Preview', 'ai.gateway.max_output' => 16384, 'ai.gateway.response_format' => 'strict']);
         $spec = [
             'lang' => 'fa',
             'title' => 'عنوان آزمایشی',
@@ -1408,7 +1408,7 @@ class AiReportTest extends TestCase
 
     public function test_ai_client_json_reads_its_limits_from_the_settings_key_when_given(): void
     {
-        config(['ai.gateway.max_output' => 111, 'ai.report.max_output' => 222, 'ai.channel.enhance.max_output' => 333, 'ai.gateway.model' => 'm']);
+        config(['ai.gateway.max_output' => 111, 'ai.report.max_output' => 222, 'ai.channel.enhance.max_output' => 333, 'ai.gateway.model' => 'm', 'ai.gateway.response_format' => 'strict']);
         Http::swap(new HttpClientFactory);
         Http::fake(['*' => Http::response(['choices' => [['finish_reason' => 'stop', 'message' => ['content' => '{}']]]])]);
 

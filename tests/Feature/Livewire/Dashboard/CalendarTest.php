@@ -1090,6 +1090,39 @@ class CalendarTest extends TestCase
         $this->assertNotNull(Event::find($event->id));
     }
 
+    public function test_lottery_linked_event_cannot_be_edited_shared_or_deleted()
+    {
+        $owner = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $event = Event::factory()->create([
+            'user_id' => $owner->id,
+            'description' => 'مهلت رأی قرعه‌کشی فید #7',
+            'date' => Carbon::create(2099, 7, 23, 9),
+            'private' => true,
+        ]);
+        $locked = __('resources/feed/strings.lottery.event_locked');
+
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs($owner)->test(Calendar::class)
+            ->call('editEvent', $event->id)
+            ->assertSet('isCreateModalOpen', false)
+            ->call('openShareModal', $event->id)
+            ->assertSet('isShareModalOpen', false)
+            ->call('deleteEvent', $event->id)
+            ->assertDispatched('toast', message: $locked, type: 'error');
+
+        $this->assertNotNull(Event::find($event->id));
+
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs($owner)->test(Calendar::class)
+            ->set('form.title', 'Typed prefix')
+            ->set('form.description', 'مهلت رأی قرعه‌کشی فید #9')
+            ->set('form.dateYear', '1405')
+            ->set('form.dateMonth', '1')
+            ->set('form.dateDay', '1')
+            ->call('saveEvent')
+            ->assertHasErrors(['form.description']);
+    }
+
     public function test_delete_event_refuses_task_linked_event()
     {
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
@@ -1946,6 +1979,31 @@ class CalendarTest extends TestCase
 
         $this->assertNotNull(Event::find($event->id));
         $this->assertSame($original, Event::find($event->id)->date->format('Y-m-d H:i:s'));
+    }
+
+    public function test_move_and_resize_refuse_task_board_events_instead_of_reporting_success()
+    {
+        $owner = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $event = Event::factory()->create([
+            'user_id' => $owner->id,
+            'description' => 'وظیفه مرتبط با سیستم برد وظایف #42',
+            'date' => Carbon::create(2099, 7, 23, 9),
+            'private' => true,
+        ]);
+        $clientMtime = $event->updated_at->toIso8601String();
+        $this->actingAs($owner);
+
+        $moved = app(MoveEventAction::class)->execute($event->id, '1478-05-01', '14:30', $clientMtime);
+        $resized = app(ResizeEventAction::class)->execute($event->id, 90, $clientMtime);
+
+        $this->assertSame('task', $moved['reason']);
+        $this->assertSame('task', $resized['reason']);
+
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs($owner)->test(Calendar::class)
+            ->call('editEvent', $event->id)
+            ->assertSet('isCreateModalOpen', false)
+            ->assertDispatched('toast', type: 'error');
     }
 
     public function test_move_event_refuses_reservation_linked_event_with_locked_revert()

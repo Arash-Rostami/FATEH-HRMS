@@ -37,6 +37,10 @@ class Main extends Component
     public int $subjectUserId;
 
     #[Locked]
+    #[Url(as: 'user')]
+    public ?int $requestedUserId = null;
+
+    #[Locked]
     public bool $readOnly = false;
 
     #[Locked]
@@ -90,9 +94,9 @@ class Main extends Component
     {
         $viewer = auth()->user();
         $this->readOnly = $subject !== null;
-        $this->subjectUserId = $subject ?? (int) request()->query('user', $viewer->id);
+        $this->subjectUserId = $subject ?? $this->requestedUserId ?? (int) $viewer->id;
 
-        abort_unless(User::whereKey($this->subjectUserId)->when(!TasksheetAccessPolicy::seesInactive($viewer), fn($q) => $q->active())->exists(), 404);
+        abort_unless(User::whereKey($this->subjectUserId)->when($this->subjectUserId !== (int) $viewer->id && !TasksheetAccessPolicy::seesInactive($viewer), fn($q) => $q->visibleOnBoard())->exists(), 404);
 
         if (!$this->readOnly) {
             abort_unless(TasksheetAccessPolicy::canView($this->subject, $viewer), 403);
@@ -294,7 +298,7 @@ class Main extends Component
         }
 
         $service = app(TasksheetShareService::class);
-        $results = $recipients->map(fn($recipient) => $service->shareWithManager($this->subject, $recipient, windowParams: $this->windowParams()));
+        $results = $recipients->map(fn($recipient) => $service->shareWithManager($this->subject, $recipient, windowParams: $this->windowParams(), requestedBy: auth()->user()));
         $sent = $results->where('success', true)->count();
 
         if ($results->count() === 1) {

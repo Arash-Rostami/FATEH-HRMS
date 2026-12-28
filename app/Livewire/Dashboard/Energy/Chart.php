@@ -2,13 +2,13 @@
 
 namespace App\Livewire\Dashboard\Energy;
 
-use App\Enums\UserType;
 use App\Livewire\Dashboard\Energy\Presentation\ChartPresenter;
 use App\Models\EnergyTest;
 use App\Models\User;
 use App\Services\Cache\ModelCacheVersion;
 use App\Services\EnergyQuestionService;
 use App\Services\PersolTeamService as TeamData;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Defer;
@@ -29,8 +29,7 @@ class Chart extends Component
             "company_averages:{$userId}",
             now()->addMinutes(15),
             fn () => EnergyTest::query()
-                ->join('users', 'users.id', '=', 'energy_tests.user_id')
-                ->where('users.type', '!=', UserType::Guest->value)
+                ->whereIn('energy_tests.user_id', User::visibleOnBoard()->select('users.id'))
                 ->where('energy_tests.user_id', '!=', $userId)
                 ->where(fn($q) => $q->where('energy_tests.completed_at', '>=', $cutoff)->orWhere('energy_tests.created_at', '>=', $cutoff))
                 ->selectRaw('
@@ -76,11 +75,7 @@ class Chart extends Component
     #[Computed]
     public function latestTest(): ?array
     {
-        $test = EnergyTest::where('user_id', $this->user->id)
-            ->latest('completed_at')
-            ->first();
-
-        return $test?->only(['mind_score', 'emotion_score', 'physique_score', 'soul_score', 'overall_score', 'completed_at']);
+        return $this->recentTests->first()?->only(['mind_score', 'emotion_score', 'physique_score', 'soul_score', 'overall_score', 'completed_at']);
     }
 
     #[Computed]
@@ -90,16 +85,22 @@ class Chart extends Component
     }
 
     #[Computed]
+    public function recentTests(): Collection
+    {
+        return EnergyTest::query()
+            ->where('user_id', $this->user->id)
+            ->orderByDesc('completed_at')
+            ->limit(12)
+            ->get();
+    }
+
+    #[Computed]
     public function personalHistory(): array
     {
         $service = app(EnergyQuestionService::class);
         $banksByMonth = [];
 
-        return EnergyTest::query()
-            ->where('user_id', $this->user->id)
-            ->orderByDesc('completed_at')
-            ->limit(12)
-            ->get()
+        return $this->recentTests
             ->map(function (EnergyTest $test) use ($service, &$banksByMonth) {
                 $bank = $banksByMonth[$test->month_index] ??= $service->getQuestionsForMonth($test->month_index)['questions'];
 
@@ -129,14 +130,18 @@ class Chart extends Component
         $query = User::query()
             ->with(['profile:user_id,department_id,position', 'latestEnergyTest'])
             ->where('id', '!=', $this->user->id)
-            ->visibleOnBoard()
             ->whereHas('latestEnergyTest');
 
         resolve(TeamData::class)->applyRules($query, $this->user);
 
+        $department = $this->user->profile->department_id;
+        $pairedByName = config('app.tenant') === 'persol' && $department === 'CP' && !$this->user->isTopExecutive();
+
         return $query->get()
+            ->reject(fn(User $member) => !$pairedByName && $member->profile?->department_id === $department && $member->rank() === $this->user->rank())
             ->map(fn(User $member) => [
                 'name' => $member->name,
+                'date' => toJalali($member->latestEnergyTest->completed_at, 'j F Y'),
                 'scores' => [
                     'physique' => $member->latestEnergyTest->physique_score,
                     'emotion' => $member->latestEnergyTest->emotion_score,
@@ -158,7 +163,7 @@ class Chart extends Component
     #[On('energy-test-submitted')]
     public function refreshAfterSubmit(): void
     {
-        unset($this->history, $this->latestTest, $this->companyAverages, $this->teamMembersData, $this->personalHistory);
+        unset($this->history, $this->recentTests, $this->latestTest, $this->companyAverages, $this->teamMembersData, $this->personalHistory);
     }
 
     public function placeholder(): View
@@ -168,7 +173,11 @@ class Chart extends Component
 
     public function render()
     {
+        $presenter = new ChartPresenter();
+
         return view('livewire.dashboard.energy.chart', [
+            'trend' => $presenter->trendHint($this->personalHistory),
+            'cooldown' => $presenter->cooldownHint($this->latestTest['completed_at'] ?? null),
             'isManager' => $this->isManager,
             'history' => $this->history,
             'latestTest' => $this->latestTest,
@@ -176,7 +185,7 @@ class Chart extends Component
             'teamMembersData' => $this->teamMembersData,
             'sections' => $this->sections,
             'personalHistory' => $this->personalHistory,
-            'presenter' => new ChartPresenter(),
+            'presenter' => $presenter,
         ]);
     }
 }

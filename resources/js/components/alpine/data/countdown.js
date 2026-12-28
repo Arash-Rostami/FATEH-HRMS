@@ -1,3 +1,5 @@
+import {loadConfetti} from "../mixins/confetti.js";
+
 export default function countdown({dateIso, messages, mood, confetti}) {
     const targetMs = Date.parse(dateIso);
     return {
@@ -33,16 +35,7 @@ export default function countdown({dateIso, messages, mood, confetti}) {
                 }, 1000);
             };
 
-            if (this.confetti) {
-                if (window.confetti) {
-                    ready();
-                } else {
-                    const s = document.createElement('script');
-                    s.src = '/js/lib/confetti.browser.min.js';
-                    s.onload = ready;
-                    document.head.appendChild(s);
-                }
-            }
+            if (this.confetti) loadConfetti(ready);
 
             if (this.remaining > 0) {
                 this.intervalId = setInterval(() => this.tick(), 1000);

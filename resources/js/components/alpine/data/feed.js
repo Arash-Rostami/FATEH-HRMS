@@ -1,5 +1,6 @@
 import maximizeMixin from "../mixins/maximize.js";
 import monthFilterMixin from "../mixins/monthFilter.js";
+import lotteryDrawMixin from "../mixins/lotteryDraw.js";
 
 const FEED_SELECTOR = '[data-feed]';
 const FEED_ID_SELECTOR = '[data-feed-id]';
@@ -10,6 +11,7 @@ const COLLAPSE_MS = 300;
 export default () => ({
     ...maximizeMixin('feed'),
     ...monthFilterMixin(FEED_SELECTOR),
+    ...lotteryDrawMixin(),
     activeId: null,
     loading: false,
     showTimeline: false,
@@ -22,6 +24,7 @@ export default () => ({
     _scrollTimeout: null,
     _morphHook: null,
     _enforce: null,
+    _syncQueued: false,
 
     feed(el) {
         return el?.closest(FEED_SELECTOR)?.dataset.feed;
@@ -34,18 +37,11 @@ export default () => ({
     },
 
     restoreMaximize(value) {
-        const feeds = document.querySelectorAll(FEED_SELECTOR);
-        let found = false;
-        for (let i = 0, len = feeds.length; i < len; i++) {
-            if (feeds[i].dataset.feed === value) {
-                found = true;
-                break;
-            }
-        }
-        if (!found) {
+        if (![...document.querySelectorAll(FEED_SELECTOR)].some((el) => el.dataset.feed === value)) {
             this._persistMaximize(null);
             return;
         }
+
         this.maximizedFeed = value;
         this.applyMaximize(true);
     },
@@ -66,21 +62,22 @@ export default () => ({
         this._enforce();
         window.addEventListener('resize', this._enforce, { passive: true });
 
+        this._queueSync();
+
+        this._morphHook = Livewire.hook('morph', ({ el }) => {
+            if (!this._isDestroyed && this.$root?.contains(el)) this._queueSync();
+        });
+    },
+
+    _queueSync() {
+        if (this._syncQueued) return;
+        this._syncQueued = true;
+
         this.$nextTick(() => {
+            this._syncQueued = false;
             this.setupScrollListener();
             this.updateActiveItem();
             this.refreshVisible();
-        });
-
-        this._morphHook = Livewire.hook('morph', ({ el }) => {
-            if (this._isDestroyed) return;
-            if (this.$root?.contains(el)) {
-                this.$nextTick(() => {
-                    this.setupScrollListener();
-                    this.updateActiveItem();
-                    this.refreshVisible();
-                });
-            }
         });
     },
 
@@ -106,30 +103,32 @@ export default () => ({
     },
 
     scrollNext() {
-        const timeline = this.$refs.timeline;
-        if (!timeline) return;
-        timeline.scrollBy({ left: -timeline.offsetWidth, behavior: 'smooth' });
+        this._scrollPage(-1);
     },
 
     scrollPrev() {
+        this._scrollPage(1);
+    },
+
+    _scrollPage(direction) {
         const timeline = this.$refs.timeline;
-        if (!timeline) return;
-        timeline.scrollBy({ left: timeline.offsetWidth, behavior: 'smooth' });
+        timeline?.scrollBy({ left: direction * timeline.offsetWidth, behavior: 'smooth' });
     },
 
     revealComments(el, feedId, alreadyLoaded) {
         const scroller = el?.closest('.scrollbar-hover-reveal');
         if (!scroller) return;
+
         const scroll = () => {
-            if (this._isDestroyed) return;
-            scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' });
+            setTimeout(() => {
+                if (!this._isDestroyed) scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' });
+            }, COLLAPSE_MS);
         };
-        if (alreadyLoaded) {
-            setTimeout(scroll, COLLAPSE_MS);
-            return;
-        }
+
+        if (alreadyLoaded) return scroll();
+
         this.$wire.openComments(feedId)
-            .then(() => this.$nextTick(() => setTimeout(scroll, COLLAPSE_MS)))
+            .then(() => this.$nextTick(scroll))
             .catch((e) => console.error(e));
     },
 
@@ -141,8 +140,7 @@ export default () => ({
         this._scrollEl = container;
 
         this._scrollListener = () => {
-            if (this._scrollTimeout) return;
-            this._scrollTimeout = setTimeout(() => {
+            this._scrollTimeout ||= setTimeout(() => {
                 this._scrollTimeout = null;
                 this.updateActiveItem();
             }, SCROLL_THROTTLE_MS);
@@ -152,65 +150,37 @@ export default () => ({
     },
 
     updateActiveItem() {
-        const timeline = this.$refs.timeline;
-        const feedContainer = this.$refs.feedContainer;
+        const { timeline, feedContainer } = this.$refs;
         if (!timeline || !feedContainer) return;
 
-        const containerRect = timeline.getBoundingClientRect();
+        const box = timeline.getBoundingClientRect();
         const isDesktop = window.innerWidth >= DESKTOP_BREAKPOINT;
-        const items = feedContainer.querySelectorAll(FEED_ID_SELECTOR);
+        const target = isDesktop ? box.right - box.width * 0.1 : box.top + box.height / 2;
 
-        let closestId = null;
+        let closest = null;
         let minDistance = Infinity;
 
-        if (isDesktop) {
-            const referencePoint = containerRect.right - containerRect.width * 0.1;
-            for (let i = 0, len = items.length; i < len; i++) {
-                const rect = items[i].getBoundingClientRect();
-                const distance = Math.abs(referencePoint - rect.right);
-                if (distance < minDistance) {
-                    minDistance = distance;
-                    closestId = items[i].dataset.feedId;
-                }
-            }
-        } else {
-            const containerCenter = containerRect.top + containerRect.height / 2;
-            for (let i = 0, len = items.length; i < len; i++) {
-                const rect = items[i].getBoundingClientRect();
-                const itemCenter = rect.top + rect.height / 2;
-                const distance = Math.abs(containerCenter - itemCenter);
-                if (distance < minDistance) {
-                    minDistance = distance;
-                    closestId = items[i].dataset.feedId;
-                }
+        for (const item of feedContainer.querySelectorAll(FEED_ID_SELECTOR)) {
+            const rect = item.getBoundingClientRect();
+            const distance = Math.abs(target - (isDesktop ? rect.right : rect.top + rect.height / 2));
+
+            if (distance < minDistance) {
+                minDistance = distance;
+                closest = item;
             }
         }
 
-        if (closestId) this.activeId = closestId;
+        const id = closest?.dataset.feedId;
+        if (id) this.activeId = id;
     },
 
     destroy() {
         this._isDestroyed = true;
-
-        if (typeof this._morphHook === 'function') {
-            this._morphHook();
-            this._morphHook = null;
-        }
-
-        if (this._enforce) {
-            window.removeEventListener('resize', this._enforce);
-            this._enforce = null;
-        }
-
-        if (this._scrollTimeout) {
-            clearTimeout(this._scrollTimeout);
-            this._scrollTimeout = null;
-        }
-
-        if (this._scrollEl && this._scrollListener) {
-            this._scrollEl.removeEventListener('scroll', this._scrollListener);
-            this._scrollListener = null;
-            this._scrollEl = null;
-        }
-    }
+        this.clearDrawTimers();
+        this._morphHook?.();
+        window.removeEventListener('resize', this._enforce);
+        clearTimeout(this._scrollTimeout);
+        this._scrollEl?.removeEventListener('scroll', this._scrollListener);
+        this._morphHook = this._enforce = this._scrollTimeout = this._scrollListener = this._scrollEl = null;
+    },
 });

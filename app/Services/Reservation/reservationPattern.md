@@ -10,7 +10,7 @@
 ## Story
 
 - 2026-12-26: `Main::dayFreeCounts` is cached (10 minutes, key = both versions, type, overlap flag, window, day). A read during an uncommitted cancel can cache the old count until it expires; the owner accepted that. A newly created non-meeting booking skips `sync()` in the hook, because it cannot have an event yet. History and resource totals come from the loaded rows and query only when the list is cut off.
-- 2026-12-24: `EventSyncService::purge()` no longer flushes the menu state; it loads `shares` so each deleted event refreshes only its own people, and `HasCountdown` clears `countdown:active`.
+- 2026-12-24: `EventSyncService::purge()` no longer flushes the menu state; it loads `shares` so each deleted event refreshes only its own people, and `HasCountdown` clears `countdown:upcoming`.
 
 ## `Main::historyReservations()` — SQL-level hard cap, not true pagination
 
@@ -150,7 +150,7 @@ When the form's `start_time`/`end_time` form a range (`!is_full_day && diffInDay
 
 ### Event sync — no meeting event for a range
 
-`EventSyncService::sync` routes a range through the same `purge()` branch as a non-meeting/non-active reservation: no `Event::updateOrCreate` (a seat/desk hold is not a calendar meeting), and the `DB::afterCommit` `countdown:active`/`StateService::flush` still runs. The countdown is `Event::activeCountdownEvent()`-driven, not reservation-`end_time`-driven, so a far `end_time` never produces a "525600 minutes remaining" artifact.
+`EventSyncService::sync` routes a range through the same `purge()` branch as a non-meeting/non-active reservation: no `Event::updateOrCreate` (a seat/desk hold is not a calendar meeting), and the `DB::afterCommit` `countdown:upcoming`/`StateService::flush` still runs. The countdown is `Event::activeCountdownEvent()`-driven, not reservation-`end_time`-driven, so a far `end_time` never produces a "525600 minutes remaining" artifact.
 
 ### Cancel / partial release — one record, whole-only by design
 

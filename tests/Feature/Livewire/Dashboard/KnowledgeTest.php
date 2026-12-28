@@ -62,6 +62,32 @@ class KnowledgeTest extends TestCase
         return Department::factory()->create(['code' => $code, 'name' => $code, 'description' => $code]);
     }
 
+    public function test_query_budget_per_reports_action_stays_at_the_recorded_ceiling(): void
+    {
+        $user = $this->user();
+        $dept = $this->makeDepartment('DQB' . substr(uniqid(), -5));
+        Profile::factory()->create(['user_id' => $user->id, 'department_id' => $dept->code]);
+        $report = Report::factory()->count(12)->create(['user_id' => $user->id, 'active' => true, 'pinned' => true, 'department_id' => $dept->code, 'departments' => null, 'expires_at' => null])->first();
+        $component = null;
+
+        $this->assertQueryBudget(
+            ['mount' => 5, 'load_more' => 2, 'description' => 1, 'toggle_view' => 0],
+            [
+                'mount' => function () use (&$component, $user) {
+                    $component = Livewire::actingAs($user)->test(Reports::class);
+                },
+                'load_more' => function () use (&$component) { $component->call('loadMore'); },
+                'description' => function () use (&$component, $report) { $component->call('reportDescription', $report->id); },
+                'toggle_view' => function () use (&$component) { $component->call('toggleView', 'card'); },
+            ],
+        );
+
+        Livewire::withoutLazyLoading();
+        $html = Livewire::actingAs($user)->test(Reports::class)->html();
+        $this->assertSame(10, substr_count($html, 'loading="lazy"'));
+        $this->assertStringContainsString('x-on:scroll.passive="onTimelineScroll()"', $html);
+    }
+
     public function test_reports_pane_uses_the_shared_history_panel_and_the_post_slideover_cover_close(): void
     {
         Livewire::withoutLazyLoading();

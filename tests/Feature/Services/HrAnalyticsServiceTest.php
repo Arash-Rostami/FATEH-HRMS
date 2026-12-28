@@ -543,6 +543,25 @@ class HrAnalyticsServiceTest extends TestCase
         $this->assertSame(3, count($result['datasets']));
     }
 
+    public function test_get_hr_l_data_skips_switched_off_accounts_that_were_not_terminated(): void
+    {
+        $dept = $this->makeTopDepartment('SHR-OFF');
+        $person = User::factory()->create(['status' => 'active', 'type' => 'employee']);
+        $rows = $this->fillerProfiles($dept->code, $person->id, ['employment_status' => 'working']);
+        $count = function () {
+            $result = $this->service()->getHrLData();
+            $i = $this->deptIndex($result['labels'], 'SHR-OFF');
+
+            return array_sum(array_map(fn ($set) => (int) $set['data'][$i], $result['datasets']));
+        };
+        $this->assertSame($rows, $count());
+
+        $person->update(['status' => 'inactive']);
+        Cache::flush();
+
+        $this->assertSame(0, $count());
+    }
+
     public function test_get_hr_m_data_probational_percentage(): void
     {
         Department::create(['code' => 'ZZ-SM', 'name' => 'Unit M', 'description' => 'Unit M Desc']);

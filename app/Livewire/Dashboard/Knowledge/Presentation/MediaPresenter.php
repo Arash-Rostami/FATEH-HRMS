@@ -149,7 +149,7 @@ class MediaPresenter
 
     private function icon(Media $item, string $kind): string
     {
-        $icon = $item->icon instanceof MediaIcon ? $item->icon : MediaIcon::tryFrom((string) $item->icon);
+        $icon = MediaIcon::tryFrom((string) $item->icon);
 
         return $icon?->getMaterialIcon() ?? ($kind === 'video' ? 'smart_display' : 'headphones');
     }

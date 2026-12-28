@@ -50,7 +50,7 @@
                                     <span class="material-symbols-rounded text-base text-[var(--md-sys-color-primary)]">school</span>
                                     <h4 class="text-sm font-bold text-[var(--md-sys-color-on-surface)]">مدرک تحصیلی:</h4>
                                 </div>
-                                <p class="text-sm leading-[2] text-[var(--md-sys-color-on-surface-variant)] text-right line-clamp-3">
+                                <p class="text-sm leading-[2] text-[var(--md-sys-color-on-surface-variant)] text-right">
                                     {{ strip_tags($ad->certificate) }}
                                 </p>
                             </div>
@@ -120,10 +120,9 @@
 
                         {{-- link copy footer --}}
                         <div class="p-5 md:p-6 pt-0 mt-auto flex items-center gap-3">
-                            <input type="text"
-                                   class="md3-fill h-11 flex-1 border-0 rounded-t-lg px-4 font-mono text-sm dir-ltr text-[var(--md-sys-color-on-surface)] truncate focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--md-sys-color-primary)_40%,transparent)] transition-all cursor-text"
-                                   readonly value="{{ strip_tags($ad->link) }}"
-                                   onclick="event.stopPropagation(); this.select()">
+                            <div class="flex-1 min-w-0">
+                                <x-ui.forms.input label="پیوند ثبت‌نام" name="ad-link-{{ $ad->id }}" value="{{ strip_tags($ad->link) }}" readonly x-on:click.stop="$el.select()" dir="ltr" class="font-mono text-sm truncate"/>
+                            </div>
                             <x-ui.buttons.copy :text="strip_tags($ad->link)" message="پیوند ثبت‌نام کپی شد." x-show="!$store.focus.hideTools" x-cloak/>
                         </div>
                     </div>

@@ -10,7 +10,10 @@ use App\Models\Department;
 use App\Models\Project;
 use App\Models\User;
 use App\Rules\ProjectDeadlineCap;
+use App\Rules\TaskDoneRequiresState;
 use App\Rules\TaskLabelLength;
+use App\Rules\TaskLabelsInVocabulary;
+use App\Rules\TaskMetaKeys;
 use App\Services\PersianDateFieldService;
 use App\Support\FileNamer;
 use App\Traits\Filament\FilamentFormDivider;
@@ -24,9 +27,9 @@ use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\FusedGroup;
 use Filament\Schemas\Components\Utilities\Get;
-use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class TaskFormPresenter
@@ -210,17 +213,7 @@ class TaskFormPresenter
 
     public static function labelsInVocabulary(): Closure
     {
-        return fn(Get $get, $record) => function (string $attribute, mixed $value, Closure $fail) use ($get, $record) {
-            $projectId = $get('project_id') ?: $record?->project_id;
-            $project = $projectId ? Project::find($projectId, ['id', 'settings']) : null;
-            $old = (int) $projectId === (int) $record?->project_id ? ($record?->labels ?? []) : [];
-
-            try {
-                $project?->charter()->assertLabels($value ?? [], $old, 'labels');
-            } catch (ValidationException $e) {
-                $fail($e->errors()['labels'][0]);
-            }
-        };
+        return fn(Get $get, $record) => new TaskLabelsInVocabulary($get('project_id'), $record);
     }
 
     public static function meta(): KeyValue
@@ -236,13 +229,7 @@ class TaskFormPresenter
 
     public static function metaKeyPattern(): Closure
     {
-        return fn() => function (string $attribute, mixed $value, Closure $fail) {
-            foreach (array_keys($value ?? []) as $key) {
-                if (!preg_match('/^[a-z0-9_]+$/', (string) $key)) {
-                    $fail(__('resources/task/strings.validation.meta_key'));
-                }
-            }
-        };
+        return fn($record) => new TaskMetaKeys($record?->meta ?? []);
     }
 
     public static function priority(): Select
@@ -306,25 +293,7 @@ class TaskFormPresenter
 
     public static function doneRequiresState(): Closure
     {
-        return fn(Get $get, $record) => function (string $attribute, mixed $value, Closure $fail) use ($get, $record) {
-            if ($value !== TaskStatus::Done->value) {
-                return;
-            }
-
-            if (!empty($get('detail.state'))) {
-                return;
-            }
-
-            if ($record && $record->status === TaskStatus::Done->value) {
-                if (!empty($record->detail?->state)) {
-                    $fail(__('resources/task/strings.validation.done_state_locked'));
-                }
-
-                return;
-            }
-
-            $fail(__('resources/task/strings.validation.done_requires_state'));
-        };
+        return fn(Get $get, $record, $livewire) => new TaskDoneRequiresState($livewire instanceof RelationManager ? $record?->detail?->state : $get('detail.state'), $record);
     }
 
     public static function title(): TextInput

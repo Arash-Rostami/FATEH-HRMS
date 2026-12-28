@@ -259,18 +259,6 @@ class Media extends Model
         );
     }
 
-    protected function kindLabel(): Attribute
-    {
-        return Attribute::make(
-            get: fn (): string => match ($this->kind) {
-                self::KIND_SERIES => 'سری',
-                self::KIND_AUDIO => 'صوتی',
-                self::KIND_VIDEO => 'ویدیو',
-                default => '',
-            },
-        );
-    }
-
     protected function isLocked(): Attribute
     {
         return Attribute::make(

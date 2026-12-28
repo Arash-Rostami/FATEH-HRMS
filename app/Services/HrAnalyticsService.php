@@ -676,6 +676,7 @@ class HrAnalyticsService
         $rows = DB::table('profiles')
             ->join('users', 'profiles.user_id', '=', 'users.id')
             ->where('users.type', '!=', UserType::Guest->value)
+            ->where(fn($q) => $q->where('users.status', 'active')->orWhere('employment_status', 'terminated'))
             ->whereIn('department_id', $codes)
             ->select('department_id', 'employment_status', DB::raw('COUNT(*) as count'))
             ->groupBy('department_id', 'employment_status')

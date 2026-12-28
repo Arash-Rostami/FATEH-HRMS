@@ -128,7 +128,7 @@
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-surface-container-lowest)] border-t border-[var(--md-sys-color-outline-variant)]">
             <p class="text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-2">
                 <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">lightbulb</span>
-                ستونِ «وظایف زیرمجموعه» در جدول یک ToggleColumn است — می‌توانید مستقیماً روی سلولِ جدول آن را عوض کنید، بدون اینکه واردِ ویرایش بشوید.
+                ستونِ «وظایف زیرمجموعه» در جدول یک کلید روشن/خاموش است — می‌توانید مستقیماً روی سلولِ جدول آن را عوض کنید، بدون اینکه واردِ ویرایش بشوید.
             </p>
         </div>
     </div>
