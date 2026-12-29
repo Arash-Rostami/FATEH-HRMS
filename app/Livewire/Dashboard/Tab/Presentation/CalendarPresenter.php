@@ -271,7 +271,7 @@ class CalendarPresenter
                 );
             } else {
                 $timed = [];
-                $banner = [];
+                $unpacked = [];
                 foreach ($pills as $p) {
                     if (!empty($p['is_multi_day'])) {
                         continue;
@@ -279,15 +279,13 @@ class CalendarPresenter
                     $isFullDay = !empty($p['is_full_day']);
                     $start = $p['start_minutes'] ?? 0;
                     $outsideGrid = $start < $gridStart || $start >= $gridEnd;
-                    if (!empty($p['is_reservation_linked']) && ($isFullDay || $outsideGrid)) {
-                        $banner[] = $p;
+                    if ($isFullDay || $outsideGrid) {
+                        $unpacked[] = $p;
                         continue;
                     }
-                    if (!$isFullDay && !$outsideGrid) {
-                        $timed[] = $p;
-                    }
+                    $timed[] = $p;
                 }
-                $byDay[$key] = array_merge(CalendarLayout::pack($timed), $banner);
+                $byDay[$key] = array_merge(CalendarLayout::pack($timed), $unpacked);
             }
         }
 

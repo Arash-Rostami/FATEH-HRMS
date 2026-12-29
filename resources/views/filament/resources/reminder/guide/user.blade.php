@@ -1,10 +1,12 @@
 @php
     $hosts = [
-        ['icon' => 'dashboard', 'label' => 'برد وظایف', 'hint' => 'دکمهٔ یادآوری کنار زبانه‌های فرم ویرایش وظیفه، در حالت ویرایش نمایش داده می‌شود.'],
-        ['icon' => 'workspaces', 'label' => 'پروژه‌ها', 'hint' => 'زنگ یادآوری در سربرگ پروژه، کنار دکمه‌های تمام‌صفحه و ویرایش است.'],
-        ['icon' => 'support_agent', 'label' => 'تیکت پشتیبانی', 'hint' => 'دکمهٔ یادآوری بالای کارت اطلاعات تیکت، در فضای کاری تیکت.'],
+        ['icon' => 'dashboard', 'label' => 'برد وظایف', 'hint' => 'دکمهٔ یادآوری روی کارت هر وظیفه.'],
+        ['icon' => 'workspaces', 'label' => 'پروژه‌ها', 'hint' => 'زنگ یادآوری در سربرگ پروژه و روی هر پروژه در فهرست کناری.'],
+        ['icon' => 'support_agent', 'label' => 'تیکت پشتیبانی', 'hint' => 'دکمهٔ یادآوری در ردیف تیکت‌ها و در صفحهٔ جزئیات تیکت.'],
         ['icon' => 'description', 'label' => 'اسناد (DMS)', 'hint' => 'دکمهٔ یادآوری روی هر ردیف سند در جدول اسناد.'],
-        ['icon' => 'event', 'label' => 'رزرو منابع', 'hint' => 'دکمهٔ یادآوری در تاریخچهٔ رزرو.'],
+        ['icon' => 'event', 'label' => 'رزرو منابع', 'hint' => 'دکمهٔ یادآوری روی رزرو در فهرست و تاریخچهٔ رزروها.'],
+        ['icon' => 'video_library', 'label' => 'رسانه', 'hint' => 'دکمهٔ یادآوری روی رسانه در بخش دانش.'],
+        ['icon' => 'lightbulb', 'label' => 'پیشنهادها', 'hint' => 'دکمهٔ یادآوری روی هر پیشنهاد در فهرست.'],
     ];
 @endphp
 
@@ -15,13 +17,13 @@
         <p class="text-[14px] font-black text-[var(--md-sys-color-on-surface)]">کاربر در پنل خود چه می‌بیند؟</p>
     </div>
     <p class="text-[12.5px] text-[var(--md-sys-color-on-surface-variant)] leading-7 font-medium px-1">
-        زنگ یادآوری (<span class="material-symbols-rounded text-[14px] align-middle">alarm</span>) در بالای صفحه، همهٔ یادآوری‌های کاربر را نشان می‌دهد؛ چه به موردی وصل باشند و چه یادداشت آزاد باشند. در پنج بخش برنامه نیز دکمهٔ یادآوری برای همان مورد وجود دارد.
+        زنگ یادآوری (<span class="material-symbols-rounded text-[14px] align-middle">alarm</span>) در بالای صفحه، همهٔ یادآوری‌های کاربر را نشان می‌دهد؛ چه به موردی وصل باشند و چه یادداشت آزاد باشند. در هفت بخش برنامه هم برای هر مورد دکمهٔ یادآوری هست.
     </p>
 
     <div class="flex flex-col rounded-2xl bg-[var(--md-sys-color-surface)] shadow-md shadow-[var(--md-sys-color-shadow)]/5 overflow-hidden animate-slide-up-fade">
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-primary-container)] flex items-center gap-2">
             <span class="material-symbols-rounded text-[20px] text-[var(--md-sys-color-on-primary-container)]">category</span>
-            <p class="text-[13px] font-black text-[var(--md-sys-color-on-primary-container)]">پنج بخش دارای دکمهٔ یادآوری</p>
+            <p class="text-[13px] font-black text-[var(--md-sys-color-on-primary-container)]">هفت بخش دارای دکمهٔ یادآوری</p>
         </div>
         <div class="divide-y divide-[var(--md-sys-color-outline-variant)]">
             @foreach($hosts as $h)
@@ -67,7 +69,7 @@
                 </span>
                 <div class="flex-1 flex flex-col gap-1.5">
                     <p class="text-[13px] font-black text-[var(--md-sys-color-on-surface)]">زبانهٔ «ثبت یادآوری جدید»</p>
-                    <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">عنوان (با پیشنهاد خودکار از عناوین پیشین کاربر)، یادداشت، تاریخ و ساعت سررسید، تکرار و چهار کانال اعلان.</p>
+                    <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">عنوان (با پیشنهاد خودکار از عناوین پیشین کاربر)، یادداشت، تاریخ و ساعت سررسید، تکرار و روش‌های اطلاع‌رسانی.</p>
                 </div>
             </div>
         </div>

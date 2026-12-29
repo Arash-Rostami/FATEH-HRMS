@@ -1,0 +1,2330 @@
+{
+    "posts": {
+        "title": {
+            "en": "Posts & Announcements"
+        },
+        "standard": [
+            {
+                "en": "Write announcements with a title, formatted text and an image (up to 2 MB, JPG, PNG, GIF or WebP). Dates are shown in the Jalali calendar.",
+                "fa": "در پنل مدیریت، عنوان و متن اعلان را بنویسید و در صورت نیاز تصویر بگذارید (تا ۲ مگابایت، از نوع JPG، PNG، GIF یا WebP). تاریخ‌ها شمسی‌اند."
+            },
+            {
+                "en": "Filter the list by pin, image, date, status or audience, search it, and delete, activate, deactivate or export several announcements at once.",
+                "fa": "فهرست اعلان‌ها را بر اساس سنجاق، تصویر، تاریخ، وضعیت یا مخاطب فیلتر و جستجو کنید و چند اعلان را یک‌جا حذف، فعال، غیرفعال یا به‌صورت فایل دریافت کنید."
+            },
+            {
+                "en": "Card or list view, a Load more button, a side panel with the full text, and sharing by copying the title and summary or by email.",
+                "fa": "نمای کارتی یا فهرستی، دکمهٔ «نمایش بیشتر»، پنجرهٔ کناری برای متن کامل، و اشتراک‌گذاری با کپی عنوان و خلاصه یا ارسال ایمیل."
+            },
+            {
+                "en": "Show an announcement to everyone or only to selected departments, and turn it off without deleting it.",
+                "fa": "هر اعلان را برای همه یا فقط برای واحدهای دلخواه منتشر کنید و بدون حذف کردن، آن را غیرفعال کنید."
+            },
+            {
+                "en": "Unsafe code in the text is removed when saving, and deleting an announcement also deletes its image.",
+                "fa": "کدهای ناامن هنگام ذخیره از متن پاک می‌شوند و با حذف اعلان، تصویرش هم پاک می‌شود."
+            }
+        ],
+        "unique": [
+            {
+                "en": "A new announcement is announced by the bell and a menu dot; opening it marks it as read in both places.",
+                "fa": "اعلان تازه با زنگ بالای صفحه و نقطهٔ منو خبر داده می‌شود و با باز کردنش، در هر دو جا خوانده‌شده ثبت می‌شود."
+            },
+            {
+                "en": "The “New” label disappears by itself after 30 days; the announcement stays in the list.",
+                "fa": "برچسب «جدید» بعد از ۳۰ روز خودش برداشته می‌شود و اعلان در فهرست می‌ماند."
+            },
+            {
+                "en": "The newest pinned announcement gets its own prominent place at the top.",
+                "fa": "جدیدترین اعلان سنجاق‌شده جای ویژهٔ خودش را بالای صفحه دارد."
+            },
+            {
+                "en": "The page opens straight to your unread announcements, without pressing Load more again and again.",
+                "fa": "صفحه طوری باز می‌شود که اعلان‌های نخوانده جلوی چشمتان باشند و لازم نیست پشت سر هم «نمایش بیشتر» بزنید."
+            },
+            {
+                "en": "Find an announcement from the app-wide search and open it directly.",
+                "fa": "اعلان را از جستجوی سراسری سامانه پیدا و مستقیم باز کنید."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Your chosen view is remembered, and in card view the pinned announcement carries an “Important” label.",
+                "fa": "نمایی که انتخاب می‌کنید به خاطر سپرده می‌شود و در نمای کارتی، اعلان سنجاق‌شده برچسب «مهم» دارد."
+            },
+            {
+                "en": "Unread announcements are tinted and turn into “Seen” as soon as you open them.",
+                "fa": "اعلان‌های نخوانده رنگی‌اند و همین که بازشان کنید «دیده شد» می‌شوند."
+            },
+            {
+                "en": "Read comfortably in a tall side panel, and tap the image to see it full screen.",
+                "fa": "متن را راحت در پنجرهٔ کناری بخوانید و برای دیدن تمام‌صفحهٔ تصویر، روی آن بزنید."
+            },
+            {
+                "en": "Bookmark announcements and filter to see only those; bookmarks stay in this browser.",
+                "fa": "اعلان‌ها را نشان کنید و فقط نشان‌شده‌ها را ببینید؛ نشان‌ها در همین مرورگر می‌مانند."
+            },
+            {
+                "en": "Cards arrange themselves in one to three columns to fit phones and larger screens.",
+                "fa": "کارت‌ها بسته به اندازهٔ صفحه، در گوشی یا رایانه، در یک تا سه ستون چیده می‌شوند."
+            }
+        ]
+    },
+    "feeds": {
+        "title": {
+            "en": "News & Feeds"
+        },
+        "standard": [
+            {
+                "en": "In the admin panel, write news up to 10,000 characters and pick a category: General, Event, Birthday, Work Anniversary or Poll. Each item can have up to 8 images and 1 video.",
+                "fa": "در پنل مدیریت، متن خبر را تا ۱۰٬۰۰۰ کاراکتر بنویسید و دستهٔ آن را انتخاب کنید: عمومی، رویداد، تولد، سالگرد کاری یا نظرسنجی. برای هر خبر می‌توانید تا ۸ تصویر و ۱ ویدیو اضافه کنید."
+            },
+            {
+                "en": "Choose who sees each item (everyone or selected departments), switch it off without deleting it, and review its comments, votes and reactions. Lists can be exported to Excel.",
+                "fa": "برای هر خبر مشخص کنید همه آن را ببینند یا فقط بخش‌های انتخابی. می‌توانید خبر را بدون حذف غیرفعال کنید، نظرها و رأی‌ها و واکنش‌ها را ببینید و خروجی اکسل بگیرید."
+            },
+            {
+                "en": "Employees can search as they type, filter by category, load older news, comment and reply, react, and vote in polls. News is marked as read when they open the page.",
+                "fa": "همکاران می‌توانند هنگام تایپ جست‌وجو کنند، دسته را انتخاب کنند، خبرهای قدیمی‌تر را ببینند، نظر و پاسخ بنویسند، واکنش نشان دهند و رأی بدهند. با باز کردن صفحه، خبرها خوانده‌شده حساب می‌شوند."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Polls can allow one choice or several. Results appear after voting, and comments and reactions can be turned on or off for each poll.",
+                "fa": "نظرسنجی را تک‌انتخابی یا چندانتخابی بسازید. نتیجه پس از ثبت رأی دیده می‌شود. نظر و واکنش را می‌توانید برای هر نظرسنجی جداگانه روشن یا خاموش کنید."
+            },
+            {
+                "en": "In organizations where it is enabled, a poll can include a prize draw: set the voting deadline, who is eligible, who runs the draw and how many winners. Winners are drawn one by one by popping balloons.",
+                "fa": "در سازمان‌هایی که این امکان فعال است، نظرسنجی می‌تواند قرعه‌کشی داشته باشد. مهلت رأی، افراد مشمول، مجری و تعداد برندگان را تعیین کنید. برندگان با ترکاندن بادکنک، یکی‌یکی مشخص می‌شوند."
+            },
+            {
+                "en": "Where AI is enabled, employees can ask for a suggested comment or reply, within a daily limit. They read it and send it themselves.",
+                "fa": "اگر هوش مصنوعی فعال باشد، همکاران می‌توانند برای نظر یا پاسخ پیشنهاد متن بگیرند. تعداد در روز محدود است و ارسال همیشه با خود کاربر است."
+            },
+            {
+                "en": "Each person has one reaction per item. A new emoji replaces the old one, and tapping the same one removes it. Hover to see who reacted.",
+                "fa": "هر نفر برای هر خبر یک واکنش دارد. شکلک تازه جای قبلی را می‌گیرد و زدن دوبارهٔ همان شکلک آن را برمی‌دارد. با نگه داشتن نشانگر، نام‌ها دیده می‌شوند."
+            },
+            {
+                "en": "Deleting a comment keeps its replies, so the conversation is not lost.",
+                "fa": "با حذف یک نظر، پاسخ‌های آن باقی می‌مانند و گفت‌وگو از بین نمی‌رود."
+            },
+            {
+                "en": "News can be read as a horizontal timeline or as a magazine of cards, and filtered by month.",
+                "fa": "خبرها را می‌توانید روی خط زمان یا به شکل کارت‌های مجله‌ای ببینید و بر اساس ماه فیلتر کنید."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Your chosen view is remembered. Phones open in the timeline view.",
+                "fa": "نمایی که انتخاب می‌کنید به خاطر سپرده می‌شود. گوشی با نمای خط زمان باز می‌شود."
+            },
+            {
+                "en": "Long text is shortened with a “show more” button, and the date of the last update is shown on edited items.",
+                "fa": "متن طولانی کوتاه می‌شود و با «مشاهده بیشتر» کامل دیده می‌شود. خبر ویرایش‌شده زمان به‌روزرسانی دارد."
+            },
+            {
+                "en": "A card can be opened full screen and closed with Esc. Images open large.",
+                "fa": "هر کارت را می‌توانید تمام‌صفحه کنید و با Esc ببندید. تصویرها بزرگ باز می‌شوند."
+            },
+            {
+                "en": "In comments, Enter sends, Shift+Enter starts a new line, and there are bold and emoji buttons.",
+                "fa": "در کادر نظر، Enter می‌فرستد و Shift+Enter به خط بعد می‌رود. دکمهٔ پررنگ‌کردن و شکلک هم هست."
+            }
+        ]
+    },
+    "calendar": {
+        "title": {
+            "en": "Organizational Calendar"
+        },
+        "standard": [
+            {
+                "en": "Create events with a title, notes, Jalali date and time; choose whether they are private and when to be reminded. Users also set the duration.",
+                "fa": "برای هر رویداد عنوان، توضیحات، تاریخ و ساعت شمسی بنویسید و خصوصی بودن و زمان یادآوری را انتخاب کنید. کاربران مدت آن را هم تعیین می‌کنند."
+            },
+            {
+                "en": "Admins can filter events by person, public or private and date, see who they are shared with, remove a share and export to Excel.",
+                "fa": "مدیر می‌تواند رویدادها را بر اساس شخص، عمومی یا خصوصی بودن و تاریخ فیلتر کند، اشتراک‌ها را ببیند و بردارد و خروجی اکسل بگیرد."
+            },
+            {
+                "en": "Month, week and day views, a Today button and a small calendar to jump to any date. You can edit and delete your own events.",
+                "fa": "نمای ماهانه، هفتگی و روزانه، دکمهٔ «امروز» و تقویم کوچک برای رفتن به هر تاریخ. رویدادهای خودتان را ویرایش و حذف کنید."
+            },
+            {
+                "en": "Share an event with several coworkers at once; a private event is seen only by you and the people you share it with.",
+                "fa": "رویداد را یک‌جا با چند همکار به اشتراک بگذارید؛ رویداد خصوصی را فقط شما و همان همکاران می‌بینید."
+            },
+            {
+                "en": "On phones, events show as a simple list; tap your own event to edit it. The chosen view is remembered.",
+                "fa": "در گوشی، رویدادها به‌صورت فهرست ساده دیده می‌شوند و با زدن روی رویداد خودتان آن را ویرایش می‌کنید. نمای انتخابی به خاطر سپرده می‌شود."
+            }
+        ],
+        "unique": [
+            {
+                "en": "A countdown banner for the next important event, in a festive or mourning style, with confetti and up to 8 rotating messages.",
+                "fa": "بنر شمارش معکوس برای رویداد مهم پیش رو، در حالت شاد یا سوگواری، با کاغذرنگی و تا ۸ پیام کوتاه نوبتی."
+            },
+            {
+                "en": "Drag your event to change its time, or drag its bottom edge to change its length, in 15-minute steps.",
+                "fa": "رویداد خودتان را بکشید تا ساعتش عوض شود، یا لبهٔ پایینش را بکشید تا مدتش تغییر کند (هر بار ۱۵ دقیقه)."
+            },
+            {
+                "en": "Your bookings appear in the calendar automatically; you change or cancel them in the Reservation section.",
+                "fa": "رزروهای شما خودکار در تقویم می‌آیند؛ تغییر یا لغو آن‌ها از بخش «رزرو» انجام می‌شود."
+            },
+            {
+                "en": "Official holidays, birthdays, work anniversaries and new colleagues’ first day appear by themselves; where SMS is enabled you can send a greeting.",
+                "fa": "تعطیلی‌های رسمی، تولدها، سالگردهای همکاری و اولین روز کاری همکاران تازه خودکار می‌آیند؛ اگر پیامک فعال باشد، می‌توانید تبریک بفرستید."
+            },
+            {
+                "en": "Events at the same time sit side by side, and a line shows the current time.",
+                "fa": "رویدادهای هم‌زمان کنار هم چیده می‌شوند و یک خط، ساعت الان را نشان می‌دهد."
+            },
+            {
+                "en": "Hide Friday in the week view when you do not need it.",
+                "fa": "اگر به جمعه نیاز ندارید، در نمای هفتگی آن را پنهان کنید."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Colours and icons tell birthdays, anniversaries, holidays, bookings and reminders apart, with a key under the month view.",
+                "fa": "رنگ و آیکون، تولد، سالگرد، تعطیلی، رزرو و یادآوری را از هم جدا می‌کند و راهنمای آن زیر تقویم ماهانه است."
+            },
+            {
+                "en": "The month view shows what each day holds next to the chosen day’s list; where a day has several items you can filter them by type.",
+                "fa": "در نمای ماهانه نشانهٔ هر روز کنار فهرست روز انتخابی دیده می‌شود و اگر چند مورد باشد، می‌توانید بر اساس نوع فیلترشان کنید."
+            },
+            {
+                "en": "A reminder starts a countdown on the app timer and rings when the event begins.",
+                "fa": "یادآوری رویداد، زمان‌سنج سامانه را روشن می‌کند و سر ساعت رویداد زنگ می‌زند."
+            },
+            {
+                "en": "Make the calendar full screen on a computer; each view remembers where you had scrolled.",
+                "fa": "در رایانه تقویم را تمام‌صفحه کنید؛ هر نما جایی را که پیمایش کرده بودید به خاطر دارد."
+            },
+            {
+                "en": "From your event’s card you can copy its link, share, edit or delete it (deletion asks first), and find it from the app-wide search.",
+                "fa": "از کارت رویداد خودتان پیوندش را کپی کنید، به اشتراک بگذارید، ویرایش یا حذف کنید (پیش از حذف پرسیده می‌شود) و آن را از جستجوی سراسری پیدا کنید."
+            }
+        ]
+    },
+    "gallery": {
+        "title": {
+            "en": "Photo & Video Gallery"
+        },
+        "standard": [
+            {
+                "en": "Create a gallery for each event with a title, date and description, and upload many photos and videos at once. Deleting a gallery also deletes its files.",
+                "fa": "برای هر رویداد یک گالری با عنوان، تاریخ و توضیح بسازید و عکس‌ها و ویدیوها را یک‌جا بارگذاری کنید. با حذف گالری، فایل‌هایش هم پاک می‌شوند."
+            },
+            {
+                "en": "Manage galleries in one table: turn them on or off, filter by status, audience, department and date, and export to Excel.",
+                "fa": "همهٔ گالری‌ها را در یک جدول مدیریت کنید: فعال و غیرفعال کنید، با وضعیت، مخاطبان، واحد و تاریخ فیلتر کنید و خروجی اکسل بگیرید."
+            },
+            {
+                "en": "Users browse events newest first, open photos full size, play videos and load older galleries when they want.",
+                "fa": "کاربران رویدادها را از تازه‌ترین می‌بینند، عکس‌ها را بزرگ باز می‌کنند، ویدیوها را پخش می‌کنند و با «نمایش بیشتر» قدیمی‌ترها را می‌آورند."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Share each gallery with everyone, one department or several; people only see what they are allowed to.",
+                "fa": "هر گالری را برای همه، یک واحد یا چند واحد منتشر کنید؛ هر کس فقط چیزی را می‌بیند که اجازه‌اش را دارد."
+            },
+            {
+                "en": "The audience gets a bell notification when a new gallery is published.",
+                "fa": "وقتی گالری تازه‌ای منتشر می‌شود، مخاطبانش در زنگوله از آن باخبر می‌شوند."
+            },
+            {
+                "en": "Two ways to look: a side-by-side timeline, or a compact photo wall on larger screens.",
+                "fa": "دو شکل نمایش: خط زمانی کنار هم، یا دیوار فشردهٔ عکس‌ها در صفحه‌های بزرگ‌تر."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Pick a month to see only its events.",
+                "fa": "یک ماه را انتخاب کنید تا فقط رویدادهای همان ماه را ببینید."
+            },
+            {
+                "en": "Bookmark favourite galleries and show only those.",
+                "fa": "گالری‌های دلخواه را نشان کنید و فقط همان‌ها را ببینید."
+            },
+            {
+                "en": "Videos preview when you point at them on a computer.",
+                "fa": "در رایانه، با بردن نشانگر روی ویدیو پیش‌نمایش آن پخش می‌شود."
+            },
+            {
+                "en": "Jump straight to one gallery from the site-wide search.",
+                "fa": "از جست‌وجوی سراسری مستقیم به همان گالری بروید."
+            }
+        ]
+    },
+    "reports": {
+        "title": {
+            "en": "Reports & Media Library"
+        },
+        "standard": [
+            {
+                "en": "Publish PDF, Word, Excel or PowerPoint reports that users can read about and download.",
+                "fa": "گزارش‌های PDF، Word، Excel یا PowerPoint را منتشر کنید تا کاربران توضیحشان را بخوانند و دانلودشان کنند."
+            },
+            {
+                "en": "Users see reports as a list or as cards, search them and filter by department.",
+                "fa": "کاربران گزارش‌ها را فهرستی یا کارتی می‌بینند، جست‌وجو می‌کنند و با واحد فیلتر می‌کنند."
+            },
+            {
+                "en": "Publish audio, video or multi-session courses that people watch or listen to inside the app.",
+                "fa": "فایل صوتی، ویدیو یا دورهٔ چندجلسه‌ای منتشر کنید تا همکاران همان‌جا در سامانه ببینند یا بشنوند."
+            },
+            {
+                "en": "Managers filter, group, activate and set audiences for many reports or media items at once; reports export to Excel.",
+                "fa": "مدیران فیلتر و گروه‌بندی می‌کنند و چند گزارش یا رسانه را یک‌جا فعال می‌کنند یا مخاطبانشان را تعیین می‌کنند. گزارش‌ها خروجی اکسل دارند."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Choose which departments see each item; access is checked again when a report is downloaded.",
+                "fa": "برای هر مورد مشخص کنید کدام واحدها آن را ببینند؛ هنگام دانلود گزارش هم دسترسی دوباره بررسی می‌شود."
+            },
+            {
+                "en": "Set an expiry date and the item leaves users' view on its own, without being deleted.",
+                "fa": "تاریخ پایان بگذارید تا مورد خودبه‌خود از دید کاربران برود، بدون اینکه پاک شود."
+            },
+            {
+                "en": "Schedule course sessions ahead so they open one by one on their dates.",
+                "fa": "برای جلسه‌های دوره تاریخ بگذارید تا هرکدام در روز خودش باز شود."
+            },
+            {
+                "en": "Playback resumes where you stopped, and managers can see and export everyone's learning progress.",
+                "fa": "پخش از همان‌جا که مانده بود ادامه پیدا می‌کند و مدیران پیشرفت یادگیری همه را می‌بینند و خروجی می‌گیرند."
+            },
+            {
+                "en": "Sessions can carry a searchable transcript and chapters; tap a line to jump to that moment.",
+                "fa": "جلسه‌ها می‌توانند متن قابل‌جست‌وجو و بخش‌بندی داشته باشند؛ با زدن هر سطر به همان لحظه بروید."
+            },
+            {
+                "en": "Take private notes on a moment, or send a colleague a link that starts right there.",
+                "fa": "برای یک لحظه یادداشت شخصی بگذارید یا پیوندی برای همکار بفرستید که از همان‌جا پخش شود."
+            },
+            {
+                "en": "Attach reports to a course, and link how-to videos to app sections as a «video guide» button.",
+                "fa": "به دوره‌ها گزارش پیوست کنید و ویدیوی آموزشی هر بخش سامانه را با دکمهٔ «راهنمای ویدیویی» کنار آن بگذارید."
+            },
+            {
+                "en": "The audience gets a bell notification when a new report is published.",
+                "fa": "وقتی گزارش تازه‌ای منتشر می‌شود، مخاطبانش در زنگوله از آن باخبر می‌شوند."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Pinned items stay on top, and badges show what is pinned or updated.",
+                "fa": "موارد سنجاق‌شده بالا می‌مانند و نشان‌ها می‌گویند چه چیزی سنجاق یا به‌روز شده است."
+            },
+            {
+                "en": "Bookmark reports and media, and get back to recent ones quickly.",
+                "fa": "گزارش‌ها و رسانه‌ها را نشان کنید و سریع به موارد اخیر برگردید."
+            },
+            {
+                "en": "Player speed, keyboard shortcuts and a sleep-friendly «stop after this session» option on computers.",
+                "fa": "تغییر سرعت پخش، کلیدهای میان‌بُر و در رایانه، «توقف پس از این جلسه»."
+            },
+            {
+                "en": "On phones, reports switch to a simple list automatically.",
+                "fa": "در گوشی، گزارش‌ها خودکار به‌شکل فهرست ساده دیده می‌شوند."
+            }
+        ]
+    },
+    "links": {
+        "title": {
+            "en": "Company Links"
+        },
+        "standard": [
+            {
+                "en": "All work systems and websites in one place, split into internal and external, with search by title or description.",
+                "fa": "همهٔ سامانه‌ها و سایت‌های کاری یک‌جا، در دو بخش داخلی و خارجی، با جست‌وجو در عنوان و توضیح."
+            },
+            {
+                "en": "Choose a card rail or a compact grid; on a phone, switch between internal and external with one tap.",
+                "fa": "نمای ریلی یا شبکه‌ای را انتخاب کنید؛ در گوشی با یک لمس بین لینک‌های داخلی و خارجی جابه‌جا شوید."
+            },
+            {
+                "en": "Admins add links with images and icons, drag them into order, filter them and export to Excel.",
+                "fa": "مدیر لینک‌ها را با تصویر و آیکون ثبت می‌کند، ترتیبشان را با کشیدن تغییر می‌دهد، فیلتر می‌کند و خروجی اکسل می‌گیرد."
+            }
+        ],
+        "unique": [
+            {
+                "en": "One internal link can hold two addresses: people on the company network get the internal one and everyone else gets the internet one.",
+                "fa": "یک لینک داخلی می‌تواند دو آدرس داشته باشد: کسی که در شبکهٔ سازمان است آدرس داخلی را می‌گیرد و بقیه آدرس اینترنتی را."
+            },
+            {
+                "en": "In the grid view, the first nine links open with Alt and a number key.",
+                "fa": "در نمای شبکه‌ای، ۹ لینک اول با Alt و یک عدد باز می‌شوند."
+            },
+            {
+                "en": "Your last six opened links stay at the top of the page, and each card's address can be copied without opening it.",
+                "fa": "۶ لینکی که آخر باز کرده‌اید بالای صفحه می‌ماند و آدرس هر کارت را بدون باز کردن آن کپی می‌کنید."
+            }
+        ],
+        "ux": [
+            {
+                "en": "A link found through global search opens on this page by itself, ready to click.",
+                "fa": "لینکی را که از جست‌وجوی سراسری انتخاب کنید، تنها و آمادهٔ باز کردن می‌بینید."
+            },
+            {
+                "en": "Internal and external links have their own colours, so you can tell them apart at a glance.",
+                "fa": "لینک‌های داخلی و خارجی رنگ جدا دارند و با یک نگاه از هم شناخته می‌شوند."
+            }
+        ]
+    },
+    "faqs": {
+        "title": {
+            "en": "Frequently Asked Questions"
+        },
+        "standard": [
+            {
+                "en": "Search inside questions and answers, or narrow the list by category and department.",
+                "fa": "در متن پرسش‌ها و پاسخ‌ها جست‌وجو کنید یا فهرست را با دسته و واحد کوتاه کنید."
+            },
+            {
+                "en": "Read answers as a list, or as cards on a computer; each entry shows the date it was added or last updated.",
+                "fa": "پاسخ‌ها را فهرستی، یا در رایانه کارتی، ببینید؛ هر پرسش تاریخ ثبت یا آخرین تغییرش را نشان می‌دهد."
+            },
+            {
+                "en": "Admins write and group the questions, filter them and export to Excel; users only read them.",
+                "fa": "مدیر پرسش‌ها را می‌نویسد، دسته‌بندی و فیلتر می‌کند و خروجی اکسل می‌گیرد؛ کاربران فقط می‌خوانند."
+            }
+        ],
+        "unique": [
+            {
+                "en": "A question picked from global search opens with its answer already showing.",
+                "fa": "پرسشی را که از جست‌وجوی سراسری انتخاب کنید، با پاسخ باز می‌بینید."
+            },
+            {
+                "en": "Bookmark the questions you need often, show only those, and copy a question with its answer in one tap.",
+                "fa": "پرسش‌های پرکاربرد را نشان کنید، فقط همان‌ها را ببینید و پرسش و پاسخ را با یک لمس کپی کنید."
+            },
+            {
+                "en": "Where agent access is enabled, your own AI assistant can read these questions but cannot change them.",
+                "fa": "اگر دسترسی دستیار هوشمند روشن باشد، دستیار هوش مصنوعی خودتان می‌تواند این پرسش‌ها را بخواند، ولی تغییرشان نمی‌دهد."
+            }
+        ],
+        "ux": [
+            {
+                "en": "The words you search for are highlighted in the questions and answers.",
+                "fa": "کلمه‌هایی که جست‌وجو کرده‌اید در پرسش و پاسخ رنگی می‌شوند."
+            },
+            {
+                "en": "Questions appear ten at a time; tap «show more» for the next ten.",
+                "fa": "پرسش‌ها ده‌تا ده‌تا می‌آیند؛ برای بقیه «نمایش بیشتر» را بزنید."
+            }
+        ]
+    },
+    "home": {
+        "title": {
+            "en": "Executive Dashboard",
+            "fa": "داشبورد اصلی سازمان"
+        },
+        "standard": [
+            {
+                "en": "The home page shows documents awaiting you, open tickets, tasks, this week's events, unread messages and due reminders. Choose one to open it.",
+                "fa": "در خانه، اسناد نیازمند تأیید، تیکت‌های باز، وظایف جاری، رویدادهای هفته، پیام‌های خوانده‌نشده و یادآوری‌های سررسیدشده را ببینید. با انتخاب هر مورد، بخش مربوط را باز کنید."
+            },
+            {
+                "en": "A quick-access bar you can rearrange, plus shortcuts to profile, calendar, reports and colleagues.",
+                "fa": "نوار دسترسی سریع را به دلخواه بچینید. میان‌بر پروفایل، تقویم، گزارش‌ها و همکاران هم هست."
+            },
+            {
+                "en": "See which colleagues are online and start a chat with them.",
+                "fa": "همکاران آنلاین را ببینید و با آن‌ها گفت‌وگو شروع کنید."
+            },
+            {
+                "en": "The numbers on the home page update on their own when something changes.",
+                "fa": "عددهای صفحهٔ اصلی با تغییر اطلاعات، خودشان به‌روز می‌شوند."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Add up to 6 sections to your work desk, move between them, enlarge one, and keep the layout in this browser.",
+                "fa": "تا ۶ بخش پرکاربرد را به میز کار اضافه کنید، بین آن‌ها جابه‌جا شوید، هر کدام را بزرگ کنید و چیدمان را در همین مرورگر نگه دارید."
+            },
+            {
+                "en": "Type a name to find the section you want to add.",
+                "fa": "برای اضافه کردن یک بخش، نام آن را تایپ و پیدا کنید."
+            },
+            {
+                "en": "A small badge shows whether your shortcuts are sorted by how much you use them or arranged by you.",
+                "fa": "یک نشان کوچک می‌گوید میان‌برها بر اساس میزان استفاده مرتب شده‌اند یا خودتان چیده‌اید."
+            },
+            {
+                "en": "The team strip shows colleagues who are available now, ordered by position. Choose «+» to see the rest.",
+                "fa": "نوار تیم همکارانی را که الان در دسترس‌اند به ترتیب جایگاه نشان می‌دهد. برای دیدن بقیه، «+» را بزنید."
+            }
+        ],
+        "ux": [
+            {
+                "en": "The home page greets you and shows your internet connection status.",
+                "fa": "پیام خوش‌آمدگویی و وضعیت اتصال اینترنت در خانه نمایش داده می‌شوند."
+            },
+            {
+                "en": "Number cards warn you when something needs attention and open the related page. The team strip shows up to 15 people on a computer and 5 on a phone.",
+                "fa": "کارت‌های عددی کارهای نیازمند توجه را نشان می‌دهند و بخش مربوط را باز می‌کنند. نوار تیم در رایانه تا ۱۵ نفر و در گوشی تا ۵ نفر را نشان می‌دهد."
+            },
+            {
+                "en": "Each section on the work desk loads the first time you open it.",
+                "fa": "هر بخشِ میز کار اولین باری که بازش کنید بارگذاری می‌شود."
+            },
+            {
+                "en": "Edit the quick-access bar: drag to reorder, remove items, or go back to automatic sorting.",
+                "fa": "نوار دسترسی سریع را ویرایش کنید: جابه‌جا کنید، حذف کنید یا به مرتب‌سازی خودکار برگردید."
+            },
+            {
+                "en": "A map of the screen highlights each area when you choose it.",
+                "fa": "در نقشهٔ صفحه، هر قسمت را که انتخاب کنید همان‌جا روی صفحه مشخص می‌شود."
+            },
+            {
+                "en": "Search the list of everything the system can do.",
+                "fa": "در فهرست امکانات سامانه جست‌وجو کنید."
+            }
+        ]
+    },
+    "edge": {
+        "title": {
+            "en": "Edge Notifications & System Toasts",
+            "fa": "اعلان‌ها و پیام‌های گوشهٔ صفحه"
+        },
+        "standard": [
+            {
+                "en": "A small alert in the corner shows a title and short text. Tap it to open the item, or close it.",
+                "fa": "اعلان گوشهٔ صفحه عنوان و متن کوتاه دارد. برای باز کردن مورد مربوط، روی اعلان بزنید یا با دکمهٔ بستن آن را کنار بگذارید."
+            },
+            {
+                "en": "Closing an alert affects only your own account and changes nothing else.",
+                "fa": "بستن اعلان فقط روی حساب خودتان اثر دارد و چیزی را در سامانه تغییر نمی‌دهد."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Each kind of alert, such as a group mention, a task deadline or a project event, is shown with its own icon and link.",
+                "fa": "برای کارهایی مانند اشاره در گروه، رسیدن موعد وظیفه یا رویداد پروژه، اعلان مربوط به همان بخش نمایش داده می‌شود."
+            },
+            {
+                "en": "When the underlying item changes, the list of people who see the alert updates, without sending the same alert twice.",
+                "fa": "با تغییر اصل موضوع، گیرندگان اعلان هم به‌روز می‌شوند و اعلان تکراری فرستاده نمی‌شود."
+            },
+            {
+                "en": "A reminder shows only when it is due and not postponed. A task shows only when unfinished and less than 24 hours from its deadline.",
+                "fa": "یادآوری فقط وقتی موعدش رسیده و عقب نیفتاده باشد دیده می‌شود. وظیفه هم فقط وقتی تمام نشده و کمتر از ۲۴ ساعت تا مهلتش مانده باشد."
+            },
+            {
+                "en": "A closed alert stays away for a while: a day, a week or a month, depending on its kind.",
+                "fa": "وقتی اعلانی را ببندید، تا مدتی دوباره نشان داده نمی‌شود: بسته به نوع آن یک روز، یک هفته یا یک ماه."
+            },
+            {
+                "en": "Each alert appears only on its related pages, and its link is checked.",
+                "fa": "هر اعلان فقط در صفحه‌های مربوط به خودش دیده می‌شود و پیوند آن بررسی می‌شود."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Tap anywhere on the alert to open its details.",
+                "fa": "برای باز کردن جزئیات، روی خود اعلان بزنید."
+            },
+            {
+                "en": "A bar at the bottom shows how long the alert will stay. Screen readers read it too.",
+                "fa": "نوار پایین اعلان زمان باقی‌ماندهٔ نمایش را نشان می‌دهد و صفحه‌خوان‌ها هم اعلان را می‌خوانند."
+            }
+        ]
+    },
+    "countdown": {
+        "title": {
+            "en": "Event Countdown & Reminders",
+            "fa": "شمارش معکوس و یادآور مناسبت‌های سازمانی"
+        },
+        "standard": [
+            {
+                "en": "A banner counts down the days, hours, minutes and seconds to the next company occasion.",
+                "fa": "نوار شمارش معکوس، زمان باقی‌مانده تا نزدیک‌ترین مناسبت سازمانی را با روز، ساعت، دقیقه و ثانیه نشان می‌دهد."
+            },
+            {
+                "en": "If you close the banner, it stays hidden until the end of today.",
+                "fa": "اگر نوار را ببندید، تا پایان امروز دیده نمی‌شود و فردا دوباره برمی‌گردد."
+            },
+            {
+                "en": "Changes made to the occasion in the admin panel appear in the banner.",
+                "fa": "تغییرات مناسبت در پنل مدیریت، در نوار هم دیده می‌شود."
+            }
+        ],
+        "unique": [
+            {
+                "en": "The banner matches the occasion: colourful for happy days, plain and dark for mourning.",
+                "fa": "ظاهر نوار با نوع مناسبت هماهنگ است. مناسبت‌های شاد جلوهٔ رنگی دارند و پیام‌های تسلیت با ظاهر ساده و تیره دیده می‌شوند."
+            },
+            {
+                "en": "Several messages rotate one after another; a single message stays still.",
+                "fa": "چند پیام به‌نوبت نمایش داده می‌شوند و اگر یک پیام باشد، ثابت می‌ماند."
+            },
+            {
+                "en": "When the time arrives, a celebration effect plays. Your device's reduced-motion setting is respected.",
+                "fa": "با رسیدن زمان مناسبت، جلوهٔ جشن پخش می‌شود. اگر در دستگاهتان «کاهش حرکت» روشن باشد، رعایت می‌شود."
+            },
+            {
+                "en": "Near an event, an alarm is set automatically and rings on time, even after reloading the page. Alarms you stopped do not come back.",
+                "fa": "نزدیک مناسبت، آلارم خودکار تنظیم می‌شود و سر وقت زنگ می‌زند، حتی بعد از تازه‌سازی صفحه. آلارمی که متوقف کرده‌اید دوباره برنمی‌گردد."
+            }
+        ],
+        "ux": [
+            {
+                "en": "You can close the countdown banner for today.",
+                "fa": "می‌توانید نوار شمارش معکوس را برای امروز ببندید."
+            },
+            {
+                "en": "The icon, colours and effects follow the kind of occasion.",
+                "fa": "نماد، رنگ و جلوه‌ها با نوع مناسبت هماهنگ می‌شوند."
+            },
+            {
+                "en": "Messages change every 3 seconds without moving the page around.",
+                "fa": "پیام‌ها هر ۳ ثانیه عوض می‌شوند و صفحه جابه‌جا نمی‌شود."
+            },
+            {
+                "en": "A ringing alarm shows a red blinking badge with a stop button. Press Esc to shrink it.",
+                "fa": "آلارمِ در حال زنگ با نشان قرمز چشمک‌زن و دکمهٔ توقف دیده می‌شود. با Esc کوچک می‌شود."
+            }
+        ]
+    },
+    "profile": {
+        "title": {
+            "en": "Personnel Dossier & Career Profile"
+        },
+        "standard": [
+            {
+                "en": "Enter or check your personal and education details, contact information, insurance and profile picture.",
+                "fa": "اطلاعات فردی، تحصیلی، راه‌های تماس، بیمه و تصویر پروفایل را ثبت یا بررسی کنید."
+            },
+            {
+                "en": "A percentage shows how complete your profile is, with a warning until it reaches 100%.",
+                "fa": "درصد تکمیل پرونده را می‌بینید و تا رسیدن به ۱۰۰٪ هشدار نشان داده می‌شود."
+            },
+            {
+                "en": "Your profile keeps documents, sign-in details, notifications, support tickets, onboarding and personal settings together.",
+                "fa": "مدارک، اطلاعات ورود، اعلان‌ها، تیکت‌ها، آشنایی با شرکت و تنظیمات شخصی همه در پروفایل شما هستند."
+            },
+            {
+                "en": "In the admin panel, HR can edit records with Persian dates, filter and group them (for example by department or degree) and export them.",
+                "fa": "منابع انسانی در پنل مدیریت پرونده‌ها را با تاریخ شمسی ثبت می‌کند، بر اساس واحد، مدرک و موارد دیگر فیلتر و گروه‌بندی می‌کند و خروجی می‌گیرد."
+            },
+            {
+                "en": "Each user's admin page shows their related records (tickets, tasks, reservations and more) in separate tabs.",
+                "fa": "در صفحهٔ هر کاربر در پنل مدیریت، اطلاعات مرتبط او مثل تیکت‌ها، تسک‌ها و رزروها در زبانه‌های جدا دیده می‌شود."
+            }
+        ],
+        "unique": [
+            {
+                "en": "The percentage is based on 11 fields, and you can see which ones are still missing.",
+                "fa": "درصد تکمیل از ۱۱ بخش اطلاعاتی محاسبه می‌شود. از کنار درصد، مواردی را که هنوز کامل نشده‌اند ببینید."
+            },
+            {
+                "en": "A manager can set a display title for you, and you can choose a friendly name for the home page greeting.",
+                "fa": "مدیر می‌تواند عنوان نمایشی برای شما بگذارد و خودتان هم نام صمیمانه‌ای برای سلام صفحهٔ اصلی انتخاب می‌کنید."
+            },
+            {
+                "en": "Saved passwords are stored encrypted and hidden; show or copy them with one click.",
+                "fa": "رمزهای ثبت‌شده رمزنگاری و پنهان می‌مانند و با یک کلیک دیده یا کپی می‌شوند."
+            },
+            {
+                "en": "After you confirm a document, you cannot change or delete it from your side.",
+                "fa": "بعد از اینکه مدرکی را تأیید و ثبت کنید، از پنل خودتان نمی‌توانید آن را تغییر دهید یا حذف کنید."
+            },
+            {
+                "en": "Managers can add extra profile fields for each department.",
+                "fa": "مدیر می‌تواند برای هر واحد فیلدهای اضافه در پرونده تعریف کند."
+            },
+            {
+                "en": "Turn on focus mode for 25, 50 or 90 minutes, or until you turn it off. Colleagues can see it.",
+                "fa": "حالت تمرکز را برای ۲۵، ۵۰ یا ۹۰ دقیقه یا تا خاموش کردن دستی روشن کنید. همکاران آن را می‌بینند."
+            },
+            {
+                "en": "If an onboarding guide is made just for you, you see it instead of the general one.",
+                "fa": "اگر راهنمای شروع همکاری مخصوص شما آماده شده باشد، به‌جای راهنمای عمومی همان را می‌بینید."
+            }
+        ],
+        "ux": [
+            {
+                "en": "The side tabs keep personal details, documents, skills, security and settings apart. Error messages tell you what to fix.",
+                "fa": "زبانه‌های پروفایل، اطلاعات فردی، مدارک، مهارت‌ها و تنظیمات را جدا می‌کنند. پیام خطا به شما می‌گوید کدام اطلاعات نیاز به اصلاح دارد."
+            },
+            {
+                "en": "The top of your profile shows your picture and key details; you can change the picture or remove it.",
+                "fa": "بالای پروفایل عکس و مشخصات اصلی شما دیده می‌شود و می‌توانید عکس را عوض یا حذف کنید."
+            },
+            {
+                "en": "Personal details are filled in 3 steps. Missing items are marked so you can find them.",
+                "fa": "اطلاعات فردی در ۳ مرحله تکمیل می‌شود و موارد جامانده مشخص می‌شوند."
+            },
+            {
+                "en": "See your notifications and mark them all as read, and follow your tickets in a separate tab.",
+                "fa": "اعلان‌ها را ببینید و همه را «خوانده‌شده» کنید. تیکت‌هایتان را هم در زبانهٔ جدا پیگیری کنید."
+            },
+            {
+                "en": "Settings cover appearance, notifications, chat, app installation, table columns and focus mode, with a reset for this browser.",
+                "fa": "تنظیمات شامل ظاهر، اعلان‌ها، گفتگو، نصب برنامه، ستون جدول‌ها و تمرکز است و می‌توانید تنظیمات این مرورگر را بازنشانی کنید."
+            },
+            {
+                "en": "In the «Assistant» tab you can create an access key to connect your own AI assistant to your account. You choose what it may read or change, and you can revoke keys at any time.",
+                "fa": "در زبانهٔ «دستیار» کلید دسترسی بسازید تا دستیار هوشمند خودتان به حساب شما وصل شود. خودتان تعیین می‌کنید چه چیزی را بخواند یا تغییر دهد و هر وقت بخواهید کلید را لغو می‌کنید."
+            },
+            {
+                "en": "In «Access and security» you can change your password and set a secret code for signing letters.",
+                "fa": "در «دسترسی و امنیت» رمز عبور خود را تغییر دهید و برای امضای نامه‌ها کد امضای سری بگذارید."
+            }
+        ]
+    },
+    "status": {
+        "title": {
+            "en": "Presence & Personnel Directory"
+        },
+        "standard": [
+            {
+                "en": "Search colleagues by name or filter the list by status, with a count for each.",
+                "fa": "همکاران را از روی نام جست‌وجو کنید یا فهرست را بر اساس وضعیت حضور کوتاه کنید."
+            },
+            {
+                "en": "Switch between cards and the organisation chart. You change your own status from the top bar.",
+                "fa": "بین نمای کارتی و ساختار سازمانی جابه‌جا شوید. وضعیت خودتان را از نوار بالا تغییر دهید."
+            },
+            {
+                "en": "Open «About me» to see a colleague's short introduction, skills, favourite colours and the people who report to them.",
+                "fa": "در «درباره من» هر همکار، معرفی کوتاه، مهارت‌ها، رنگ‌های موردعلاقه و افراد زیرنظر او را ببینید."
+            },
+            {
+                "en": "Send a text message or see the extension number. In the admin panel you can see each user's last activity.",
+                "fa": "پیامک بفرستید و شمارهٔ داخلی را ببینید. در پنل مدیریت هم آخرین فعالیت هر کاربر دیده می‌شود."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Each card's colour and badge follow the status the colleague chose, out of 7. In the «grumpy» status, contact options are hidden.",
+                "fa": "رنگ و نشان کنار کارت با وضعیت انتخابی همکار تغییر می‌کند. در جزئیات هر کارت، راه‌های تماس در دسترس را ببینید."
+            },
+            {
+                "en": "The most senior person in a department is shown as its head automatically.",
+                "fa": "ارشدترین فرد هر واحد خودکار به‌عنوان سرپرست آن نشان داده می‌شود."
+            },
+            {
+                "en": "The organisation chart groups sub-units and counts them, and remembers which branches you opened.",
+                "fa": "ساختار سازمانی واحدهای زیرمجموعه را کنار هم می‌آورد و می‌شمارد و باز یا بسته بودن شاخه‌ها را نگه می‌دارد."
+            },
+            {
+                "en": "Move around a large chart by dragging, swiping or using arrow buttons.",
+                "fa": "در نمودار بزرگ با کشیدن، لمس یا دکمه‌های جهت جابه‌جا شوید."
+            },
+            {
+                "en": "Colleagues' birthdays and work anniversaries are shown on the day.",
+                "fa": "تولد و سالگرد همکاری همکاران در همان روز نشان داده می‌شود."
+            },
+            {
+                "en": "If a colleague has booked a desk, parking space or meeting room today, you see it in their card details, with the desk extension.",
+                "fa": "اگر همکاری امروز میز، پارکینگ یا اتاق جلسه رزرو کرده باشد، در جزئیات کارت او دیده می‌شود و برای میز، شمارهٔ داخلی هم هست."
+            },
+            {
+                "en": "Find colleagues by skill, including those ready to mentor. Searches with no result help the company see missing skills.",
+                "fa": "همکاران را بر اساس مهارت پیدا کنید، از جمله آماده‌های راهنمایی. جست‌وجوهای بی‌نتیجه کمک می‌کنند کمبود مهارت‌ها دیده شود."
+            }
+        ],
+        "ux": [
+            {
+                "en": "The number of cards per row fits your screen.",
+                "fa": "تعداد کارت‌ها در هر ردیف با اندازهٔ صفحه تنظیم می‌شود."
+            },
+            {
+                "en": "Each card has quick ways to call, text, chat or email, and counts of each status sit above the list.",
+                "fa": "از هر کارت سریع تماس بگیرید، پیامک، گفت‌وگو یا ایمیل بفرستید. تعداد هر وضعیت بالای فهرست دیده می‌شود."
+            },
+            {
+                "en": "While typing a skill you get suggestions to choose from.",
+                "fa": "هنگام تایپ نام مهارت، پیشنهادها را می‌بینید و انتخاب می‌کنید."
+            },
+            {
+                "en": "In «About me» you can open the cards of people who report to them and endorse their skills.",
+                "fa": "در «درباره من» کارت افراد زیرنظر را باز کنید و مهارت‌های همکار را تأیید کنید."
+            }
+        ]
+    },
+    "skills": {
+        "title": {
+            "en": "Talents & Skills"
+        },
+        "standard": [
+            {
+                "en": "In the admin panel set each skill's Persian and English name, category, icon and status. Check linked staff before deleting a skill.",
+                "fa": "در پنل مدیریت، نام فارسی و انگلیسی، دسته، آیکون و وضعیت هر مهارت را تعیین کنید. مهارت‌های مرتبط با کارکنان را پیش از حذف بررسی کنید."
+            },
+            {
+                "en": "Pick a skill from the list or suggest a new one. A manager approves or rejects it with a reason, and you can ask again.",
+                "fa": "مهارت را از فهرست انتخاب کنید یا مهارت تازه پیشنهاد دهید. مدیر آن را تأیید یا با ذکر دلیل رد می‌کند و می‌توانید دوباره درخواست دهید."
+            },
+            {
+                "en": "Colleagues can endorse your skills. You can hide a skill, offer to mentor, and record when you last used it.",
+                "fa": "همکاران مهارت شما را تأیید می‌کنند. می‌توانید مهارت را پنهان کنید، آمادگی راهنمایی اعلام کنید و آخرین استفاده را ثبت کنید."
+            },
+            {
+                "en": "Managers review requests in one list showing level and endorsements, with skill statistics.",
+                "fa": "مدیر درخواست‌ها را در یک فهرست با سطح و تعداد تأییدها بررسی می‌کند و آمار مهارت‌ها را می‌بیند."
+            }
+        ],
+        "unique": [
+            {
+                "en": "«Hidden demand» lists skills people searched for but did not find; add the frequent ones to the list.",
+                "fa": "در «تقاضای پنهان»، مهارت‌هایی را ببینید که کارکنان جست‌وجو کرده‌اند و در فهرست پیدا نکرده‌اند. موارد پرتکرار را به فهرست مهارت‌ها اضافه کنید."
+            },
+            {
+                "en": "Skill level is set automatically: 4 endorsements make it «Endorsed», use in the last 90 days makes it «Active». An endorsed skill not used for over 90 days shows as «Low activity».",
+                "fa": "سطح مهارت خودکار تعیین می‌شود: با ۴ تأیید همکاران «تأییدشده» و با استفاده در ۹۰ روز اخیر «فعال» است. مهارت تأییدشده‌ای که بیش از ۹۰ روز استفاده نشده، «کم‌فعالیت» نشان داده می‌شود."
+            },
+            {
+                "en": "A silver badge appears with the first endorsement and turns gold at 4.",
+                "fa": "با اولین تأیید نشان نقره‌ای می‌گیرید و با ۴ تأیید طلایی می‌شود."
+            },
+            {
+                "en": "Asking again reopens the old request instead of making a duplicate. Skills a manager has turned off cannot be requested.",
+                "fa": "درخواست دوباره همان درخواست قبلی را باز می‌کند. مهارتی که مدیر غیرفعال کرده قابل درخواست نیست."
+            },
+            {
+                "en": "Managers can add a skill straight to a person's profile, already approved.",
+                "fa": "مدیر می‌تواند مهارت را مستقیم و تأییدشده به پروندهٔ فرد اضافه کند."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Choose a skill or suggest a new one. If it is rejected you see why and can ask again.",
+                "fa": "کاربر می‌تواند از فهرست مهارت‌ها انتخاب کند یا مهارت تازه‌ای پیشنهاد دهد. اگر درخواست رد شود، دلیل آن را می‌بیند و می‌تواند دوباره درخواست بدهد."
+            },
+            {
+                "en": "For each skill you have buttons to record recent use, hide it and offer mentoring.",
+                "fa": "برای هر مهارت دکمه‌هایی برای ثبت استفادهٔ اخیر، پنهان‌کردن و آمادگی راهنمایی دارید."
+            },
+            {
+                "en": "See who endorsed a skill, and endorse or undo with one click.",
+                "fa": "ببینید چه کسانی مهارت را تأیید کرده‌اند و با یک کلیک تأیید کنید یا پس بگیرید."
+            },
+            {
+                "en": "A guide explains the skill levels, and colleagues' skills appear on their profile page.",
+                "fa": "راهنما سطح‌های مهارت را توضیح می‌دهد و مهارت‌های همکاران در «درباره من» دیده می‌شود."
+            }
+        ]
+    },
+    "onboarding": {
+        "title": {
+            "en": "Employee Onboarding"
+        },
+        "standard": [
+            {
+                "en": "Managers add a welcome message, mission and vision, a first-day plan, videos and guide files.",
+                "fa": "برای راهنمای شروع همکاری، پیام خوش‌آمدگویی، برنامهٔ روز اول، ویدیوهای معرفی و فایل‌های راهنما را ثبت کنید."
+            },
+            {
+                "en": "A guide can be for the whole company or for one person, and can be switched on or off.",
+                "fa": "راهنما را برای همهٔ شرکت یا برای یک نفر منتشر کنید و آن را فعال یا غیرفعال کنید."
+            },
+            {
+                "en": "Staff see their onboarding page as read-only. The admin panel includes a help guide.",
+                "fa": "کارکنان صفحهٔ آشنایی را فقط می‌خوانند و پنل مدیریت راهنمای کار با آن را دارد."
+            }
+        ],
+        "unique": [
+            {
+                "en": "If you have a guide of your own you see it; otherwise you see the general one.",
+                "fa": "اگر راهنمای اختصاصی برای کاربر فعال باشد، همان راهنما در پروفایل او نمایش داده می‌شود. در غیر این صورت، راهنمای عمومی را می‌بیند."
+            },
+            {
+                "en": "About 45 ready topics (parking, Wi-Fi, VPN, work buddy, insurance and more) can be added in one go.",
+                "fa": "حدود ۴۵ موضوع آماده (پارکینگ، وای‌فای، VPN، همکار راهنما، بیمه و...) را می‌توان یک‌جا اضافه کرد."
+            },
+            {
+                "en": "Topics a manager writes are marked «Custom».",
+                "fa": "موضوع‌هایی که مدیر خودش می‌نویسد برچسب «سفارشی» دارند."
+            },
+            {
+                "en": "PDF files open in a new tab; other files are downloaded.",
+                "fa": "فایل PDF در زبانهٔ جدید باز می‌شود و بقیهٔ فایل‌ها دانلود می‌شوند."
+            }
+        ],
+        "ux": [
+            {
+                "en": "The welcome message, mission and vision appear in the company introduction.",
+                "fa": "پیام خوش‌آمدگویی، مأموریت و چشم‌انداز سازمان در بخش آشنایی با سازمان دیده می‌شوند."
+            },
+            {
+                "en": "Watch training videos in a large player; press Esc to close it.",
+                "fa": "ویدیوهای آموزشی را در پخش‌کنندهٔ بزرگ ببینید و با Esc ببندید."
+            },
+            {
+                "en": "Each guide file shows its type, and each section shows how many files it has.",
+                "fa": "هر فایل راهنما نوعش را نشان می‌دهد و هر بخش تعداد فایل‌هایش را."
+            },
+            {
+                "en": "If nothing has been added yet, the page says so.",
+                "fa": "اگر هنوز چیزی اضافه نشده باشد، صفحه همین را می‌گوید."
+            }
+        ]
+    },
+    "documents": {
+        "title": {
+            "en": "Personnel Document Management & Vault"
+        },
+        "standard": [
+            {
+                "en": "There are separate upload slots for the main documents: ID booklet, national ID card, degree, military service card and insurance history.",
+                "fa": "برای مدارک اصلی پرسنلی، مانند کارت ملی، شناسنامه و مدرک تحصیلی، جای جداگانه‌ای برای بارگذاری فایل وجود دارد."
+            },
+            {
+                "en": "Files can be PDF, JPG, PNG or WebP, up to 30 MB. A notice explains what to upload, and errors are shown in Persian.",
+                "fa": "فایل می‌تواند PDF، JPG، PNG یا WebP و حداکثر ۳۰ مگابایت باشد. راهنمای بالای صفحه می‌گوید چه چیزی بارگذاری کنید."
+            },
+            {
+                "en": "Extra documents are checked for size before sending and can be opened in a new tab.",
+                "fa": "حجم مدارک دیگر پیش از ارسال بررسی می‌شود و می‌توانید آن‌ها را در زبانهٔ جدید باز کنید."
+            },
+            {
+                "en": "Uploading is locked until your main personal details are filled in, and the page tells you so.",
+                "fa": "تا مشخصات فردی اصلی را کامل نکنید، بارگذاری قفل است و صفحه این را به شما می‌گوید."
+            },
+            {
+                "en": "Managers can see each person's attached documents in the admin panel.",
+                "fa": "مدیر مدارک پیوست هر فرد را در پنل مدیریت می‌بیند."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Check the file and confirm it before saving. After that you cannot change or delete it from your side.",
+                "fa": "فایل را پیش از ثبت نهایی بررسی و تأیید کنید. پس از ثبت نهایی، فایل از پنل کاربر قابل تغییر یا حذف نیست."
+            },
+            {
+                "en": "Each document card shows one of three states: not uploaded (grey), waiting for your confirmation (amber) or saved (blue).",
+                "fa": "هر کارت مدرک یکی از سه حالت را نشان می‌دهد: بارگذاری‌نشده (خاکستری)، در انتظار تأیید شما (کهربایی) و ثبت‌شده (آبی)."
+            },
+            {
+                "en": "There is a separate slot for each main document.",
+                "fa": "هر مدرک اصلی جای مخصوص خودش را دارد."
+            },
+            {
+                "en": "You can also add other documents with your own title, such as a course certificate.",
+                "fa": "مدارک دیگر را هم با عنوان دلخواه اضافه کنید، مثل گواهی دورهٔ آموزشی."
+            },
+            {
+                "en": "Each saved file shows its upload date in the Persian calendar.",
+                "fa": "زمان بارگذاری هر فایل به تاریخ شمسی نشان داده می‌شود."
+            }
+        ],
+        "ux": [
+            {
+                "en": "You can open saved documents again, and change a chosen file before you confirm it.",
+                "fa": "مدارک تأییدشده را می‌توانید دوباره باز کنید. پیش از ثبت نهایی هم می‌توانید فایل انتخاب‌شده را تغییر دهید."
+            },
+            {
+                "en": "Other documents are added in a small window, confirmed before saving, and listed separately with a count.",
+                "fa": "مدارک دیگر را در یک پنجرهٔ کوچک اضافه و پیش از ثبت تأیید کنید. فهرست جداگانه‌ای با تعدادشان دارند."
+            }
+        ]
+    },
+    "credentials": {
+        "title": {
+            "en": "Sign-in Details"
+        },
+        "standard": [
+            {
+                "en": "In the admin panel choose the system and user, then enter the username, password, sign-in link and note.",
+                "fa": "در پنل مدیریت، سامانه و کاربر مربوط را انتخاب کنید. نام کاربری، رمز عبور، نشانی ورود و یادداشت لازم را ثبت کنید."
+            },
+            {
+                "en": "You see the sign-in details your manager recorded for you and can open each system's sign-in page.",
+                "fa": "اطلاعات ورودی را که مدیر برای شما ثبت کرده می‌بینید و می‌توانید صفحهٔ ورود هر سامانه را باز کنید."
+            },
+            {
+                "en": "Search by system name or username.",
+                "fa": "بر اساس نام سامانه یا نام کاربری جست‌وجو کنید."
+            },
+            {
+                "en": "The admin table can filter and group records, export them and copy values quickly.",
+                "fa": "در پنل مدیریت می‌توانید فیلتر و گروه‌بندی کنید، خروجی بگیرید و مقادیر را سریع کپی کنید."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Passwords are stored encrypted. If you include the password column in an export, they are readable in that file.",
+                "fa": "رمز عبور هنگام ذخیره رمزنگاری می‌شود. اگر ستون رمز عبور را در خروجی انتخاب کنید، رمزها در فایل خروجی خوانا هستند."
+            },
+            {
+                "en": "Passwords stay hidden until you show them; copy the username or password with one click.",
+                "fa": "رمزها تا وقتی نمایش ندهید پنهان‌اند و نام کاربری و رمز با یک کلیک کپی می‌شوند."
+            },
+            {
+                "en": "In your profile you only see your own sign-in details.",
+                "fa": "در پروفایل فقط اطلاعات ورود خودتان را می‌بینید."
+            },
+            {
+                "en": "Open a system from global search to see just that one; typing a new search shows the list again.",
+                "fa": "اگر از جست‌وجوی سراسری وارد شوید فقط همان سامانه را می‌بینید و با تایپ عبارت جدید فهرست برمی‌گردد."
+            }
+        ],
+        "ux": [
+            {
+                "en": "In your profile, find the system and use the buttons next to the username and password to copy them.",
+                "fa": "در پروفایل، سامانهٔ موردنظر را پیدا کنید و با دکمه‌های کنار نام کاربری و رمز، اطلاعات لازم را کپی کنید."
+            },
+            {
+                "en": "Each card can show a short note and a link to the system.",
+                "fa": "هر کارت می‌تواند یادداشت کوتاه و پیوند سامانه را نشان دهد."
+            }
+        ]
+    },
+    "ads": {
+        "title": {
+            "en": "Internal Mobility & Job Opportunities"
+        },
+        "standard": [
+            {
+                "en": "In the admin panel enter the job title, requirements, experience, extras and application link. The status decides whether it is active or archived.",
+                "fa": "عنوان موقعیت، شرایط استخدام، سابقهٔ لازم، مزایا و پیوند ثبت‌نام را در پنل مدیریت وارد کنید. وضعیت آگهی مشخص می‌کند در فهرست فعال باشد یا بایگانی."
+            },
+            {
+                "en": "See active and archived jobs with a count for each, and search them.",
+                "fa": "آگهی‌های فعال و بایگانی‌شده را با تعدادشان ببینید و جست‌وجو کنید."
+            },
+            {
+                "en": "Managers can group, filter and export job ads. Archived ads are kept and can be activated again.",
+                "fa": "مدیر آگهی‌ها را گروه‌بندی، فیلتر و خروجی می‌گیرد. آگهی بایگانی‌شده حذف نمی‌شود و دوباره فعال می‌شود."
+            }
+        ],
+        "unique": [
+            {
+                "en": "The card shows the title and a short summary. Choose «View details» for the requirements and the application link.",
+                "fa": "عنوان و خلاصهٔ آگهی روی کارت است. برای دیدن شرایط و پیوند ثبت‌نام، «مشاهده جزئیات» را بزنید."
+            },
+            {
+                "en": "The icon on each card shows the gender the job is looking for.",
+                "fa": "نماد بالای کارت، جنسیت موردنظر برای استخدام را نشان می‌دهد."
+            },
+            {
+                "en": "Jobs posted in the last 48 hours have a star.",
+                "fa": "آگهی‌های ۴۸ ساعت اخیر با ستاره مشخص می‌شوند."
+            },
+            {
+                "en": "Copy the application link with one button.",
+                "fa": "پیوند ثبت‌نام را با یک دکمه کپی کنید."
+            },
+            {
+                "en": "Job ad text is shown as plain text.",
+                "fa": "متن آگهی به‌صورت متن ساده نمایش داده می‌شود."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Open a job from global search to see it with its details.",
+                "fa": "آگهی را از جست‌وجوی سراسری باز کنید تا همان آگهی و جزئیاتش را ببینید."
+            },
+            {
+                "en": "A page guide explains the cards and filters.",
+                "fa": "راهنمای صفحه، کارت‌ها و فیلترها را توضیح می‌دهد."
+            }
+        ]
+    },
+    "analytics": {
+        "title": {
+            "en": "HR Statistics"
+        },
+        "standard": [
+            {
+                "en": "17 HR charts in four groups: who the staff are, education and experience, departments, and presence.",
+                "fa": "۱۷ نمودار منابع انسانی در چهار گروه وجود دارد. می‌توانید دربارهٔ ترکیب کارکنان، تحصیلات و سابقه، وضعیت واحدها و حضور کارکنان آمار ببینید."
+            },
+            {
+                "en": "The admin dashboard has 4 HR charts, each with its own filter.",
+                "fa": "داشبورد مدیریت ۴ نمودار منابع انسانی دارد و هر کدام فیلتر خودش را دارد."
+            },
+            {
+                "en": "Staff see the same 17 measures, with a short explanation under each chart.",
+                "fa": "کارکنان همان ۱۷ شاخص را می‌بینند و زیر هر نمودار توضیح کوتاهی هست."
+            },
+            {
+                "en": "Guest and temporary accounts are not counted.",
+                "fa": "حساب‌های مهمان و موقت در آمار حساب نمی‌شوند."
+            }
+        ],
+        "unique": [
+            {
+                "en": "The user and admin panels calculate HR charts from the same source.",
+                "fa": "پنل کاربر و پنل مدیریت نمودارهای منابع انسانی را از یک منبع محاسبه می‌کنند."
+            },
+            {
+                "en": "Each chart shows when its figures were prepared. Changes may take a few minutes to appear.",
+                "fa": "بالای هر نمودار می‌بینید آمار آن چه زمانی تهیه شده است. تغییرات ممکن است چند دقیقه بعد دیده شوند."
+            },
+            {
+                "en": "Some charts show percentages and long titles are drawn sideways. Only the top 10 departments and 6 specialities are shown separately.",
+                "fa": "نوع هر نمودار با داده‌اش هماهنگ است. بعضی نمودارها درصد نشان می‌دهند و عنوان‌های طولانی افقی نمایش داده می‌شوند. فقط ۱۰ واحد و ۶ تخصص پرتکرار جداگانه دیده می‌شوند."
+            },
+            {
+                "en": "The guide explains each measure. For example, succession risk means age 55 or more with 10 or more years of service, and online means seen in the last 10 minutes.",
+                "fa": "راهنما معنی هر شاخص را توضیح می‌دهد. مثلاً «ریسک جانشینی» یعنی سن ۵۵ سال به بالا همراه با ۱۰ سال سابقه یا بیشتر، و «آنلاین» یعنی در ۱۰ دقیقهٔ اخیر فعال بوده است."
+            },
+            {
+                "en": "Staff can only view. Buttons at the top choose the group of charts.",
+                "fa": "کارکنان فقط می‌بینند. با دکمه‌های بالای صفحه گروه آمار را انتخاب می‌کنند."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Choose a group; the text under a chart says what it counts.",
+                "fa": "یکی از گروه‌های آماری را انتخاب کنید. توضیح زیر نمودار می‌گوید هر نمودار چه چیزی را می‌شمارد."
+            },
+            {
+                "en": "Switch charts without reloading the page; charts follow your colour theme.",
+                "fa": "بدون بارگذاری دوبارهٔ صفحه بین نمودارها جابه‌جا شوید. رنگ نمودارها با ظاهر سامانه هماهنگ است."
+            },
+            {
+                "en": "In admin charts, choose which measure to show and press Apply.",
+                "fa": "در نمودارهای مدیریت، شاخص موردنظر را انتخاب و «اعمال» را بزنید."
+            },
+            {
+                "en": "The page guide defines every measure.",
+                "fa": "راهنمای صفحه همهٔ شاخص‌ها را تعریف می‌کند."
+            }
+        ]
+    },
+    "suggestion": {
+        "title": {
+            "en": "Suggestions & Continuous Improvement"
+        },
+        "standard": [
+            {
+                "en": "Submit a suggestion with a title, description, goals, company principles, priority, related departments and one optional attachment.",
+                "fa": "پیشنهاد خود را با عنوان، توضیح، هدف، اصول سازمان، اولویت، واحدهای مرتبط و در صورت نیاز یک پیوست ثبت کنید."
+            },
+            {
+                "en": "Review runs in steps: your department, then the other related departments, then senior management. The result is accepted, rejected or more details needed.",
+                "fa": "بررسی مرحله‌به‌مرحله انجام می‌شود: اول واحد پیشنهاددهنده، بعد واحدهای مرتبط و سپس مدیریت ارشد. نتیجه می‌تواند پذیرش، رد یا درخواست توضیح بیشتر باشد."
+            },
+            {
+                "en": "Department heads answer agree, disagree or no firm opinion. Every suggestion has a searchable ID that starts with SN.",
+                "fa": "سرپرست هر واحد «موافق»، «مخالف» یا «بدون نظر قطعی» را انتخاب می‌کند. هر پیشنهاد شناسه‌ای دارد که با SN شروع می‌شود و می‌توانید آن را جست‌وجو کنید."
+            },
+            {
+                "en": "When accepting, senior management can assign the work to departments. The suggestion is finished once all of them report their part as done.",
+                "fa": "مدیریت ارشد هنگام پذیرش می‌تواند کار اجرا را به واحدها بسپارد. وقتی همهٔ آن‌ها انجام کار خود را ثبت کنند، پیشنهاد «پایان‌یافته» می‌شود."
+            },
+            {
+                "en": "The admin panel shows all suggestions, department opinions and decisions, with filters and Excel export.",
+                "fa": "در پنل مدیریت، همهٔ پیشنهادها، نظر واحدها و تصمیم‌ها را با فیلتر ببینید و خروجی اکسل بگیرید."
+            }
+        ],
+        "unique": [
+            {
+                "en": "If you already have the other departments' opinions, you can enter them while submitting so the suggestion can go straight to the final decision.",
+                "fa": "اگر نظر واحدهای مرتبط را از قبل دارید، می‌توانید آن‌ها را هنگام ثبت وارد کنید تا پیشنهاد سریع‌تر به تصمیم نهایی برسد."
+            },
+            {
+                "en": "The stage of each suggestion changes on its own as opinions and decisions are recorded. Nobody sets it by hand.",
+                "fa": "مرحلهٔ هر پیشنهاد با ثبت نظر و تصمیم خودکار عوض می‌شود و کسی آن را دستی تغییر نمی‌دهد."
+            },
+            {
+                "en": "If a department does not answer within 48 hours, the system records «no firm opinion» and marks it as automatic. This does not mean agreement.",
+                "fa": "اگر واحدی تا ۴۸ ساعت پاسخ ندهد، سامانه «بدون نظر قطعی» ثبت می‌کند و روی آن نشان «خودکار» می‌گذارد. این به معنی موافقت نیست."
+            },
+            {
+                "en": "The top management departments cannot submit suggestions; the final decision belongs to the people authorised by the organisation chart.",
+                "fa": "واحدهای مدیریت ارشد پیشنهاد ثبت نمی‌کنند. تصمیم نهایی با کسی است که طبق سمت و ساختار سازمان اختیار آن را دارد."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Turn on «Only items needing my action» to see what is waiting for you.",
+                "fa": "برای دیدن مواردی که منتظر اقدام شما هستند، «فقط نیازمند اقدام من» را روشن کنید."
+            },
+            {
+                "en": "High-priority suggestions appear first, and you can set a reminder on any of them.",
+                "fa": "پیشنهادهای با اولویت زیاد بالاتر می‌آیند و برای هر پیشنهاد می‌توانید یادآور بگذارید."
+            },
+            {
+                "en": "The details page shows the current stage, each department's opinion, the decision and who has to carry it out.",
+                "fa": "صفحهٔ جزئیات، مرحلهٔ فعلی، نظر هر واحد، تصمیم و واحدهای مسئول اجرا را نشان می‌دهد."
+            },
+            {
+                "en": "A side panel shows the top three people by number of accepted suggestions.",
+                "fa": "پنل کناری، سه نفر برتر را بر اساس تعداد پیشنهادهای پذیرفته‌شده نشان می‌دهد."
+            }
+        ]
+    },
+    "taskboard": {
+        "title": {
+            "en": "Task Board (Kanban)"
+        },
+        "standard": [
+            {
+                "en": "See your tasks in four status columns and drag a card to change its status.",
+                "fa": "وظایف را در چهار ستون وضعیت ببینید و برای تغییر وضعیت، کارت را بکشید."
+            },
+            {
+                "en": "Switch between card, list, table and timeline views.",
+                "fa": "وظایف را در چهار نمای کارتی، فهرستی، جدولی و زمانی ببینید."
+            },
+            {
+                "en": "Each task can have a deadline, a person in charge, teammates, a follow-up owner, a project, priority, labels, a checklist, files and its own discussion.",
+                "fa": "برای هر وظیفه مهلت، مسئول انجام، همکاران، مسئول پیگیری، پروژه، اولویت، برچسب، چک‌لیست، فایل و گفتگو ثبت کنید."
+            },
+            {
+                "en": "Hand a task to someone else, take it back, copy it, or select several tasks and change them together.",
+                "fa": "وظیفه را به همکار بسپارید، واگذاری را لغو کنید، از آن کپی بسازید یا چند وظیفه را با هم تغییر دهید."
+            },
+            {
+                "en": "Done tasks stay in the column for 45 days. Archive them or open older ones any time; approved done tasks are archived automatically.",
+                "fa": "ستون «انجام‌شده» کارهای ۴۵ روز اخیر را نشان می‌دهد. کارهای قدیمی‌تر را هر وقت خواستید باز کنید یا آرشیو کنید؛ کارهای تأییدشده خودکار آرشیو می‌شوند."
+            },
+            {
+                "en": "Search and combine filters, and export all your tasks to Excel.",
+                "fa": "با جست‌وجو و چند فیلتر هم‌زمان کارها را پیدا کنید و خروجی اکسل همهٔ وظایف خود را بگیرید."
+            },
+            {
+                "en": "Admins can review, edit, restore and export tasks in the admin panel.",
+                "fa": "مدیر سامانه می‌تواند در پنل مدیریت وظایف را ببیند، ویرایش و بازیابی کند و خروجی بگیرد."
+            }
+        ],
+        "unique": [
+            {
+                "en": "A coloured edge on each card shows which tasks need attention because of their deadline, priority or long inactivity.",
+                "fa": "نوار رنگی کنار کارت نشان می‌دهد کدام کار به‌خاطر مهلت، اولویت یا مدت‌ها بی‌تغییر ماندن نیاز به توجه دارد."
+            },
+            {
+                "en": "The «Today» button lists your five most urgent open tasks, plus done tasks waiting for your approval.",
+                "fa": "دکمهٔ «امروز» پنج کار فوری شما و کارهای منتظر تأیید شما را نشان می‌دهد."
+            },
+            {
+                "en": "Give each checklist step a share of the progress. Ticking steps never moves the card by itself.",
+                "fa": "برای هر مرحلهٔ چک‌لیست سهمی از پیشرفت تعیین کنید. تیک زدن مراحل، کارت را خودش جابه‌جا نمی‌کند."
+            },
+            {
+                "en": "Focus on one column, and pin important tasks to the top.",
+                "fa": "یک ستون را برجسته کنید و کارهای مهم را سنجاق کنید تا بالای ستون بمانند."
+            },
+            {
+                "en": "Turn a task into a project in one step.",
+                "fa": "در یک مرحله، از یک وظیفه پروژه بسازید."
+            },
+            {
+                "en": "Add your own extra fields to a task, or fill in the fields set by its project.",
+                "fa": "اطلاعات دلخواه به وظیفه اضافه کنید یا قسمت‌هایی را که پروژه تعریف کرده پر کنید."
+            },
+            {
+                "en": "Choose a result before marking a task done. In projects that require it, the manager then approves it.",
+                "fa": "پیش از ثبت «انجام‌شده»، نتیجهٔ کار را انتخاب کنید. اگر پروژه لازم بداند، مدیر آن را تأیید می‌کند."
+            },
+            {
+                "en": "Important changes are saved with the person and time. If someone else changed the task while you were editing, you are asked to reload before saving.",
+                "fa": "تغییرهای مهم با نام فرد و زمان ثبت می‌شوند. اگر هنگام ویرایش شما، فرد دیگری وظیفه را تغییر دهد، تغییر او پاک نمی‌شود و پیام می‌گیرید."
+            }
+        ],
+        "ux": [
+            {
+                "en": "On a phone, swipe sideways to move between columns.",
+                "fa": "در گوشی، برای رفتن به ستون کناری صفحه را به چپ یا راست بکشید."
+            },
+            {
+                "en": "Hover over a card to preview files and checklist, or to pin, colour, copy, archive or set a reminder.",
+                "fa": "نشانگر را روی کارت نگه دارید تا فایل‌ها و چک‌لیست را ببینید یا کارت را سنجاق، رنگی، کپی یا آرشیو کنید و یادآور بگذارید."
+            },
+            {
+                "en": "All tools, such as search, filters, sorting and export, are in one panel above the board.",
+                "fa": "جست‌وجو، فیلتر، مرتب‌سازی و خروجی در پنل «ابزارها» بالای برد است."
+            }
+        ]
+    },
+    "projects": {
+        "title": {
+            "en": "Projects & Team Workflows"
+        },
+        "standard": [
+            {
+                "en": "Find a project in the side list, then follow its workflow, activity, team chat, calendar, task board, report and charts in its tabs.",
+                "fa": "پروژه را از فهرست کنار صفحه پیدا کنید. چرخهٔ کاری، فعالیت‌ها، چت تیم، تقویم، برد وظایف، گزارش و تحلیل‌ها را در زبانه‌های همان پروژه ببینید."
+            },
+            {
+                "en": "The project owner sets members, departments, deadlines, labels and whether finished work needs approval.",
+                "fa": "مالک پروژه اعضا، واحدها، مهلت‌ها، برچسب‌ها و نیاز به تأیید انجام کار را تعیین می‌کند."
+            },
+            {
+                "en": "A task board for this project: drag cards to change their status and use filters to find work.",
+                "fa": "برد وظایف همین پروژه: کارت‌ها را بکشید تا وضعیت عوض شود و با فیلترها کارها را پیدا کنید."
+            },
+            {
+                "en": "A history of changes and comments with mentions and reactions, plus a private team chat that follows the member list.",
+                "fa": "سابقهٔ تغییرها و نظرها با امکان صدا زدن افراد با @ و ریاکشن، و یک چت خصوصی تیم که با فهرست اعضا هماهنگ است."
+            },
+            {
+                "en": "A filterable task report with attachments, and charts for progress, deadlines and each member's work.",
+                "fa": "گزارش کارها با فیلتر و پیوست‌ها، و نمودارهایی برای پیشرفت، مهلت‌ها و کارهای هر عضو."
+            },
+            {
+                "en": "A monthly calendar with a list view and a timeline (Gantt) view, plus reminders for the project.",
+                "fa": "تقویم ماهانه با نمای فهرستی و خط زمانی (گانت)، و یادآوری برای پروژه."
+            },
+            {
+                "en": "Finished projects can be archived and brought back; admins can restore deleted projects.",
+                "fa": "پروژهٔ تمام‌شده را می‌توان آرشیو کرد و برگرداند؛ مدیر سامانه می‌تواند پروژهٔ حذف‌شده را بازیابی کند."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Workflow Cycle engine: multi-stage hand-off pipelines defining step-level assignees, review or execution steps, rollback paths, and automated task generation; cycles can be saved as organizational templates and deployed to new projects.",
+                "fa": "گردش‌کار را مرحله‌به‌مرحله تنظیم کنید و مسئول هر مرحله را مشخص کنید. می‌توانید گردش‌کار را برای استفاده در پروژه‌های دیگر به‌عنوان الگو ذخیره کنید."
+            },
+            {
+                "en": "When a workflow step creates a task, finishing (and approving) that task moves the workflow forward by itself.",
+                "fa": "اگر مرحلهٔ چرخهٔ کاری وظیفه بسازد، با انجام (و تأیید) آن وظیفه، چرخه خودکار جلو می‌رود."
+            },
+            {
+                "en": "A project can run several workflows at the same time.",
+                "fa": "هر پروژه می‌تواند چند چرخهٔ کاری را هم‌زمان اجرا کند."
+            },
+            {
+                "en": "Each task shows how many times its deadline was changed.",
+                "fa": "تعداد دفعات تغییر مهلت هر وظیفه دیده می‌شود."
+            },
+            {
+                "en": "Alerts point out overdue work and deadlines that are coming soon.",
+                "fa": "هشدارها کارهای دیرکرده و مهلت‌های نزدیک را نشان می‌دهند."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Sidebar featuring monogram branding, radial progress indicators, workflow tags, pin controls, and notification audio mutes; header roster popover displays coworker availability, occasion tags, risk chips, and full-screen toggles.",
+                "fa": "در فهرست پروژه، نشان پیشرفت و وضعیت گردش‌کار را ببینید. پروژه را سنجاق یا صدای گفتگوی آن را خاموش کنید."
+            },
+            {
+                "en": "Small badges on tabs show where something new happened.",
+                "fa": "نشان کوچک روی زبانه‌ها می‌گوید کجا خبر تازه‌ای هست."
+            },
+            {
+                "en": "The workflow tab shows the current step, who is responsible, and lets you approve, send back or reassign it.",
+                "fa": "زبانهٔ چرخهٔ کاری، مرحلهٔ فعلی و مسئول آن را نشان می‌دهد و می‌توانید مرحله را تأیید، رد یا به فرد دیگری بسپارید."
+            },
+            {
+                "en": "Build a workflow with numbered steps, choose action or approval for each, and save it as a template.",
+                "fa": "چرخه را با مراحل شماره‌دار بسازید، نوع هر مرحله (اقدام یا تأیید) را انتخاب کنید و آن را به‌عنوان الگو ذخیره کنید."
+            },
+            {
+                "en": "A guide is available inside the project screen.",
+                "fa": "راهنمای استفاده در خود صفحهٔ پروژه در دسترس است."
+            }
+        ]
+    },
+    "tasksheet": {
+        "title": {
+            "en": "Tasksheet & Performance Scorecard"
+        },
+        "standard": [
+            {
+                "en": "Pick this month, last month, this quarter or your own dates to see finished tasks, on-time delivery, how long work usually takes and approvals.",
+                "fa": "این ماه، ماه گذشته، این فصل یا تاریخ دلخواه را انتخاب کنید تا کارهای انجام‌شده، تحویل به‌موقع، زمان معمول انجام و تأییدها را ببینید."
+            },
+            {
+                "en": "Each number is compared with the period just before: green is better, red is worse, grey is about the same.",
+                "fa": "هر عدد با بازهٔ قبلی مقایسه می‌شود: سبز یعنی بهتر، قرمز یعنی بدتر و خاکستری یعنی تقریباً بدون تغییر."
+            },
+            {
+                "en": "See tasks grouped by project, the activity history and a weekly chart.",
+                "fa": "کارها را به تفکیک پروژه، همراه با سابقهٔ فعالیت‌ها و نمودار هفتگی ببینید."
+            },
+            {
+                "en": "Highlight cards show the standout task, the fastest one and the most discussed one.",
+                "fa": "کارت‌های برجسته، کار شاخص، کوتاه‌ترین زمان انجام و پرنظرترین کار را نشان می‌دهند."
+            },
+            {
+                "en": "Print the report or export it to Excel.",
+                "fa": "گزارش را چاپ کنید یا خروجی اکسل بگیرید."
+            },
+            {
+                "en": "Share the report with your manager or colleagues through a link that works for 7 days.",
+                "fa": "گزارش را با پیوندی که ۷ روز اعتبار دارد برای مدیر یا همکاران بفرستید."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Finished work counts for the person who was in charge when it was done, even if the task is given to someone else later.",
+                "fa": "کار انجام‌شده به نام کسی حساب می‌شود که هنگام انجام مسئول آن بوده است، حتی اگر بعداً وظیفه به فرد دیگری داده شود."
+            },
+            {
+                "en": "Shared reports are read-only and hide comment text, files and titles the viewer is not allowed to see.",
+                "fa": "گزارش اشتراکی فقط خواندنی است و متن نظرها، پیوست‌ها و عنوان کارهایی را که گیرنده اجازهٔ دیدنشان را ندارد پنهان می‌کند."
+            },
+            {
+                "en": "Tap a comparison number to open the whole report for the previous period, then go back.",
+                "fa": "روی عدد مقایسه بزنید تا کل گزارش بازهٔ قبل باز شود؛ سپس با «بازگشت» برگردید."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Choose the period from the «Tools» panel.",
+                "fa": "بازهٔ گزارش را از پنل «ابزارها» انتخاب کنید."
+            },
+            {
+                "en": "A built-in guide explains what each number means.",
+                "fa": "راهنمای داخل صفحه، معنی هر عدد را توضیح می‌دهد."
+            }
+        ]
+    },
+    "authority": {
+        "title": {
+            "en": "Organizational Authority Register & Governance"
+        },
+        "standard": [
+            {
+                "en": "For each department, see each duty, who is responsible and how much authority they have. Duties that cover sub-units have a team icon.",
+                "fa": "برای هر واحد، وظیفه، مسئول و حدود اختیار را ببینید. وظایفی که شامل واحدهای زیرمجموعه‌اند با نشان گروه مشخص می‌شوند."
+            },
+            {
+                "en": "Pick a department from the top bar or search as you type. Arabic and Persian «ی» and «ک» count as the same letter.",
+                "fa": "واحد را از نوار بالا انتخاب کنید یا هنگام تایپ جست‌وجو کنید. «ی» و «ک» عربی و فارسی یکی حساب می‌شوند."
+            },
+            {
+                "en": "Managers write duty descriptions, choose departments and people, filter, group and export to Excel.",
+                "fa": "مدیر شرح وظایف را می‌نویسد، واحد و کارکنان را انتخاب می‌کند، فیلتر و گروه‌بندی می‌کند و خروجی اکسل می‌گیرد."
+            }
+        ],
+        "unique": [
+            {
+                "en": "The summary view shows duties and who is responsible. In the detail view, open a row to also see the procedure, how often it happens and the suggested authority level.",
+                "fa": "در «نمای خلاصه»، شرح وظیفه و مسئول را ببینید. در «نمای جزئیات»، هر ردیف را باز کنید تا روش اجرایی، دفعات تکرار و سطح اختیار پیشنهادشده را هم ببینید."
+            },
+            {
+                "en": "Open an item from global search to see only that item, already expanded.",
+                "fa": "اگر از جست‌وجوی سراسری وارد شوید، فقط همان مورد با جزئیات باز دیده می‌شود."
+            },
+            {
+                "en": "A colour badge shows the authority level of each duty: decide and do, review and propose, review and report, or decide and report.",
+                "fa": "سطح تفویض هر کار با یک نشان رنگی مشخص می‌شود: «تصمیم‌گیری و اجرا»، «بررسی و پیشنهاد»، «بررسی و گزارش» یا «تصمیم‌گیری و گزارش»."
+            },
+            {
+                "en": "A duty for a whole sub-unit shows a team icon instead of one person's name and covers everyone there.",
+                "fa": "وظیفه‌ای که برای زیرمجموعه است، به‌جای نام یک نفر با نشان گروه دیده می‌شود و همهٔ افراد آن بخش را شامل می‌شود."
+            },
+            {
+                "en": "Open or close all rows at once (on a computer). The top bar lists only departments with records and starts with yours.",
+                "fa": "همهٔ ردیف‌ها را با هم باز یا بسته کنید (در رایانه). نوار بالا فقط واحدهایی را نشان می‌دهد که اختیار ثبت‌شده دارند و از واحد خودتان شروع می‌شود."
+            }
+        ],
+        "ux": [
+            {
+                "en": "To go back from a single item to the full list, choose «exit focus».",
+                "fa": "برای بازگشت از نمایش یک اختیار به فهرست، «خروج از تمرکز» را بزنید."
+            },
+            {
+                "en": "The list loads 20 more rows at a time. The page guide explains the views and badges.",
+                "fa": "فهرست ۲۰ ردیف به ۲۰ ردیف بیشتر می‌شود. راهنمای صفحه نماها و نشان‌ها را توضیح می‌دهد."
+            }
+        ]
+    },
+    "auth": {
+        "title": {
+            "en": "Sign-in & Access Permissions",
+            "fa": "ورود و سطح دسترسی"
+        },
+        "standard": [
+            {
+                "en": "Each manager has one access record. Edit it to change what they can do.",
+                "fa": "برای هر مدیر یک دسترسی ثبت کنید. برای تغییر مجوزهای او، دسترسی ثبت‌شده را ویرایش کنید."
+            },
+            {
+                "en": "There are pages for signing in, registering, resetting your password and confirming your identity.",
+                "fa": "صفحه‌هایی برای ورود، ثبت‌نام، بازیابی رمز عبور و تأیید هویت وجود دارد."
+            },
+            {
+                "en": "Open any part of the system from global search or the menu.",
+                "fa": "هر بخش سامانه را از جست‌وجوی سراسری یا منو باز کنید."
+            }
+        ],
+        "unique": [
+            {
+                "en": "For a super admin, choose the sections to block. For a normal manager, choose the sections and actions allowed.",
+                "fa": "برای مدیر ارشد، ماژول‌هایی را که باید محدود شوند انتخاب کنید. برای مدیر عادی، ماژول‌ها و کارهای مجاز را جداگانه مشخص کنید."
+            },
+            {
+                "en": "A super admin can use every section except the ones you exclude. For others, set view, create, edit, delete and restore for each section.",
+                "fa": "دو روش دسترسی وجود دارد: «مدیر ارشد» به همهٔ بخش‌ها دسترسی دارد، جز آنچه استثنا کنید. برای مدیر عادی، برای هر بخش جداگانه دیدن، ساختن، ویرایش، حذف و بازیابی را مشخص می‌کنید."
+            },
+            {
+                "en": "A normal manager with no allowed section cannot be saved, so nobody is locked out completely.",
+                "fa": "مدیر عادی بدون هیچ بخشِ مجاز ذخیره نمی‌شود تا کسی کاملاً پشت در نماند."
+            },
+            {
+                "en": "For a super admin you can exclude only about 20% of the sections. If you need more, set access section by section.",
+                "fa": "برای مدیر ارشد فقط حدود ۲۰٪ بخش‌ها را می‌توان استثنا کرد. اگر بیشتر لازم است، دسترسی را بخش‌به‌بخش تعیین کنید."
+            },
+            {
+                "en": "The list of sections, with Persian names, is built automatically from the admin panel.",
+                "fa": "فهرست بخش‌ها با نام فارسی، خودکار از پنل مدیریت ساخته می‌شود."
+            }
+        ],
+        "ux": [
+            {
+                "en": "The form shows either the excluded sections or the allowed actions per section, depending on «super admin».",
+                "fa": "فرم بر اساس انتخاب «مدیر ارشد»، فهرست ماژول‌های محدودشده یا کارهای مجاز هر ماژول را نشان می‌دهد."
+            },
+            {
+                "en": "The form title shows the person's name. You can search by email, filter, export and read the guide.",
+                "fa": "نام کاربر در عنوان فرم دیده می‌شود. می‌توانید با ایمیل جست‌وجو کنید، فیلتر بزنید، خروجی بگیرید و راهنما را بخوانید."
+            }
+        ]
+    },
+    "dms": {
+        "title": {
+            "en": "Document Management System (DMS)"
+        },
+        "standard": [
+            {
+                "en": "Register a document with its title, code, version, status and main file, and add attachments, revision notes or tags if needed.",
+                "fa": "عنوان، کد، نسخه، وضعیت و فایل اصلی سند را ثبت کنید. در صورت نیاز، پیوست، توضیح بازبینی یا برچسب اضافه کنید."
+            },
+            {
+                "en": "Choose who receives it: departments, everyone, or specific people. Users only see active documents meant for them.",
+                "fa": "مخاطبان را انتخاب کنید: واحدها، همهٔ کارکنان یا افراد مشخص. هر کاربر فقط اسناد فعالی را که برای او منتشر شده می‌بیند."
+            },
+            {
+                "en": "Documents and records are listed separately, with search, category filters, sorting and a Persian date range.",
+                "fa": "«اسناد» و «سوابق» جدا نمایش داده می‌شوند و می‌توانید جست‌وجو، فیلتر، مرتب‌سازی و بازهٔ تاریخ شمسی را استفاده کنید."
+            },
+            {
+                "en": "PDF files open in the browser and can also be downloaded; access is checked every time.",
+                "fa": "فایل PDF در مرورگر باز می‌شود و می‌توان آن را دانلود کرد؛ دسترسی هر بار بررسی می‌شود."
+            },
+            {
+                "en": "Admins can filter and group documents, export to Excel and see who has read each one. Two active documents cannot share a code and version.",
+                "fa": "مدیر سامانه می‌تواند اسناد را فیلتر و گروه‌بندی کند، خروجی اکسل بگیرد و ببیند چه کسی هر سند را خوانده است. دو سند فعال نمی‌توانند کد و نسخهٔ یکسان داشته باشند."
+            },
+            {
+                "en": "Set a reminder on a document; deleting a document also removes its files and reading history.",
+                "fa": "برای سند یادآوری بسازید؛ با حذف سند، فایل‌ها و سابقهٔ مطالعهٔ آن هم پاک می‌شود."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Two-phase digital acknowledgment: recipients execute an initial Receipt Acknowledgment, followed by a formal Comprehension Confirmation—documents maintain an «Action Required» flag until both are fulfilled.",
+                "fa": "کاربر ابتدا دریافت و بعد از خواندن، مطالعهٔ سند را تأیید می‌کند. سند تا ثبت هر دو مرحله در «اقدام مورد نیاز» می‌ماند."
+            },
+            {
+                "en": "Changing the main file or the revision notes clears all confirmations, so people read the new version again.",
+                "fa": "با تغییر فایل اصلی یا توضیحات بازبینی، تأییدهای قبلی پاک می‌شوند تا همه نسخهٔ تازه را دوباره بخوانند."
+            },
+            {
+                "en": "Documents still waiting for your confirmation appear at the top of your list.",
+                "fa": "سندهایی که هنوز تأیید شما را می‌خواهند بالای فهرست می‌آیند."
+            },
+            {
+                "en": "You see how many times you opened each document.",
+                "fa": "می‌بینید هر سند را چند بار باز کرده‌اید."
+            },
+            {
+                "en": "Admins see the members of the chosen departments before saving.",
+                "fa": "مدیر سامانه پیش از ذخیره، اعضای واحدهای انتخاب‌شده را می‌بیند."
+            },
+            {
+                "en": "Recently opened documents are kept in your browser, and icons show each file type.",
+                "fa": "سندهای تازه بازشده در مرورگر شما نگه داشته می‌شوند و آیکون هر فایل نوع آن را نشان می‌دهد."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Dual-tab workspace displaying aggregate record counts; prominent «Action Required» banner whose metric doubles as an active filter toggle.",
+                "fa": "با زدن تعداد کنار «اقدام مورد نیاز»، فقط سندهایی را ببینید که هنوز به تأیید دریافت یا مطالعه نیاز دارند."
+            },
+            {
+                "en": "Row colours and icons show the confirmation status; the PDF viewer has the reading confirmation button.",
+                "fa": "رنگ و آیکون هر ردیف وضعیت تأیید را نشان می‌دهد؛ دکمهٔ تأیید مطالعه در نمایشگر PDF است."
+            },
+            {
+                "en": "Pick several tag and category filters at once.",
+                "fa": "می‌توانید چند فیلتر برچسب و دسته را با هم انتخاب کنید."
+            },
+            {
+                "en": "Choose columns and row spacing, or enlarge the table (Esc closes it).",
+                "fa": "ستون‌ها و فاصلهٔ ردیف‌ها را انتخاب کنید یا جدول را بزرگ کنید (با Esc بسته می‌شود)."
+            },
+            {
+                "en": "Open a row for its details and files; a guide is available on the page.",
+                "fa": "جزئیات و فایل‌های هر سند را باز کنید؛ راهنمای استفاده در همان صفحه است."
+            }
+        ]
+    },
+    "ths": {
+        "title": {
+            "en": "Ticketing & Enterprise Helpdesk (THS)"
+        },
+        "standard": [
+            {
+                "en": "Service request intake suite: classification (Support, Access, Development), catalog topics by request type, subject, detailed statement, priority level, and multi-file attachments.",
+                "fa": "واحد رسیدگی‌کننده، نوع درخواست، حوزه، موضوع و شرح را انتخاب کنید. در صورت نیاز، فایل پیوست کنید."
+            },
+            {
+                "en": "Your ticket history has search, a Persian date range, deadlines, status and reply and file counts.",
+                "fa": "در تاریخچه می‌توانید تیکت‌ها را جست‌وجو کنید، بازهٔ تاریخ شمسی بگذارید و مهلت، وضعیت و تعداد پاسخ‌ها و فایل‌ها را ببینید."
+            },
+            {
+                "en": "A ticket is Open, becomes In review when someone is assigned, and ends as Closed; a closed ticket is not reopened.",
+                "fa": "تیکت «باز» است، با تعیین مسئول «در حال بررسی» می‌شود و در پایان «بسته‌شده»؛ تیکت بسته دوباره باز نمی‌شود."
+            },
+            {
+                "en": "Each ticket has its own conversation with file attachments, and only permitted people can reply, assign or close it.",
+                "fa": "هر تیکت گفتگوی خودش را با پیوست فایل دارد و فقط افراد مجاز می‌توانند پاسخ دهند، مسئول تعیین کنند یا آن را ببندند."
+            },
+            {
+                "en": "A new ticket goes to the chosen department; use «Needs my action» to see what is waiting for you.",
+                "fa": "تیکت تازه به واحد انتخابی می‌رود؛ با «نیاز به اقدام من» کارهای منتظر خودتان را ببینید."
+            },
+            {
+                "en": "Admins set deadlines, review satisfaction and usefulness scores, see ticket analysis and export to Excel.",
+                "fa": "مدیر سامانه مهلت تعیین می‌کند، امتیاز رضایت و اثربخشی و تحلیل تیکت‌ها را می‌بیند و خروجی اکسل می‌گیرد."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Dual-stakeholder rating mechanism: assignees must record an operational effectiveness score (1–5) prior to resolving the ticket; requesters subsequently rate service satisfaction upon closure; the rating drawer prompts upon subsequent logins until completed.",
+                "fa": "ثبت اثربخشی رسیدگی اختیاری است. پس از بسته‌شدن تیکت، درخواست‌دهنده می‌تواند رضایت خود را ثبت کند."
+            },
+            {
+                "en": "Each ticket has a readable code (department, year and month, number) you can search and copy.",
+                "fa": "هر تیکت یک شناسهٔ خوانا (کد واحد، سال و ماه، شماره) دارد که می‌توانید جست‌وجو یا کپی کنید."
+            },
+            {
+                "en": "Assigning a ticket creates a follow-up task, and closing the ticket completes it.",
+                "fa": "با تعیین مسئول، یک وظیفهٔ پیگیری ساخته می‌شود و با بستن تیکت، آن وظیفه انجام‌شده می‌شود."
+            },
+            {
+                "en": "Closing a ticket saves a read-only summary of the conversation.",
+                "fa": "با بستن تیکت، خلاصه‌ای از گفتگو ساخته می‌شود که قابل ویرایش نیست."
+            },
+            {
+                "en": "Each department can define its own request types and topics.",
+                "fa": "هر واحد می‌تواند نوع‌ها و موضوعات درخواست خودش را داشته باشد."
+            },
+            {
+                "en": "Where AI is enabled, smart writing suggests a subject and description that you check before sending.",
+                "fa": "اگر هوش مصنوعی فعال باشد، «نوشتن هوشمند» موضوع و شرح را پیشنهاد می‌دهد تا پیش از ارسال آن را بررسی کنید."
+            },
+            {
+                "en": "The time left until the deadline is shown, and you can set a reminder on any ticket.",
+                "fa": "زمان مانده تا مهلت نمایش داده می‌شود و می‌توانید برای هر تیکت یادآوری بسازید."
+            }
+        ],
+        "ux": [
+            {
+                "en": "3-tab layout (Create, Rating Due, History); history customization console offering search, Jalali date popover, density adjustments, persistent column masks, and full-screen maximization.",
+                "fa": "برای ثبت، پیگیری یا ارزیابی تیکت از زبانهٔ مربوط استفاده کنید. در تاریخچه، می‌توانید تیکت را جست‌وجو کنید یا بازهٔ تاریخ را تغییر دهید."
+            },
+            {
+                "en": "The ticket window shows the stage, what happens next, the deadline, and lets you copy the code or enlarge the window.",
+                "fa": "پنجرهٔ تیکت مرحلهٔ رسیدگی، قدم بعدی و مهلت را نشان می‌دهد و می‌توانید شناسه را کپی یا پنجره را بزرگ کنید."
+            },
+            {
+                "en": "You see whether a colleague is present, and pick one of three priority levels.",
+                "fa": "هنگام انتخاب مسئول، حضور همکار را می‌بینید و اولویت سه سطح دارد."
+            },
+            {
+                "en": "After closing, the requester gives a 1 to 5 star satisfaction score.",
+                "fa": "پس از بسته‌شدن، درخواست‌دهنده از ۱ تا ۵ ستاره به رسیدگی امتیاز می‌دهد."
+            }
+        ]
+    },
+    "reservation": {
+        "title": {
+            "en": "Resource & Space Reservation"
+        },
+        "standard": [
+            {
+                "en": "Book desks, parking spots, company cars or a meeting with a colleague, by the hour or for a full day.",
+                "fa": "میز کار، جای پارک، خودرو یا وقت ملاقات با همکار را رزرو کنید؛ ساعتی یا تمام‌روز."
+            },
+            {
+                "en": "Each type has its own rules: monthly limit, how early to book, allowed days and hours, and shortest and longest booking.",
+                "fa": "هر نوع قوانین خودش را دارد: سهمیهٔ ماهانه، زمان لازم تا شروع، روزها و ساعت‌های مجاز و کوتاه‌ترین و بلندترین مدت رزرو."
+            },
+            {
+                "en": "Repeat a booking daily or weekly, up to 10 times (up to 52 in the admin panel); dates that clash are skipped.",
+                "fa": "رزرو را روزانه یا هفتگی تکرار کنید؛ تا ۱۰ نوبت (و در پنل مدیریت تا ۵۲ نوبت). تاریخ‌های دارای تداخل ثبت نمی‌شوند."
+            },
+            {
+                "en": "Your bookings are listed as upcoming, past, cancelled and released.",
+                "fa": "رزروهایتان را در زبانه‌های «پیش‌رو»، «قبلی»، «لغو شده» و «آزادشده» ببینید."
+            },
+            {
+                "en": "Find an item by name or by its details, and set a reminder for any booking.",
+                "fa": "مورد دلخواه را با نام یا مشخصاتش پیدا کنید و برای هر رزرو یادآوری بگذارید."
+            },
+            {
+                "en": "Admins manage items, bookings and rules, cancel or release bookings, and export them to Excel.",
+                "fa": "مدیر در پنل مدیریت موارد، رزروها و قوانین را مدیریت می‌کند، رزرو را لغو یا آزاد می‌کند و خروجی اکسل می‌گیرد."
+            }
+        ],
+        "unique": [
+            {
+                "en": "See colleagues' bookings for a chosen period and contact them by call or a ready-made message.",
+                "fa": "رزروهای همکاران را در بازهٔ دلخواه ببینید و با تماس یا پیام آماده با آن‌ها هماهنگ شوید."
+            },
+            {
+                "en": "Where enabled, last-minute booking lets you take a free slot close to its start even after your monthly limit is full.",
+                "fa": "اگر «رزرو لحظه‌آخری» فعال باشد، حتی با سهمیهٔ پر هم می‌توانید زمان خالیِ نزدیک را رزرو کنید."
+            },
+            {
+                "en": "An admin can release a booking; it still counts in the user's monthly limit and can no longer be cancelled.",
+                "fa": "مدیر می‌تواند رزرو را آزاد کند؛ این رزرو همچنان در سهمیه حساب می‌شود و دیگر قابل لغو نیست."
+            },
+            {
+                "en": "Admins can add new item types with their own name, icon and colour, without any coding.",
+                "fa": "مدیر می‌تواند بدون برنامه‌نویسی نوع تازه‌ای با نام، آیکون و رنگ دلخواه اضافه کند."
+            },
+            {
+                "en": "Booking a meeting with a colleague adds it to both calendars and keeps it up to date.",
+                "fa": "رزرو ملاقات با همکار، آن را در تقویم هر دو نفر ثبت و به‌روز نگه می‌دارد."
+            },
+            {
+                "en": "A blocked day on the calendar tells you why it cannot be booked.",
+                "fa": "نشانگر را روی روز غیرفعال تقویم نگه دارید تا دلیل آن را ببینید."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Choose between the classic and avant-garde views, and jump back to today with one tap.",
+                "fa": "بین نمای کلاسیک و آوانگارد جابه‌جا شوید. برای برگشت به تاریخ امروز، «امروز» را بزنید."
+            },
+            {
+                "en": "Drag the handles on the time bar, or use the arrow keys, to pick hours; busy times are striped and clashes are flagged.",
+                "fa": "ساعت را با کشیدن دستگیره‌های نوار زمان یا با کلیدهای جهت‌دار انتخاب کنید. ساعت‌های پر راه‌راه‌اند و تداخل هشدار داده می‌شود."
+            },
+            {
+                "en": "Before a repeating booking is saved, you can see which dates clash and why.",
+                "fa": "پیش از ثبت رزرو تکراری، تاریخ‌های دارای تداخل و دلیل آن را ببینید."
+            },
+            {
+                "en": "Sort, search and filter your history, choose columns, and colour or pin rows.",
+                "fa": "تاریخچه را مرتب، جست‌وجو و فیلتر کنید، ستون‌ها را انتخاب کنید و ردیف‌ها را رنگی یا سنجاق کنید."
+            }
+        ]
+    },
+    "contact": {
+        "title": {
+            "en": "Direct Messaging & Peer Communication"
+        },
+        "standard": [
+            {
+                "en": "Send private messages to colleagues. Search the list, or show only unread chats or people who are online.",
+                "fa": "به همکاران پیام خصوصی بفرستید. در فهرست کنار صفحه جست‌وجو کنید یا فقط پیام‌های خوانده‌نشده و افراد آنلاین را ببینید."
+            },
+            {
+                "en": "Attach files, reply with a quote, edit or delete your message within 10 minutes, and see when it has been read.",
+                "fa": "فایل بفرستید، با نقل‌قول پاسخ دهید، تا ۱۰ دقیقه پیام خود را ویرایش یا حذف کنید و ببینید چه زمانی خوانده شده است."
+            },
+            {
+                "en": "Search inside a chat and jump straight to the message. Older messages load when you need them.",
+                "fa": "داخل گفتگو جست‌وجو کنید و مستقیم به همان پیام بروید. پیام‌های قدیمی‌تر را هم می‌توانید بارگذاری کنید."
+            },
+            {
+                "en": "New messages arrive while the page is open, and you can see when the other person is typing.",
+                "fa": "پیام‌های تازه همان‌جا می‌رسند و می‌بینید که طرف مقابل در حال نوشتن است."
+            },
+            {
+                "en": "Administrators with permission can view messages, correct their text, delete or restore them, and export to Excel.",
+                "fa": "مدیر دارای دسترسی می‌تواند پیام‌ها را ببیند، متن را اصلاح کند، آن‌ها را حذف یا بازیابی کند و خروجی اکسل بگیرد."
+            }
+        ],
+        "unique": [
+            {
+                "en": "React to a message, forward it, or pin one message at the top of a chat.",
+                "fa": "به پیام واکنش نشان دهید، آن را بازارسال کنید یا یک پیام را بالای گفتگو سنجاق کنید."
+            },
+            {
+                "en": "Where enabled, record a voice message of up to 5 minutes.",
+                "fa": "در سازمان‌هایی که فعال است، پیام صوتی تا ۵ دقیقه ضبط و ارسال کنید."
+            },
+            {
+                "en": "Where AI is enabled, rewrite your text before sending or while editing, within a daily limit.",
+                "fa": "اگر هوش مصنوعی فعال باشد، متن پیام را پیش از ارسال یا هنگام ویرایش بازنویسی کنید. تعداد در روز محدود است."
+            },
+            {
+                "en": "Deleted a message by mistake? Use the undo button while it is still on screen.",
+                "fa": "اگر پیامی را اشتباهی حذف کردید، تا وقتی دکمهٔ «بازگشت» روی صفحه است آن را برگردانید."
+            },
+            {
+                "en": "The list shows colleagues who have a birthday or work anniversary today.",
+                "fa": "در فهرست می‌بینید امروز تولد یا سالگرد کاری کدام همکار است."
+            },
+            {
+                "en": "Deleted messages can be restored for 30 days. After that they are removed for good, along with their files.",
+                "fa": "پیام حذف‌شده تا ۳۰ روز توسط مدیر قابل بازیابی است. پس از آن، همراه فایل‌هایش برای همیشه پاک می‌شود."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Pin a chat to the top, give it a colour, or mute it.",
+                "fa": "گفتگو را به بالای فهرست سنجاق کنید، رنگ بدهید یا بی‌صدا کنید."
+            },
+            {
+                "en": "Bookmark messages to find them later. Your unsent text is kept for each chat.",
+                "fa": "پیام‌های مهم را نشان کنید تا بعد پیدایشان کنید. متن ارسال‌نشدهٔ هر گفتگو نگه داشته می‌شود."
+            },
+            {
+                "en": "Enter sends and Shift+Enter starts a new line. Copied images can be pasted straight into the box.",
+                "fa": "Enter پیام را می‌فرستد و Shift+Enter به خط بعد می‌رود. تصویر کپی‌شده را می‌توانید مستقیم در کادر بچسبانید."
+            },
+            {
+                "en": "Browser notifications and sounds can be turned on or off.",
+                "fa": "اعلان مرورگر و صدای پیام‌ها را می‌توانید روشن یا خاموش کنید."
+            }
+        ]
+    },
+    "channel": {
+        "title": {
+            "en": "Channels & Groups"
+        },
+        "standard": [
+            {
+                "en": "Create a public or private group and pick its members. Anyone can find and join a public group.",
+                "fa": "گروه عمومی یا خصوصی بسازید و اعضا را انتخاب کنید. گروه عمومی را همه می‌توانند پیدا کنند و عضو شوند."
+            },
+            {
+                "en": "Send messages with files and quoted replies, edit or delete your own within 10 minutes, and see unread counts for each group.",
+                "fa": "پیام و فایل بفرستید، با نقل‌قول پاسخ دهید، تا ۱۰ دقیقه پیام خود را ویرایش یا حذف کنید و تعداد پیام‌های خوانده‌نشدهٔ هر گروه را ببینید."
+            },
+            {
+                "en": "The owner and group admins manage members. A member can also be set to read-only.",
+                "fa": "مالک و مدیران گروه اعضا را مدیریت می‌کنند. می‌توان عضوی را فقط‌خواننده کرد."
+            },
+            {
+                "en": "Search inside a group, filter by sender or file type, and see who is typing.",
+                "fa": "داخل گروه جست‌وجو کنید، پیام‌ها را بر اساس فرستنده یا نوع فایل فیلتر کنید و ببینید چه کسی در حال نوشتن است."
+            },
+            {
+                "en": "Administrators can view and edit groups, members and messages, restore deleted groups and export to Excel.",
+                "fa": "مدیر سامانه می‌تواند گروه‌ها، اعضا و پیام‌ها را ببیند و ویرایش کند، گروه حذف‌شده را برگرداند و خروجی اکسل بگیرد."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Mention a member with @. If the group is not open, they get an alert that takes them to the message.",
+                "fa": "با @ به یک عضو اشاره کنید. اگر گروه برایش باز نباشد، اعلانی می‌گیرد که مستقیم به همان پیام می‌رود."
+            },
+            {
+                "en": "React to messages, forward them, or pin one message for the whole group.",
+                "fa": "به پیام واکنش نشان دهید، آن را بازارسال کنید یا یک پیام را برای همهٔ اعضا سنجاق کنید."
+            },
+            {
+                "en": "Where enabled, record a voice message of up to 5 minutes.",
+                "fa": "در سازمان‌هایی که فعال است، پیام صوتی تا ۵ دقیقه ضبط و ارسال کنید."
+            },
+            {
+                "en": "Where AI is enabled, get a summary of recent messages, ask questions about them, or rewrite your own text. Daily limits apply.",
+                "fa": "اگر هوش مصنوعی فعال باشد، خلاصهٔ پیام‌های اخیر را بگیرید، دربارهٔ آن‌ها بپرسید یا متن خود را بازنویسی کنید. تعداد در روز محدود است."
+            },
+            {
+                "en": "Under your messages you can see who has read them and who has opened the attached files.",
+                "fa": "زیر پیام خودتان می‌بینید چه کسانی آن را خوانده‌اند و فایل پیوست را دیده‌اند."
+            },
+            {
+                "en": "A group made for a project stays in step with the project team and becomes read-only when the project is archived.",
+                "fa": "گروه ساخته‌شده برای پروژه با اعضای تیم هماهنگ می‌ماند و با آرشیو شدن پروژه فقط‌خواندنی می‌شود."
+            },
+            {
+                "en": "Deleted messages and groups are removed for good after 30 days, along with their files.",
+                "fa": "پیام یا گروه حذف‌شده پس از ۳۰ روز همراه فایل‌هایش برای همیشه پاک می‌شود."
+            }
+        ],
+        "ux": [
+            {
+                "en": "The list shows each group's type and unread messages. Group info shows members and their status.",
+                "fa": "در فهرست، نوع گروه و پیام‌های خوانده‌نشده دیده می‌شوند. نام و وضعیت اعضا در «اطلاعات گروه» است."
+            },
+            {
+                "en": "Pin a group to the top, give it a colour, or mute it.",
+                "fa": "گروه را به بالای فهرست سنجاق کنید، رنگ بدهید یا بی‌صدا کنید."
+            },
+            {
+                "en": "A “new messages” line shows where you stopped reading, and a button takes you to the latest message.",
+                "fa": "خط «پیام‌های جدید» نشان می‌دهد تا کجا خوانده‌اید و یک دکمه شما را به آخرین پیام می‌برد."
+            }
+        ]
+    },
+    "energy": {
+        "title": {
+            "en": "Organizational Wellbeing & Energy Survey"
+        },
+        "standard": [
+            {
+                "en": "In four parts (body, emotions, mind and spirit), tick the statements that apply to you.",
+                "fa": "در چهار بخش جسم، احساس، ذهن و روح، مواردی را که دربارهٔ شما صدق می‌کنند انتخاب کنید."
+            },
+            {
+                "en": "Your results show a score for each part and a total, your risk level, a trend chart and earlier answers.",
+                "fa": "در نتایج، امتیاز هر بخش و امتیاز کل، سطح خطر، نمودار روند و پاسخ‌های قبلی را می‌بینید."
+            },
+            {
+                "en": "In the admin panel you can search and filter results by date, view answers, group by month and export.",
+                "fa": "در پنل مدیریت، نتایج را جست‌وجو و بر اساس تاریخ فیلتر کنید، پاسخ‌ها را ببینید، ماهانه گروه‌بندی کنید و خروجی بگیرید."
+            }
+        ],
+        "unique": [
+            {
+                "en": "The total score runs from 0 to 16, and higher means more signs of burnout. 12 or more is «high risk»; 8 or less is «good».",
+                "fa": "امتیاز کلی از ۰ تا ۱۶ است. عدد بالاتر یعنی نشانه‌های بیشتری انتخاب شده‌اند. امتیاز ۱۲ و بالاتر در گروه «پرخطر» و امتیاز ۸ یا کمتر در «مطلوب» دیده می‌شود."
+            },
+            {
+                "en": "After each submission the next survey opens 25 days later, and you see the days left.",
+                "fa": "بعد از هر ثبت، پرسشنامهٔ بعدی ۲۵ روز بعد باز می‌شود و روزهای باقی‌مانده را می‌بینید."
+            },
+            {
+                "en": "The questions change every month (12 versions). Old answers are shown with the wording you saw then.",
+                "fa": "پرسش‌ها هر ماه عوض می‌شوند (۱۲ نسخه). پاسخ‌های قبلی با همان متن زمان ثبت نشان داده می‌شوند."
+            },
+            {
+                "en": "Choosing «none» clears the other choices in that part and adds nothing to your score.",
+                "fa": "انتخاب «هیچ‌کدام» بقیهٔ گزینه‌های آن بخش را برمی‌دارد و امتیازی اضافه نمی‌کند."
+            },
+            {
+                "en": "The company average leaves out your own answers, so the comparison is fair.",
+                "fa": "میانگین شرکت بدون پاسخ‌های خودتان حساب می‌شود تا بتوانید منصفانه مقایسه کنید."
+            },
+            {
+                "en": "A department head sees their team's latest scores. The chairman and CEO see the results of every department's managers.",
+                "fa": "سرپرست بخش آخرین امتیاز اعضای تیمش را می‌بیند. رئیس هیئت‌مدیره و مدیرعامل نتایج مدیران همهٔ واحدها را می‌بینند."
+            },
+            {
+                "en": "Open your last 12 submissions to see the answers; your best and worst scores are at the top.",
+                "fa": "۱۲ ثبت آخر را باز کنید و پاسخ‌ها را ببینید. بهترین و بدترین امتیاز شما بالای صفحه است."
+            }
+        ],
+        "ux": [
+            {
+                "en": "A progress bar shows which part of the survey you are in, and you can see how many you have filled in.",
+                "fa": "نوار پیشرفت نشان می‌دهد در کدام بخش پرسش‌نامه هستید. تعداد پاسخ‌نامه‌های پیشین را هم می‌توانید ببینید."
+            },
+            {
+                "en": "Each choice is a large button. After sending you see a confirmation and the days until the next survey.",
+                "fa": "هر گزینه یک دکمهٔ بزرگ است. بعد از ارسال، پیام ثبت و روزهای مانده تا نوبت بعد را می‌بینید."
+            },
+            {
+                "en": "Results use red, amber and green, with charts of the last 18 months that you can enlarge.",
+                "fa": "نتایج با رنگ قرمز، کهربایی و سبز دیده می‌شوند و نمودارهای ۱۸ ماه اخیر را می‌توانید بزرگ کنید."
+            },
+            {
+                "en": "Team cards show scores by colour and how many took part; open one to see its history.",
+                "fa": "کارت‌های تیم امتیاز رنگی و تعداد شرکت‌کنندگان را نشان می‌دهند و با باز کردن هر کدام سابقه را می‌بینید."
+            }
+        ]
+    },
+    "release-request": {
+        "title": {
+            "en": "Software & Module Release Requests",
+            "fa": "درخواست‌های خدمات نرم‌افزاری و توسعه ماژول‌ها"
+        },
+        "standard": [
+            {
+                "en": "Ask for help, suggest a feature or report a problem under «Support and feedback», and follow the status and reply under «My requests».",
+                "fa": "برای دریافت کمک، پیشنهاد یک قابلیت یا گزارش مشکل، نوع درخواست را در «پشتیبانی و بازخورد» انتخاب کنید. وضعیت و پاسخ را در «درخواست‌های من» ببینید."
+            },
+            {
+                "en": "Attach up to 5 files (images or documents, 30 MB each). Your earlier requests are listed in the same place.",
+                "fa": "می‌توانید تا ۵ فایل پیوست کنید (عکس یا سند، هر کدام حداکثر ۳۰ مگابایت). درخواست‌های قبلی را هم در همان بخش می‌بینید."
+            },
+            {
+                "en": "In the admin panel you can filter requests by person, type and status, write replies, export them, and mark a request as resolved or not possible with an optional note.",
+                "fa": "در پنل مدیریت، درخواست‌ها را بر اساس کاربر، نوع و وضعیت فیلتر کنید، پاسخ بنویسید و خروجی بگیرید. با یک دکمه هم می‌توانید درخواست را «حل‌شده» یا «عدم امکان» کنید و در صورت نیاز توضیح بنویسید."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Per-user submission rate throttling limited to 5 requests per hour, with a real-time countdown timer rendered directly within the validation error message.",
+                "fa": "تا ۵ درخواست در ساعت می‌توانید ثبت کنید. اگر به سقف برسید، پیام فرم می‌گوید چه زمانی دوباره تلاش کنید."
+            },
+            {
+                "en": "The title needs at least 3 characters and the text at least 5. Sending the same request twice is blocked.",
+                "fa": "عنوان دست‌کم ۳ و متن دست‌کم ۵ کاراکتر می‌خواهد. درخواست تکراری ثبت نمی‌شود."
+            },
+            {
+                "en": "If a request is marked not possible, you see the manager's note in a red box. The manager can still change its status later.",
+                "fa": "اگر درخواست «عدم امکان» شود، توضیح مدیر را در کادر قرمز می‌بینید. مدیر می‌تواند وضعیت آن را بعداً تغییر دهد."
+            },
+            {
+                "en": "Other parts of the app can open the request form with the type already chosen, for example a bug report from the release notes.",
+                "fa": "از بعضی بخش‌های دیگر هم فرم درخواست با نوعِ ازپیش‌انتخاب‌شده باز می‌شود، مثل گزارش خطا از صفحهٔ تغییرات نسخه."
+            },
+            {
+                "en": "After sending, you cannot edit or delete a request. When a manager deletes it, its files are removed too.",
+                "fa": "بعد از ارسال، درخواست را نمی‌توانید ویرایش یا حذف کنید. اگر مدیر آن را حذف کند، فایل‌هایش هم پاک می‌شوند."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Choose the request type from the buttons at the top of the form. A shortcut may already have chosen it for you.",
+                "fa": "نوع درخواست را از گزینه‌های بالای فرم انتخاب کنید. اگر از میان‌بر وارد شده باشید، ممکن است نوع درخواست از قبل انتخاب شده باشد."
+            },
+            {
+                "en": "Preview or remove files before sending. Your requests appear in a table you can search, filter and sort.",
+                "fa": "قبل از ارسال، فایل‌ها را ببینید یا حذف کنید. درخواست‌هایتان در جدولی است که می‌توانید در آن جست‌وجو، فیلتر و مرتب‌سازی کنید."
+            }
+        ]
+    },
+    "reminder": {
+        "title": {
+            "en": "Enterprise Action Reminders & Alarms"
+        },
+        "standard": [
+            {
+                "en": "Find reminders with filters such as today, overdue, this week, snoozed and done.",
+                "fa": "یادآوری‌ها را با فیلترهایی مثل «امروز»، «دیرکرد»، «این هفته» و «اعلان خاموش» پیدا کنید."
+            },
+            {
+                "en": "Set a Persian-calendar date and time, and repeat a reminder daily, weekly or monthly.",
+                "fa": "تاریخ و ساعت شمسی بگذارید و یادآوری را روزانه، هفتگی یا ماهانه تکرار کنید."
+            },
+            {
+                "en": "Get notified by email, SMS or inside the app: menu dot, notification bell or a pinned message.",
+                "fa": "با ایمیل، پیامک یا داخل سامانه خبردار شوید: نشانگر منو، زنگ اعلان‌ها یا پیام ثابت صفحه."
+            },
+            {
+                "en": "In the admin panel, admins can view, filter, create, edit and delete reminders.",
+                "fa": "در پنل مدیریت می‌توان یادآوری‌ها را دید، فیلتر کرد، ساخت، ویرایش و حذف کرد."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Add a reminder right from a task, ticket, project, document, booking, media item or suggestion.",
+                "fa": "از داخل وظیفه، تیکت، پروژه، سند، رزرو، رسانه یا پیشنهاد یادآوری بسازید. اگر یادآوری انجام‌نشده‌ای داشته باشد، همان برای ویرایش باز می‌شود."
+            },
+            {
+                "en": "For tasks, tickets and bookings, the date is filled in from the deadline or start time.",
+                "fa": "برای وظیفه، تیکت و رزرو، تاریخ از روی مهلت یا زمان شروع پیشنهاد می‌شود."
+            },
+            {
+                "en": "Each linked reminder takes you back to its item; if the item is deleted, the alerts stop.",
+                "fa": "از یادآوری مستقیم به همان مورد بروید. اگر آن مورد حذف شود، اعلان‌ها هم متوقف می‌شوند."
+            },
+            {
+                "en": "Marking a repeating reminder as done creates the next one.",
+                "fa": "با «انجام شد» کردن یک یادآوری تکراری، نوبت بعدی ساخته می‌شود."
+            },
+            {
+                "en": "Snooze the alert with one tap, or choose 1 to 12 hours; the due date stays the same.",
+                "fa": "اعلان را با یک لمس یا برای ۱ تا ۱۲ ساعت عقب بیندازید؛ سررسید تغییر نمی‌کند."
+            },
+            {
+                "en": "Your most used titles are suggested as you type.",
+                "fa": "عنوان‌های پراستفادهٔ قبلی‌تان هنگام نوشتن پیشنهاد می‌شوند."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Open all reminders from the top bar, or the ones for an item from the bell next to it.",
+                "fa": "از زنگ بالای صفحه همهٔ یادآوری‌ها را ببینید. برای یادآوری مربوط به یک مورد، زنگ کنار همان مورد را بزنید."
+            },
+            {
+                "en": "A red dot on the top bar shows that something is due.",
+                "fa": "نقطهٔ قرمز نوار بالا یعنی سررسید یک یادآوری رسیده است."
+            },
+            {
+                "en": "Your reminder list is also available on your profile page.",
+                "fa": "فهرست یادآوری‌ها در صفحهٔ پروفایل هم در دسترس است."
+            }
+        ]
+    },
+    "ai-assistant": {
+        "title": {
+            "en": "Enterprise AI Assistant"
+        },
+        "standard": [
+            {
+                "en": "Floating conversational panel embedding the enterprise AI service, featuring toggle open/close, Esc key dismissal, full-screen expansion, and responsive skeleton loaders during iframe mounting.",
+                "fa": "دستیار را از نوار بالا یا منو باز کنید. می‌توانید گفتگو را تمام‌صفحه کنید یا با Esc ببندید."
+            },
+            {
+                "en": "It opens inside the app, so you do not need a separate site or sign-in.",
+                "fa": "دستیار داخل همین سامانه باز می‌شود و به سایت یا ورود جداگانه نیاز ندارد."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Three-state tenant governance: Disabled (the widget is completely removed from the DOM), Enabled (unrestricted conversational access), Locked (displays a locked badge and enterprise upgrade prompt without initializing the panel)—eliminating dead interactive buttons.",
+                "fa": "دسترسی دستیار برای هر سازمان جداگانه تعیین می‌شود. اگر دسترسی قفل باشد، وضعیت آن کنار دکمه نمایش داده می‌شود."
+            },
+            {
+                "en": "It follows your colour theme and light or dark mode, and knows which page you opened it from.",
+                "fa": "رنگ و حالت روشن یا تیرهٔ شما را دنبال می‌کند و می‌داند آن را از کدام صفحه باز کرده‌اید."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Sparkle trigger button featuring an animated flash effect and informational tooltip; conversation panel expands smoothly from the bottom-left (~400×600px on desktop, near-fullscreen on mobile), featuring Esc-to-close and full-viewport maximization.",
+                "fa": "در گوشی، دستیار تمام‌صفحه باز می‌شود. در رایانه می‌توانید پنجره را تمام‌صفحه کنید."
+            },
+            {
+                "en": "The window title hides after a moment; point at or tap the top edge to show it again.",
+                "fa": "سربرگ پنجره پس از چند لحظه پنهان می‌شود؛ برای دیدن دوباره، نشانگر را به لبهٔ بالا ببرید یا روی آن بزنید."
+            },
+            {
+                "en": "You can use the microphone and copy text from the window.",
+                "fa": "می‌توانید از میکروفون استفاده کنید و متن را از پنجره کپی کنید."
+            }
+        ]
+    },
+    "notify": {
+        "title": {
+            "en": "Automated Email & SMS Notifications"
+        },
+        "standard": [
+            {
+                "en": "Admin-defined notification rules per module: choose which changes (create, edit, delete) trigger a message, which channels (email, SMS) deliver it, and which employees or outside contacts receive it, with an optional validity window and an on/off switch per rule.",
+                "fa": "در پنل مدیریت مشخص کنید کدام رویداد، مثلاً ثبت یا ویرایش، باعث ارسال ایمیل یا پیامک شود. برای هر قانون، گیرندگان، متن و بازهٔ اعتبار را تعیین کنید."
+            },
+            {
+                "en": "Message builder with fill-in phrases (module name, change type, actor, date and the module's own fields), a plain or branded organization email style, and a one-click test send to your own inbox.",
+                "fa": "در متن پیام عبارت‌هایی مثل نام ماژول، نوع تغییر یا انجام‌دهنده بگذارید تا خودکار پر شوند. ظاهر ایمیل ساده یا سازمانی را انتخاب کنید و اول برای خودتان آزمایشی بفرستید."
+            },
+            {
+                "en": "Add conditions so a message is sent only in certain cases, such as when priority changes to high.",
+                "fa": "با شرط‌ها مشخص کنید پیام فقط در موارد خاص فرستاده شود، مثلاً وقتی اولویت «زیاد» می‌شود."
+            },
+            {
+                "en": "Send a one-off email or SMS without creating a rule, including to whole departments or all staff.",
+                "fa": "بدون ساخت قانون، یک ایمیل یا پیامک فوری بفرستید؛ حتی برای یک واحد یا همهٔ کارکنان."
+            },
+            {
+                "en": "Full send history per rule showing recipient, channel, event and result, and per-organization switches to turn the whole feature, or only email or SMS, on or off.",
+                "fa": "گزارش کامل ارسال برای هر قانون با گیرنده، کانال، رویداد و نتیجه، و کلیدهای هر سازمان برای روشن یا خاموش‌کردن کل این امکان یا فقط ایمیل یا پیامک."
+            }
+        ]
+    },
+    "correspondence": {
+        "title": {
+            "en": "Official Correspondence & Secretariat"
+        },
+        "standard": [
+            {
+                "en": "Drafting official letters on organizational letterheads, with internal and external recipients and attachments.",
+                "fa": "نامهٔ اداری را روی سربرگ رسمی بنویسید، گیرندگان داخلی و بیرونی را تعیین کنید و پیوست اضافه کنید."
+            },
+            {
+                "en": "Approval and signature routing, in list order or simultaneously, with read-and-comment-only participants.",
+                "fa": "مسیر تأیید و امضا را به‌ترتیب فهرست یا هم‌زمان تعریف کنید؛ افرادی هم می‌توانند فقط بخوانند و نظر ثبت کنند."
+            },
+            {
+                "en": "Automatic numbering after final approval, official PDF download, and delivery by email or secure link.",
+                "fa": "پس از تأیید نهایی، نامه شماره می‌گیرد؛ فایل PDF رسمی را دانلود کنید یا با ایمیل و پیوند امن تحویل دهید."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Any change to the content clears earlier signatures and requires approval again; approved letters can only be revised through a separate amendment.",
+                "fa": "هر تغییر در محتوا امضاهای قبلی را پاک می‌کند؛ نامهٔ تأییدشده فقط با «نامهٔ اصلاحی» جداگانه اصلاح می‌شود."
+            },
+            {
+                "en": "Electronic or handwritten signature, with signing on a colleague's behalf protected by a separate signature code.",
+                "fa": "امضای الکترونیک یا دستی؛ امضا به‌جای همکار فقط با کد امضای جداگانه ممکن است."
+            },
+            {
+                "en": "Reusable templates that can generate a batch of separate drafts for several recipients.",
+                "fa": "الگوهای تکرارشونده که برای چند گیرنده، پیش‌نویس‌های جداگانه می‌سازند."
+            },
+            {
+                "en": "Secretariat registration and referral of incoming letters.",
+                "fa": "مسئول دبیرخانه نامه‌های دریافتی را ثبت می‌کند و برای اقدام ارجاع می‌دهد."
+            },
+            {
+                "en": "Let AI write or rewrite the letter text; this is not available for confidential letters.",
+                "fa": "متن نامه را با کمک هوش مصنوعی بنویسید یا بازنویسی کنید (برای نامهٔ محرمانه در دسترس نیست)."
+            },
+            {
+                "en": "Admins design letterheads and set how letters are numbered.",
+                "fa": "مدیر ظاهر سربرگ‌ها و روش شماره‌گذاری نامه‌ها را تعیین می‌کند."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Compact and classic layouts, search by number and subject, and locally pinned or coloured rows.",
+                "fa": "دو نمای فشرده و کلاسیک، جست‌وجو با شماره و موضوع، و سنجاق و رنگ‌آمیزی ردیف‌ها."
+            }
+        ]
+    },
+    "ai-report": {
+        "title": {
+            "en": "Smart Report Builder"
+        },
+        "standard": [
+            {
+                "en": "Builds a structured report with text, tables and figures from a written request.",
+                "fa": "از یک درخواست نوشتاری، گزارشی ساختاریافته با متن، جدول و ارقام ساخته می‌شود."
+            },
+            {
+                "en": "Attachments as sources: PDF, images, Word, Excel, CSV and plain text.",
+                "fa": "فایل‌های PDF، تصویر، Word، Excel، CSV و متن را به‌عنوان منبع پیوست کنید."
+            },
+            {
+                "en": "Printing and PDF output, and copying of the report text and figures.",
+                "fa": "گزارش را چاپ کنید، فایل PDF بگیرید یا متن و عددها را کپی کنید."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Revise the whole report or a single section with AI, or edit a section by hand; each change is kept as a new version.",
+                "fa": "کل گزارش یا یک بخش را با هوش مصنوعی اصلاح کنید یا دستی ویرایش کنید؛ هر تغییر نسخهٔ تازه‌ای می‌شود."
+            },
+            {
+                "en": "Warns when table totals do not match their rows and prepares the correction request.",
+                "fa": "اگر جمع جدول با ردیف‌ها همخوانی نداشته باشد، هشدار می‌دهد و درخواست اصلاح را آماده می‌کند."
+            },
+            {
+                "en": "Reports start as private drafts and are shared with colleagues only on request; access can be withdrawn.",
+                "fa": "گزارش تازه پیش‌نویس خصوصی است و فقط با انتخاب شما به اشتراک گذاشته می‌شود؛ دسترسی را می‌توان برداشت."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Summary card, report colouring, pinning, history, compact and classic layouts, and a visible daily quota.",
+                "fa": "کارت خلاصه، رنگ‌آمیزی و سنجاق گزارش، تاریخچه، دو نمای فشرده و کلاسیک و نمایش سهمیهٔ روزانه."
+            }
+        ]
+    },
+    "launchpad": {
+        "title": {
+            "en": "Application Launchpad"
+        },
+        "standard": [
+            {
+                "en": "A single place to open the organization's ready-made web apps and shortcuts to other systems.",
+                "fa": "برنامه‌های آمادهٔ سازمان و میان‌بر به سامانه‌های دیگر را از یک‌جا باز کنید."
+            },
+            {
+                "en": "Upload a web app (index.html with its files), checked before saving.",
+                "fa": "برنامهٔ وب را با فایل index.html و فایل‌های همراه بارگذاری کنید؛ فایل‌ها پیش از ذخیره بررسی می‌شوند."
+            },
+            {
+                "en": "Choose the audience: selected colleagues, a department or every user.",
+                "fa": "مخاطبان را انتخاب کنید: همکاران مشخص، یک دپارتمان یا همهٔ کاربران."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Automatic data feed from an online service or Google Sheets, with stored keys encrypted.",
+                "fa": "دریافت خودکار اطلاعات از سرویس اینترنتی یا Google Sheets، با نگهداری رمزگذاری‌شدهٔ کلیدها."
+            },
+            {
+                "en": "Access start and end dates, and an optional last retention day after which the app is removed automatically.",
+                "fa": "تاریخ شروع و پایان دسترسی و «آخرین روز نگهداری» که برنامه را خودکار حذف می‌کند."
+            },
+            {
+                "en": "Replacing an app keeps its audience, dates and place in the workspace.",
+                "fa": "با جایگزینی برنامه، مخاطبان، تاریخ‌ها و جای آن در فضای کاری حفظ می‌شود."
+            },
+            {
+                "en": "Add your apps to the home workspace, up to three in the picker.",
+                "fa": "برنامه را به فضای کاری صفحهٔ اصلی اضافه کنید (حداکثر سه برنامه در فهرست انتخاب)."
+            },
+            {
+                "en": "Where enabled, shortcuts sign you in to the other system automatically with your approved email.",
+                "fa": "اگر ورود خودکار فعال باشد، میان‌بر شما را با ایمیل تأییدشده‌تان وارد سامانهٔ دیگر می‌کند."
+            },
+            {
+                "en": "Download a build guide and give it to an AI tool to make a compatible app.",
+                "fa": "راهنمای ساخت برنامه را دانلود کنید و به هوش مصنوعی بدهید تا برنامهٔ سازگار بسازد."
+            }
+        ],
+        "ux": [
+            {
+                "en": "An unseen dot for newly shared apps and a per-department capacity counter.",
+                "fa": "نقطهٔ «دیده‌نشده» برای برنامه‌های تازه و نمایش ظرفیت برنامه‌های هر دپارتمان."
+            }
+        ]
+    },
+    "global": {
+        "title": {
+            "en": "Global System Standards & Features",
+            "fa": "ویژگی‌ها و استانداردهای سراسری سامانه"
+        },
+        "standard": [
+            {
+                "en": "From the top bar you can open the menu, global search, weather, clock, your status, notifications and reminders.",
+                "fa": "از نوار بالا، منو، جست‌وجوی سراسری، آب‌وهوا، ساعت، وضعیت حضور، اعلان‌ها و یادآوری‌ها را باز کنید."
+            },
+            {
+                "en": "Search quickly with Ctrl+K using only the keyboard, and reopen your recent searches.",
+                "fa": "با Ctrl+K سریع جست‌وجو کنید، فقط با صفحه‌کلید، و جست‌وجوهای اخیر را دوباره ببینید."
+            },
+            {
+                "en": "The app is right-to-left, uses the Persian calendar, and can be installed on your device.",
+                "fa": "سامانه راست‌به‌چپ است، تقویم شمسی دارد و می‌توانید آن را روی دستگاه نصب کنید."
+            },
+            {
+                "en": "Short messages confirm what happened, and sensitive actions ask you to confirm first.",
+                "fa": "پیام‌های کوتاه نتیجهٔ کار را نشان می‌دهند و کارهای حساس قبل از انجام تأیید می‌خواهند."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Global search finds sections and content. It looks at recent items first; choose «Search entire history» for older ones.",
+                "fa": "در جست‌وجوی سراسری، نام بخش یا عبارتی از محتوای موردنظر را وارد کنید. برای جست‌وجو در موارد قدیمی‌تر، «جست‌وجو در کل تاریخچه» را بزنید."
+            },
+            {
+                "en": "The current weather is shown in the top bar.",
+                "fa": "وضعیت آب‌وهوا در نوار بالا دیده می‌شود."
+            },
+            {
+                "en": "Each company gets its own name, logo, links, backgrounds and look.",
+                "fa": "هر سازمان نام، نشان، پیوندها، پس‌زمینه‌ها و ظاهر خودش را دارد."
+            },
+            {
+                "en": "Numbers appear in Persian digits and dates in the Persian calendar.",
+                "fa": "عددها فارسی و تاریخ‌ها شمسی نمایش داده می‌شوند."
+            },
+            {
+                "en": "A guide explains every dot, badge and bell icon, inside each section and all together in your profile.",
+                "fa": "راهنمایی هست که معنی هر نقطه، نشان و زنگوله را توضیح می‌دهد؛ هم داخل هر بخش و هم یک‌جا در پروفایل."
+            },
+            {
+                "en": "You can translate the app from the footer without extra banners from the translation service.",
+                "fa": "می‌توانید سامانه را از پایین صفحه ترجمه کنید، بدون نوارهای اضافهٔ سرویس ترجمه."
+            }
+        ],
+        "ux": [
+            {
+                "en": "Turn on focus mode for 25, 50 or 90 minutes, or until you turn it off. Colleagues can see it, distractions are reduced, and your earlier status comes back afterwards.",
+                "fa": "حالت تمرکز را برای ۲۵، ۵۰ یا ۹۰ دقیقه یا تا خاموش کردن دستی روشن کنید. همکاران آن را می‌بینند، حواس‌پرتی‌ها کم می‌شود و بعد از پایان به وضعیت قبلی برمی‌گردید."
+            },
+            {
+                "en": "Choose from 15 colour themes and a light or dark mode. Your choice applies to both the app and the admin panel.",
+                "fa": "از میان ۱۵ رنگ و حالت روز یا شب انتخاب کنید. انتخاب شما در پنل کاربر و پنل مدیریت اعمال می‌شود."
+            },
+            {
+                "en": "Pick a background photo or an animated pattern, or let it change with the time of day. Focus mode turns it off for a while.",
+                "fa": "برای پس‌زمینه عکس یا طرح متحرک انتخاب کنید، یا بگذارید با ساعت روز عوض شود. در حالت تمرکز، موقتاً خاموش می‌شود."
+            },
+            {
+                "en": "Quick settings let you change the text size, turn on a reading ruler, copy selected text automatically, and reset this browser's settings.",
+                "fa": "در تنظیمات سریع، اندازهٔ متن را تغییر دهید، خط‌کش خواندن را روشن کنید، متن انتخاب‌شده را خودکار کپی کنید و تنظیمات این مرورگر را بازنشانی کنید."
+            },
+            {
+                "en": "The app menu can show items as a grid, a list or groups. You can pin favourites, search by typing, and see recently used sections. Sections you cannot access show a lock.",
+                "fa": "منوی سامانه را به‌صورت شبکه‌ای، فهرستی یا گروه‌بندی‌شده ببینید. بخش‌های پرکاربرد را سنجاق کنید، با تایپ جست‌وجو کنید و بخش‌های اخیر را ببینید. بخش‌هایی که دسترسی ندارید قفل دارند."
+            },
+            {
+                "en": "The top bar gives you search (Ctrl+K), weather, the clock (Persian or Gregorian date), your status, full screen, notifications, themes, quick settings, alarms, your account menu and the AI assistant.",
+                "fa": "در نوار بالا این‌ها را دارید: جست‌وجو (Ctrl+K)، آب‌وهوا، ساعت با تاریخ شمسی یا میلادی، وضعیت حضور، تمام‌صفحه، اعلان‌ها، رنگ و ظاهر، تنظیمات سریع، آلارم، منوی حساب و دستیار هوش مصنوعی."
+            },
+            {
+                "en": "Tools such as the radio, calculator, alarm timer and music player can be minimised to a corner and keep working while you move between pages.",
+                "fa": "ابزارهایی مثل رادیو، ماشین‌حساب، زمان‌سنج و پخش موسیقی را می‌توانید کوچک کنید تا گوشهٔ صفحه بمانند و هنگام جابه‌جایی بین صفحه‌ها کار کنند."
+            },
+            {
+                "en": "On phones there is a bottom bar you can swipe, and you can choose how its labels look. The app can be installed on your device like a normal app.",
+                "fa": "در گوشی، نوار پایین را می‌توانید بکشید و شکل نمایش دکمه‌هایش را انتخاب کنید. سامانه را هم می‌توانید مثل یک برنامه روی دستگاه نصب کنید."
+            },
+            {
+                "en": "The admin panel has a screen saver, tools for sharing, printing and full screen, personal layout settings, and built-in guides for its sections.",
+                "fa": "پنل مدیریت محافظ صفحه، ابزارهای اشتراک‌گذاری، چاپ و تمام‌صفحه، تنظیمات چیدمان برای هر کاربر و راهنمای داخلی برای بخش‌ها دارد."
+            }
+        ]
+    }
+}

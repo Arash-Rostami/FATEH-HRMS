@@ -56,7 +56,7 @@
     ];
 
     $attachments = [
-        'حداکثر ' . convertToPersian((string) config('uploads.max_files.form')) . ' فایل؛ هر فایل تا ' . convertToPersian((string) intdiv((int) config('uploads.document'), 1024)) . ' مگابایت (تصویر/PDF/Word/Excel).',
+        'حداکثر ' . convertToPersian((string) config('uploads.max_files.form')) . ' فایل؛ هر فایل تا ' . convertToPersian((string) intdiv((int) config('uploads.document'), 1024)) . ' مگابایت (تصویر، PDF، Word، Excel یا Markdown).',
         'برای پیدا کردن پیوست، خود وظیفه را باز کنید؛ نام ذخیره‌شدهٔ فایل ممکن است با نام اولیه فرق داشته باشد.',
         'برای هر پیوست، نام، نوع و اندازهٔ فایل هم ثبت می‌شود.',
         'هنگام حذف دائمی وظیفه، فایل‌های پیوست آن هم پاک می‌شوند.',
@@ -135,7 +135,7 @@
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-surface-container-lowest)] border-t border-[var(--md-sys-color-outline-variant)]">
             <p class="text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-2">
                 <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">lightbulb</span>
-                ضرب‌الاجل در ستون و صفحهٔ جزئیات رنگ می‌گیرد: انجام‌شده=سبز، در انتظار یا گذشته=قرمز، {{ convertToPersian('2') }} روز مانده=زرد، بقیه=آبی.
+                مهلت در ستون و صفحهٔ جزئیات رنگ می‌گیرد: انجام‌شده=سبز، در انتظار یا گذشته=قرمز، {{ convertToPersian('2') }} روز مانده=زرد، بقیه=آبی.
             </p>
         </div>
     </div>

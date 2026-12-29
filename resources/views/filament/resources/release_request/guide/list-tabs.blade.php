@@ -3,15 +3,15 @@
         ['icon' => 'list', 'label' => 'همه', 'badge' => null, 'hint' => 'همهٔ درخواست‌ها در یک فهرست، از جدیدترین به قدیمی‌ترین.'],
         ['icon' => 'forum', 'label' => 'باز', 'badge' => 'info', 'hint' => 'درخواست‌های در انتظار بازبینی — وضعیت <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">open</code>.'],
         ['icon' => 'schedule', 'label' => 'در حال بررسی', 'badge' => 'warning', 'hint' => 'درخواست‌های در حال پیگیری — وضعیت <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">in_review</code>.'],
-        ['icon' => 'check_circle', 'label' => 'حل‌شده', 'badge' => 'success', 'hint' => 'درخواست‌های پایش‌شده — وضعیت <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">resolved</code>.'],
-        ['icon' => 'cancel', 'label' => 'رد شد', 'badge' => 'danger', 'hint' => 'درخواست‌های رد‌شده — وضعیت <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">rejected</code>.'],
+        ['icon' => 'check_circle', 'label' => 'حل‌شده', 'badge' => 'success', 'hint' => 'درخواست‌های حل‌شده — وضعیت <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">resolved</code>.'],
+        ['icon' => 'cancel', 'label' => 'عدم امکان', 'badge' => 'danger', 'hint' => 'درخواست‌هایی که انجام نمی‌شوند — وضعیت <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">rejected</code>.'],
     ];
 
     $filters = [
         ['icon' => 'person', 'label' => 'ثبت‌کننده', 'hint' => 'فیلتر بر اساس کاربر ثبت‌کننده — در فهرست کاربران می‌توانید جستجو کنید.'],
         ['icon' => 'category', 'label' => 'نوع درخواست', 'hint' => 'فیلتر بر اساس نوع (پشتیبانی / پیشنهاد / باگ).'],
-        ['icon' => 'flag', 'label' => 'وضعیت', 'hint' => 'فیلتر بر اساس وضعیت (باز / در حال بررسی / حل‌شده / رد شد).'],
-        ['icon' => 'event', 'label' => 'تاریخ ایجاد', 'hint' => 'فیلتر بازهٔ زمانیِ <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">created_at</code> — فیلتر مشترک همهٔ منابع.'],
+        ['icon' => 'flag', 'label' => 'وضعیت', 'hint' => 'فیلتر بر اساس وضعیت (باز / در حال بررسی / حل‌شده / عدم امکان).'],
+        ['icon' => 'event', 'label' => 'تاریخ ایجاد', 'hint' => 'درخواست‌های ثبت‌شده در یک بازهٔ تاریخ.'],
     ];
 @endphp
 
@@ -48,7 +48,7 @@
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-surface-container-lowest)] border-t border-[var(--md-sys-color-outline-variant)]">
             <p class="text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-2">
                 <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">lightbulb</span>
-                نشان‌های شمارش وقتی صفر باشند نمایش داده نمی‌شوند (<code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">?: null</code>).
+                نشان‌های شمارش وقتی صفر باشند نمایش داده نمی‌شوند.
             </p>
         </div>
     </div>

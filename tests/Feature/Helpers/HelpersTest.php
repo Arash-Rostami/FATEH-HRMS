@@ -112,6 +112,16 @@ class HelpersTest extends TestCase
         $this->assertSame('hello world', superClean('<p>hello <b>world</b></p>'));
     }
 
+    public function test_spreadsheet_text_guards_leading_formula_characters(): void
+    {
+        foreach (['=1+1', '+1', '-1', '@SUM(A1)'] as $text) {
+            $this->assertSame("\u{200F}" . $text, spreadsheetText($text));
+        }
+
+        $this->assertSame('متن a=b - c', spreadsheetText('متن a=b - c'));
+        $this->assertSame('', spreadsheetText(null));
+    }
+
     public function test_super_clean_keeps_a_space_between_blocks(): void
     {
         $this->assertSame('a b c', superClean('<p>a</p><p>b<br>c</p>'));

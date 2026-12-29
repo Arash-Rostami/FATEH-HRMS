@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Illuminate\Session\Middleware\StartSession;
 use Tests\TestCase;
 
@@ -535,24 +536,6 @@ class HttpRoutesTest extends TestCase
         $response->assertDontSee('/?user=' . Str::slug(config('app.name_en')) . '_' . $user->id, false);
     }
 
-    public function test_module_features_api_serves_public_catalog_without_auth(): void
-    {
-        $response = $this->get('/api/module-features', ['Origin' => 'https://example.org']);
-
-        $response->assertOk();
-        $response->assertHeader('Content-Type', 'application/json');
-        $cacheControl = (string) $response->headers->get('Cache-Control');
-        $this->assertStringContainsString('max-age=300', $cacheControl);
-        $this->assertStringContainsString('public', $cacheControl);
-        $response->assertHeader('Access-Control-Allow-Origin', '*');
-
-        $catalog = json_decode((string) file_get_contents($response->getFile()->getPathname()), true);
-        foreach (['posts', 'projects', 'channel', 'global'] as $module) {
-            $this->assertArrayHasKey($module, $catalog, "Module {$module} missing from the catalog.");
-        }
-        $this->assertSame(['en', 'fa'], array_keys($catalog['global']['title']));
-    }
-
     public function test_authorized_handler_serves_from_web_publicly_linked_disk(): void
     {
         $this->assertSame(storage_path('app/public'), config('filesystems.disks.public.root'));
@@ -821,6 +804,41 @@ class HttpRoutesTest extends TestCase
 
         $this->assertContains('auth', $main->getAction('middleware'));
         $this->assertContains('auth', $pdf->getAction('middleware'));
+    }
+
+    public function test_module_features_api_serves_public_catalog_without_auth(): void
+    {
+        $catalog = $this->publicJson('/api/module-features')->json();
+
+        foreach (['posts', 'projects', 'channel', 'global'] as $module) {
+            $this->assertArrayHasKey($module, $catalog, "Module {$module} missing from the catalog.");
+        }
+        foreach (config('modules') as $module) {
+            $this->assertContains(trim($module['title']), array_column(array_column($catalog, 'title'), 'fa'));
+        }
+        $this->assertSame(['en', 'fa'], array_keys($catalog['global']['title']));
+    }
+
+    public function test_modules_api_serves_public_short_names_without_auth(): void
+    {
+        $response = $this->publicJson('/api/modules');
+
+        $response->assertJsonCount(count(config('modules')));
+        $this->assertSame(['id', 'name', 'summary'], array_keys($response->json(0)));
+    }
+
+    private function publicJson(string $uri): TestResponse
+    {
+        $response = $this->get($uri, ['Origin' => 'https://example.org']);
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'application/json');
+        $response->assertHeader('Access-Control-Allow-Origin', '*');
+        $cacheControl = (string) $response->headers->get('Cache-Control');
+        $this->assertStringContainsString('max-age=300', $cacheControl);
+        $this->assertStringContainsString('public', $cacheControl);
+
+        return $response;
     }
 
     public function test_the_correspondence_attachment_route_is_authenticated_and_numeric(): void

@@ -3,7 +3,7 @@
         [
             'icon' => 'hourglass_top',
             'label' => 'بنر شمارش معکوس',
-            'hint' => 'وقتی شمارش معکوس یک رویداد را روشن کنید، هر کاربر نزدیک‌ترین رویداد آینده‌ای را که می‌تواند ببیند و شمارش معکوسش روشن است، در بالای صفحه‌های پنل کاربری می‌بیند. در هر لحظه فقط یک رویداد نشان داده می‌شود.',
+            'hint' => 'با روشن کردن آن، رویداد بالای صفحه‌های کاربران شمارش می‌خورد. هر کاربر فقط نزدیک‌ترین رویدادی را می‌بیند که اجازهٔ دیدنش را دارد.',
         ],
         [
             'icon' => 'lock',
@@ -13,7 +13,7 @@
         [
             'icon' => 'celebration',
             'label' => 'حالت شاد / سوگواری',
-            'hint' => 'دو حالت دارید: «شاد» و «سوگواری». در حالت سوگواری، افشان کاغذ و جلوه‌های شاد به‌طور خودکار غیرفعال می‌شوند — برای یادبودها و ایام سوگواری مناسب است.',
+            'hint' => '«شاد» برای جشن‌ها و «سوگواری» برای یادبودها. در حالت سوگواری، کاغذرنگی و جلوه‌های شاد خاموش‌اند.',
         ],
         [
             'icon' => 'auto_awesome',
@@ -32,7 +32,7 @@
 
     <div class="flex items-center gap-3 px-1">
         <span class="material-symbols-rounded text-[24px] text-[var(--md-sys-color-primary)]">hourglass_top</span>
-        <p class="text-[14px] font-black text-[var(--md-sys-color-on-surface)]">شمارش معکوس بنری است که از نزدیک‌ترین رویداد آیندهٔ قابل مشاهده برای هر کاربر ساخته می‌شود</p>
+        <p class="text-[14px] font-black text-[var(--md-sys-color-on-surface)]">شمارش معکوس، بنر نزدیک‌ترین رویداد پیش روست</p>
     </div>
     <p class="text-[12.5px] text-[var(--md-sys-color-on-surface-variant)] leading-7 font-medium px-1">
         در فرم رویداد می‌توانید شمارش معکوس را فعال کنید و حال‌وهوا، جلوهٔ شادی و پیام‌های آن را تنظیم کنید.
@@ -61,7 +61,7 @@
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-surface-container-lowest)] border-t border-[var(--md-sys-color-outline-variant)]">
             <p class="text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-2">
                 <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">cached</span>
-                شمارش معکوس فعال تا {{ convertToPersian('60') }} (جمله بازنویسی شود:) اگر بعد از ویرایش رویداد، شمارش معکوس بلافاصله تغییر نکرد، حداکثر تا یک دقیقهٔ دیگر خودکار به‌روز می‌شود.
+                اگر بعد از ویرایش رویداد، بنر در صفحه‌ای که باز است عوض نشد، صفحه را تازه کنید.
             </p>
         </div>
     </div>
@@ -80,7 +80,7 @@
                 </div>
                 <div class="flex-1 flex flex-col gap-1.5">
                     <p class="text-[13px] font-black text-[var(--md-sys-color-on-surface)]">بنر شمارش معکوس</p>
-                    <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">کاربر بنر شمارش معکوس را در بالای پنل کاربری می‌بیند — عنوان رویداد، زمان باقی‌مانده و پیام‌های متناوب. کاربر می‌تواند آن را برای همان روز ببندد؛ فردا دوباره ظاهر می‌شود.</p>
+                    <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">کاربر بالای صفحه، عنوان رویداد، زمان مانده و پیام‌ها را می‌بیند. اگر بنر را ببندد، تا فردا دیگر نمی‌آید.</p>
                 </div>
             </div>
         </div>

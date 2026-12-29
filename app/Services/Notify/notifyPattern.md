@@ -143,7 +143,7 @@ so every caller reports "not configured" instead of a false success).
 ## Tenant switches
 
 Notify is a normal entry in `config/modules.php` (`id` `notify`, no `nav`, admin-only like `credentials`; `aliases` `notify-rules` so the
-admin slug resolves to the module) with a feature-list entry in `config/module-features.json` and `ModulesGuideWidget` meta/icon maps.
+admin slug resolves to the module) with a feature-list entry in `resources/module-features.json` and `ModulesGuideWidget` meta/icon maps.
 `views` = `['rules', 'mail', 'sms']`: `rules` is the neutral always-on default (a tenant must never list a default view), `mail`/`sms`
 are the switchable channels. A tenant lists them in its `modules` map: `'notify' => false` turns everything off (admin page 404s and
 disappears, `NotifyService::handle()` returns first thing), `'notify:sms' => false` / `'notify:mail' => false` remove that channel only.

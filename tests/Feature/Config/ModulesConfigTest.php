@@ -4,7 +4,9 @@ namespace Tests\Feature\Config;
 
 use App\Filament\Widgets\ModulesGuideWidget;
 use App\Livewire\Dashboard\Tabs;
+use App\Services\ModuleCatalog;
 use App\Services\TenantService;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use ReflectionMethod;
 use Tests\TestCase;
@@ -32,6 +34,17 @@ class ModulesConfigTest extends TestCase
         $ids = array_column(config('modules', []), 'id');
 
         $this->assertCount(count($ids), array_unique($ids));
+    }
+
+    public function test_every_feature_entry_belongs_to_a_module_or_a_known_extra(): void
+    {
+        $ids = [...array_column(config('modules'), 'id'), 'home', 'edge', 'countdown', 'auth', 'release-request', 'global'];
+        $orphans = array_filter(
+            array_keys(File::json(resource_path('module-features.json'))),
+            fn (string $key) => !in_array(ModuleCatalog::ALIASES[$key] ?? $key, $ids, true),
+        );
+
+        $this->assertSame([], array_values($orphans), 'module-features.json has entries for modules that no longer exist.');
     }
 
     public function test_every_module_id_has_a_widget_meta_and_icon_mapping(): void

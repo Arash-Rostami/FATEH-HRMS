@@ -67,9 +67,8 @@
                 <div class="flex-1 flex flex-col gap-1.5">
                     <div class="flex items-center gap-2 flex-wrap">
                         <p class="text-[13px] font-black text-[var(--md-sys-color-on-surface)]">دعوت‌شده</p>
-                        <code class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-on-surface-variant)] border border-[var(--md-sys-color-outline-variant)]/50">entered_at = NULL</code>
                     </div>
-                    <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">وقتی مالک از «مدیریت اعضا» کاربری را اضافه می‌کند، ردیف عضویت با <code class="px-1.5 py-0.5 rounded-md bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] font-mono text-[11px]">entered_at</code> خالی ثبت می‌شود. کاربر دعوت‌شده در نوار کناری یک نقطهٔ «جدید» می‌گیرد تا وارد گروه شود؛ تا آن زمانپیام‌های گروه برایش خوانده‌نشده می‌مانند.</p>
+                    <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">کسی که مالک یا مدیر گروه اضافه‌اش کرده اما هنوز وارد گروه نشده است. کنار گروه در نوار کناری‌اش نقطهٔ «جدید» می‌بیند و تا وقتی وارد نشود، پیام‌ها برایش خوانده‌نشده می‌مانند.</p>
                 </div>
             </div>
             <div class="flex items-start gap-4 p-5 hover:bg-[var(--md-sys-color-surface-container)] transition-colors duration-300">
@@ -81,16 +80,15 @@
                 <div class="flex-1 flex flex-col gap-1.5">
                     <div class="flex items-center gap-2 flex-wrap">
                         <p class="text-[13px] font-black text-[var(--md-sys-color-on-surface)]">واردشده</p>
-                        <code class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-on-surface-variant)] border border-[var(--md-sys-color-outline-variant)]/50">entered_at ≠ NULL</code>
                     </div>
-                    <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">با ورود به گروه، <code class="px-1.5 py-0.5 rounded-md bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] font-mono text-[11px]">entered_at</code> پر می‌شود و نقطهٔ «جدید» از بین می‌رود. از این پسپیام‌های جدید بر اساس <code class="px-1.5 py-0.5 rounded-md bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)] font-mono text-[11px]">last_read_message_id</code> خوانده‌نشده محاسبه می‌شوند. در جدول اعضای گروه (روی صفحهٔ ویرایش) ستون «تاریخ ورود به گروه» این وضعیت را نشان می‌دهد.</p>
+                    <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">با اولین ورود به گروه، نقطهٔ «جدید» برداشته می‌شود. از آن پس فقط پیام‌هایی که بعد از آخرین پیام خوانده‌شده رسیده‌اند، خوانده‌نشده حساب می‌شوند. ستون «تاریخ ورود به گروه» در جدول اعضا (صفحهٔ ویرایش) این را نشان می‌دهد.</p>
                 </div>
             </div>
         </div>
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-surface-container-lowest)] border-t border-[var(--md-sys-color-outline-variant)]">
             <p class="text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-2">
                 <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">lightbulb</span>
-                مالک گروه خودکار عضو می‌شود و <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">entered_at</code> او از همان لحظهٔ ساخت پر است — او هرگز «دعوت‌شده» نمی‌ماند.
+                مالک از لحظهٔ ساخت گروه، عضو واردشده است و هیچ‌وقت «دعوت‌شده» حساب نمی‌شود.
             </p>
         </div>
     </div>

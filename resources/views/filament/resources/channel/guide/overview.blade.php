@@ -33,7 +33,7 @@
                 </div>
                 <div class="flex-1 flex flex-col gap-1.5">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <p class="text-[13px] font-black text-[var(--md-sys-color-on-surface)]">یک گروه حذف‌شدهٔ نرم</p>
+                        <p class="text-[13px] font-black text-[var(--md-sys-color-on-surface)]">یک گروه موقتاً حذف‌شده</p>
                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)]">
                             <span class="material-symbols-rounded text-[12px]">history</span> deleted_at
                         </span>

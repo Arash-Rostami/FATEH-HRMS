@@ -6,13 +6,13 @@
             'icon' => 'label',
             'label' => 'عنوان',
             'tag' => 'الزامی',
-            'hint' => 'عنوان گزارش که در فهرست، جستجوی سراسری پنل و کارتِ کاربر نمایش داده می‌شود. حداکثر ۲۵۵ کاراکتر.',
+            'hint' => 'نامی که کاربر در فهرست و جست‌وجو می‌بیند. حداکثر ۲۵۵ کاراکتر.',
         ],
         [
             'icon' => 'subject',
             'label' => 'توضیحات',
-            'tag' => 'متنی غنی',
-            'hint' => 'متن گزارش با ویرایشگر متن: رنگ، عنوان، جدول و لینک. هنگام ذخیره، محتوای خطرناک پاک می‌شود. در کارت گزارش برای کاربر با همین قالب‌بندی دیده می‌شود.',
+            'tag' => 'اختیاری',
+            'hint' => 'متنی دربارهٔ گزارش، با امکان رنگ، عنوان، جدول و پیوند. قالب‌بندی در پنجرهٔ جزئیات دیده می‌شود؛ روی کارت فقط متن ساده می‌آید.',
         ],
         [
             'icon' => 'badge',
@@ -24,13 +24,13 @@
             'icon' => 'person',
             'label' => 'نویسنده',
             'tag' => 'الزامی',
-            'hint' => 'نویسنده یا مسئول ارائهٔ گزارش. در فهرست، صفحهٔ جزئیات و خروجی اکسل به‌صورت نام کاربر نمایش داده می‌شود.',
+            'hint' => 'کسی که گزارش را تهیه یا ارائه کرده است.',
         ],
         [
             'icon' => 'toggle_on',
             'label' => 'وضعیت',
             'tag' => 'انتشار',
-            'hint' => 'با فعال‌کردن گزارش، مخاطبانش می‌توانند آن را در «کتابخانه (گزارشات)» ببینند و دانلود کنند. با غیرفعال‌کردن، گزارش از دسترس آن‌ها خارج می‌شود و در پنل مدیریت می‌ماند.',
+            'hint' => 'گزارش فعال را مخاطبانش می‌بینند و دانلود می‌کنند و در زنگوله هم از آن باخبر می‌شوند. گزارش غیرفعال فقط در پنل مدیریت می‌ماند.',
         ],
         [
             'icon' => 'share',
@@ -48,7 +48,7 @@
             'icon' => 'calendar_month',
             'label' => 'تاریخ گزارش',
             'tag' => 'اختیاری',
-            'hint' => 'تاریخ یا دورهٔ شمسی که گزارش به آن تعلق دارد؛ مستقل از تاریخ بارگذاری. در جدول قابل مرتب‌سازی است و فیلتر بازه‌ای دارد.',
+            'hint' => 'تاریخی که گزارش مربوط به آن است (مثلاً همان ماه)، نه روز بارگذاری.',
         ],
         [
             'icon' => 'event_busy',
@@ -80,9 +80,11 @@
     <p class="text-[12.5px] text-[var(--md-sys-color-on-surface-variant)] leading-7 font-medium px-1">
         فایل PDF، Word، Excel یا PowerPoint را بارگذاری کنید و عنوان، توضیح و مخاطبان آن را مشخص کنید. کاربرانِ دارای دسترسی می‌توانند گزارش فعال را در «کتابخانه (گزارشات)» ببینند و دریافت کنند.
     </p>
-    <p class="text-[12.5px] text-[var(--md-sys-color-on-surface-variant)] leading-7 font-medium px-1">
-        «کتابخانه (گزارشات)» و «رسانه» در منوی مدیریت جدا هستند. اگر به هر دو دسترسی دارید، با دکمه‌های بالای فهرست بین آن‌ها جابه‌جا شوید.
-    </p>
+    @unless(tenantOff('knowledge:media'))
+        <p class="text-[12.5px] text-[var(--md-sys-color-on-surface-variant)] leading-7 font-medium px-1">
+            «رسانه» در منوی مدیریت جداست. اگر به آن دسترسی دارید، از دکمه‌های بالای فهرست هم به آن می‌رسید.
+        </p>
+    @endunless
 
     <div class="flex flex-col rounded-2xl bg-[var(--md-sys-color-surface)] shadow-md shadow-[var(--md-sys-color-shadow)]/5 overflow-hidden animate-slide-up-fade">
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-primary-container)] flex items-center gap-2">
@@ -112,7 +114,7 @@
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-surface-container-lowest)] border-t border-[var(--md-sys-color-outline-variant)]">
             <p class="text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-2">
                 <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">lightbulb</span>
-                «نوع فایل» را خودکار از پسوند فایل گزارش تشخیص می‌دهد و قابل ویرایش نیست. «پیش‌نمایش» هم خودکار است: اگر تصویر جلد باشد همان نمایش داده می‌شود، وگرنه یک تصویر پیش‌فرض متناسب با نوع فایل.
+                نوع فایل خودکار تشخیص داده می‌شود. اگر تصویر جلد نگذارید، تصویری متناسب با نوع فایل نشان داده می‌شود.
             </p>
         </div>
     </div>
@@ -120,7 +122,7 @@
     <div class="flex flex-col rounded-2xl bg-[var(--md-sys-color-surface)] shadow-md shadow-[var(--md-sys-color-shadow)]/5 overflow-hidden animate-slide-up-fade">
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-tertiary-container)] flex items-center gap-2">
             <span class="material-symbols-rounded text-[20px] text-[var(--md-sys-color-on-tertiary-container)]">linked_services</span>
-            <p class="text-[13px] font-black text-[var(--md-sys-color-on-tertiary-container)]">اتصال به سایر ماژول‌ها</p>
+            <p class="text-[13px] font-black text-[var(--md-sys-color-on-tertiary-container)]">اتصال به سایر بخش‌ها</p>
         </div>
         <div class="divide-y divide-[var(--md-sys-color-outline-variant)]">
             <div class="flex items-start gap-4 p-5 hover:bg-[var(--md-sys-color-surface-container)] transition-colors duration-300">
@@ -131,7 +133,7 @@
                 </div>
                 <div class="flex-1 flex flex-col gap-1.5">
                     <p class="text-[13px] font-black text-[var(--md-sys-color-on-surface)]">واحدهای سازمانی</p>
-                    <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">زیرِ صفحهٔ ویرایش هر واحد، بخش «گزارش‌ها» گزارش‌های منتشرشدهٔ آن واحد را فهرست می‌کند. از آنجا می‌توانید مستقیم گزارش بسازید یا ویرایش کنید — بدون رفتن به صفحهٔ گزارش‌ها.</p>
+                    <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">در صفحهٔ ویرایش هر واحد، بخش «گزارش‌ها» همهٔ گزارش‌های آن واحد را دارد و همان‌جا می‌توانید گزارش بسازید یا ویرایش کنید.</p>
                 </div>
             </div>
             <div class="flex items-start gap-4 p-5 hover:bg-[var(--md-sys-color-surface-container)] transition-colors duration-300">
@@ -142,7 +144,7 @@
                 </div>
                 <div class="flex-1 flex flex-col gap-1.5">
                     <p class="text-[13px] font-black text-[var(--md-sys-color-on-surface)]">کاربران</p>
-                    <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">زیرِ صفحهٔ ویرایش هر کاربر، بخش «گزارش‌ها» گزارش‌های منتشرشدهٔ آن نویسنده را نشان می‌دهد.</p>
+                    <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">در صفحهٔ ویرایش هر کاربر، بخش «گزارش‌ها» گزارش‌هایی را دارد که نویسنده‌شان اوست.</p>
                 </div>
             </div>
             <div class="flex items-start gap-4 p-5 hover:bg-[var(--md-sys-color-surface-container)] transition-colors duration-300">

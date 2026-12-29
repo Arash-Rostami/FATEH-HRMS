@@ -3465,6 +3465,32 @@ class CalendarTest extends TestCase
         $this->assertNull($byDayPill);
     }
 
+    public function test_week_and_month_lists_keep_events_before_grid_start_off_the_hourly_grid()
+    {
+        $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);
+        $date = Carbon::create(2099, 7, 23, 5, 0);
+        $event = Event::factory()->create(['user_id' => $user->id, 'date' => $date, 'private' => true]);
+        $dateString = Jalalian::fromCarbon($date)->format('Y-m-d');
+
+        Livewire::withoutLazyLoading();
+        $component = Livewire::actingAs($user)->test(Calendar::class)
+            ->set('selectedDate', $dateString)
+            ->set('navigationDate', $dateString);
+
+        foreach (['week', 'month'] as $view) {
+            $component->call('toggleView', $view);
+
+            $listed = collect($component->instance()->agendaItems($view))->pluck('items')->flatten(1);
+            $this->assertTrue($listed->contains(fn ($item) => $item['id'] === $event->id && $item['time'] === '05:00'), $view);
+        }
+
+        $component->call('toggleView', 'week');
+        $pill = collect($component->instance()->gridData('week')['daysMeta'])
+            ->firstWhere('jKey', $dateString)['dayPills'][0];
+
+        $this->assertArrayNotHasKey('top', $pill);
+    }
+
     public function test_selected_day_events_include_active_reminder_read_only()
     {
         $user = User::factory()->create(['status' => 'active', 'presence' => 'onsite']);

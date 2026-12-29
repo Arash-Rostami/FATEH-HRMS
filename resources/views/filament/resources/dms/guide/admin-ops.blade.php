@@ -3,17 +3,17 @@
         [
             'icon' => 'description',
             'label' => 'فرم ویرایش — دو بخش',
-            'hint' => 'بخش «مشخصات سند»: نوع، عنوان، کد، نسخه، وضعیت، فایل اصلی، فایل‌های الحاقی و توضیحات بازبینی. بخش «مالکیت و دسترسی»: واحدهای مالک، کاربران اختصاصی، پیش‌نمایش، فیلدهای کلید/مقدار <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">tags</code> و <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">extra</code>.',
+            'hint' => 'بخش «مشخصات سند»: نوع، عنوان، کد، نسخه، وضعیت، فایل اصلی، فایل‌های الحاقی و توضیحات بازبینی. بخش «مالکیت و دسترسی»: واحدهای مالک، کاربران اختصاصی، پیش‌نمایش، برچسب‌ها و اطلاعات تکمیلی که هر کدام یک عنوان و یک مقدار دارند.',
         ],
         [
             'icon' => 'file_present',
             'label' => 'نام‌گذاری خودکار فایل',
-            'hint' => 'هنگام آپلود، نام فایل به الگوی <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">TENANT-DMS-YYYYMMDD-random12-timestamp-kebab-name.ext</code> بازنویسی می‌شود (TENANT = کلید مستأجرِ فعال، مثلاً PERSOL) — نام اصلی کاربر هرگز روی دیسک ذخیره نمی‌شود. نام فایلِ دریافتی کاربر جداگانه ساخته می‌شود: <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">TENANT-کد-vنسخه-قالب-شماره.ext</code> و فایل‌های هم‌قالب (مثلاً دو Excel) در پنل کاربری شماره‌گذاری می‌شوند. فایل‌های قدیمیِ آپلودشده با پیشوند قبلی بدون تغییر باقی می‌مانند. فایل اصلی و فایل‌های الحاقی هر دو در دایرکتوری <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">dms/</code> دیسک <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">public</code> قرار می‌گیرند.',
+            'hint' => 'هنگام بارگذاری، نام فایل خودکار عوض می‌شود و نام اصلی آن روی سرور ذخیره نمی‌شود. کاربر فایل را با نامی دانلود می‌کند که از نام سازمان، کد سند، نسخه و نوع فایل ساخته شده است. اگر چند فایل از یک نوع باشند (مثلاً دو Excel)، شماره می‌گیرند. فایل‌هایی که قبلاً بارگذاری شده‌اند تغییر نمی‌کنند.',
         ],
         [
             'icon' => 'rule',
             'label' => 'یکتایی کد و نسخه فقط برای اسناد فعال',
-            'hint' => 'قاعدهٔ <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">UniqueLiveDocument</code> ترکیب (code, version) را فقط در میان اسنادِ <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">live</code> یکتا می‌کند — اسناد منسوخ یا در بررسی می‌توانند کد/نسخهٔ تکراری داشته باشند. این قاعده روی سه فیلد code/version/status هم‌زمان می‌نشیند تا تغییر هرکدام، کل سه‌تایی را دوباره بررسی کند. این بررسی فقط هنگام ذخیرهٔ فرم انجام می‌شود.',
+            'hint' => 'دو سند «فعال» نمی‌توانند کد و نسخهٔ یکسان داشته باشند. سندهای «منسوخ شده» یا «در حال بررسی» می‌توانند کد و نسخهٔ تکراری داشته باشند. این بررسی هنگام ذخیرهٔ فرم انجام می‌شود.',
         ],
         [
             'icon' => 'visibility',
@@ -23,7 +23,7 @@
         [
             'icon' => 'account_tree',
             'label' => 'گروه‌بندی خودکار از عنوان‌های اطلاعات تکمیلی و برچسب‌ها',
-            'hint' => 'گروه‌بندی‌های پویا (دینامیک) از کلیدهای داخل <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">extra</code> و <code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">tags</code> ساخته می‌شوند (<code class="px-1.5 py-0.5 rounded-md font-mono text-[11px] bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]">DmsKeyGrouper</code>) — کلیدهایی که فقط در فضای‌های خالی یا بزرگی حروف متفاوت‌اند در یک گروه ادغام می‌شوند. فهرست گروه‌ها به‌مدت ' . convertToPersian('15') . ' دقیقه نگه داشته می‌شود و با هر ذخیرهٔ سند خودکار به‌روز می‌شود.',
+            'hint' => 'فهرست گروه‌ها خودکار از عنوان‌های برچسب‌ها و اطلاعات تکمیلی ساخته می‌شود. عنوان‌هایی که فقط در فاصله یا بزرگی حروف فرق دارند، یک گروه می‌شوند. با ذخیرهٔ سند، این فهرست به‌روز می‌شود.',
         ],
         [
             'icon' => 'download',
@@ -40,7 +40,7 @@
         <p class="text-[14px] font-black text-[var(--md-sys-color-on-surface)]">عملیات مدیریتی شما روی اسناد</p>
     </div>
     <p class="text-[12.5px] text-[var(--md-sys-color-on-surface-variant)] leading-7 font-medium px-1">
-        شما اسناد را می‌سازید، ویرایش می‌کنید، فایل‌ها را جایگزینی می‌کنید، آمار مطالعه را بازبینی می‌کنید و خروجی اکسل می‌گیرید. تغییر فایل یا توضیحات بازبینی، تأیید همهٔ کاربران را بازنشانی می‌کند — این رفتار خواسته‌شده است تا نسخهٔ جدید حتماً دوباره خوانده شود.
+        شما اسناد را می‌سازید، ویرایش می‌کنید، فایل‌ها را جایگزینی می‌کنید، آمار مطالعه را بازبینی می‌کنید و خروجی اکسل می‌گیرید. با تغییر فایل اصلی یا توضیحات بازبینی، تأیید همهٔ کاربران پاک می‌شود تا نسخهٔ تازه را دوباره بخوانند.
     </p>
 
     <div class="flex flex-col rounded-2xl bg-[var(--md-sys-color-surface)] shadow-md shadow-[var(--md-sys-color-shadow)]/5 overflow-hidden animate-slide-up-fade">
@@ -66,7 +66,7 @@
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-surface-container-lowest)] border-t border-[var(--md-sys-color-outline-variant)]">
             <p class="text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-2">
                 <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">lightbulb</span>
-                اگر فایل یک سند را جایگزینی می‌کنید، بدانید همهٔ تأییدهای کاربران صفر می‌شوند و سند دوباره در کارتابل آنها «اقدام مورد نیاز» می‌شود — برای اصلاح جزئی فایل بدون بازنشانی، وضعیت سند را موقتاً به «در بررسی» ببرید، فایل را جایگزین کنید، سپس به «فعال» برگردانید.
+                اگر فایل اصلی را عوض کنید، همهٔ تأییدها پاک می‌شوند و سند دوباره برای کاربران در «اقدام مورد نیاز» می‌آید، حتی اگر وضعیت سند «در حال بررسی» باشد. حتی برای یک اصلاح کوچک هم همین اتفاق می‌افتد.
             </p>
             <p class="text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-2 mt-2">
                 <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">lightbulb</span>

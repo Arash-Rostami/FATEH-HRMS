@@ -53,7 +53,7 @@
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-surface-container-lowest)] border-t border-[var(--md-sys-color-outline-variant)]">
             <p class="text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-2">
                 <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">lightbulb</span>
-                دسترسی به این صفحه و همهٔ عملیات آن فقط برای developerها و مدیران ارشد باز است؛ یک مدیر عادی حتی نمی‌تواند این صفحه را ببیند. ماژول «دسترسی‌ها» (permission) در انتخابگرهای abilities و excluded_modules نمایش داده نمی‌شود، پس به هیچ مدیری قابل اعطا نیست.
+                دسترسی به این صفحه و همهٔ عملیات آن فقط برای توسعه‌دهنده‌ها و مدیران ارشد باز است؛ یک مدیر عادی حتی نمی‌تواند این صفحه را ببیند. ماژول «دسترسی‌ها» در فهرست‌های انتخاب ماژول دیده نمی‌شود، پس به هیچ مدیری قابل اعطا نیست.
             </p>
         </div>
     </div>
@@ -83,7 +83,7 @@
                 </div>
                 <div class="flex-1 flex flex-col gap-1.5">
                     <p class="text-[13px] font-black text-[var(--md-sys-color-on-surface)]">زیرِ صفحهٔ ویرایش کاربر</p>
-                    <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">بخش «دسترسی‌ها» زیرِ صفحهٔ ویرایش هر کاربر با نقش admin ظاهر می‌شود و همان فرم را نمایش می‌دهد — یک ویرایش، هر دو مسیر را پوشش می‌دهد. وقتی کاربرِ در حال ویرایش developer یا user عادی باشد، این بخش مخفی می‌شود.</p>
+                    <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">بخش «دسترسی‌ها» زیرِ صفحهٔ ویرایش هر کاربر با نقش «مدیر» ظاهر می‌شود و همان فرم را نمایش می‌دهد — یک ویرایش، هر دو مسیر را پوشش می‌دهد. وقتی کاربرِ در حال ویرایش توسعه‌دهنده یا کاربر عادی باشد، این بخش مخفی می‌شود.</p>
                 </div>
             </div>
         </div>

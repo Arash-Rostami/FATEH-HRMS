@@ -2,14 +2,14 @@
     $types = [
         ['icon' => 'support_agent', 'color' => 'primary', 'label' => 'پشتیبانی نرم‌افزار', 'code' => 'support', 'hint' => 'درخواست راهنمایی یا رفع مشکل فنی — برای زمانی که کاربر به کمک تیم پشتیبانی نیاز دارد.'],
         ['icon' => 'lightbulb', 'color' => 'secondary', 'label' => 'پیشنهاد ماژول', 'code' => 'recommendation', 'hint' => 'ایدهٔ کاربر برای افزودن یا بهبود یکی از بخش‌های سیستم. این نوع در فرم ثبت از ابتدا انتخاب شده است.'],
-        ['icon' => 'bug_report', 'color' => 'error', 'label' => 'گزارش باگ', 'code' => 'bug', 'hint' => 'گزارش خطا یا رفتار غیرمنتظرهٔ سیستم؛ در بررسی اولویت بالاتری دارد.'],
+        ['icon' => 'bug_report', 'color' => 'error', 'label' => 'گزارش باگ', 'code' => 'bug', 'hint' => 'گزارش خطا یا رفتار غیرمنتظرهٔ سیستم.'],
     ];
 
     $statuses = [
         ['icon' => 'forum', 'color' => 'primary', 'label' => 'باز', 'code' => 'open', 'hint' => 'وضعیت اولیهٔ هر درخواستِ ثبت‌شده (توسط کاربر یا مدیر). منتظر بررسی شماست.'],
         ['icon' => 'schedule', 'color' => 'tertiary', 'label' => 'در حال بررسی', 'code' => 'in_review', 'hint' => 'درخواست در حال پیگیری است؛ هنوز پاسخ نهایی ثبت نشده.'],
         ['icon' => 'check_circle', 'color' => 'secondary', 'label' => 'حل‌شده', 'code' => 'resolved', 'hint' => 'درخواست انجام شده و (در صورت نیاز) پاسخ شما برای کاربر نمایش داده می‌شود.'],
-        ['icon' => 'cancel', 'color' => 'error', 'label' => 'رد شد', 'code' => 'rejected', 'hint' => 'درخواست انجام نمی‌شود. فقط با دکمهٔ «رد کردن» ثبت می‌شود و بعداً می‌توانید وضعیت آن را تغییر دهید.'],
+        ['icon' => 'cancel', 'color' => 'error', 'label' => 'عدم امکان', 'code' => 'rejected', 'hint' => 'درخواست انجام نمی‌شود. فقط با دکمهٔ «رد کردن» ثبت می‌شود و بعداً می‌توانید وضعیت آن را تغییر دهید.'],
     ];
 @endphp
 
@@ -89,7 +89,7 @@
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-surface-container-lowest)] border-t border-[var(--md-sys-color-outline-variant)]">
             <p class="text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-2">
                 <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">lightbulb</span>
-                درخواست «رد شد» را می‌توانید از فرم ویرایش یا با دکمهٔ «حل شد» به وضعیت دیگری ببرید.
+                درخواست «عدم امکان» را می‌توانید از فرم ویرایش یا با دکمهٔ «حل شد» به وضعیت دیگری ببرید.
             </p>
         </div>
     </div>

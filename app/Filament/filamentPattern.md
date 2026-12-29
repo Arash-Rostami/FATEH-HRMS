@@ -9,6 +9,7 @@
 - Uploads follow rules 40, 67, 68, and 78. Do not invent a fourth file path.
 - Open "Core idea", "Key structural rules", "Design rules" and "Final rules" first. Open one numbered rule only when the task names it.
 - A conditionally `disabled()` field is still validated; give it `validatedWhenNotDehydrated(false)` if a stored value can fail its own rule.
+- An export column holding user-written text passes `spreadsheetText()`: Filament exports offer CSV by default and do not escape formulas.
 
 ## Story
 
@@ -17,6 +18,8 @@
 2026-12-28: the letterhead length and task meta-key checks never fired in a browser while their assoc-shaped tests passed, and task relation managers refused to complete a task that already had a result.
 
 2026-12-28: a closed feed lottery could not be saved in admin, because the disabled closing time still failed `after('now')`.
+
+2026-12-28: the formula guard covered only `=`, while the Authority export could also be downloaded as CSV.
 
 Preferred module structure for a Filament PHP 5 resource — each concern isolated, reusable, and consistent with the Livewire module pattern used elsewhere.
 
@@ -2090,7 +2093,7 @@ Replaces ASCII digits 0–9 with their Persian equivalents ۰–۹. Used on any 
 
 ### `superClean(?string $text, int $limit = 100, bool $nl2br = false)`
 
-Strips HTML tags, html-decodes entities, trims, and truncates to `$limit` characters. A block or `<br>` tag becomes a space, so paragraphs do not merge. Used for safe short previews in table columns. A user-written value going into an XLSX cell passes `spreadsheetText()`, or a leading `=` becomes a formula.
+Strips HTML tags, html-decodes entities, trims, and truncates to `$limit` characters. A block or `<br>` tag becomes a space, so paragraphs do not merge. Used for safe short previews in table columns. A user-written value going into an XLSX or CSV cell passes `spreadsheetText()`, or a leading `=` (in CSV also `+`, `-`, `@`) becomes a formula.
 
 ### `stripHtml(?string $text): string`
 

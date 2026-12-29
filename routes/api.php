@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Controllers\ModuleCatalogController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/module-features', fn () => response()->file(config_path('module-features.json'), [
-    'Content-Type' => 'application/json',
-    'Cache-Control' => 'public, max-age=300',
-]))->name('module-features');
+Route::get('/modules', [ModuleCatalogController::class, 'modules'])
+    ->name('modules');
+
+Route::get('/module-features', [ModuleCatalogController::class, 'features'])
+    ->name('module-features');
+

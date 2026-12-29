@@ -24,7 +24,7 @@
         ['tab' => 'پیشنهادها', 'module' => 'suggestion'],
         ['tab' => 'تسک‌ها', 'module' => 'task'],
         ['tab' => 'گزارش‌ها', 'module' => 'report'],
-        ['tab' => 'اعتبارنامه‌ها', 'module' => 'credential'],
+        ['tab' => 'اطلاعات ورود','module' => 'credential'],
         ['tab' => 'تست‌های انرژی', 'module' => 'energy_test'],
         ['tab' => 'پروفایل', 'module' => 'profile'],
         ['tab' => 'رزروها', 'module' => 'reservation'],

@@ -21,7 +21,7 @@
     <div class="flex flex-col rounded-2xl bg-[var(--md-sys-color-surface)] shadow-md shadow-[var(--md-sys-color-shadow)]/5 overflow-hidden animate-slide-up-fade">
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-primary-container)] flex items-center gap-2">
             <span class="material-symbols-rounded text-[20px] text-[var(--md-sys-color-on-primary-container)]">timeline</span>
-            <p class="text-[13px] font-black text-[var(--md-sys-color-on-primary-container)]">چرخهٔ حیات یک پیام حذف‌شده</p>
+            <p class="text-[13px] font-black text-[var(--md-sys-color-on-primary-container)]">مراحل یک پیام حذف‌شده</p>
         </div>
         <div class="divide-y divide-[var(--md-sys-color-outline-variant)]">
             @foreach($stages as $s)

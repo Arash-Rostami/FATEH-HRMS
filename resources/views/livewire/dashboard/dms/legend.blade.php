@@ -65,7 +65,7 @@
         </div>
         <div class="flex items-start gap-2 px-1">
             <span class="material-symbols-rounded text-[15px] mt-0.5 text-[var(--md-sys-color-on-surface-variant)] opacity-70">event</span>
-            <p class="text-[11.5px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">بازهٔ تاریخ را انتخاب کنید. برای دیدن اسناد بیشتر در همان بازه، «نمایش بیشتر» را بزنید.</p>
+            <p class="text-[11.5px] leading-6 text-[var(--md-sys-color-on-surface-variant)]">بازهٔ تاریخ را بر اساس تاریخ «ایجاد» یا «بروزرسانی» سند انتخاب کنید. برای دیدن اسناد بیشتر در همان بازه، «نمایش بیشتر» را بزنید.</p>
         </div>
     </div>
 </div>

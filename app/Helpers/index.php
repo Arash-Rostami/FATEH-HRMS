@@ -78,7 +78,7 @@ if (!function_exists('stripHtml')) {
 if (!function_exists('spreadsheetText')) {
     function spreadsheetText(?string $text): string
     {
-        return preg_replace('/^=/', "\u{200F}=", (string) $text);
+        return preg_replace('/^[=+\-@]/', "\u{200F}$0", (string) $text);
     }
 }
 

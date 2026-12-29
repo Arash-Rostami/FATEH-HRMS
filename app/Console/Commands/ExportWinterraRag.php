@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\ModuleCatalog;
 use App\Services\TenantService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
@@ -16,8 +17,6 @@ class ExportWinterraRag extends Command
     protected $hidden = true;
 
     private array $files = [];
-
-    private const ALIASES = ['messaging' => 'contact', 'faqs' => 'faq', 'feeds' => 'feed', 'posts' => 'announce', 'project' => 'projects'];
 
     public function handle(TenantService $tenants): int
     {
@@ -55,8 +54,8 @@ class ExportWinterraRag extends Command
             $this->write('module-' . Str::slug($module['id']), "# {$app} — معرفی ماژول: {$module['title']} ({$module['id']})", $parts);
         }
 
-        foreach ($this->features() as $key => $feature) {
-            if ($tenants->off(self::ALIASES[$key] ?? $key)) {
+        foreach (ModuleCatalog::features() as $key => $feature) {
+            if ($tenants->off(ModuleCatalog::ALIASES[$key] ?? $key)) {
                 continue;
             }
 
@@ -96,7 +95,7 @@ class ExportWinterraRag extends Command
     private function label(string $key): string
     {
         foreach ([Str::afterLast($key, '/'), Str::before($key, '/')] as $leaf) {
-            $id = self::ALIASES[$leaf] ?? $leaf;
+            $id = ModuleCatalog::ALIASES[$leaf] ?? $leaf;
 
             foreach (config('modules') as $module) {
                 if ($module['id'] === $id || in_array($id, $module['aliases'] ?? [], true)) {
@@ -127,15 +126,6 @@ class ExportWinterraRag extends Command
         ksort($legends);
 
         return $legends;
-    }
-
-    private function features(): array
-    {
-        $file = public_path('module-features.json');
-
-        $features = is_file($file) ? json_decode(file_get_contents($file), true) : null;
-
-        return is_array($features) ? array_filter($features, fn ($feature) => isset($feature['title']['fa'])) : [];
     }
 
     private function guides(): array

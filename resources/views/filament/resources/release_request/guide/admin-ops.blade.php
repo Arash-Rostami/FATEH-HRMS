@@ -71,7 +71,7 @@
         <div class="px-5 py-3.5 bg-[var(--md-sys-color-surface-container-lowest)] border-t border-[var(--md-sys-color-outline-variant)]">
             <p class="text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)] flex items-center gap-2">
                 <span class="material-symbols-rounded text-[16px] text-[var(--md-sys-color-primary)]">lightbulb</span>
-                برای رد کردن یک درخواست، از دکمهٔ قرمز «رد کردن» کنار آن استفاده کنید — نه از کادر وضعیت در فرم. این دکمه پنجرهٔ پاسخ را باز می‌کند و وضعیت را یک‌جا روی «رد شد» می‌گذارد.
+                برای رد کردن یک درخواست، از دکمهٔ قرمز «رد کردن» کنار آن استفاده کنید — نه از کادر وضعیت در فرم. این دکمه پنجرهٔ پاسخ را باز می‌کند و وضعیت را یک‌جا روی «عدم امکان» می‌گذارد.
             </p>
         </div>
     </div>
