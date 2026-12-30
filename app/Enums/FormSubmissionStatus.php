@@ -2,9 +2,10 @@
 
 namespace App\Enums;
 
+use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
-enum FormSubmissionStatus: string implements HasLabel
+enum FormSubmissionStatus: string implements HasColor, HasLabel
 {
     case Draft = 'draft';
     case Submitted = 'submitted';
@@ -20,6 +21,16 @@ enum FormSubmissionStatus: string implements HasLabel
             self::Returned => 'برگشت‌خورده',
             self::Approved => 'تأییدشده',
             self::Cancelled => 'لغوشده',
+        };
+    }
+
+    public function getColor(): string
+    {
+        return match ($this) {
+            self::Draft, self::Cancelled => 'gray',
+            self::Submitted => 'warning',
+            self::Returned => 'danger',
+            self::Approved => 'success',
         };
     }
 }

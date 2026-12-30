@@ -77,6 +77,7 @@ return array_replace_recursive(require __DIR__ . '/_base.php', [
         'notify:sms' => false,
         'password-reset' => false,
         'auth:sibling' => false,
+        'forms' => false,
     ],
 
     'sibling' => [],

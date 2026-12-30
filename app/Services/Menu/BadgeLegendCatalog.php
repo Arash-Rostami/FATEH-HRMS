@@ -42,6 +42,7 @@ class BadgeLegendCatalog
                 'correspondence' => ['label' => 'مکاتبات', 'icon' => 'mail'],
                 'launchpad' => ['label' => 'پیشخوان برنامه‌ها', 'icon' => 'rocket_launch'],
                 'agent' => ['label' => 'اتصال دستیار', 'icon' => 'smart_toy'],
+                ...tenantOff('forms') ? [] : ['forms' => ['label' => 'فرم‌ها', 'icon' => 'fact_check']],
             ],
             'tasks' => [
                 'list' => ['label' => 'فهرست', 'icon' => 'checklist'],
@@ -309,6 +310,19 @@ class BadgeLegendCatalog
                 'lights' => 'وقتی تا پایان اعتبار دست‌کم یک کلید دسترسی ' . convertToPersian(User::MCP_EXPIRY_NOTICE_DAYS) . ' روز یا کمتر مانده باشد.',
                 'clears' => 'وقتی اعتبار همهٔ کلیدهای دارای هشدار تمام شود یا آن‌ها را لغو کنید. برای ادامهٔ اتصال، کلید تازه را پیش از لغو کلید قبلی در برنامهٔ دستیار وارد کنید.',
                 'surface' => 'نقطهٔ قرمز کنار «پروفایل» و «دستیار» دیده می‌شود. برای دیدن اینکه کدام کلید به پایان اعتبار نزدیک است، فهرست کلیدهای دسترسی را باز کنید.',
+            ],
+            'forms-controller' => [
+                'group' => 'compliance', 'subgroup' => 'forms', 'tone' => 'gold', 'icon' => 'fact_check',
+                'label' => 'گزارشی منتظر اقدام شماست',
+                'lights' => 'وقتی گزارشی منتظر تأیید شما باشد یا گزارش خودتان برگشت خورده باشد.',
+                'clears' => 'با تأیید یا برگرداندن گزارش، یا ثبت دوبارهٔ گزارش برگشت‌خورده. فقط دیدن گزارش نقطه را خاموش نمی‌کند.',
+                'surface' => 'نقطهٔ کنار گزینهٔ «فرم‌ها» در منوی اصلی.',
+            ],
+            'forms-controller:nudge' => [
+                'group' => 'compliance', 'subgroup' => 'forms', 'tone' => 'sage', 'icon' => 'fact_check',
+                'label' => 'خبر تازه دربارهٔ گزارش فرم',
+                'lights' => 'وقتی گزارشی برای تأیید به شما برسد، یا گزارش شما برگشت بخورد، تأیید یا لغو شود. برای کار خودتان اعلان نمی‌گیرید.',
+                'clears' => 'می‌توانید اعلان را ببندید؛ بستن آن به معنی انجام کار نیست. با تغییر وضعیت گزارش، اعلان‌های بی‌نیاز به پیگیری پاک می‌شوند.',
             ],
             'media-controller' => [
                 'group' => 'content', 'subgroup' => 'library', 'tone' => 'gold', 'icon' => 'video_library',

@@ -41,14 +41,19 @@ class AnswerEngine
         return $this->clean($definition['fields'] ?? [], $input, $people);
     }
 
+    public function evaluate(array $definition, array $answers): array
+    {
+        return $this->walk($definition['fields'] ?? [], $answers, $this->index($definition));
+    }
+
     public function visibility(array $definition, array $answers): array
     {
-        return $this->walk($definition['fields'] ?? [], $answers, $this->index($definition))[0];
+        return $this->evaluate($definition, $answers)[0];
     }
 
     public function compute(array $definition, array $answers): array
     {
-        return $this->walk($definition['fields'] ?? [], $answers, $this->index($definition))[1];
+        return $this->evaluate($definition, $answers)[1];
     }
 
     public function errors(array $definition, array $answers): array
@@ -291,7 +296,7 @@ class AnswerEngine
             'long_text' => mb_strlen($value) > 10000 ? 'answer_length' : null,
             'email' => mb_strlen($value) <= 254 && filter_var($value, FILTER_VALIDATE_EMAIL) ? null : 'answer_format',
             'url' => mb_strlen($value) <= 500 && preg_match('#^https?://#i', $value) && filter_var($value, FILTER_VALIDATE_URL) ? null : 'answer_format',
-            'phone' => preg_match('/^\+?[0-9 ()-]{5,20}\z/', $value) ? null : 'answer_format',
+            'phone' => preg_match('/^\+?[0-9 ()-]{5,20}\z/', $value) && preg_match_all('/\d/', $value) >= 5 ? null : 'answer_format',
             'integer', 'decimal', 'slider' => $this->outside($value, $field['min'] ?? null, $field['max'] ?? null),
             'scale' => $this->outside($value, 0, 10),
             'duration' => $this->outside($value, 0, null),

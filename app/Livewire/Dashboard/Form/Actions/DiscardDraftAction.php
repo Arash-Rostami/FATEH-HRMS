@@ -5,8 +5,8 @@ namespace App\Livewire\Dashboard\Form\Actions;
 use App\Enums\FormSubmissionStatus;
 use App\Models\FormSubmission;
 use App\Models\User;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class DiscardDraftAction
 {
@@ -15,6 +15,7 @@ class DiscardDraftAction
         DB::transaction(fn() => FillRules::lockDraft($draft, $user)
             ->transition(FormSubmissionStatus::Cancelled, ['slot_key' => "x:{$draft->id}"], $user, $draft->lock_version));
 
-        Storage::disk('local')->deleteDirectory(FillRules::directory($draft->id));
+        $directory = FillRules::directory($draft->id);
+        FillRules::erase($draft->id, $directory, fn(Filesystem $disk) => $disk->deleteDirectory($directory));
     }
 }

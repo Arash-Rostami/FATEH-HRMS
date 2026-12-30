@@ -1,13 +1,40 @@
+@use('App\Services\Menu\BadgeLegendCatalog')
+
 <div dir="rtl" class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade-page">
     <div class="max-w-[88rem] mx-auto page-wrapper">
-        <x-ui.title icon="fact_check" :title="$tab === 'mine' ? 'گزارش‌های من' : 'فرم‌ها'">
+        <x-ui.title icon="fact_check" :title="match($tab) { 'mine' => 'گزارش‌های من', 'waiting' => 'در انتظار من', default => 'فرم‌ها' }">
             <x-slot:actions>
                 <x-ui.buttons.module-links :active="$tab" :tabs="[
                     ['id' => 'forms', 'icon' => 'fact_check', 'label' => 'فرم‌ها', 'click' => '$wire.switchTab(\'forms\')'],
                     ['id' => 'mine', 'icon' => 'history', 'label' => 'گزارش‌های من', 'click' => '$wire.switchTab(\'mine\')'],
+                    ['id' => 'waiting', 'icon' => 'pending_actions', 'label' => 'در انتظار من', 'click' => '$wire.switchTab(\'waiting\')'],
                 ]"/>
+                <x-ui.buttons.title-more>
+                    <x-slot:actions>
+                        <x-ui.buttons.legend icon="notifications" title="راهنمای نشانگر اعلان" @click="$dispatch('open-modal', { name: 'form-badge-legend' })"/>
+                    </x-slot:actions>
+                    <x-slot:menu>
+                        <div wire:key="form-menu-links" class="hidden" data-declutter-menu-links>
+                            @if($tab !== 'forms')
+                                <x-ui.modals.menu-row wire:key="form-menu-forms" icon="fact_check" label="فرم‌ها" click="open = false; $wire.switchTab('forms')"/>
+                            @endif
+                            @if($tab !== 'mine')
+                                <x-ui.modals.menu-row wire:key="form-menu-mine" icon="history" label="گزارش‌های من" click="open = false; $wire.switchTab('mine')"/>
+                            @endif
+                            @if($tab !== 'waiting')
+                                <x-ui.modals.menu-row wire:key="form-menu-waiting" icon="pending_actions" label="در انتظار من" click="open = false; $wire.switchTab('waiting')"/>
+                            @endif
+                        </div>
+                        <x-ui.modals.menu-row icon="notifications" label="راهنمای نشانگر اعلان" click="open = false; $dispatch('open-modal', { name: 'form-badge-legend' })"/>
+                    </x-slot:menu>
+                </x-ui.buttons.title-more>
             </x-slot:actions>
         </x-ui.title>
+
+        <x-dashboard.modal.badge-legend
+            name="form-badge-legend"
+            :items="array_values(array_filter([BadgeLegendCatalog::get('forms-controller'), BadgeLegendCatalog::get('forms-controller:nudge')]))"
+        />
 
         @include('components.dashboard.header.focus-chip')
 
@@ -32,7 +59,7 @@
 
                 <div wire:loading.remove wire:target="openForm,openSubmission">
                     @if($formId)
-                        <livewire:dashboard.form.fill :form-id="$formId" wire:key="form-fill-{{ $formId }}"/>
+                        <livewire:dashboard.form.fill :form-id="$formId" :submission-id="$submissionId" wire:key="form-fill-{{ $formId }}-{{ $submissionId }}"/>
                     @elseif($submissionId)
                         <livewire:dashboard.form.detail :submission-id="$submissionId" wire:key="form-detail-{{ $submissionId }}"/>
                     @else

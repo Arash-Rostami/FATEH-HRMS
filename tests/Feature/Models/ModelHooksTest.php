@@ -57,6 +57,8 @@ class ModelHooksTest extends TestCase
             'App\\Models\\Letterhead' => ['HasActive', 'HasLetterheadNumbering'],
             'App\\Models\\Channel' => ['HasDailyQuota'],
             'App\\Models\\Feed' => ['HasDailyQuota', 'HasLottery'],
+            'App\\Models\\Form' => ['HasFormIntake', 'HasFormPublishing'],
+            'App\\Models\\FormSubmission' => ['HasFormSubmissionFlow', 'HasFormSubmissionApproval'],
         ];
 
         $relationTraits = [

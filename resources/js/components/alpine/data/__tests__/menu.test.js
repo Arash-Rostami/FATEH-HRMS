@@ -442,6 +442,11 @@ describe('menu AI assistant entry — tenancy gate, accent flag and click action
         withBootedMenu({ off: ['ai-report'] }, (m) => expect(m.items.map((i) => i.id)).not.toContain('ai-report-controller'))
     })
 
+    test('the forms entry carries the badge id and follows its own tenant key', () => {
+        withBootedMenu({}, (m) => expect(m.items.find((i) => i.id === 'forms-controller')).toMatchObject({ href: '/forms', module: 'forms' }))
+        withBootedMenu({ off: ['forms'] }, (m) => expect(m.items.map((i) => i.id)).not.toContain('forms-controller'))
+    })
+
     test('clicking the assistant dispatches ai-assistant and closes the menu', () => {
         withBootedMenu({ aiAssistant: true }, (m) => {
             m._saveState = vi.fn()

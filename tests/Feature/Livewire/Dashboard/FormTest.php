@@ -3,8 +3,13 @@
 namespace Tests\Feature\Livewire\Dashboard;
 
 use App\Enums\FormSubmissionStatus;
+use App\Livewire\Dashboard\Form\Actions\AllowLateDateAction;
+use App\Livewire\Dashboard\Form\Actions\ApproveSubmissionAction;
+use App\Livewire\Dashboard\Form\Actions\CancelSubmissionAction;
 use App\Livewire\Dashboard\Form\Actions\DiscardDraftAction;
+use App\Livewire\Dashboard\Form\Actions\ReturnSubmissionAction;
 use App\Livewire\Dashboard\Form\Actions\DownloadFormFileAction;
+use App\Livewire\Dashboard\Form\Actions\FillRules;
 use App\Livewire\Dashboard\Form\Actions\PublishFormAction;
 use App\Livewire\Dashboard\Form\Actions\RemoveFormFileAction;
 use App\Livewire\Dashboard\Form\Actions\SaveDraftAction;
@@ -14,15 +19,25 @@ use App\Livewire\Dashboard\Form\Actions\ToggleIntakeAction;
 use App\Livewire\Dashboard\Form\Detail;
 use App\Livewire\Dashboard\Form\Fill;
 use App\Livewire\Dashboard\Form\Main;
+use App\Livewire\Dashboard\Form\Presentation\FormPresenter;
 use App\Models\Form;
 use App\Models\FormSubmission;
 use App\Models\Permission;
 use App\Models\User;
+use App\Services\Menu\Indicators\FormBadge;
+use App\Services\Menu\Notifications\FormNudge;
+use App\Services\Menu\NudgeService;
+use App\Services\Menu\StateService;
 use Closure;
+use Filament\Notifications\DatabaseNotification as FilamentDatabaseNotification;
+use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use RuntimeException;
@@ -205,6 +220,285 @@ class FormTest extends TestCase
 
         $this->assertSame(['form'], $this->errorKeys(fn() => $this->submit($second, $form, $other, ['site' => 'a', 'day' => $today])));
         $this->assertSame(FormSubmissionStatus::Draft, $second->fresh()->status);
+    }
+
+    private function manager(): User
+    {
+        $user = $this->member();
+        Permission::create(['user_id' => $user->id, 'abilities' => [['module' => 'form_submission', 'actions' => ['view', 'update']]]]);
+
+        return $user;
+    }
+
+    private function send(Form $form, User $user, string $site = 'a'): FormSubmission
+    {
+        return $this->submit($this->saveDraft($form, $user), $form, $user, ['site' => $site, 'day' => today()->toDateString()]);
+    }
+
+    private function approve(FormSubmission $report, User $actor, ?int $lock = null): FormSubmission
+    {
+        return app(ApproveSubmissionAction::class)->execute($report->fresh(), $lock ?? $report->fresh()->lock_version, $actor);
+    }
+
+    private function sendBack(FormSubmission $report, User $actor, string $reason = 'fix it', ?int $lock = null): FormSubmission
+    {
+        return app(ReturnSubmissionAction::class)->execute($report->fresh(), $reason, $lock ?? $report->fresh()->lock_version, $actor);
+    }
+
+    private function cancel(FormSubmission $report, User $actor, ?int $lock = null): FormSubmission
+    {
+        return app(CancelSubmissionAction::class)->execute($report->fresh(), 'void', $lock ?? $report->fresh()->lock_version, $actor);
+    }
+
+    public function test_approval_moves_one_seat_at_a_time_and_refuses_everyone_else(): void
+    {
+        [$first, $second, $user] = [$this->member(), $this->member(), $this->member()];
+        $form = $this->live(['approver_ids' => [$first->id, $second->id]]);
+        $sent = $this->send($form, $user);
+        $lock = $sent->lock_version;
+
+        $this->assertSame(['form'], $this->errorKeys(fn() => $this->approve($sent, $this->member())));
+        $this->assertSame(['form'], $this->errorKeys(fn() => $this->approve($sent, $user)));
+        $this->assertSame(['form'], $this->errorKeys(fn() => $this->approve($sent, $this->manager())));
+        $this->assertSame(['form'], $this->errorKeys(fn() => $this->approve($sent, $first, $lock - 1)));
+
+        $step = $this->approve($sent, $first);
+
+        $this->assertSame(FormSubmissionStatus::Submitted, $step->status);
+        $this->assertSame([$second->id], $step->awaiting);
+        $this->assertSame('approved_step', collect($step->history)->last()['action']);
+        $this->assertSame($step->lock_version, $this->approve($sent, $first, $lock)->lock_version);
+        $this->assertSame(['form'], $this->errorKeys(fn() => $this->approve($sent, $second, $lock)));
+
+        $done = $this->approve($sent, $second);
+
+        $this->assertSame(FormSubmissionStatus::Approved, $done->status);
+        $this->assertSame([], $done->awaiting);
+        $this->assertNotNull($done->decided_at);
+        $this->assertSame($done->lock_version, $this->approve($sent, $second, $lock)->lock_version);
+    }
+
+    public function test_a_vacant_seat_is_filled_only_by_a_responses_manager(): void
+    {
+        [$first, $leaver, $ghost, $user, $manager] = [$this->member(), $this->member(), $this->member(), $this->member(), $this->manager()];
+        $form = $this->live(['approver_ids' => [$first->id, $leaver->id, $ghost->id, $user->id]]);
+        $sent = $this->send($form, $user);
+        $this->approve($sent, $first);
+        $leaver->update(['status' => 'inactive']);
+        User::query()->whereKey($ghost->id)->toBase()->delete();
+        Cache::flush();
+
+        $this->assertSame(['form'], $this->errorKeys(fn() => $this->approve($sent, $this->member())));
+        $this->assertSame(['form'], $this->errorKeys(fn() => $this->approve($sent, $user)));
+
+        $done = $this->approve($sent, $manager);
+
+        $this->assertSame(FormSubmissionStatus::Approved, $done->status);
+        $this->assertStringContainsString($leaver->name, collect($done->history)->last()['note']);
+        $this->assertStringContainsString(FormPresenter::DEPARTED, collect($done->history)->last()['note']);
+        $this->assertSame($done->lock_version, $this->approve($sent, $manager)->lock_version);
+    }
+
+    public function test_return_resubmit_reopen_and_cancel_follow_the_allowed_actors(): void
+    {
+        [$approver, $user, $manager] = [$this->member(), $this->member(), $this->manager()];
+        $form = $this->live(['approver_ids' => [$approver->id], 'unique_by' => ['site']]);
+        $sent = $this->send($form, $user);
+
+        $this->assertSame(['form'], $this->errorKeys(fn() => $this->sendBack($sent, $this->member())));
+        $this->assertSame(['form'], $this->errorKeys(fn() => $this->sendBack($sent, $user)));
+        $this->assertSame(['reason'], $this->errorKeys(fn() => $this->sendBack($sent, $approver, '  ')));
+        $this->assertSame(['form'], $this->errorKeys(fn() => $this->sendBack($sent, $approver, 'x', $sent->lock_version - 1)));
+
+        $returned = $this->sendBack($sent, $approver);
+
+        $this->assertSame(FormSubmissionStatus::Returned, $returned->status);
+        $this->assertSame([], $returned->awaiting);
+        $this->assertSame('fix it', collect($returned->history)->last()['note']);
+
+        app(ToggleIntakeAction::class)->execute(Form::findOrFail($form->id), $this->builder(), false);
+        $save = fn(User $actor, ?int $revision) => app(SaveDraftAction::class)
+            ->execute($form, $returned->fresh(), ['site' => 'b'], $returned->fresh()->lock_version, $actor, null, $revision);
+
+        $this->assertSame(['form'], $this->errorKeys(fn() => $save($user, $form->live_id - 1)));
+        $this->assertSame(['form'], $this->errorKeys(fn() => $save($this->member(), $form->live_id)));
+
+        $edited = $save($user, $form->live_id);
+
+        $this->assertSame(FormSubmissionStatus::Returned, $edited->status);
+        $this->assertSame($returned->slot_key, $edited->slot_key);
+        $this->assertCount(count($returned->history), $edited->history);
+
+        $this->travel(1)->minutes();
+        $again = $this->submit($edited, $form, $user, ['site' => 'b', 'day' => today()->toDateString()]);
+
+        $this->assertSame(FormSubmissionStatus::Submitted, $again->status);
+        $this->assertSame([$approver->id], $again->awaiting);
+        $this->assertTrue($again->submitted_at->equalTo($sent->submitted_at));
+
+        $this->approve($again, $approver);
+        $this->assertSame(['form'], $this->errorKeys(fn() => $this->sendBack($again, $approver)));
+        $this->assertSame(FormSubmissionStatus::Returned, $this->sendBack($again, $manager)->status);
+
+        app(ToggleIntakeAction::class)->execute(Form::findOrFail($form->id), $this->builder(), true);
+        $other = $this->member();
+        $blocked = $this->saveDraft($form, $other);
+        $this->assertSame(['form'], $this->errorKeys(fn() => $this->submit($blocked, $form, $other, ['site' => 'b', 'day' => today()->toDateString()])));
+
+        $this->assertSame(['form'], $this->errorKeys(fn() => $this->cancel($again, $approver)));
+        $this->assertSame(['form'], $this->errorKeys(fn() => $this->cancel($again, $user)));
+        $this->assertSame(['form'], $this->errorKeys(fn() => $this->cancel($again, $manager, 0)));
+
+        $cancelled = $this->cancel($again, $manager);
+
+        $this->assertSame(FormSubmissionStatus::Cancelled, $cancelled->status);
+        $this->assertSame("x:{$cancelled->id}", $cancelled->slot_key);
+        $this->assertSame(['form'], $this->errorKeys(fn() => $this->cancel($again, $manager)));
+        $this->assertSame(['form'], $this->errorKeys(fn() => $this->approve($again, $approver)));
+        $this->assertSame(FormSubmissionStatus::Submitted, $this->submit($blocked, $form, $other, ['site' => 'b', 'day' => today()->toDateString()])->status);
+    }
+
+    public function test_a_late_date_is_allowed_for_one_person_and_one_date_by_a_manager(): void
+    {
+        [$user, $manager] = [$this->member(), $this->manager()];
+        $form = $this->live(['date_field' => 'day', 'late_days' => 0]);
+        $past = today()->subDays(2)->toDateString();
+        $draft = $this->saveDraft($form, $user);
+        $allow = fn(User $actor, int $person, string $date) => app(AllowLateDateAction::class)->execute($form, $person, $date, $actor);
+
+        $this->assertSame(['form'], $this->errorKeys(fn() => $allow($this->member(), $user->id, $past)));
+        $this->assertSame(['form'], $this->errorKeys(fn() => $allow($manager, $manager->id, $past)));
+        $this->assertSame(['date'], $this->errorKeys(fn() => $allow($manager, $user->id, '2026-02-30')));
+        $this->assertSame(['person'], $this->errorKeys(fn() => $allow($manager, $this->member(['status' => 'inactive'])->id, $past)));
+
+        $allow($manager, $user->id, $past);
+        $allow($manager, $user->id, $past);
+
+        $this->assertCount(1, collect(Form::findOrFail($form->id)->history)->where('action', 'late_date'));
+        $this->assertSame(['day'], $this->errorKeys(fn() => $this->submit($draft, $form, $user, ['site' => 'a', 'day' => today()->subDay()->toDateString()])));
+        $this->assertSame($past, $this->submit($draft, $form, $user, ['site' => 'a', 'day' => $past])->report_date->toDateString());
+    }
+
+    public function test_the_queue_badge_and_nudge_follow_the_stage_of_the_report(): void
+    {
+        [$approver, $user] = [$this->member(), $this->member()];
+        $form = $this->live(['approver_ids' => [$approver->id, $user->id]]);
+        $sent = $this->send($form, $user);
+        $nudge = new FormNudge();
+        $recipients = fn() => $nudge->for($sent->fresh())->pluck('id')->all();
+        $queue = fn(User $who) => FormSubmission::query()->waitingFor($who)->pluck('id')->all();
+
+        $this->assertSame([$sent->id], $queue($approver));
+        $this->assertSame([], $queue($user));
+        $this->assertSame([$approver->id], $recipients());
+        $this->assertEqualsCanonicalizing([$user->id, $approver->id], $sent->fresh()->stateParticipants());
+        $this->actingAs($approver);
+        $this->assertTrue((new FormBadge())->isActive());
+
+        $bell = fn(User $who, ?string $readAt) => DatabaseNotification::create([
+            'id' => (string) Str::uuid(),
+            'type' => FilamentDatabaseNotification::class,
+            'notifiable_type' => User::class,
+            'notifiable_id' => $who->id,
+            'data' => ['menu_key' => FormSubmission::NUDGE_KEY, 'item_id' => (string) $sent->id],
+            'read_at' => $readAt,
+        ]);
+        [$dismissed, $unread] = [$bell($user, now()->toDateTimeString()), $bell($approver, null)];
+
+        $this->sendBack($sent, $approver);
+
+        $this->assertNull($dismissed->fresh());
+        $this->assertNull($unread->fresh());
+        $this->assertSame([], $queue($approver));
+        $this->assertSame([$sent->id], $queue($user));
+        $this->assertSame([$user->id], $recipients());
+        $this->assertFalse((new FormBadge())->isActive());
+
+        Form::query()->whereKey($form->live_id)->toBase()->update(['title' => '<b>x</b>']);
+        $this->assertStringContainsString('&lt;b&gt;x&lt;/b&gt;', $nudge->body($sent->fresh(), $user));
+
+        $audience = fn(bool $all) => Form::query()->whereKey($form->live_id)->toBase()
+            ->update(['audience' => json_encode(['all' => $all, 'users' => [], 'departments' => []])]);
+        $audience(false);
+        $this->assertSame([], $queue($user->fresh()));
+        $audience(true);
+        $this->assertSame([$sent->id], $queue($user->fresh()));
+
+        $user->update(['status' => 'inactive']);
+        $this->assertSame([], $recipients());
+        $this->assertSame([], $queue($user->fresh()));
+        $this->assertStringContainsString("open={$sent->id}", $nudge->url($sent->fresh()));
+    }
+
+    public function test_a_status_change_retires_the_previous_bell_before_the_delayed_reconcile(): void
+    {
+        NudgeService::register(new FormNudge());
+        [$first, $second, $user, $manager] = [$this->member(), $this->member(), $this->member(), $this->manager()];
+        $sent = $this->send($this->live(['approver_ids' => [$first->id, $second->id]]), $user);
+        $rows = fn(User $who) => DatabaseNotification::query()->where('notifiable_type', User::class)->where('notifiable_id', $who->id)->where('data->menu_key', FormSubmission::NUDGE_KEY);
+        $deliver = fn() => NudgeService::reconcile(FormSubmission::NUDGE_KEY, FormSubmission::class, $sent->id);
+
+        $deliver();
+        $rows($first)->update(['read_at' => now()]);
+        $this->approve($sent, $first);
+        $this->assertSame(1, $rows($first)->count());
+
+        $this->approve($sent, $second);
+        $deliver();
+        $approval = $rows($user)->sole();
+
+        $this->cancel($sent, $manager);
+        $this->assertNull($approval->fresh());
+
+        $deliver();
+        $this->assertNull($rows($user)->sole()->read_at);
+
+        $rows($user)->delete();
+        DatabaseNotification::query()->insert([...$approval->getAttributes(), 'read_at' => now()]);
+        $deliver();
+        $fresh = $rows($user)->sole();
+        $this->assertNull($fresh->read_at);
+        $this->assertNotSame($approval->id, $fresh->id);
+
+        $fresh->markAsRead();
+        $deliver();
+        $this->assertSame($fresh->id, $rows($user)->sole()->id);
+    }
+
+    public function test_publishing_a_new_audience_refreshes_the_returned_senders_badge(): void
+    {
+        [$approver, $user] = [$this->member(), $this->member()];
+        $form = $this->live(['approver_ids' => [$approver->id]]);
+        $this->sendBack($this->send($form, $user), $approver);
+        $this->actingAs($user);
+        $badge = fn() => app(StateService::class)->get()['forms-controller'];
+        $republish = function (bool $all) use ($form) {
+            $connection = DB::connection();
+            $connection->setTransactionManager(new class extends DatabaseTransactionsManager {
+                public function addCallback($callback)
+                {
+                    $callback();
+                }
+            });
+
+            try {
+                $root = Form::findOrFail($form->id);
+                $root->update(['audience' => ['all' => $all, 'users' => [], 'departments' => []]]);
+                $this->publish($root);
+            } finally {
+                $connection->setTransactionManager(app('db.transactions'));
+            }
+        };
+
+        $this->assertTrue($badge());
+        $version = StateService::version();
+
+        $republish(false);
+        $this->assertFalse($badge());
+
+        $republish(true);
+        $this->assertTrue($badge());
+        $this->assertSame($version, StateService::version());
     }
 
     public function test_submit_without_approvers_is_approved(): void
@@ -405,6 +699,262 @@ class FormTest extends TestCase
         Livewire::actingAs($user)->test(Fill::class, ['formId' => $live->id])->assertSee(substr(json_encode(json_encode('کاربر غیرفعال')), 3, -3), false);
     }
 
+    public function test_a_republish_after_the_screen_opened_refuses_save_submit_and_first_upload(): void
+    {
+        Storage::fake('local');
+        $form = $this->live();
+        [$user, $newcomer] = [$this->member(), $this->member()];
+        $draft = $this->saveDraft($form, $user, ['site' => 'a']);
+        $pdf = fn() => [UploadedFile::fake()->create('report.pdf', 10, 'application/pdf')];
+        $open = fn(User $who) => Livewire::actingAs($who)->test(Fill::class, ['formId' => $form->id])->call('addRow', 'lines');
+
+        foreach (['save', 'submit'] as $action) {
+            $screen = $open($user)->set('form.answers.site', 'b');
+            $this->publish($form);
+            $screen->call($action)->assertHasErrors('form')->assertSet('moved', true);
+        }
+
+        foreach ([$user, $newcomer] as $who) {
+            $screen = $open($who);
+            $row = array_key_first($screen->get('form.answers.lines'));
+            $this->publish($form);
+            $screen->set("form.uploads.lines.{$row}.photo", $pdf())->assertHasErrors('form');
+        }
+
+        $this->assertSame([], Storage::disk('local')->allFiles('forms'));
+        $this->assertSame(1, $form->submissions()->count());
+        $this->assertEquals([$draft->revision_id, $draft->lock_version, ['site' => 'a']], [$draft->fresh()->revision_id, $draft->fresh()->lock_version, $draft->fresh()->answers]);
+
+        app(ToggleIntakeAction::class)->execute(Form::findOrFail($form->id), $this->builder(), false);
+
+        $this->assertSame(['form'], $this->errorKeys(fn() => $this->saveDraft($form, $newcomer)));
+    }
+
+    public function test_an_upload_into_a_hidden_or_removed_spot_is_refused_and_stores_nothing(): void
+    {
+        Storage::fake('local');
+        $form = $this->live([], $this->definition(
+            $this->field('site', 'choice', ['options' => [['key' => 'a', 'label' => 'a'], ['key' => 'b', 'label' => 'b']]]),
+            $this->field('proof', 'file', ['show_if' => ['field' => 'site', 'op' => 'equals', 'value' => 'b']]),
+            $this->field('lines', 'rows', ['fields' => [$this->field('photo', 'file')]]),
+        ));
+        $pdf = fn() => [UploadedFile::fake()->create('report.pdf', 10, 'application/pdf')];
+
+        $screen = Livewire::actingAs($this->member())->test(Fill::class, ['formId' => $form->id])
+            ->set('form.answers.site', 'a')
+            ->set('form.uploads.proof', $pdf())
+            ->assertHasErrors('form')
+            ->call('addRow', 'lines');
+        $row = array_key_first($screen->get('form.answers.lines'));
+        $screen->call('removeRow', 'lines', $row)
+            ->set("form.uploads.lines.{$row}.photo", $pdf())
+            ->assertHasErrors('form');
+
+        $this->assertSame([], Storage::disk('local')->allFiles('forms'));
+        $this->assertSame(0, $form->submissions()->count());
+    }
+
+    public function test_malformed_row_state_is_refused_without_breaking_the_screen(): void
+    {
+        $form = $this->live();
+        $screen = Livewire::actingAs($this->member())->test(Fill::class, ['formId' => $form->id]);
+
+        foreach (['oops', ['bad id' => []], array_fill_keys(array_map(fn(int $i) => "r{$i}", range(1, 201)), [])] as $rows) {
+            $screen->set('form.answers.lines', $rows)->call('save')->assertHasErrors('form.answers.lines');
+        }
+
+        $screen->set('form.answers.lines', 'oops')->call('removeRow', 'lines', 'r1')->call('addRow', 'lines')->assertSuccessful();
+
+        $this->assertCount(1, $screen->get('form.answers.lines'));
+        $this->assertSame(0, $form->submissions()->count());
+    }
+
+    public function test_a_failed_file_delete_is_logged(): void
+    {
+        Log::spy();
+        FillRules::erase(7, 'forms/7/a.pdf', fn() => false);
+        FillRules::erase(7, 'forms/7/a.pdf', fn() => throw new RuntimeException('disk down'));
+        Log::shouldHaveReceived('warning')->with('Form files could not be deleted.', ['submission' => 7, 'key' => 'forms/7/a.pdf'])->twice();
+    }
+
+    public function test_staff_screens_show_the_published_title_until_the_next_publish(): void
+    {
+        $form = $this->live();
+        $user = $this->member();
+        $sent = $this->send($form, $user);
+        $form->update(['title' => 'Renamed probe']);
+        $screen = function (string $class, array $params = [], array $query = []) use ($user) {
+            Livewire::withoutLazyLoading();
+
+            return Livewire::withQueryParams($query)->actingAs($user)->test($class, $params);
+        };
+        $report = fn() => [$screen(Detail::class, ['submissionId' => $sent->id]), $screen(Main::class, query: ['tab' => 'mine'])];
+
+        foreach ([$screen(Main::class), $screen(Fill::class, ['formId' => $form->id]), ...$report()] as $page) {
+            $page->assertSee('Probe form')->assertDontSee('Renamed probe');
+        }
+
+        $this->publish($form);
+
+        $screen(Main::class)->assertSee('Renamed probe');
+        $screen(Fill::class, ['formId' => $form->id])->assertSee('Renamed probe');
+
+        foreach ($report() as $page) {
+            $page->assertSee('Probe form');
+        }
+    }
+
+    public function test_approval_screens_follow_the_policy_and_the_returned_status(): void
+    {
+        [$approver, $user, $manager] = [$this->member(), $this->member(), $this->manager()];
+        $form = $this->live(['approver_ids' => [$approver->id]]);
+        $sent = $this->send($form, $user);
+        $main = function (User $who, array $query) {
+            Livewire::withoutLazyLoading();
+
+            return Livewire::withQueryParams($query)->actingAs($who)->test(Main::class);
+        };
+        $detail = function (User $who) use (&$sent) {
+            return Livewire::withQueryParams([])->actingAs($who)->test(Detail::class, ['submissionId' => $sent->id]);
+        };
+
+        $main($approver, ['tab' => 'waiting'])->assertSeeHtml("data-rf=\"form-{$sent->id}\"")->assertSee($user->name);
+        $main($approver, ['open' => $sent->id])->assertSet('tab', 'waiting')->assertSet('submissionId', $sent->id)->assertSet('formId', null);
+        $detail($user)->assertDontSeeHtml('form-detail-actions')->call('approve')->assertHasErrors('form');
+        $detail($approver)->assertSeeHtml('form-detail-approve')->assertSeeHtml('form-detail-return')->assertDontSeeHtml('form-detail-cancel')
+            ->call('sendBack')->assertHasErrors('reason');
+
+        $screen = $detail($approver);
+        $this->actingAs($approver);
+        $screen->call('approve')->assertHasNoErrors()->assertDispatched('forms-changed')
+            ->assertDispatched('toast', message: 'گزارش تأیید شد', type: 'success')->assertDontSeeHtml('form-detail-approve');
+        $this->assertSame(FormSubmissionStatus::Approved, $sent->fresh()->status);
+
+        $this->cancel($sent, $manager);
+        $this->actingAs($approver);
+        $screen->call('approve')->assertHasErrors('form')->assertSee('این گزارش در دسترس نیست')->assertDontSee('void');
+
+        $sent = $this->send($form, $user);
+        $this->actingAs($approver);
+        $screen = $detail($approver);
+        $this->sendBack($sent, $manager, 'first reason');
+        $this->actingAs($approver);
+        $screen->call('approve')->assertHasErrors('form')->assertSee('first reason');
+        $this->assertSame(FormSubmissionStatus::Returned, $sent->fresh()->status);
+
+        $this->actingAs($manager);
+        $detail($manager)->assertSeeHtml('form-detail-cancel')->assertDontSeeHtml('form-detail-return')
+            ->set('reason', 'not needed')->call('cancelReport')->assertHasNoErrors()->assertSet('reason', '')->assertSee('not needed');
+        $this->assertSame(FormSubmissionStatus::Cancelled, $sent->fresh()->status);
+    }
+
+    public function test_a_cancelled_report_stays_read_only_for_its_sender_only(): void
+    {
+        [$approver, $user, $manager] = [$this->member(), $this->member(), $this->manager()];
+        $form = $this->live(['approver_ids' => [$approver->id]]);
+        $sent = $this->send($form, $user);
+        $this->cancel($sent, $manager);
+        $main = function (User $who, array $query) {
+            Livewire::withoutLazyLoading();
+
+            return Livewire::withQueryParams($query)->actingAs($who)->test(Main::class);
+        };
+
+        $main($user, ['tab' => 'mine'])->assertSeeHtml("data-rf=\"form-{$sent->id}\"");
+        $main($user, ['open' => $sent->id])->assertSet('tab', 'mine')->assertSet('submissionId', $sent->id)->assertSet('formId', null);
+        $main($manager, ['open' => $sent->id])->assertSet('submissionId', null);
+        $main($approver, ['open' => $sent->id])->assertSet('submissionId', null);
+
+        Livewire::withQueryParams([])->actingAs($user)->test(Detail::class, ['submissionId' => $sent->id])
+            ->assertSee('void')->assertSee($manager->name)->assertDontSeeHtml('form-detail-actions')
+            ->assertDontSeeHtml('form-detail-approve')->assertDontSeeHtml('form-detail-cancel');
+    }
+
+    public function test_a_returned_report_is_fixed_and_sent_again_from_the_fill_screen(): void
+    {
+        Storage::fake('local');
+        [$approver, $user] = [$this->member(), $this->member()];
+        $form = $this->live(['approver_ids' => [$approver->id]]);
+        $sent = $this->send($form, $user);
+        $this->sendBack($sent, $approver);
+        app(ToggleIntakeAction::class)->execute(Form::findOrFail($form->id), $this->builder(), false);
+        Livewire::withoutLazyLoading();
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['open' => $sent->id])->test(Main::class)
+            ->assertSet('tab', 'mine')->assertSet('formId', $form->id)->assertSet('submissionId', $sent->id);
+
+        $screen = Livewire::withQueryParams([])->test(Fill::class, ['formId' => $form->id, 'submissionId' => $sent->id])
+            ->assertSet('draftId', $sent->id)->assertSee('fix it')->assertSee($approver->name)->assertDontSeeHtml('form-fill-discard')
+            ->set('form.answers.site', 'b')->call('save')->assertHasNoErrors();
+        $this->assertSame(FormSubmissionStatus::Returned, $sent->fresh()->status);
+
+        $row = array_key_first($screen->call('addRow', 'lines')->get('form.answers.lines'));
+        $screen->set("form.uploads.lines.{$row}.photo", [UploadedFile::fake()->create('report.pdf', 10, 'application/pdf')])->assertHasNoErrors();
+        $file = array_key_first(FillRules::files($sent->fresh()->answers));
+        $screen->call('removeFile', $file)->assertHasNoErrors()->call('submit')->assertHasNoErrors()->assertDispatched('form-submitted', id: $sent->id);
+
+        $this->assertSame([FormSubmissionStatus::Submitted, 'b'], [$sent->fresh()->status, $sent->fresh()->answers['site']]);
+        Livewire::test(Fill::class, ['formId' => $form->id, 'submissionId' => $sent->id])
+            ->assertSet('draftId', null)->assertSeeHtml('form-fill-closed')->call('save')->assertHasErrors('form');
+        $this->assertSame(1, $form->submissions()->count());
+    }
+
+    public function test_the_query_count_is_the_same_for_one_and_fifty_visible_records(): void
+    {
+        $definition = $this->definition($this->field('lines', 'rows', ['fields' => [$this->field('who', 'person'), $this->field('note', 'short_text')]]));
+        $form = $this->live([], $definition);
+        [$one, $many] = [$this->member(), $this->member()];
+
+        foreach ([[$one, 1], [$many, 50]] as [$user, $total]) {
+            foreach (range(1, $total) as $i) {
+                FormSubmission::create(['form_id' => $form->id, 'revision_id' => $form->live_id, 'user_id' => $user->id, 'slot_key' => "u:{$user->id}-{$i}", 'status' => FormSubmissionStatus::Approved, 'answers' => [], 'submitted_at' => now()->subDay(), 'report_date' => today()]);
+            }
+        }
+
+        $measure = function (User $user, string $class, array $params, array $query, string $marker) {
+            Livewire::withoutLazyLoading();
+            $screen = Livewire::withQueryParams($query)->actingAs(User::findOrFail($user->id))->test($class, $params);
+
+            if ($class === Main::class) {
+                foreach (range(1, 4) as $i) $screen->call('loadMore');
+            }
+
+            $screen->call('$refresh');
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $screen->call('$refresh');
+            $queries = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return [$queries, substr_count($screen->html(), $marker)];
+        };
+
+        [$mineOne, $shownOne] = $measure($one, Main::class, [], ['tab' => 'mine'], 'data-rf="form-');
+        [$mineMany, $shownMany] = $measure($many, Main::class, [], ['tab' => 'mine'], 'data-rf="form-');
+        $this->assertSame([1, 50], [$shownOne, $shownMany]);
+        $this->assertSame($mineOne, $mineMany);
+
+        foreach ([[$one, 1], [$many, 50]] as [$user, $total]) {
+            $this->saveDraft($form, $user, ['lines' => array_map(fn(int $i) => ['_id' => "r{$i}", 'who' => $user->id, 'note' => 'x'], range(1, $total))]);
+        }
+
+        [$fillOne, $rowsOne] = $measure($one, Fill::class, ['formId' => $form->id], [], 'wire:key="form-row-lines-');
+        [$fillMany, $rowsMany] = $measure($many, Fill::class, ['formId' => $form->id], [], 'wire:key="form-row-lines-');
+        $this->assertSame([1, 50], [$rowsOne, $rowsMany]);
+        $this->assertSame($fillOne, $fillMany);
+
+        [$formsOne, $listedOne] = $measure($one, Main::class, [], [], 'wire:key="form-forms-');
+
+        foreach (range(1, 49) as $i) {
+            Form::query()->whereKey($this->form()->id)->update(['live_id' => $form->live_id]);
+        }
+
+        [$formsMany, $listedMany] = $measure($one, Main::class, [], [], 'wire:key="form-forms-');
+        $this->assertSame(49, $listedMany - $listedOne);
+        $this->assertSame($formsOne, $formsMany);
+    }
+
     public function test_query_budget_per_form_action_stays_at_the_recorded_ceiling(): void
     {
         Livewire::withoutLazyLoading();
@@ -422,8 +972,8 @@ class FormTest extends TestCase
         $pdf = fn() => [UploadedFile::fake()->create('report.pdf', 10, 'application/pdf')];
         $fresh = fn() => $user->unsetRelation('profile');
         $steps = [
-            'mount_one_row' => function () use (&$main) { $main = Livewire::test(Main::class)->assertSuccessful(); },
-            'mount_mine_50' => function () use (&$main) {
+            'mount_forms' => function () use (&$main) { $main = Livewire::test(Main::class)->assertSuccessful(); },
+            'mount_mine_first_page' => function () use (&$main) {
                 Livewire::withoutLazyLoading();
                 $main = Livewire::withQueryParams(['tab' => 'mine'])->test(Main::class)->assertSeeHtml('data-rf="form-');
             },
@@ -469,11 +1019,37 @@ class FormTest extends TestCase
             if (!str_starts_with($name, '_')) $steps[$name] = function () use ($step, $fresh) { $fresh(); $step(); };
         }
 
+        [$first, $next, $author, $manager] = [$this->member(), $this->member(), $this->member(), $this->manager()];
+        $flow = $this->live(['approver_ids' => [$first->id, $next->id]]);
+        $report = $this->send($flow, $author);
+        $args = fn(User $actor) => [$report->fresh()->lock_version, User::findOrFail($actor->id)];
+        $steps += [
+            'queue' => fn() => FormSubmission::query()->waitingFor(User::findOrFail($first->id))->get(),
+            'approve_step' => fn() => app(ApproveSubmissionAction::class)->execute($report, ...$args($first)),
+            'return' => fn() => app(ReturnSubmissionAction::class)->execute($report, 'fix', ...$args($next)),
+            'save_returned' => fn() => app(SaveDraftAction::class)->execute($flow, $report->fresh(), ['site' => 'b'], $report->fresh()->lock_version, User::findOrFail($author->id), null, $flow->live_id),
+            'resubmit' => fn() => $this->submit($report->fresh(), $flow, User::findOrFail($author->id), ['site' => 'b', 'day' => today()->toDateString()]),
+            '_step' => fn() => app(ApproveSubmissionAction::class)->execute($report, ...$args($first)),
+            'approve_final' => fn() => app(ApproveSubmissionAction::class)->execute($report, ...$args($next)),
+            'reconcile' => fn() => NudgeService::reconcile(FormSubmission::NUDGE_KEY, FormSubmission::class, $report->id),
+            'reopen' => fn() => app(ReturnSubmissionAction::class)->execute($report, 'again', ...$args($manager)),
+            '_resend' => function () use ($report, $flow, $author, $next) {
+                $this->submit($report->fresh(), $flow, User::findOrFail($author->id), ['site' => 'b', 'day' => today()->toDateString()]);
+                $next->update(['status' => 'inactive']);
+            },
+            'approve_vacancy' => fn() => app(ApproveSubmissionAction::class)->execute($report, ...$args($manager)),
+            'cancel' => fn() => app(CancelSubmissionAction::class)->execute($report, 'void', ...$args($manager)),
+            'late_date' => fn() => app(AllowLateDateAction::class)->execute($flow, $author->id, today()->toDateString(), User::findOrFail($manager->id)),
+        ];
+        NudgeService::register(new FormNudge());
+
         $this->assertQueryBudget([
-            'mount_one_row' => 2, 'mount_mine_50' => 2, 'load_more' => 2, 'open_form' => 4, 'open_draft' => 4,
-            'refresh_referenced' => 4, 'add_row' => 4, 'remove_row' => 4, 'save_new' => 9, 'save_existing' => 11,
-            'upload_first' => 10, 'upload_more' => 10, 'remove_file' => 10, 'submit' => 16, 'discard' => 5,
-            'open_submission' => 8, 'detail' => 4, 'download' => 4,
+            'approve_final' => 9, 'reconcile' => 6, 'reopen' => 10, 'approve_vacancy' => 9,
+            'mount_forms' => 2, 'mount_mine_first_page' => 2, 'load_more' => 2, 'open_form' => 5, 'open_draft' => 4,
+            'refresh_referenced' => 4, 'add_row' => 4, 'remove_row' => 4, 'save_new' => 10, 'save_existing' => 11,
+            'upload_first' => 10, 'upload_more' => 10, 'remove_file' => 9, 'submit' => 19, 'discard' => 5,
+            'open_submission' => 7, 'detail' => 3, 'download' => 4, 'queue' => 3, 'approve_step' => 8, 'return' => 8,
+            'save_returned' => 10, 'resubmit' => 13, 'cancel' => 9, 'late_date' => 5,
         ], $steps);
     }
 

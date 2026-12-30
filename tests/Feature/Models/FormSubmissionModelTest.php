@@ -5,6 +5,7 @@ namespace Tests\Feature\Models;
 use App\Enums\FormSubmissionStatus;
 use App\Models\Form;
 use App\Models\FormSubmission;
+use App\Models\Permission;
 use App\Models\User;
 use Closure;
 use Illuminate\Support\Facades\Cache;
@@ -63,11 +64,11 @@ class FormSubmissionModelTest extends TestCase
         return ['all' => $all, 'users' => [], 'departments' => []];
     }
 
-    private function published(array $audience): Form
+    private function published(array $audience, array $approvers = []): Form
     {
         $owner = $this->member();
         $form = Form::create(['user_id' => $owner->id, 'title' => 'Probe form', 'audience' => $this->audience(true)]);
-        $revision = Form::create(['root_id' => $form->id, 'version' => 1, 'user_id' => $owner->id, 'title' => 'Probe form', 'audience' => $audience]);
+        $revision = Form::create(['root_id' => $form->id, 'version' => 1, 'user_id' => $owner->id, 'title' => 'Probe form', 'audience' => $audience, 'settings' => ['approver_ids' => $approvers]]);
         $form->update(['live_id' => $revision->id]);
 
         return $form;
@@ -101,10 +102,106 @@ class FormSubmissionModelTest extends TestCase
         $this->assertNotNull(FormSubmission::find($submission->id));
     }
 
-    public function test_transition_allows_only_legal_moves_on_the_current_version(): void
+    private function manager(): User
+    {
+        $user = $this->member();
+        Permission::create(['user_id' => $user->id, 'abilities' => [['module' => 'form_submission', 'actions' => ['view', 'update']]]]);
+
+        return $user;
+    }
+
+    private function fixture(Form $form, FormSubmissionStatus $status, array $awaiting = []): FormSubmission
+    {
+        $id = FormSubmission::create([
+            'form_id' => $form->id,
+            'revision_id' => $form->live_id,
+            'user_id' => $form->user_id,
+            'status' => $status,
+            'slot_key' => 'fixture-' . $status->value,
+            'awaiting' => $awaiting,
+            'answers' => ['name' => 'a'],
+            'lock_version' => 0,
+        ])->id;
+
+        return FormSubmission::findOrFail($id);
+    }
+
+    public function test_transition_enforces_the_decision_policy_reason_and_fields(): void
     {
         $form = $this->published($this->audience(true));
+        $owner = User::findOrFail($form->user_id);
+        [$first, $second, $manager] = [$this->member(), $this->member(), $this->manager()];
+        $sent = $this->fixture($form, FormSubmissionStatus::Submitted, [$first->id, $second->id]);
+        $move = fn(FormSubmissionStatus $to, array $changes, User $actor, ?string $note = null) => fn() => $sent->transition($to, $changes, $actor, 0, $note);
+        $done = ['awaiting' => []];
+
+        $this->assertRejected($move(FormSubmissionStatus::Approved, $done, $owner));
+        $this->assertRejected($move(FormSubmissionStatus::Approved, $done, $this->member()));
+        $this->assertRejected($move(FormSubmissionStatus::Approved, $done, $first));
+        $this->assertRejected($move(FormSubmissionStatus::Submitted, ['awaiting' => [$first->id]], $first));
+        $this->assertRejected($move(FormSubmissionStatus::Submitted, ['awaiting' => [$second->id], 'answers' => ['name' => 'b']], $first));
+        $this->assertRejected($move(FormSubmissionStatus::Returned, $done, $first, '  '));
+        $this->assertRejected($move(FormSubmissionStatus::Returned, [], $first, 'fix'));
+        $this->assertRejected($move(FormSubmissionStatus::Cancelled, $done, $owner, 'void'));
+        $this->assertRejected($move(FormSubmissionStatus::Cancelled, $done, $manager));
+        $this->assertSame(0, FormSubmission::findOrFail($sent->id)->lock_version);
+
+        $move(FormSubmissionStatus::Submitted, ['awaiting' => [$second->id]], $first)();
+        $this->assertSame([$second->id], FormSubmission::findOrFail($sent->id)->awaiting);
+    }
+
+    public function test_protected_changes_are_refused_outside_transition(): void
+    {
+        $form = $this->published($this->audience(true));
+        $owner = User::findOrFail($form->user_id);
+
+        foreach ([FormSubmissionStatus::Submitted, FormSubmissionStatus::Approved] as $status) {
+            $report = $this->fixture($form, $status);
+            $this->assertRejected(fn() => $report->update(['answers' => ['name' => 'b']]));
+            $this->assertRejected(fn() => $report->fresh()->update(['status' => FormSubmissionStatus::Draft]));
+            $this->assertSame(['name' => 'a'], $report->fresh()->answers);
+        }
+
+        $returned = $this->fixture($form, FormSubmissionStatus::Returned);
+        $this->assertRejected(fn() => $returned->transition(FormSubmissionStatus::Returned, ['answers' => ['name' => 'b']], $this->member(), 0));
+        $returned->transition(FormSubmissionStatus::Returned, ['answers' => ['name' => 'b']], $owner, 0);
+        $this->assertSame(['name' => 'b'], $returned->fresh()->answers);
+        $this->assertRejected(fn() => $returned->update(['answers' => ['name' => 'c']]));
+    }
+
+    public function test_a_send_follows_the_approvers_of_the_live_revision(): void
+    {
+        [$first, $second] = [$this->member(), $this->member()];
+        $form = $this->published($this->audience(true), [$first->id, $second->id]);
+        $owner = User::findOrFail($form->user_id);
+        $old = Form::create(['root_id' => $form->id, 'version' => 2, 'user_id' => $owner->id, 'title' => 'Probe form', 'audience' => $this->audience(true)]);
+        $seats = ['awaiting' => [$first->id, $second->id]];
+
+        foreach ([FormSubmissionStatus::Draft, FormSubmissionStatus::Returned] as $status) {
+            $report = $this->fixture($form, $status);
+            $send = fn(FormSubmissionStatus $to, array $changes) => fn() => $report->transition($to, $changes, $owner, 0);
+
+            $this->assertRejected($send(FormSubmissionStatus::Approved, ['awaiting' => []]));
+            $this->assertRejected($send(FormSubmissionStatus::Approved, []));
+            $this->assertRejected($send(FormSubmissionStatus::Submitted, ['awaiting' => [$first->id]]));
+            $this->assertRejected($send(FormSubmissionStatus::Submitted, [...$seats, 'revision_id' => $old->id]));
+            $this->assertSame($status, FormSubmission::findOrFail($report->id)->status);
+
+            $send(FormSubmissionStatus::Submitted, $seats)();
+            $this->assertSame([$first->id, $second->id], FormSubmission::findOrFail($report->id)->awaiting);
+        }
+
+        $open = $this->published($this->audience(true));
+        $sent = $this->fixture($open, FormSubmissionStatus::Returned)->transition(FormSubmissionStatus::Approved, ['awaiting' => []], User::findOrFail($open->user_id), 0);
+        $this->assertSame(FormSubmissionStatus::Approved, $sent->status);
+    }
+
+    public function test_transition_allows_only_legal_moves_on_the_current_version(): void
+    {
+        [$first, $second, $manager] = [$this->member(), $this->member(), $this->manager()];
+        $form = $this->published($this->audience(true), [$first->id, $second->id]);
         $actor = User::findOrFail($form->user_id);
+        $sending = ['awaiting' => [$first->id, $second->id]];
         $start = ['form_id' => $form->id, 'revision_id' => $form->live_id, 'user_id' => $actor->id, 'slot_key' => 'probe'];
 
         $this->assertRejected(fn() => (new FormSubmission())->transition(FormSubmissionStatus::Approved, $start, $actor, 0));
@@ -117,14 +214,28 @@ class FormSubmissionModelTest extends TestCase
         $this->assertRejected(fn() => $submission->transition(FormSubmissionStatus::Draft, [], $actor, 0));
 
         config(['app.off' => ['forms']]);
-        $this->assertRejected(fn() => $submission->transition(FormSubmissionStatus::Submitted, [], $actor, 1));
+        $this->assertRejected(fn() => $submission->transition(FormSubmissionStatus::Submitted, $sending, $actor, 1));
         config(['app.off' => []]);
 
-        $submission->transition(FormSubmissionStatus::Submitted, [], $actor, 1);
+        $submission->transition(FormSubmissionStatus::Submitted, $sending, $actor, 1);
         $this->assertRejected(fn() => $submission->transition(FormSubmissionStatus::Draft, [], $actor, 2));
 
         $stored = FormSubmission::findOrFail($submission->id);
         $this->assertSame(FormSubmissionStatus::Submitted, $stored->status);
         $this->assertSame(['draft', 'submitted'], array_column($stored->history, 'action'));
+
+        $submission->transition(FormSubmissionStatus::Submitted, ['awaiting' => [$second->id]], $first, 2);
+        $submission->transition(FormSubmissionStatus::Approved, ['awaiting' => []], $second, 3);
+        $this->assertRejected(fn() => $submission->transition(FormSubmissionStatus::Submitted, $sending, $actor, 4));
+        $submission->transition(FormSubmissionStatus::Returned, [], $manager, 4, 'fix');
+        $submission->transition(FormSubmissionStatus::Returned, [], $actor, 5);
+        $this->assertRejected(fn() => $submission->transition(FormSubmissionStatus::Draft, [], $actor, 6));
+        $submission->transition(FormSubmissionStatus::Cancelled, [], $manager, 6, 'void');
+        $this->assertRejected(fn() => $submission->transition(FormSubmissionStatus::Returned, [], $manager, 7, 'fix'));
+
+        $this->assertSame(
+            ['draft', 'submitted', 'approved_step', 'approved', 'returned', 'cancelled'],
+            array_column($submission->history, 'action'),
+        );
     }
 }

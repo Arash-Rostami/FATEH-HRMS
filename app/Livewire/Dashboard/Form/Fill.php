@@ -48,17 +48,22 @@ class Fill extends Component
     public bool $moved = false;
 
     #[Locked]
-    public ?string $openedAt = null;
+    public ?int $lastSent = null;
 
-    public function mount(int $formId): void
+    #[Locked]
+    public ?int $returnedId = null;
+
+    public function mount(int $formId, ?int $submissionId = null): void
     {
         $this->formId = $formId;
-        $this->openedAt = now()->toDateTimeString();
+        $this->returnedId = $submissionId;
         $draft = $this->draft;
         $this->draftId = $draft?->id;
         $this->lockVersion = $draft?->lock_version;
 
         if (!$this->root) return;
+
+        if (!$draft) $this->lastSent = FormSubmission::lastSentId(Auth::id(), $formId);
 
         $this->revisionId = (int) $this->root->live_id;
         $this->moved = $draft && (int) $draft->revision_id !== $this->revisionId;
@@ -68,10 +73,12 @@ class Fill extends Component
     #[Computed]
     public function root(): ?Form
     {
+        if ($this->returnedId && !$this->draft) return null;
+
         return Form::query()
-            ->availableTo(Auth::user())
-            ->with('live:id,definition,settings')
-            ->find($this->formId, ['id', 'title', 'live_id']);
+            ->when($this->returnedId, fn($query) => $query->addressedTo(Auth::user()), fn($query) => $query->availableTo(Auth::user()))
+            ->with('live:id,title,definition,settings')
+            ->find($this->formId, ['id', 'live_id']);
     }
 
     #[Computed]
@@ -80,8 +87,8 @@ class Fill extends Component
         return FormSubmission::query()
             ->where('user_id', Auth::id())
             ->where('form_id', $this->formId)
-            ->where('status', FormSubmissionStatus::Draft)
-            ->when($this->draftId, fn($query) => $query->whereKey($this->draftId))
+            ->where('status', $this->returnedId ? FormSubmissionStatus::Returned : FormSubmissionStatus::Draft)
+            ->when($this->returnedId ?? $this->draftId, fn($query, int $id) => $query->whereKey($id))
             ->first();
     }
 
@@ -94,7 +101,7 @@ class Fill extends Component
     public function save(SaveDraftAction $action): void
     {
         $this->attempt(fn() => $this->persist($action));
-        $this->dispatch('toast', message: 'پیش‌نویس ذخیره شد', type: 'success');
+        $this->dispatch('toast', message: $this->returnedId ? 'تغییرات ذخیره شد' : 'پیش‌نویس ذخیره شد', type: 'success');
     }
 
     public function submit(SaveDraftAction $save, SubmitSubmissionAction $action): void
@@ -132,7 +139,7 @@ class Fill extends Component
     {
         $this->attempt(function () use ($fileId, $action) {
             $draft = $this->heldDraft();
-            $action->execute($draft, $fileId, Auth::user());
+            $action->execute($draft, $fileId, Auth::user(), $this->revisionId);
             $this->lockVersion = $draft->lock_version;
         });
     }
@@ -147,15 +154,17 @@ class Fill extends Component
         [$key, $rowId] = count($parts) === 3 ? [$parts[2], $parts[1]] : [$spot, null];
         $this->form->uploads = [];
 
-        $this->attempt(function () use ($files, $key, $rowId) {
+        $this->attempt(function () use ($files, $spot, $key, $rowId) {
             if (!$files) return;
+
+            if (!$this->shows($spot)) throw ValidationException::withMessages(['form' => __('resources/form/strings.errors.upload_gone')]);
 
             if (!$this->draftId) $this->store(app(SaveDraftAction::class), $this->form->payload($this->fields()));
 
             $draft = $this->heldDraft();
 
             foreach ($files as $file) {
-                app(StoreFormFileAction::class)->execute($draft, $key, $rowId, $file, Auth::user());
+                app(StoreFormFileAction::class)->execute($draft, $key, $rowId, $file, Auth::user(), $this->revisionId);
                 $this->lockVersion = $draft->lock_version;
             }
         });
@@ -175,12 +184,16 @@ class Fill extends Component
         }
 
         $stored = $this->draftId ? $this->draft?->answers ?? [] : [];
-        $clean = $engine->normalize($definition, $this->form->payload($fields, $stored));
+        [$visible, $values] = $engine->evaluate($definition, $engine->normalize($definition, $this->form->payload($fields, $stored)));
+
+        $history = $this->returnedId ? FormPresenter::history($this->draft?->history ?? [], Auth::user()) : [];
 
         return view('livewire.dashboard.form.fill', [
+            'notice' => $this->returnedId ? FormPresenter::notice(FormSubmissionStatus::Returned, $history) : null,
+            'history' => $history,
             'fields' => $fields,
-            'visible' => $engine->visibility($definition, $clean),
-            'calculated' => FormPresenter::calculated($fields, $engine->compute($definition, $clean)),
+            'visible' => $visible,
+            'calculated' => FormPresenter::calculated($fields, $values),
             'references' => FormPresenter::references($fields),
             'files' => $this->draftId ? FormPresenter::files($stored, $this->draftId) : [],
         ]);
@@ -194,6 +207,17 @@ class Fill extends Component
     private function fields(): array
     {
         return $this->root?->live->definition['fields'] ?? [];
+    }
+
+    private function shows(string $spot): bool
+    {
+        if (!$this->root) return false;
+
+        $definition = $this->root->live->definition;
+        $engine = app(AnswerEngine::class);
+        $answers = $this->form->payload($this->fields(), $this->draftId ? $this->draft?->answers ?? [] : []);
+
+        return $engine->visibility($definition, $engine->normalize($definition, $answers))[$spot] ?? false;
     }
 
     private function heldDraft(): FormSubmission
@@ -212,6 +236,9 @@ class Fill extends Component
         if (!$this->root) throw ValidationException::withMessages(['form' => __('resources/form/strings.errors.not_allowed')]);
 
         $fields = $this->fields();
+
+        if ($broken = $this->form->malformed($fields)) throw ValidationException::withMessages($broken);
+
         $answers = $this->form->payload($fields, $this->draftId ? $this->draft?->answers ?? [] : []);
         $engine = app(AnswerEngine::class);
         $clean = $engine->normalize($this->root->live->definition, $answers);
@@ -227,7 +254,7 @@ class Fill extends Component
         if (!$this->root) throw ValidationException::withMessages(['form' => __('resources/form/strings.errors.not_allowed')]);
 
         $created = !$this->draftId;
-        $saved = $action->execute($this->root, $created ? null : $this->heldDraft(), $answers, $this->lockVersion, Auth::user(), $this->openedAt);
+        $saved = $action->execute($this->root, $created ? null : $this->heldDraft(), $answers, $this->lockVersion, Auth::user(), $this->lastSent, $this->revisionId);
         $this->draftId = $saved->id;
         $this->lockVersion = $saved->lock_version;
         unset($this->draft);
@@ -244,6 +271,8 @@ class Fill extends Component
         try {
             return $write();
         } catch (ValidationException $e) {
+            unset($this->root);
+
             throw ValidationException::withMessages(collect($e->errors())
                 ->mapWithKeys(fn(array $messages, string $key) => [$key === 'form' || str_starts_with($key, 'form.') ? $key : "form.answers.{$key}" => $messages])
                 ->all());

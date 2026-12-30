@@ -7,8 +7,12 @@ use App\Models\Form;
 use App\Models\FormSubmission;
 use App\Models\User;
 use App\Support\FormAccessPolicy;
+use Closure;
+use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class FillRules
 {
@@ -29,9 +33,54 @@ class FillRules
         return $current;
     }
 
-    public static function root(int $id): Form
+    public static function lock(FormSubmission $submission, bool $takesSlot = false): array
     {
-        return Form::query()->with('live:id,definition,settings')->findOrFail($id, ['id', 'live_id']);
+        if ($takesSlot) User::query()->whereKey($submission->user_id)->lockForUpdate()->value('id');
+
+        $root = self::root($submission->form_id, true);
+
+        return [FormSubmission::query()->lockForUpdate()->findOrFail($submission->getKey()), $root];
+    }
+
+    public static function lockNew(int $formId, User $user, ?int $revisionId, ?int $lastSent): array
+    {
+        User::query()->whereKey($user->id)->lockForUpdate()->value('id');
+
+        $root = self::root($formId, true);
+
+        if (!FormAccessPolicy::canFill($root, $user)) throw self::fail('not_allowed');
+        if ($revisionId !== null && $revisionId !== (int) $root->live_id) throw self::fail('revision_moved');
+        if ($lastSent !== null && FormSubmission::lastSentId($user->id, $formId) > $lastSent) throw self::fail('sent_elsewhere');
+
+        return [new FormSubmission(), $root];
+    }
+
+    public static function lockEditable(FormSubmission $submission, User $user, ?int $revisionId, bool $takesSlot = false): array
+    {
+        [$current, $root] = self::lock($submission, $takesSlot);
+
+        if (!FormAccessPolicy::isEligible($user) || $current->user_id !== $user->id) throw self::fail('not_allowed');
+
+        $returned = $current->status === FormSubmissionStatus::Returned;
+
+        if ($returned) {
+            if (!FormAccessPolicy::canResubmit($current, $user)) throw self::fail('not_allowed');
+        } elseif ($current->status !== FormSubmissionStatus::Draft) {
+            throw self::fail('stale');
+        } elseif (!FormAccessPolicy::canFill($root, $user)) {
+            throw self::fail('not_allowed');
+        }
+
+        if (($returned || $revisionId !== null) && $revisionId !== (int) $root->live_id) throw self::fail('revision_moved');
+
+        return [$current, $root];
+    }
+
+    public static function root(int $id, bool $shared = false): Form
+    {
+        return Form::query()
+            ->when($shared, fn($query) => $query->sharedLock())
+            ->findOrFail($id, ['id', 'live_id', 'history']);
     }
 
     public static function directory(int $id): string
@@ -75,7 +124,18 @@ class FillRules
         $paths = fn(array $answers) => array_map(fn(array $file) => $file[1]['path'], array_values(self::files($answers)));
         $gone = array_filter(array_diff($paths($before), $paths($after)), fn(string $path) => self::ownsPath($path, $id));
 
-        if ($gone) Storage::disk('local')->delete(array_values($gone));
+        if ($gone) self::erase($id, $gone = array_values($gone), fn(Filesystem $disk) => $disk->delete($gone));
+    }
+
+    public static function erase(int $id, string|array $key, Closure $delete): void
+    {
+        try {
+            if ($delete(Storage::disk('local'))) return;
+        } catch (Throwable $e) {
+            report($e);
+        }
+
+        Log::warning('Form files could not be deleted.', ['submission' => $id, 'key' => $key]);
     }
 
     private static function resolve(array $fields, array $values, array $files, string $prefix = ''): array

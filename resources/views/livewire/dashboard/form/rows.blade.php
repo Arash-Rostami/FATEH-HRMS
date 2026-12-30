@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-3">
     <x-ui.title icon="table_rows" :title="$label" :mark="$mark" :wrap="true" :flush="true"/>
 
-    @foreach($this->form->answers[$field['key']] ?? [] as $rowId => $cells)
+    @foreach($this->form->rows($field['key']) as $rowId => $cells)
         <div wire:key="form-row-{{ $field['key'] }}-{{ $rowId }}" class="flex flex-col gap-3 rounded-xl bg-[var(--md-sys-color-surface-container-highest)] p-3">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-bold text-[var(--md-sys-color-on-surface-variant)]">ردیف {{ convertToPersian($loop->iteration) }}</span>

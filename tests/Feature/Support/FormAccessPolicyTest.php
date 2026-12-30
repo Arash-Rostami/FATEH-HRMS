@@ -186,6 +186,26 @@ class FormAccessPolicyTest extends TestCase
         $this->assertFalse(FormAccessPolicy::canView($submission, $this->member()));
     }
 
+    public function test_a_cancelled_report_is_closed_to_approvers(): void
+    {
+        [$owner, $seated, $named] = [$this->member(), $this->member(), $this->member()];
+        $submission = $this->submission($owner, [$seated->id], ['status' => 'cancelled'], [$named->id]);
+
+        $this->assertTrue(FormAccessPolicy::canView($submission, $owner));
+        $this->assertTrue(FormAccessPolicy::canView($submission, $this->member(['form_submission' => ['view']])));
+        $this->assertFalse(FormAccessPolicy::canView($submission, $seated));
+        $this->assertFalse(FormAccessPolicy::canView($submission, $named));
+    }
+
+    public function test_only_a_sent_and_uncancelled_report_can_be_cancelled(): void
+    {
+        [$owner, $manager] = [$this->member(), $this->member(['form_submission' => ['update']])];
+
+        foreach (['draft' => false, 'submitted' => true, 'returned' => true, 'approved' => true, 'cancelled' => false] as $status => $allowed) {
+            $this->assertSame($allowed, FormAccessPolicy::canCancel($this->submission($owner, [], ['status' => $status]), $manager), $status);
+        }
+    }
+
     public function test_response_viewers_are_allowed_without_loading_the_revision(): void
     {
         $submission = new FormSubmission([

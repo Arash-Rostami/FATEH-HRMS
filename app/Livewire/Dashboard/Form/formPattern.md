@@ -9,11 +9,11 @@
 - Who may do what lives in `App\Support\FormAccessPolicy`; who can fill lives in `Form::scopeAvailableTo`. No check of its own anywhere else.
 - A field key keeps its type for the life of the form, also after removal (`retired`, taken only from the previous revision).
 - The builder saves real types: `v` integer 1, ids and `late_days` integers, `required` a bool, `calc.args` and `fields` lists.
-- Module is off for every tenant (`config/tenants/_base.php`). `APP_OFF` replaces the tenant map, so it must list `forms` too.
+- Each tenant file states `forms` itself (on for `persol`, off for `fateh` and `demo`); a tenant that omits it gets it on. `APP_OFF` replaces the tenant map, so it must list `forms` too.
 - A field code is unique across the whole form, table columns included (`FieldPickers::uses`); `distinct()` only sees one repeater.
 - Admin screens refuse anyone who fails `FormAccessPolicy::isEligible`, whatever their grants.
 
-- Answers are written only through `FormSubmission::transition` via the module Actions, and every write from a screen carries the screen's locked `lockVersion`.
+- Answers are written only through `FormSubmission::transition` via the module Actions, and every write from a screen carries the screen's locked `lockVersion`. The model itself refuses any other update, checks the decision policy and reason against the locked row, and limits the fields each move may change. Test fixtures use `create()`.
 - A value that is hidden by `show_if`, or an option the live revision no longer has, must never block saving.
 
 ## Story
@@ -34,5 +34,29 @@
 - A duration whose end is before its start runs past midnight.
 - The field key `form` is reserved: it is the screen's general error key.
 - A new first draft is refused when this person submitted this form after the screen opened.
+- A screen write locks in one order (user row when a slot is taken, root shared, submission) and reads nothing unlocked before it; it carries the screen's revision, so a republish refuses before anything changes or is purged. Discard removes the sender's own draft whatever the revision.
+- Staff screens take titles from the live or the report's revision, never from the editable root.
 - A missing space between two Blade component attributes leaves the raw `<x-...>` tag in the page and tests that only look for text still pass; the field test asserts no `<x-` remains.
 - Livewire morphs before it dispatches `upload-finish`, so an upload control that the upload itself removes is heard only on `window`.
+
+2026-12-30, stage S5a (approval, badge, bell):
+
+- A read bell row is never recreated by reconcile, and an unread one can be dismissed before the queued reconcile runs, so a status change (not out of draft) deletes all of the participants' `forms-controller:nudge` rows for the report; a pure `awaiting` step keeps them.
+- A delayed worker can still insert a bell from before the status change, so `FormNudge::stage` (history position of the last status change) is stored on the row and reconcile replaces a row of another stage, read or not.
+- A send from draft or returned is checked by `transition` itself: it locks user, root and submission in that order and refuses seats or a revision that differ from the live revision.
+- A publish that changes the audience refreshes, after commit, the menu state of senders holding returned reports on that form.
+- A returned report waits for its sender only while the form is still addressed to them; it stays in their own reports either way.
+- A vacant seat whose user no longer exists is noted with `FormPresenter::DEPARTED`.
+- `FillRules::root` does not load `live`; the Action that reads the definition loads it.
+
+2026-12-30, stage S5b (approval screens):
+
+- A returned report is fixed in `Fill` (`submissionId` prop): root comes from `addressedTo`, not `availableTo`, so a closed form still accepts it, and nothing is writable once the report stops being returned.
+- `Detail` stamps `lockVersion` in `render`, so a decision always carries the version on screen; its computed report is dropped even when the Action refuses.
+- The message after a decision comes from the returned status, not from the button pressed.
+
+2026-12-30, stage S5c (admin reports, `app/Filament/Resources/FormSubmissionResource`):
+
+- List and view only. Decisions are header actions of the view page, which holds the `lockVersion` it was mounted with; a late date is a list header action and takes no lock version.
+- Never-submitted drafts are listed only for developers.
+- A sender keeps their own cancelled, once-submitted report in "my reports", read-only; nobody else can focus it.

@@ -41,10 +41,12 @@ class Main extends Component
     public function forms(): Collection
     {
         return Form::query()
+            ->select(['id', 'closes_at'])
+            ->withLiveTitle()
             ->availableTo(Auth::user())
             ->orderByDesc('id')
             ->limit($this->perPage + 1)
-            ->get(['id', 'title', 'closes_at']);
+            ->get();
     }
 
     #[Computed]
@@ -52,17 +54,29 @@ class Main extends Component
     {
         return FormSubmission::query()
             ->where('user_id', Auth::id())
-            ->where('status', '!=', FormSubmissionStatus::Cancelled)
-            ->with('form:id,title')
+            ->where(fn($query) => $query->where('status', '!=', FormSubmissionStatus::Cancelled)->orWhereNotNull('submitted_at'))
+            ->with('revision:id,title')
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
             ->limit($this->perPage + 1)
-            ->get(['id', 'form_id', 'status', 'report_date', 'updated_at']);
+            ->get(['id', 'form_id', 'revision_id', 'status', 'report_date', 'updated_at']);
+    }
+
+    #[Computed]
+    public function waiting(): Collection
+    {
+        return FormSubmission::query()
+            ->waitingFor(Auth::user())
+            ->with('revision:id,title', 'user:id,name')
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->limit($this->perPage + 1)
+            ->get(['id', 'form_id', 'revision_id', 'user_id', 'status', 'report_date', 'updated_at']);
     }
 
     public function switchTab(string $tab): void
     {
-        $this->tab = $tab === 'mine' ? 'mine' : 'forms';
+        $this->tab = in_array($tab, ['mine', 'waiting'], true) ? $tab : 'forms';
         $this->perPage = 10;
         $this->listing = true;
     }
@@ -90,12 +104,19 @@ class Main extends Component
             ->with('revision:id,settings')
             ->find($id, ['id', 'form_id', 'revision_id', 'user_id', 'status', 'awaiting', 'submitted_at']);
 
-        if (!$row || $row->status === FormSubmissionStatus::Cancelled || !FormAccessPolicy::canView($row, Auth::user())) return false;
+        if (!$row || !FormAccessPolicy::canView($row, Auth::user())) return false;
 
-        $draft = $row->status === FormSubmissionStatus::Draft && $row->user_id === Auth::id();
-        $this->formId = $draft ? (int) $row->form_id : null;
+        $own = $row->user_id === Auth::id();
+
+        if ($row->status === FormSubmissionStatus::Cancelled && (!$own || !$row->submitted_at)) return false;
+
+        $draft = $own && $row->status === FormSubmissionStatus::Draft;
+        $fix = $own && FormAccessPolicy::canResubmit($row, Auth::user());
+        $this->formId = $draft || $fix ? (int) $row->form_id : null;
         $this->submissionId = $draft ? null : $row->id;
         $this->listing = false;
+
+        if ($this->tab === 'forms' && !$draft) $this->tab = $own ? 'mine' : 'waiting';
 
         return true;
     }
@@ -111,7 +132,7 @@ class Main extends Component
     #[On('forms-changed')]
     public function refreshLists(): void
     {
-        unset($this->forms, $this->submissions);
+        unset($this->forms, $this->submissions, $this->waiting);
     }
 
     #[On('form-closed')]

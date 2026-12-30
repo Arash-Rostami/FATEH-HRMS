@@ -19,6 +19,7 @@ const BASE_ITEMS = [
     {id: 'tasks-controller', href: '/tasks', icon: 'dashboard', title: 'برد وظایف', sub: 'فردی/تیمی', module: 'taskboard', group: 'فضای کاری'},
     {id: 'projects-controller', href: '/projects', icon: 'workspaces', title: 'پروژه‌ها', sub: 'فضای کاری تیمی', module: 'project', group: 'فضای کاری'},
     {id: 'tasksheet-controller', href: '/tasksheet', icon: 'assignment_turned_in', title: 'تسک‌شیت', sub: 'گزارش عملکرد شخصی', module: 'tasksheet', group: 'فضای کاری'},
+    {id: 'forms-controller', href: '/forms', icon: 'fact_check', title: 'فرم‌ها', sub: 'ثبت و تأیید گزارش', module: 'forms', group: 'فضای کاری'},
     {id: 'ai-report-controller', href: '/ai-report', icon: 'article', title: 'گزارش ساز هوشمند', sub: 'تولید گزارش با هوش مصنوعی', module: 'ai-report', group: 'فضای کاری', ai: true},
     {id: 'ai-assistant', href: '-', icon: 'auto_awesome', title: 'دستیار هوش مصنوعی', sub: 'گفتگو با هوش مصنوعی', module: 'ai-assistant', action: 'ai-assistant', group: 'فضای کاری', ai: true, requires: 'aiAssistant'},
     {id: 'correspondence-controller', href: '/correspondence', icon: 'mail', title: 'مکاتبات', sub: 'نامه‌های اداری', module: 'correspondence', group: 'خدمات', aiView: 'correspondence:ai'},

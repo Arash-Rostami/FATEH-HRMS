@@ -13,5 +13,5 @@ return [
     'ai' => [
         'assistant' => ['url' => null],
     ],
-    'modules' => ['feed:lottery' => false, 'forms' => false],
+    'modules' => ['feed:lottery' => false],
 ];

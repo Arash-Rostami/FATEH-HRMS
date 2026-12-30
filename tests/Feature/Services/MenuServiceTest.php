@@ -274,14 +274,28 @@ class MenuServiceTest extends TestCase
         $this->assertNull(BadgeLegendCatalog::get('correspondence-controller:nudge'));
     }
 
+    public function test_badge_legend_catalog_carries_the_forms_rows_only_with_the_module(): void
+    {
+        config(['app.off' => []]);
+        $this->assertSame('forms', BadgeLegendCatalog::get('forms-controller')['subgroup']);
+        $this->assertSame('forms', BadgeLegendCatalog::get('forms-controller:nudge')['subgroup']);
+        $this->assertArrayHasKey('forms', BadgeLegendCatalog::subgroups()['compliance']);
+
+        config(['app.off' => ['forms']]);
+        $this->assertNull(BadgeLegendCatalog::get('forms-controller'));
+        $this->assertNull(BadgeLegendCatalog::get('forms-controller:nudge'));
+        $this->assertArrayNotHasKey('forms', BadgeLegendCatalog::subgroups()['compliance']);
+    }
+
     public function test_badge_legend_catalog_grouped_folds_all_entries_into_five_groups(): void
     {
+        config(['app.off' => array_values(array_diff(config('app.off'), ['forms']))]);
         $grouped = BadgeLegendCatalog::grouped();
 
         $this->assertCount(5, $grouped);
         $this->assertSame(['notifications', 'content', 'opportunities', 'tasks', 'compliance'], array_column($grouped, 'id'));
         $total = array_sum(array_map(fn($g) => count($g['items']), $grouped));
-        $this->assertSame(35, $total);
+        $this->assertSame(37, $total);
         $expectedLabels = array_map(fn($g) => BadgeLegendCatalog::groups()[$g['id']]['label'], $grouped);
         $this->assertSame($expectedLabels, array_column($grouped, 'label'));
         foreach ($grouped as $g) {
@@ -295,6 +309,7 @@ class MenuServiceTest extends TestCase
 
     public function test_badge_legend_catalog_grouped_partitions_configured_groups_into_subgroups(): void
     {
+        config(['app.off' => array_values(array_diff(config('app.off'), ['forms']))]);
         $grouped = BadgeLegendCatalog::grouped();
         $defs = BadgeLegendCatalog::subgroups();
 
@@ -302,7 +317,7 @@ class MenuServiceTest extends TestCase
         $this->assertSame(['list', 'deadline', 'approval', 'projects', 'workflow', 'tickets', 'reminders', 'reminders-badge'], array_keys($defs['tasks']));
         $this->assertSame(['direct', 'channels'], array_keys($defs['notifications']));
         $this->assertSame(['calendar', 'media', 'library'], array_keys($defs['content']));
-        $this->assertSame(['tracking', 'reports', 'tasksheet', 'ai-report', 'correspondence', 'launchpad', 'agent'], array_keys($defs['compliance']));
+        $this->assertSame(['tracking', 'reports', 'tasksheet', 'ai-report', 'correspondence', 'launchpad', 'agent', 'forms'], array_keys($defs['compliance']));
 
         foreach ($grouped as $group) {
             if (!isset($defs[$group['id']])) {

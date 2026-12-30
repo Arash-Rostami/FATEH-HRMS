@@ -9,6 +9,7 @@ use App\Services\Menu\Notifications\ContactNudge;
 use App\Services\Menu\Notifications\CorrespondenceNudge;
 use App\Services\Menu\Notifications\DmsNudge;
 use App\Services\Menu\Notifications\FeedNudge;
+use App\Services\Menu\Notifications\FormNudge;
 use App\Services\Menu\Notifications\PhotoNudge;
 use App\Services\Menu\Notifications\PostNudge;
 use App\Services\Menu\Notifications\ProjectNudge;
@@ -47,5 +48,6 @@ class NudgeServiceProvider extends ServiceProvider
         NudgeService::register(new ReminderOverdueNudge());
         NudgeService::register(new CorrespondenceNudge());
         NudgeService::register(new AiReportNudge());
+        NudgeService::register(new FormNudge());
     }
 }

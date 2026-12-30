@@ -2,15 +2,13 @@
 
 namespace App\Livewire\Dashboard\Form\Actions;
 
-use App\Enums\FormSubmissionStatus;
 use App\Models\FormSubmission;
 use App\Models\User;
 use App\Services\Form\AnswerEngine;
 use App\Support\FileNamer;
-use App\Support\FormAccessPolicy;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -24,22 +22,31 @@ class StoreFormFileAction
 
     public const MAX_TOTAL_KB = 25600;
 
-    public function execute(FormSubmission $draft, string $fieldKey, ?string $rowId, UploadedFile $file, User $user): array
+    public function execute(FormSubmission $draft, string $fieldKey, ?string $rowId, UploadedFile $file, User $user, ?int $revisionId = null): array
     {
-        $path = null;
+        $error = $this->fileError($file);
+        $meta = [
+            'id' => Str::random(13),
+            'name' => mb_substr(trim((string) preg_replace('#[/\\\\\x00-\x1f\x7f]+#', '-', mb_scrub($file->getClientOriginalName()))), 0, 200),
+            'mime' => $file->getMimeType(),
+            'size' => $file->getSize(),
+        ];
+        $path = $error === null
+            ? ($file->storeAs(FillRules::directory($draft->getKey()), FileNamer::stored('forms', $file), 'local') ?: null)
+            : null;
 
         try {
-            [$current, $meta] = DB::transaction(function () use ($draft, $fieldKey, $rowId, $file, $user, &$path) {
-                $current = FillRules::lockDraft($draft, $user);
-                $root = FillRules::root($current->form_id);
+            [$current, $meta] = DB::transaction(function () use ($draft, $fieldKey, $rowId, $user, $revisionId, $meta, $path, $error) {
+                [$current, $root] = FillRules::lockEditable($draft, $user, $revisionId);
 
-                if (!FormAccessPolicy::canFill($root, $user)) throw FillRules::fail('not_allowed');
-
+                $root->load('live:id,definition,settings');
                 $rowsKey = $this->rowsKey($root->live->definition['fields'], $fieldKey, $rowId);
                 $slot = $rowId === null ? $fieldKey : "{$rowsKey}.{$rowId}.{$fieldKey}";
                 $answers = $current->answers ?? [];
 
-                $this->validate($file, $slot, FillRules::files($answers));
+                if ($path === null) throw ValidationException::withMessages([$slot => $error ?? __('resources/form/strings.errors.file_invalid')]);
+
+                $this->assertQuota($meta['size'], $slot, FillRules::files($answers));
 
                 $rows = $rowId === null ? [] : $answers[$rowsKey] ?? [];
                 $at = array_search($rowId, array_column($rows, '_id'), true);
@@ -49,15 +56,6 @@ class StoreFormFileAction
                     $at = count($rows);
                 }
 
-                $meta = [
-                    'id' => Str::random(13),
-                    'name' => mb_substr(trim((string) preg_replace('#[/\\\\\x00-\x1f\x7f]+#', '-', mb_scrub($file->getClientOriginalName()))), 0, 200),
-                    'mime' => $file->getMimeType(),
-                    'size' => $file->getSize(),
-                ];
-
-                $path = $file->storeAs(FillRules::directory($current->id), FileNamer::stored('forms', $file), 'local') ?: null;
-                if ($path === null) throw FillRules::fail('file_invalid', $slot);
                 $meta['path'] = $path;
 
                 if ($rowId === null) {
@@ -68,12 +66,12 @@ class StoreFormFileAction
                     $answers[$rowsKey] = $rows;
                 }
 
-                $current->transition(FormSubmissionStatus::Draft, ['answers' => $answers], $user, $draft->lock_version);
+                $current->transition($current->status, ['answers' => $answers], $user, $draft->lock_version);
 
                 return [$current, $meta];
             });
         } catch (Throwable $e) {
-            if ($path !== null) Storage::disk('local')->delete($path);
+            if ($path !== null) FillRules::erase($draft->getKey(), $path, fn(Filesystem $disk) => $disk->delete($path));
 
             throw $e;
         }
@@ -97,7 +95,7 @@ class StoreFormFileAction
         throw FillRules::fail('not_allowed');
     }
 
-    private function validate(UploadedFile $file, string $slot, array $files): void
+    private function fileError(UploadedFile $file): ?string
     {
         $validator = Validator::make(
             ['file' => $file],
@@ -105,10 +103,13 @@ class StoreFormFileAction
             ['file.*' => __('resources/form/strings.errors.file_invalid')],
         );
 
-        if ($validator->fails()) throw ValidationException::withMessages([$slot => $validator->errors()->first('file')]);
+        return $validator->fails() ? $validator->errors()->first('file') : null;
+    }
 
+    private function assertQuota(int $size, string $slot, array $files): void
+    {
         $inSlot = count(array_filter($files, fn(array $stored) => $stored[0] === $slot));
-        $total = $file->getSize() + array_sum(array_map(fn(array $stored) => $stored[1]['size'], $files));
+        $total = $size + array_sum(array_map(fn(array $stored) => $stored[1]['size'], $files));
 
         if ($inSlot >= self::MAX_PER_FIELD || $total > self::MAX_TOTAL_KB * 1024) throw FillRules::fail('file_limit', $slot);
     }

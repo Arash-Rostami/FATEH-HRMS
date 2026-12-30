@@ -59,6 +59,7 @@ App\Services\Menu\
 │   ├── SpecialDays.php             key=special-days          isActive = !StateService::viewedToday('calendar') && OrgFacts::hasSpecialDays() (roster-based, 2026-12-21)
 │   ├── TasksTodo.php               key=tasks-controller      isActive = auth()->user() !== null && Task::getTodoCount($user->id) > 0   (per-user)
 │   ├── EnergyTestBadge.php         key=energy-controller     isActive = $user !== null && EnergyTest::canSubmit($user->id)
+│   ├── FormBadge.php               key=forms-controller      isActive = FormSubmission::waitingFor($u)->exists()   (a submitted report awaiting my seat and not my own, or my returned report while the form is still addressed to me; module off or not staff → nothing)
 │   ├── ThsBadge.php                key=ths-controller        isActive = auth()->user() !== null && Ticket::hasUnclosedActionFor($user->id)
 │   ├── DmsBadge.php                key=dms-controller        isActive = auth()->user() !== null && DMS::hasPendingFor($user->id)
 │   ├── TasksImminent.php           key=tasks-deadline        isActive = one of the user's non-done/pending tasks has deadline ≤3 days out or overdue (Task::urgency_state kind ∈ {overdue,due}); no dot surface, bell-only
@@ -71,6 +72,7 @@ App\Services\Menu\
 │   ├── SuggestionNudge.php         key=suggestion-controller:nudge triggers=Suggestion created/updated/deleted + Review created/updated
 │   ├── PostNudge.php               key=posts-controller:nudge      triggers=Post created/updated/deleted show=$post->active  for=audienceUsers()  badgeSuppressesCreate=false (fixed 2026-09-05 — see opt-out list below)
 │   ├── FeedNudge.php                key=feeds:nudge                 triggers=Feed created/updated/deleted show=$feed->active  for=audienceUsers()
+│   ├── FormNudge.php                key=forms-controller:nudge (`FormSubmission::NUDGE_KEY`)  triggers=FormSubmission updated (status or awaiting changed)  for=submitted → awaiting minus the sender; draft → nobody; else the sender; the last history actor is excluded  title escaped into the body with e()  url=route('forms',['open'=>id]), null when cancelled  badgeSuppressesCreate=false. A status change (not out of draft) also deletes the participants' rows of this key for the report, read and unread (`HasFormSubmissionHooks`), so the next stage rings again
 │   ├── PhotoNudge.php              key=gallery-controller:nudge   triggers=Photo created/updated/deleted show=$photo->active  for=audienceUsers() (department_id + departments; empty→all active; 'MA' no longer added)
 │   ├── ReportNudge.php             key=reports-controller:nudge   triggers=Report created/updated/deleted show=$report->active  for=audienceUsers()
 │   ├── TaskNudge.php               MASTER class, `__construct(string $kind)`, registered 3x in NudgeServiceProvider: kind `activity` key=tasks-controller:nudge | `overdue` key=tasks-controller:overdue-nudge | `approval` key=tasks-controller:approval-nudge (all three keys UNCHANGED from the old per-class files)  `for()` builds a per-user `plan` [userId => [title, body]]; `show()` = user is in the plan; triggers: activity = Task created/updated/deleted/restored/forceDeleted + Reply created (repliable_type-guarded), overdue/approval = Task updated/deleted/restored/forceDeleted  badgeSuppressesCreate=false for all kinds
@@ -122,7 +124,7 @@ interface MenuBadge {
 ```
 
 An indicator is a **stateless, read-only** object: `isActive()` reads the DB (or `auth()->user()`)
-fresh and returns a bool. It owns no row and writes nothing. **All 17 indicators implement it**,
+fresh and returns a bool. It owns no row and writes nothing. **Every indicator implements it**,
 all structurally identical (no per-user method, no sub-interface).
 
 | Indicator | `getKey()` | `isActive()` |
@@ -140,6 +142,7 @@ all structurally identical (no per-user method, no sub-interface).
 | `TasksTodo` | `tasks-controller` | `auth()->user() !== null && Task::getTodoCount($user->id) > 0` |
 | `EnergyTestBadge` | `energy-controller` | `$user !== null && EnergyTest::canSubmit($user->id)` |
 | `AgentBadge` | `profile-controller` | `$user !== null && $user->expiringMcpTokenCount() > 0` (a live MCP token with 6 days or fewer left; see the per-indicator section) |
+| `FormBadge` | `forms-controller` | `auth()->user() !== null && FormSubmission::query()->waitingFor($user)->exists()`; `rev()` = «count\|max(updated_at)» of the same set |
 | `ThsBadge` | `ths-controller` | `auth()->user() !== null && Ticket::hasUnclosedActionFor($user->id)` |
 | `DmsBadge` | `dms-controller` | `auth()->user() !== null && DMS::hasPendingFor($user->id)` |
 | `TasksImminent` | `tasks-deadline` | `auth()->user() !== null` and one of the user's non-done/pending tasks (`forUser`) has a deadline that is overdue or ≤3 days out (`Task::urgency_state['kind']` ∈ `{overdue, due}`) |
@@ -394,7 +397,7 @@ dot cannot stick over a fresh server state). Rows without an entry flip on the b
 - **Menu modal** — dot per item via `item.hasNotification` (the navbar's current `menuState`/`menuRevs`, not a snapshot baked into the saved menu body); item ids come from the static
   `resources/js/components/alpine/data/menu.js` array (`*-controller` style). `ads-controller`,
   `suggestion-controller`, `tasks-controller`, `ths-controller`, `dms-controller`, `contacts-controller`,
-  `energy-controller` have matching item ids (`menu.js` lines for `contacts-controller`/`energy-controller`
+  `energy-controller`, `forms-controller` have matching item ids (`menu.js` lines for `contacts-controller`/`energy-controller`
   verified 2026-08-13 — a prior revision of this doc incorrectly listed both as menu-invisible), so they
   render there. `shared-events`, `posts-controller`, `feeds`, `special-days` have **no** item id in
   `menu.js` → menu-invisible by design; their surface is the sidebar tab (or no surface).
@@ -477,7 +480,7 @@ title/body: set `refresh() => true` and an edit re-fires reconcile to rewrite `u
 All 18 nudges implement `url()`: `AdNudge`→`route('ads', …)`,
 `SharedEventsNudge`→`route('dashboard', ['tab'=>'calendar', …])`, `SuggestionNudge`→`route('suggestion', …)`,
 `PostNudge`→`route('dashboard', ['tab'=>'post', …])`, `FeedNudge`→`route('dashboard', ['tab'=>'feed', …])`,
-`PhotoNudge`→`route('dashboard', ['tab'=>'gallery', …])`, `ReportNudge`→`route('dashboard', ['tab'=>'reports', …])`,
+`PhotoNudge`→`route('dashboard', ['tab'=>'gallery', …])`, `FormNudge`→`route('forms', …)` (null when cancelled), `ReportNudge`→`route('dashboard', ['tab'=>'reports', …])`,
 `TaskNudge` (all kinds)→`route('tasks', …)`,
 `ProjectNudge`→`route('projects', …)`, `ProjectNudge('step')`→`route('projects', ['tab'=>'workflow', …])`,
 `ThsNudge`/`ThsReplyNudge`→`route('ths', …)` (the reply nudge opens the reply's ticket), `DmsNudge`→`route('dms', …)`,
@@ -549,6 +552,8 @@ Design choices:
 - **`exists()` counts any `read_at` state** — a dismissed (read) nudge for a still-qualifying record
   is left untouched and **never recreated** — the no-resurface guarantee, the push counterpart of
   `BadgeSyncService::syncBatch()`'s `existingByKey`.
+- **`stage($subject): ?int` (optional hook, `FormNudge` only)** — stored in `data->stage`; a row of another stage is
+  deleted and created again even if it was read. Nudges without the method are unchanged.
 - **`refresh` flag (opt-in)** — when `refresh => true`, reconcile rewrites `data` (title/body/url) on
   an existing **unread** row instead of `continue`-ing. All nudges with a live mutable label
   (`{event.title}`, `{ad.position}`, `{suggestion->title}`, etc.) set `refresh = true`. A **read**
@@ -578,7 +583,7 @@ Design choices:
   the new subject existed) gives "excluding the current item" semantics for free. `register()`
   captures the flag via `method_exists($nudge, 'badgeSuppressesCreate')` (default `true`). A nudge
   opts OUT by implementing `badgeSuppressesCreate(): bool { return false; }` — required only where
-  the badge condition is **not** a superset of the nudge condition. `PhotoNudge` also opts out (Gallery has no badge row, so the check was a wasted query). Other opt-outs include `AiReportNudge`, `CorrespondenceNudge`, `ReminderOverdueNudge`, and `SharedEventsNudge`
+  the badge condition is **not** a superset of the nudge condition. `PhotoNudge` also opts out (Gallery has no badge row, so the check was a wasted query). Other opt-outs include `FormNudge`, `AiReportNudge`, `CorrespondenceNudge`, `ReminderOverdueNudge`, and `SharedEventsNudge`
   (badge = imminent ≤24h, nudge = any future event), `ContactNudge` (badge = any unread, nudge =
   per-chat; a new chat must still alert even when another chat already lit the badge), `DmsNudge` /
   `ThsNudge`/`ThsReplyNudge` (a `Read`/`Reply` on an already-badge-lit doc/ticket must still CREATE a nudge for the
@@ -634,6 +639,7 @@ declare several triggers sharing the same key.
 | `Ticket` | created, updated, deleted | self | `ThsNudge::show()`: closed+rated -> false; own reply and not an action recipient -> false | `Ticket::currentActionRecipients()` (multi-head: ALL heads of the target department while open, assignee while in-progress, requester while awaiting rating) + `otherReplyParticipants` (none once closed) |
 | `Reply` (Ticket) | created, deleted | the `$reply` itself (repliable_type-guarded; `ThsReplyNudge`, key `ths-controller:reply-nudge`, item_id = reply id, so a dismissed row never silences later replies and reply ids never meet ticket ids) | `ThsReplyNudge::show()`: closed+rated -> false; own reply and not an action recipient -> false | action recipients + requester/assignee minus the reply author (none once closed) |
 | `Ticket` (reply rows) | updated | none (prune only, no reconcile) | n/a | `ThsReplyNudge` deletes the ticket's reply rows for users who left the recipient set; all of them when closed+rated or withdrawn |
+| `FormSubmission` (`FormNudge`) | updated (status or awaiting changed) | self | `true` | submitted: `awaiting` minus the sender; draft: none; else the sender; always minus the last history actor; `visibleOnBoard()` |
 | `DMS` | created, updated, deleted | self | `true` | `DMS::pendingRecipients()` |
 | `Read` | created, updated, deleted | `$read->dms` | `true` | `DMS::pendingRecipients()` |
 | `Channel` | deleted, forceDeleted | self | `true` | invited∪unread (cleanup) |
@@ -785,7 +791,7 @@ set, seen state does not matter (no `seen_by`/played filter: opening an item lea
 unchanged, a newly shared item moves it). `UnseenMedia` additionally applies the date window through the
 shared `Media::scopeWithinNewWindow` (the same scope `newFor` uses), so a backdated upload (old `report_date`,
 or old `created_at` without one) never moves the marker; «count|max(updated_at)» (raw DB string, so a
-same-count replacement still changes it) — `PendingSuggestions`, `ThsBadge`; `CorrespondenceBadge` builds ONE
+same-count replacement still changes it) — `PendingSuggestions`, `ThsBadge`, `FormBadge`; `CorrespondenceBadge` builds ONE
 eligible set in `isActive()` (my awaiting `shared` letters + the parallel/unseen `find()` hits + `incoming()`
 hits, de-duplicated by id, kept on the instance) and `rev()` is «count|max(updated_at timestamp)» over that
 set, so a new eligible letter moves it and an unrelated letter does not (`rev()` before `isActive()` is
@@ -834,6 +840,12 @@ public static function bootHasMenuState(): void
 - `Reminder` names only its owner in `stateParticipants()`; `Reminder::complete()` writes through the
   query builder (no event), so it calls `StateService::refreshUsersOrFlush()` after commit itself. The
   Home stamp therefore carries no company-wide `Reminder` version.
+- **`FormSubmission` does not use `HasMenuState` (kept on purpose):** the trait fires on every `updated`, so each draft
+  save or file upload would refresh menus. The hand-written `refreshMenuOnUpdated` hook (`HasFormSubmissionHooks`) acts
+  only when `status` or `awaiting` changed and names `stateParticipants()` (sender, old and new seats). The same hook
+  deletes the participants' `forms-controller:nudge` rows for the report on a status change out of anything but draft,
+  and bumps the notification version after commit when rows were removed. `PublishFormAction` refreshes the senders of
+  returned reports when the audience changes, because publishing fires no submission event.
 - **`Task` (2026-12-24):** a non-ticket task is targeted on `created` and `updated` (current and previous creator and
   assignee, collaborators, current and previous project owner); `deleted`, `restored` and `forceDeleted` are targeted the same way.
   `TaskDetail`'s saved hook refreshes old and new collaborators itself, because `Task::created` fires before the detail

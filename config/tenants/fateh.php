@@ -69,6 +69,7 @@ return array_replace_recursive(require __DIR__ . '/_base.php', [
     'modules' => [                       // unlisted = on; list only what you want off. true = on again (a sub-tenant can re-enable)
         'notify:mail' => false,
         'notify:sms' => false,
+        'forms' => false,
         'mcp' => false,                  // no agent access: /mcp route, token creation, Profile agent tab, login chip, menu markers
         'password-reset' => false,       // no mail server: hides forgot-password link, routes, admin reset and Fortify endpoints
         'auth:sibling' => false,         // the login card's back face (sibling apps); on = list them in this tenant's top-level sibling list via tenantSiblings()

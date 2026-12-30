@@ -1,0 +1,298 @@
+<?php
+
+namespace App\Filament\Resources\FormSubmissionResource\Schemas;
+
+use App\Enums\FormSubmissionStatus;
+use App\Livewire\Dashboard\Form\Actions\AllowLateDateAction;
+use App\Livewire\Dashboard\Form\Actions\ApproveSubmissionAction;
+use App\Livewire\Dashboard\Form\Actions\CancelSubmissionAction;
+use App\Livewire\Dashboard\Form\Actions\ReturnSubmissionAction;
+use App\Livewire\Dashboard\Form\Presentation\FormPresenter;
+use App\Models\Department;
+use App\Models\Form;
+use App\Models\FormSubmission;
+use App\Models\User;
+use App\Support\FormAccessPolicy;
+use App\Traits\Filament\FilamentFilters;
+use Closure;
+use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
+
+class FormSubmissionTablePresenter
+{
+    use FilamentFilters;
+
+    public static function id(): TextColumn
+    {
+        return TextColumn::make('id')
+            ->label(__('resources/form_submission/strings.fields.reference'))
+            ->formatStateUsing(fn($state) => convertToPersian($state))
+            ->searchable()
+            ->sortable()
+            ->toggleable();
+    }
+
+    public static function title(): TextColumn
+    {
+        return TextColumn::make('revision.title')
+            ->label(__('resources/form_submission/strings.fields.form'))
+            ->limit(60)
+            ->searchable()
+            ->toggleable();
+    }
+
+    public static function reporter(): TextColumn
+    {
+        return TextColumn::make('user.name')
+            ->label(__('resources/form_submission/strings.fields.reporter'))
+            ->placeholder('-')
+            ->searchable()
+            ->sortable()
+            ->toggleable();
+    }
+
+    public static function department(): TextColumn
+    {
+        return TextColumn::make('department_id')
+            ->label(__('resources/form_submission/strings.fields.department'))
+            ->formatStateUsing(fn(string $state): string => Department::getCachedOptions()[$state] ?? $state)
+            ->placeholder('-')
+            ->toggleable(isToggledHiddenByDefault: true);
+    }
+
+    public static function status(): TextColumn
+    {
+        return TextColumn::make('status')
+            ->label(__('resources/form_submission/strings.fields.status'))
+            ->badge()
+            ->sortable()
+            ->toggleable();
+    }
+
+    public static function waiting(): TextColumn
+    {
+        return TextColumn::make('waiting')
+            ->label(__('resources/form_submission/strings.fields.waiting'))
+            ->state(fn(FormSubmission $record): array => self::names($record->awaiting ?? []))
+            ->listWithLineBreaks()
+            ->limitList(2)
+            ->placeholder('-')
+            ->toggleable();
+    }
+
+    public static function reportDate(): TextColumn
+    {
+        return TextColumn::make('report_date')
+            ->label(__('resources/form_submission/strings.fields.report_date'))
+            ->formatStateUsing(fn(FormSubmission $record): string => toJalali($record->report_date, 'Y/m/d'))
+            ->placeholder('-')
+            ->sortable()
+            ->toggleable();
+    }
+
+    public static function submittedAt(): TextColumn
+    {
+        return TextColumn::make('submitted_at')
+            ->label(__('resources/form_submission/strings.fields.submitted_at'))
+            ->formatStateUsing(fn(FormSubmission $record): string => $record->adminDateLabel('submitted_at', '-'))
+            ->placeholder('-')
+            ->sortable()
+            ->color('gray')
+            ->toggleable();
+    }
+
+    public static function statusFilter(): SelectFilter
+    {
+        return SelectFilter::make('status')
+            ->label(__('resources/form_submission/strings.fields.status'))
+            ->options(FormSubmissionStatus::class);
+    }
+
+    public static function formFilter(): SelectFilter
+    {
+        return SelectFilter::make('form_id')
+            ->label(__('resources/form_submission/strings.fields.form'))
+            ->searchable()
+            ->options(fn(): array => self::forms());
+    }
+
+    public static function vacantSeatFilter(): Filter
+    {
+        return Filter::make('vacant_seat')
+            ->label(__('resources/form_submission/strings.filters.vacant_seat'))
+            ->toggle()
+            ->query(fn(Builder $query) => $query->withVacantSeat());
+    }
+
+    public static function reportDateFilter(): Filter
+    {
+        return self::jalaliDateRangeFilter(
+            'report_date', 'report_date',
+            __('resources/form_submission/strings.fields.report_date'),
+            __('resources/general/strings.filters.date_from'),
+            __('resources/general/strings.filters.date_until'),
+        );
+    }
+
+    public static function names(array $ids): array
+    {
+        $names = $ids ? User::getCachedAllOptions() : [];
+
+        return array_values(array_map(fn(int $id) => $names[$id] ?? FormPresenter::DEPARTED, $ids));
+    }
+
+    public static function fillVacantAction(): Action
+    {
+        return self::decision(
+            'fillVacant',
+            fn(FormSubmission $record): bool => FormAccessPolicy::canManageResponses()
+                && FormAccessPolicy::vacantSeats($record) !== []
+                && FormAccessPolicy::canDecide($record),
+            fn(FormSubmission $record, int $lockVersion) => app(ApproveSubmissionAction::class)->execute($record, $lockVersion, Auth::user()),
+        )
+            ->icon('heroicon-o-user-plus')
+            ->color('success')
+            ->modalDescription(fn(FormSubmission $record): string => implode(' ', array_filter([
+                __('resources/form_submission/strings.descriptions.fillVacant', [
+                    'names' => implode('، ', self::names(FormAccessPolicy::vacantSeats($record))),
+                ]),
+                in_array(Auth::id(), $record->awaiting ?? [], true) ? __('resources/form_submission/strings.descriptions.ownSeat') : null,
+            ])));
+    }
+
+    public static function returnAction(): Action
+    {
+        return self::decision(
+            'sendBack',
+            fn(FormSubmission $record): bool => FormAccessPolicy::canReturn($record),
+            fn(FormSubmission $record, int $lockVersion, array $data) => app(ReturnSubmissionAction::class)->execute($record, $data['reason'], $lockVersion, Auth::user()),
+        )
+            ->icon('heroicon-o-arrow-uturn-right')
+            ->color('warning')
+            ->schema([self::reason()]);
+    }
+
+    public static function reopenAction(): Action
+    {
+        return self::decision(
+            'reopen',
+            fn(FormSubmission $record): bool => FormAccessPolicy::canReopen($record),
+            fn(FormSubmission $record, int $lockVersion, array $data) => app(ReturnSubmissionAction::class)->execute($record, $data['reason'], $lockVersion, Auth::user()),
+        )
+            ->icon('heroicon-o-lock-open')
+            ->color('warning')
+            ->schema([self::reason()]);
+    }
+
+    public static function cancelAction(): Action
+    {
+        return self::decision(
+            'cancelReport',
+            fn(FormSubmission $record): bool => FormAccessPolicy::canCancel($record),
+            fn(FormSubmission $record, int $lockVersion, array $data) => app(CancelSubmissionAction::class)->execute($record, $data['reason'], $lockVersion, Auth::user()),
+        )
+            ->icon('heroicon-o-no-symbol')
+            ->color('danger')
+            ->schema([self::reason()]);
+    }
+
+    public static function allowLateDateAction(): Action
+    {
+        return Action::make('allowLateDate')
+            ->label(__('resources/form_submission/strings.actions.allowLateDate'))
+            ->icon('heroicon-o-calendar-days')
+            ->color('gray')
+            ->modalDescription(__('resources/form_submission/strings.descriptions.allowLateDate'))
+            ->visible(fn(): bool => FormAccessPolicy::canManageResponses())
+            ->schema([
+                Select::make('form_id')
+                    ->label(__('resources/form_submission/strings.fields.form'))
+                    ->options(fn(): array => self::forms())
+                    ->searchable()
+                    ->required(),
+                Select::make('person_id')
+                    ->label(__('resources/form_submission/strings.fields.person'))
+                    ->options(fn(): array => Arr::except(User::getCachedActiveOptions()->all(), [Auth::id()]))
+                    ->searchable()
+                    ->required(),
+                DatePicker::make('date')
+                    ->label(__('resources/form_submission/strings.fields.report_date'))
+                    ->when(Auth::user()?->getPreference('persian_dates', true) ?? true, fn(DatePicker $picker) => $picker->jalali(), fn(DatePicker $picker) => $picker->native(false))
+                    ->required(),
+            ])
+            ->action(function (array $data): void {
+                self::attempt(function () use ($data): string {
+                    app(AllowLateDateAction::class)->execute(Form::findOrFail($data['form_id']), (int) $data['person_id'], $data['date'], Auth::user());
+
+                    return __('resources/form_submission/strings.notifications.late_date');
+                });
+            });
+    }
+
+    private static function decision(string $name, Closure $allowed, Closure $write): Action
+    {
+        return Action::make($name)
+            ->label(__("resources/form_submission/strings.actions.{$name}"))
+            ->requiresConfirmation()
+            ->modalDescription(__("resources/form_submission/strings.descriptions.{$name}"))
+            ->visible($allowed)
+            ->action(function (FormSubmission $record, array $data, $livewire) use ($write): void {
+                self::attempt(function () use ($record, $data, $livewire, $write): string {
+                    $decided = $write($record, $livewire->lockVersion, $data);
+                    $livewire->lockVersion = $decided->lock_version;
+                    $record->refresh();
+
+                    return FormPresenter::decisionMessage($decided->status)[0];
+                });
+            });
+    }
+
+    private static function reason(): Textarea
+    {
+        return Textarea::make('reason')
+            ->label(__('resources/form_submission/strings.fields.reason'))
+            ->required()
+            ->maxLength(1000);
+    }
+
+    private static function forms(): array
+    {
+        return once(fn(): array => Form::query()
+            ->select('id')
+            ->withLiveTitle()
+            ->whereNull('root_id')
+            ->whereNotNull('live_id')
+            ->where('is_template', false)
+            ->orderByDesc('id')
+            ->get()
+            ->pluck('title', 'id')
+            ->all());
+    }
+
+    private static function attempt(Closure $operation): void
+    {
+        try {
+            $message = $operation();
+        } catch (ValidationException $e) {
+            Notification::make()
+                ->title(collect($e->errors())->flatten()->first())
+                ->danger()
+                ->persistent()
+                ->send();
+
+            return;
+        }
+
+        Notification::make()->title($message)->success()->send();
+    }
+}

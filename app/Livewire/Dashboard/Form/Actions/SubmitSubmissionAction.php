@@ -3,10 +3,10 @@
 namespace App\Livewire\Dashboard\Form\Actions;
 
 use App\Enums\FormSubmissionStatus;
+use App\Models\Form;
 use App\Models\FormSubmission;
 use App\Models\User;
 use App\Services\Form\AnswerEngine;
-use App\Support\FormAccessPolicy;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -21,13 +21,9 @@ class SubmitSubmissionAction
     {
         try {
             [$sent, $before] = DB::transaction(function () use ($draft, $answers, $lockVersion, $revisionId, $user) {
-                $current = FillRules::lockDraft($draft, $user);
-                $root = FillRules::root($current->form_id);
+                [$current, $root] = FillRules::lockEditable($draft, $user, $revisionId, true);
 
-                if (!FormAccessPolicy::canFill($root, $user)) throw FillRules::fail('not_allowed');
-                if ((int) $root->live_id !== $revisionId) throw FillRules::fail('revision_moved');
-
-                $definition = $root->live->definition;
+                $definition = $root->load('live:id,definition,settings')->live->definition;
                 $settings = $root->live->settings ?? [];
                 $before = $current->answers ?? [];
                 $this->engine->assertRowLimit($definition, $answers);
@@ -35,7 +31,7 @@ class SubmitSubmissionAction
 
                 if ($errors = $this->engine->errors($definition, $clean)) throw ValidationException::withMessages($errors);
 
-                $date = $this->reportDate($settings, $clean);
+                $date = $this->reportDate($current, $root, $settings, $clean);
                 $approvers = $settings['approver_ids'] ?? [];
                 $unique = $settings['unique_by'] ?? [];
                 $series = $settings['series_by'] ?? [];
@@ -48,7 +44,7 @@ class SubmitSubmissionAction
                     'report_date' => $date,
                     'awaiting' => $approvers,
                     'answers' => $clean,
-                    'submitted_at' => now(),
+                    'submitted_at' => $current->submitted_at ?? now(),
                     'decided_at' => $approvers ? null : now(),
                 ], $user, $lockVersion);
 
@@ -63,13 +59,17 @@ class SubmitSubmissionAction
         return $sent;
     }
 
-    private function reportDate(array $settings, array $answers): string
+    private function reportDate(FormSubmission $current, Form $root, array $settings, array $answers): string
     {
         $field = $settings['date_field'] ?? null;
-        $date = $field ? $answers[$field] : today()->toDateString();
+        $date = $field ? $answers[$field] : ($current->report_date ?? today())->toDateString();
         $late = $settings['late_days'] ?? null;
 
-        if ($field && $late !== null && $date < today()->subDays($late)->toDateString()) throw FillRules::fail('late', $field);
+        if ($current->status === FormSubmissionStatus::Draft && $field && $late !== null
+            && $date < today()->subDays($late)->toDateString()
+            && !$root->allowsLateDate($current->user_id, $date)) {
+            throw FillRules::fail('late', $field);
+        }
 
         return $date;
     }

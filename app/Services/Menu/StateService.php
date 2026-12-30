@@ -5,6 +5,7 @@ namespace App\Services\Menu;
 use App\Services\Menu\Indicators\ActiveAds;
 use App\Services\Menu\Indicators\AgentBadge;
 use App\Services\Menu\Indicators\EnergyTestBadge;
+use App\Services\Menu\Indicators\FormBadge;
 use App\Services\Menu\Indicators\PendingSuggestions;
 use App\Services\Menu\Indicators\ReminderBadge;
 use App\Services\Menu\Indicators\SharedEvents;
@@ -51,6 +52,7 @@ class StateService
         UnseenLaunchpads::class,
         UnseenMedia::class,
         AgentBadge::class,
+        FormBadge::class,
     ];
 
     public function __construct(

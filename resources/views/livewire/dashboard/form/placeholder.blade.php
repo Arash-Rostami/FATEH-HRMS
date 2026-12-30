@@ -2,7 +2,8 @@
     <div class="max-w-[88rem] mx-auto page-wrapper">
         <x-ui.title icon="fact_check" title="فرم‌ها">
             <x-slot:actions>
-                <x-ui.loaders.skeleton.bar width="w-8 md:w-24" height="h-8"/>
+                <x-ui.loaders.skeleton.bar width="w-24" height="h-8" class="max-sm:!w-8"/>
+                <x-ui.loaders.skeleton.bar width="w-8" height="h-8"/>
             </x-slot:actions>
         </x-ui.title>
 

@@ -4,10 +4,14 @@ namespace App\Livewire\Dashboard\Form\Presentation;
 
 use App\Enums\FormSubmissionStatus;
 use App\Livewire\Dashboard\Form\Actions\FillRules;
+use App\Models\User;
+use Illuminate\Support\Arr;
 use Illuminate\View\ComponentAttributeBag;
 
 class FormPresenter
 {
+    public const DEPARTED = 'کاربر غیرفعال';
+
     public static function statusColor(FormSubmissionStatus $status): string
     {
         return match ($status) {
@@ -16,6 +20,42 @@ class FormPresenter
             FormSubmissionStatus::Returned, FormSubmissionStatus::Cancelled => 'error',
             FormSubmissionStatus::Approved => 'primary',
         };
+    }
+
+    public static function history(array $history, User $viewer): array
+    {
+        $names = collect([$viewer->id => $viewer->name]);
+        $others = array_diff(array_unique(array_column($history, 'by')), [$viewer->id]);
+
+        if ($others) {
+            $names = $names->union(User::getCachedActiveOptions());
+            $missing = array_filter($others, fn(int $id) => !$names->has($id));
+
+            if ($missing) $names = $names->union(User::query()->whereKey($missing)->pluck('name', 'id'));
+        }
+
+        return array_reverse(array_map(fn(array $entry) => [
+            'action' => $entry['action'],
+            'label' => __("resources/form/strings.history.actions.{$entry['action']}"),
+            'name' => $names->get($entry['by']) ?? self::DEPARTED,
+            'date' => toJalali($entry['at'], 'j F Y، H:i'),
+            'note' => $entry['note'] ?? null,
+        ], $history));
+    }
+
+    public static function notice(FormSubmissionStatus $status, array $entries): ?array
+    {
+        if (!in_array($status, [FormSubmissionStatus::Returned, FormSubmissionStatus::Cancelled], true)) return null;
+
+        return Arr::first($entries, fn(array $entry) => $entry['action'] === $status->value);
+    }
+
+    public static function decisionMessage(FormSubmissionStatus $status): array
+    {
+        return [
+            __("resources/form/strings.decisions.{$status->value}"),
+            in_array($status, [FormSubmissionStatus::Submitted, FormSubmissionStatus::Approved], true) ? 'success' : 'warning',
+        ];
     }
 
     public static function model(string $path, bool $live): ComponentAttributeBag
@@ -31,7 +71,7 @@ class FormPresenter
     public static function people(array $people, mixed $current): array
     {
         if (filled($current) && !in_array($current, array_column($people, 'value'))) {
-            $people[] = ['value' => (int) $current, 'label' => 'کاربر غیرفعال'];
+            $people[] = ['value' => (int) $current, 'label' => self::DEPARTED];
         }
 
         return $people;

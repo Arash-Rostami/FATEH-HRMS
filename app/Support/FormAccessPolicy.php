@@ -51,6 +51,7 @@ final class FormAccessPolicy
 
         if ($submission->user_id === $user->id || $user->isDeveloper()) return true;
         if ($submission->submitted_at === null) return false;
+        if ($submission->status === FormSubmissionStatus::Cancelled) return self::canViewResponses($user);
 
         return in_array($user->id, $submission->awaiting ?? [], true)
             || self::canViewResponses($user)
@@ -62,12 +63,76 @@ final class FormAccessPolicy
         $user = self::actor($user);
         if (!$user || $submission->status !== FormSubmissionStatus::Submitted || $submission->user_id === $user->id) return false;
 
-        $awaiting = $submission->awaiting ?? [];
-        if (in_array($user->id, $awaiting, true)) return true;
-        if (!$awaiting || !self::canManageResponses($user)) return false;
+        if (in_array($user->id, $submission->awaiting ?? [], true)) return true;
 
-        return in_array($submission->user_id, $awaiting, true)
-            || User::visibleOnBoard()->whereKey($awaiting)->count() < count(array_unique($awaiting));
+        return self::canManageResponses($user) && self::vacantSeats($submission) !== [];
+    }
+
+    public static function vacantSeats(FormSubmission $submission): array
+    {
+        $awaiting = $submission->awaiting ?? [];
+        if (!$awaiting) return [];
+
+        $active = User::getCachedActiveOptions();
+
+        return array_values(array_unique(array_filter($awaiting, fn(int $id) => $id === $submission->user_id || !$active->has($id))));
+    }
+
+    public static function clearableSeats(FormSubmission $submission, User $user): array
+    {
+        return [$user->id, ...self::canManageResponses($user) ? self::vacantSeats($submission) : []];
+    }
+
+    public static function canReturn(FormSubmission $submission, ?User $user = null): bool
+    {
+        $user = self::actor($user);
+
+        return $user
+            && $submission->status === FormSubmissionStatus::Submitted
+            && $submission->user_id !== $user->id
+            && (in_array($user->id, $submission->awaiting ?? [], true) || self::canManageResponses($user));
+    }
+
+    public static function canReopen(FormSubmission $submission, ?User $user = null): bool
+    {
+        $user = self::actor($user);
+
+        return $user
+            && $submission->status === FormSubmissionStatus::Approved
+            && $submission->user_id !== $user->id
+            && self::canManageResponses($user);
+    }
+
+    public static function canCancel(FormSubmission $submission, ?User $user = null): bool
+    {
+        $user = self::actor($user);
+
+        return $user
+            && !in_array($submission->status, [FormSubmissionStatus::Draft, FormSubmissionStatus::Cancelled], true)
+            && $submission->user_id !== $user->id
+            && self::canManageResponses($user);
+    }
+
+    public static function canAllowLateDate(Form $root, int $personId, ?User $user = null): bool
+    {
+        $user = self::actor($user);
+
+        return $user
+            && $root->root_id === null
+            && $root->live_id !== null
+            && !$root->is_template
+            && $personId !== $user->id
+            && self::canManageResponses($user);
+    }
+
+    public static function canResubmit(FormSubmission $submission, ?User $user = null): bool
+    {
+        $user = self::actor($user);
+
+        return $user
+            && $submission->status === FormSubmissionStatus::Returned
+            && $submission->user_id === $user->id
+            && Form::query()->addressedTo($user)->whereKey($submission->form_id)->exists();
     }
 
     private static function actor(?User $user): ?User

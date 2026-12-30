@@ -123,6 +123,16 @@ class AnswerEngineTest extends TestCase
         $this->engine()->assertRowLimit($definition, ['lines' => array_fill(0, AnswerEngine::MAX_ROWS + 1, [])]);
     }
 
+    public function test_a_phone_needs_digits_not_only_punctuation(): void
+    {
+        $definition = ['fields' => [$this->field('tel', 'phone', ['required' => true])]];
+        $refused = fn(string $value) => array_keys($this->engine()->errors($definition, $this->engine()->normalize($definition, ['tel' => $value])));
+
+        $this->assertSame(['tel'], $refused('-----'));
+        $this->assertSame(['tel'], $refused('+ (1) - 2'));
+        $this->assertSame([], $refused('۰۲۱-۱۲۳۴'));
+    }
+
     public function test_errors_are_keyed_by_field_and_row(): void
     {
         $definition = ['fields' => [

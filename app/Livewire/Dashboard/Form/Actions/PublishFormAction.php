@@ -2,9 +2,11 @@
 
 namespace App\Livewire\Dashboard\Form\Actions;
 
+use App\Enums\FormSubmissionStatus;
 use App\Models\Form;
 use App\Models\User;
 use App\Services\Form\FieldCatalog;
+use App\Services\Menu\StateService;
 use App\Support\FormAccessPolicy;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -42,6 +44,7 @@ class PublishFormAction
             $audience = $this->audience($fresh->audience);
             $definition['retired'] = array_diff_key($this->catalog->types($previous['fields'] ?? []), $this->catalog->types($definition['fields']))
                 + ($previous['retired'] ?? []);
+            $reaudienced = $fresh->live && $fresh->live->audience != $audience;
             $version = (int) Form::query()->where('root_id', $fresh->id)->max('version') + 1;
 
             $revision = Form::create([
@@ -63,8 +66,17 @@ class PublishFormAction
             $root->setRawAttributes($fresh->getAttributes(), true);
             $root->unsetRelation('live')->unsetRelation('revisions');
 
+            if ($reaudienced) $this->refreshReturned($fresh);
+
             return $revision;
-        });
+        }, 3);
+    }
+
+    private function refreshReturned(Form $root): void
+    {
+        $ids = $root->submissions()->where('status', FormSubmissionStatus::Returned)->distinct()->pluck('user_id')->all();
+
+        if ($ids) DB::afterCommit(static fn() => StateService::refreshUsersOrFlush($ids));
     }
 
     private function audience(mixed $audience): array

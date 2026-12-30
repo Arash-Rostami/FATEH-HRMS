@@ -71,7 +71,10 @@ class NudgeService
                     return;
                 }
 
-                $existingNotifications = (clone $query)->whereIn('notifiable_id', $ids)->get()->keyBy('notifiable_id');
+                $stage = $rule['stage'] ? $rule['stage']($subject) : null;
+                [$held, $outdated] = (clone $query)->whereIn('notifiable_id', $ids)->get()
+                    ->partition(fn(DatabaseNotification $row) => $stage === null || ($row->data['stage'] ?? null) === $stage);
+                $existingNotifications = $held->keyBy('notifiable_id');
 
                 self::purge($query->whereNotIn('notifiable_id', $ids));
 
@@ -92,14 +95,14 @@ class NudgeService
                 $title = $rule['title'];
                 $body = $rule['body'];
                 $newRows = [];
-                $staleIds = [];
+                $staleIds = $outdated->modelKeys();
                 $now = now();
                 $built = [];
-                $build = function (User $user) use (&$built, $subject, $title, $body, $ruleKey, $itemId, $rule): array {
+                $build = function (User $user) use (&$built, $subject, $title, $body, $ruleKey, $itemId, $rule, $stage): array {
                     $resolvedTitle = $title($subject, $user);
                     $resolvedBody = is_string($body) ? $body : $body($subject, $user);
 
-                    return $built["{$resolvedTitle}\0{$resolvedBody}"] ??= self::buildData($subject, $resolvedTitle, $resolvedBody, $ruleKey, $itemId, $rule['url']);
+                    return $built["{$resolvedTitle}\0{$resolvedBody}"] ??= self::buildData($subject, $resolvedTitle, $resolvedBody, $ruleKey, $itemId, $rule['url'], $stage);
                 };
 
                 foreach ($recipients as $user) {
@@ -172,6 +175,7 @@ class NudgeService
             'body' => fn($subject, $user) => $nudge->body($subject, $user),
             'badge_suppress' => method_exists($nudge, 'badgeSuppressesCreate') ? $nudge->badgeSuppressesCreate() : true,
             'url' => method_exists($nudge, 'url') ? fn($subject) => $nudge->url($subject) : null,
+            'stage' => method_exists($nudge, 'stage') ? fn($subject) => $nudge->stage($subject) : null,
         ];
 
         foreach ($nudge->triggers() as $trigger) {
@@ -221,6 +225,7 @@ class NudgeService
         string    $ruleKey,
         string    $itemId,
         ?callable $url = null,
+        ?int      $stage = null,
     ): array
     {
         $actions = [];
@@ -245,6 +250,7 @@ class NudgeService
                 ->getDatabaseMessage(),
             'menu_key' => $ruleKey,
             'item_id' => $itemId,
+            ...($stage === null ? [] : ['stage' => $stage]),
         ];
     }
 }

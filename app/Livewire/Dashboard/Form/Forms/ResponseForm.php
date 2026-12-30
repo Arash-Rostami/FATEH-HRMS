@@ -27,14 +27,44 @@ class ResponseForm extends Form
     {
         $rows = collect($fields)->first(fn(array $field) => $field['key'] === $key && $field['type'] === 'rows');
 
-        if ($rows && count($this->answers[$key] ?? []) < AnswerEngine::MAX_ROWS) {
-            $this->answers[$key][Str::random(13)] = $this->state($rows['fields'], []);
+        if ($rows && count($this->rows($key)) < AnswerEngine::MAX_ROWS) {
+            $this->answers[$key] = $this->rows($key) + [Str::random(13) => $this->state($rows['fields'], [])];
         }
     }
 
     public function removeRow(string $key, string $rowId): void
     {
-        unset($this->answers[$key][$rowId]);
+        if (is_array($this->answers[$key] ?? null)) unset($this->answers[$key][$rowId]);
+    }
+
+    public function rows(string $key): array
+    {
+        $rows = $this->answers[$key] ?? [];
+
+        if (!is_array($rows)) return [];
+
+        $sound = array_filter($rows, fn($row, $id) => is_array($row) && preg_match(AnswerEngine::ID_PATTERN, (string) $id), ARRAY_FILTER_USE_BOTH);
+
+        return array_slice($sound, 0, AnswerEngine::MAX_ROWS, true);
+    }
+
+    public function malformed(array $fields): array
+    {
+        $errors = [];
+
+        foreach ($fields as $field) {
+            if ($field['type'] !== 'rows') continue;
+
+            $key = $field['key'];
+            $rows = $this->answers[$key] ?? [];
+
+            if ($rows !== $this->rows($key)) {
+                $problem = is_array($rows) && count($rows) > AnswerEngine::MAX_ROWS ? 'rows_limit' : 'answer_format';
+                $errors[$key] = __("resources/form/strings.errors.{$problem}", ['field' => $field['label']]);
+            }
+        }
+
+        return $errors;
     }
 
     public function payload(array $fields, array $stored = []): array
@@ -111,8 +141,8 @@ class ResponseForm extends Form
             $value = $state[$field['key']] ?? null;
 
             if ($field['type'] === 'rows') {
-                $value = collect((array) $value)
-                    ->map(fn($row, $id) => ['_id' => (string) $id] + $this->read($field['fields'], (array) $row))
+                $value = collect($this->rows($field['key']))
+                    ->map(fn(array $row, $id) => ['_id' => (string) $id] + $this->read($field['fields'], $row))
                     ->values()
                     ->all();
             } elseif ($field['type'] === 'date') {
