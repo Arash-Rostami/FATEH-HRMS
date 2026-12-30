@@ -213,6 +213,15 @@ class FormSubmissionResourceTest extends TestCase
 
         $this->viewPage($admin, $open)->assertActionHidden('fillVacant');
         $this->viewPage($this->admin(['view']), $blocked)->assertActionHidden('fillVacant');
+
+        $stale = $this->viewPage($admin, $blocked)->mountAction('fillVacant');
+        $leaver->update(['status' => 'active']);
+        Cache::flush();
+        $stale->callMountedAction();
+        $this->assertSame(FormSubmissionStatus::Submitted, $blocked->fresh()->status);
+        $leaver->update(['status' => 'inactive']);
+        Cache::flush();
+
         $this->viewPage($admin, $blocked)->assertSee($leaver->name)
             ->callAction('fillVacant')->assertHasNoActionErrors()->assertActionHidden('fillVacant');
 

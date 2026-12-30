@@ -68,8 +68,8 @@ class Main extends Component
         return FormSubmission::query()
             ->waitingFor(Auth::user())
             ->with('revision:id,title', 'user:id,name')
-            ->orderByDesc('updated_at')
-            ->orderByDesc('id')
+            ->orderBy('updated_at')
+            ->orderBy('id')
             ->limit($this->perPage + 1)
             ->get(['id', 'form_id', 'revision_id', 'user_id', 'status', 'report_date', 'updated_at']);
     }

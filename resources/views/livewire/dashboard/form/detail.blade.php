@@ -49,7 +49,7 @@
                         @if($canApprove)
                             <div wire:key="form-detail-approve" class="contents">
                                 <x-ui.buttons.form icon="task_alt" loading="approve"
-                                                   x-on:click="{{ confirmDialog('approve', 'تأیید گزارش', 'این گزارش را تأیید می‌کنید؟') }}">تأیید</x-ui.buttons.form>
+                                                   x-on:click="{{ confirmDialog('approve', 'تأیید گزارش', 'این گزارش را تأیید می‌کنید؟' . ($vacantNames ? ' به‌جای این افراد نیز تأیید ثبت می‌شود: ' . $vacantNames : '')) }}">تأیید</x-ui.buttons.form>
                             </div>
                         @endif
                     </div>

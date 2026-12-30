@@ -14,6 +14,9 @@ class ViewFormSubmission extends ViewRecord
     #[Locked]
     public int $lockVersion = 0;
 
+    #[Locked]
+    public array $vacant = [];
+
     public function mount(int|string $record): void
     {
         parent::mount($record);

@@ -11,9 +11,9 @@ use Illuminate\Support\Facades\DB;
 
 class ApproveSubmissionAction
 {
-    public function execute(FormSubmission $submission, int $lockVersion, User $actor): FormSubmission
+    public function execute(FormSubmission $submission, int $lockVersion, User $actor, ?array $confirmed = null): FormSubmission
     {
-        return DB::transaction(function () use ($submission, $lockVersion, $actor) {
+        return DB::transaction(function () use ($submission, $lockVersion, $actor, $confirmed) {
             if (!FormAccessPolicy::isEligible($actor)) throw FillRules::fail('not_allowed');
 
             [$current] = FillRules::lock($submission);
@@ -26,6 +26,8 @@ class ApproveSubmissionAction
 
             $clear = FormAccessPolicy::clearableSeats($current, $actor);
             $vacant = array_values(array_diff($clear, [$actor->id]));
+            if ($confirmed !== null && $confirmed !== $vacant) throw FillRules::fail('stale');
+
             $left = array_values(array_diff($current->awaiting, $clear));
             $note = null;
 

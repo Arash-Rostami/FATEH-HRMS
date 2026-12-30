@@ -80,6 +80,7 @@ trait HasFormSubmissionFlow
             try {
                 $row->fill([
                     ...$changes,
+                    ...$current?->submitted_at ? ['submitted_at' => $current->submitted_at] : [],
                     'status' => $to,
                     'lock_version' => $current ? $lockVersion + 1 : 0,
                     'history' => $edit
@@ -161,7 +162,9 @@ trait HasFormSubmissionFlow
             return self::reason((string) $note);
         }
 
-        if (!$own) self::refuse('not_allowed');
+        if (!$own || ($from === FormSubmissionStatus::Returned && !FormAccessPolicy::canResubmit($current, $actor))) {
+            self::refuse('not_allowed');
+        }
 
         return $note;
     }

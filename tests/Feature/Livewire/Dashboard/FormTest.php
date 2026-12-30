@@ -953,6 +953,18 @@ class FormTest extends TestCase
         [$formsMany, $listedMany] = $measure($one, Main::class, [], [], 'wire:key="form-forms-');
         $this->assertSame(49, $listedMany - $listedOne);
         $this->assertSame($formsOne, $formsMany);
+
+        $approver = $this->member();
+        $waits = $this->live(['approver_ids' => [$approver->id]]);
+        $waiting = [];
+
+        foreach ([1, 9] as $added) {
+            foreach (range(1, $added) as $i) $this->send($waits, $this->member());
+            $waiting[] = $measure($approver, Main::class, [], ['tab' => 'waiting'], 'data-rf="form-');
+        }
+
+        $this->assertSame([1, 10], array_column($waiting, 1));
+        $this->assertSame($waiting[0][0], $waiting[1][0]);
     }
 
     public function test_query_budget_per_form_action_stays_at_the_recorded_ceiling(): void
@@ -1049,7 +1061,7 @@ class FormTest extends TestCase
             'refresh_referenced' => 4, 'add_row' => 4, 'remove_row' => 4, 'save_new' => 10, 'save_existing' => 11,
             'upload_first' => 10, 'upload_more' => 10, 'remove_file' => 9, 'submit' => 19, 'discard' => 5,
             'open_submission' => 7, 'detail' => 3, 'download' => 4, 'queue' => 3, 'approve_step' => 8, 'return' => 8,
-            'save_returned' => 10, 'resubmit' => 13, 'cancel' => 9, 'late_date' => 5,
+            'save_returned' => 11, 'resubmit' => 14, 'cancel' => 9, 'late_date' => 5,
         ], $steps);
     }
 

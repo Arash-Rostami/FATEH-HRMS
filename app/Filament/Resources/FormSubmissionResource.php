@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Enums\FormSubmissionStatus;
 use App\Filament\Resources\FormSubmissionResource\Pages\ListFormSubmissions;
 use App\Filament\Resources\FormSubmissionResource\Pages\ViewFormSubmission;
 use App\Filament\Resources\FormSubmissionResource\Schemas\FormSubmissionInfolistPresenter;
@@ -46,7 +47,11 @@ class FormSubmissionResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->when(!Auth::user()->isDeveloper(), fn(Builder $query) => $query->whereNotNull('submitted_at'))
+            ->when(!Auth::user()->isDeveloper(), fn(Builder $query) => $query
+                ->whereNotNull('submitted_at')
+                ->when(!FormAccessPolicy::canManageResponses(), fn(Builder $query) => $query->where(fn(Builder $query) => $query
+                    ->where('status', '!=', FormSubmissionStatus::Cancelled)
+                    ->orWhere('user_id', Auth::id()))))
             ->with('user:id,name');
     }
 

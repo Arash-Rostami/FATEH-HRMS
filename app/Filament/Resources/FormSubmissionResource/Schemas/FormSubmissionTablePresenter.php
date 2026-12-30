@@ -158,13 +158,16 @@ class FormSubmissionTablePresenter
             fn(FormSubmission $record): bool => FormAccessPolicy::canManageResponses()
                 && FormAccessPolicy::vacantSeats($record) !== []
                 && FormAccessPolicy::canDecide($record),
-            fn(FormSubmission $record, int $lockVersion) => app(ApproveSubmissionAction::class)->execute($record, $lockVersion, Auth::user()),
+            fn(FormSubmission $record, int $lockVersion, array $data, $livewire) => app(ApproveSubmissionAction::class)->execute($record, $lockVersion, Auth::user(), $livewire->vacant),
         )
             ->icon('heroicon-o-user-plus')
             ->color('success')
-            ->modalDescription(fn(FormSubmission $record): string => implode(' ', array_filter([
+            ->mountUsing(function (FormSubmission $record, $livewire): void {
+                $livewire->vacant = array_values(array_diff(FormAccessPolicy::clearableSeats($record, Auth::user()), [Auth::id()]));
+            })
+            ->modalDescription(fn(FormSubmission $record, $livewire): string => implode(' ', array_filter([
                 __('resources/form_submission/strings.descriptions.fillVacant', [
-                    'names' => implode('، ', self::names(FormAccessPolicy::vacantSeats($record))),
+                    'names' => implode('، ', self::names($livewire->vacant)),
                 ]),
                 in_array(Auth::id(), $record->awaiting ?? [], true) ? __('resources/form_submission/strings.descriptions.ownSeat') : null,
             ])));
@@ -248,7 +251,7 @@ class FormSubmissionTablePresenter
             ->visible($allowed)
             ->action(function (FormSubmission $record, array $data, $livewire) use ($write): void {
                 self::attempt(function () use ($record, $data, $livewire, $write): string {
-                    $decided = $write($record, $livewire->lockVersion, $data);
+                    $decided = $write($record, $livewire->lockVersion, $data, $livewire);
                     $livewire->lockVersion = $decided->lock_version;
                     $record->refresh();
 

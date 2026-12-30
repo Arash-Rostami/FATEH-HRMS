@@ -192,7 +192,8 @@ class FormAccessPolicyTest extends TestCase
         $submission = $this->submission($owner, [$seated->id], ['status' => 'cancelled'], [$named->id]);
 
         $this->assertTrue(FormAccessPolicy::canView($submission, $owner));
-        $this->assertTrue(FormAccessPolicy::canView($submission, $this->member(['form_submission' => ['view']])));
+        $this->assertFalse(FormAccessPolicy::canView($submission, $this->member(['form_submission' => ['view']])));
+        $this->assertTrue(FormAccessPolicy::canView($submission, $this->member(['form_submission' => ['view', 'update']])));
         $this->assertFalse(FormAccessPolicy::canView($submission, $seated));
         $this->assertFalse(FormAccessPolicy::canView($submission, $named));
     }

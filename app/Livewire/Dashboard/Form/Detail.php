@@ -8,6 +8,7 @@ use App\Livewire\Dashboard\Form\Actions\FillRules;
 use App\Livewire\Dashboard\Form\Actions\ReturnSubmissionAction;
 use App\Livewire\Dashboard\Form\Presentation\FormPresenter;
 use App\Models\FormSubmission;
+use App\Models\User;
 use App\Services\Form\AnswerEngine;
 use App\Support\FormAccessPolicy;
 use App\Traits\Livewire\AnnouncesInvalidForm;
@@ -27,6 +28,9 @@ class Detail extends Component
     #[Locked]
     public ?int $lockVersion = null;
 
+    #[Locked]
+    public array $vacant = [];
+
     public string $reason = '';
 
     #[Computed]
@@ -41,7 +45,7 @@ class Detail extends Component
 
     public function approve(ApproveSubmissionAction $action): void
     {
-        $this->decide(fn(FormSubmission $submission) => $action->execute($submission, (int) $this->lockVersion, Auth::user()));
+        $this->decide(fn(FormSubmission $submission) => $action->execute($submission, (int) $this->lockVersion, Auth::user(), $this->vacant));
     }
 
     public function sendBack(ReturnSubmissionAction $action): void
@@ -65,11 +69,15 @@ class Detail extends Component
         $user = Auth::user();
         $history = FormPresenter::history($submission->history ?? [], $user);
         $this->lockVersion = $submission->lock_version;
+        $canApprove = FormAccessPolicy::canDecide($submission, $user);
+        $this->vacant = $canApprove ? array_values(array_diff(FormAccessPolicy::clearableSeats($submission, $user), [$user->id])) : [];
+        $names = $this->vacant ? User::getCachedAllOptions() : [];
 
         return view('livewire.dashboard.form.detail', [
             'history' => $history,
             'notice' => FormPresenter::notice($submission->status, $history),
-            'canApprove' => FormAccessPolicy::canDecide($submission, $user),
+            'canApprove' => $canApprove,
+            'vacantNames' => implode('، ', array_map(fn(int $id) => $names[$id] ?? FormPresenter::DEPARTED, $this->vacant)),
             'canReturn' => FormAccessPolicy::canReturn($submission, $user),
             'canReopen' => FormAccessPolicy::canReopen($submission, $user),
             'canCancel' => FormAccessPolicy::canCancel($submission, $user),

@@ -51,7 +51,7 @@ final class FormAccessPolicy
 
         if ($submission->user_id === $user->id || $user->isDeveloper()) return true;
         if ($submission->submitted_at === null) return false;
-        if ($submission->status === FormSubmissionStatus::Cancelled) return self::canViewResponses($user);
+        if ($submission->status === FormSubmissionStatus::Cancelled) return self::canManageResponses($user);
 
         return in_array($user->id, $submission->awaiting ?? [], true)
             || self::canViewResponses($user)
