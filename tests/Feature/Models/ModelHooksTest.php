@@ -60,7 +60,7 @@ class ModelHooksTest extends TestCase
         ];
 
         $relationTraits = [
-            'HasUser' => ['AiReport', 'Authority', 'ChannelMember', 'Comment', 'Correspondence', 'Credential', 'EnergyTest', 'Event', 'FAQ', 'Feed', 'Launchpad', 'Media', 'Onboarding', 'Permission', 'Poll', 'Post', 'Profile', 'Reaction', 'ReleaseRequest', 'Reminder', 'Reply', 'Report', 'Reservation', 'Review', 'SkillUser', 'Suggestion'],
+            'HasUser' => ['AiReport', 'Authority', 'ChannelMember', 'Comment', 'Correspondence', 'Credential', 'EnergyTest', 'Event', 'FAQ', 'Feed', 'Form', 'FormSubmission', 'Launchpad','Media', 'Onboarding', 'Permission', 'Poll', 'Post', 'Profile', 'Reaction', 'ReleaseRequest', 'Reminder', 'Reply', 'Report', 'Reservation', 'Review', 'SkillUser', 'Suggestion'],
             'HasDepartment' => ['Authority', 'FAQ', 'Launchpad', 'Media', 'Photo', 'Profile', 'Report', 'Review', 'TaskDetail'],
         ];
 
