@@ -23,22 +23,40 @@ class ResponseForm extends Form
         $this->answers = $this->state($fields, $values);
     }
 
-    public function carry(array $fields, array $values, array $before): array
+    public function carry(array $fields, array $values, array $carried, array $edited): array
     {
-        $carried = [];
-
         foreach ($fields as $field) {
             $key = $field['key'];
-            $empty = empty($field['carry_from']) ? null : $this->state([$field], [])[$key] ?? null;
-            if ($empty === null || ($field['type'] === 'person' && ($values[$key]['name'] ?? null) === '')) continue;
+            if ($field['type'] === 'rows' || in_array($field['type'], self::INPUTLESS, true) || in_array($key, $edited, true)) continue;
 
-            $carried[$key] = $this->state([$field], $values)[$key];
-            $current = $this->answers[$key] ?? $empty;
+            $empty = $this->state([$field], [])[$key];
+            $ours = in_array($key, $carried, true);
+            if (!$ours && ($this->answers[$key] ?? $empty) != $empty) continue;
 
-            if ($current == $empty || (isset($before[$key]) && $current == $before[$key])) $this->answers[$key] = $carried[$key];
+            $next = $this->suggestion($field, $values);
+            if ($next === $empty && !$ours) continue;
+
+            $this->answers[$key] = $next;
+            $carried = $next === $empty ? array_diff($carried, [$key]) : [...$carried, $key];
         }
 
-        return $carried;
+        return array_values(array_unique($carried));
+    }
+
+    public function withdraw(array $fields, array $values, array $carried, array $edited, array $visible): array
+    {
+        foreach ($fields as $field) {
+            $key = $field['key'];
+            if (($visible[$key] ?? false) || in_array($key, $edited, true)) continue;
+
+            $suggested = empty($field['carry_from']) || !isset($values[$key]) ? null : $this->suggestion($field, $values);
+            if (!in_array($key, $carried, true) && ($suggested === null || ($this->answers[$key] ?? null) !== $suggested)) continue;
+
+            $this->answers[$key] = $this->state([$field], [])[$key];
+            $carried = array_diff($carried, [$key]);
+        }
+
+        return array_values($carried);
     }
 
     public function addRow(array $fields, string $key): void
@@ -124,6 +142,14 @@ class ResponseForm extends Form
         }
 
         return $errors;
+    }
+
+    private function suggestion(array $field, array $values): mixed
+    {
+        $key = $field['key'];
+        $departed = $field['type'] === 'person' && ($values[$key]['name'] ?? null) === '';
+
+        return $this->state([$field], empty($field['carry_from']) || $departed ? [] : $values)[$key];
     }
 
     private function state(array $fields, array $values): array

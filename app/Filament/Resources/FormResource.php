@@ -19,6 +19,8 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Tables\Enums\RecordActionsPosition;
 use Filament\Tables\Table;
@@ -124,29 +126,52 @@ class FormResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make()
-                ->extraAttributes(['class' => 'fi-infolist-panel'])
-                ->hiddenLabel()
-                ->schema([
-                    FormInfolistPresenter::title(),
-                    FormInfolistPresenter::status(),
-                    FormInfolistPresenter::version(),
-                    FormInfolistPresenter::opensAt(),
-                    FormInfolistPresenter::closesAt(),
-                    FormInfolistPresenter::blockers(),
-                    FormInfolistPresenter::divider(),
-                    FormInfolistPresenter::outline(),
-                    FormInfolistPresenter::rules(),
-                    FormInfolistPresenter::audience(),
-                    FormInfolistPresenter::approvers(),
-                    FormInfolistPresenter::completionText(),
-                    FormInfolistPresenter::divider(),
-                    FormInfolistPresenter::creator(),
-                    FormInfolistPresenter::createdAt(),
-                    FormInfolistPresenter::updatedAt(),
+            Tabs::make()
+                ->tabs([
+                    Tab::make(__('resources/form/strings.sections.basics'))
+                        ->icon('heroicon-o-clipboard-document-list')
+                        ->schema([
+                            Section::make()
+                                ->extraAttributes(['class' => 'fi-infolist-panel'])
+                                ->hiddenLabel()
+                                ->schema([
+                                    FormInfolistPresenter::title(),
+                                    FormInfolistPresenter::status(),
+                                    FormInfolistPresenter::version(),
+                                    FormInfolistPresenter::opensAt(),
+                                    FormInfolistPresenter::closesAt(),
+                                    FormInfolistPresenter::blockers(),
+                                    FormInfolistPresenter::divider(),
+                                    FormInfolistPresenter::outline(),
+                                    FormInfolistPresenter::rules(),
+                                    FormInfolistPresenter::audience(),
+                                    FormInfolistPresenter::approvers(),
+                                    FormInfolistPresenter::completionText(),
+                                    FormInfolistPresenter::divider(),
+                                    FormInfolistPresenter::creator(),
+                                    FormInfolistPresenter::createdAt(),
+                                    FormInfolistPresenter::updatedAt(),
+                                ])
+                                ->columns(2)
+                                ->columnSpanFull(),
+                        ]),
+
+                    Tab::make(__('resources/form/strings.sections.statistics'))
+                        ->icon('heroicon-o-chart-bar')
+                        ->visible(fn(Form $record): bool => !$record->is_template && FormSubmissionResource::canViewAny())
+                        ->schema([
+                            Section::make()
+                                ->extraAttributes(['class' => 'fi-infolist-panel'])
+                                ->hiddenLabel()
+                                ->schema([
+                                    FormInfolistPresenter::statusTotals(),
+                                ])
+                                ->columnSpanFull(),
+                        ]),
                 ])
-                ->columns(2)
-                ->columnSpanFull(),
+                ->columnSpanFull()
+                ->persistTabInQueryString()
+                ->extraAttributes(['class' => 'fi-infolist-panel']),
         ]);
     }
 

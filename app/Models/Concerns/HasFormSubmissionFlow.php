@@ -114,8 +114,8 @@ trait HasFormSubmissionFlow
         $fields = match (true) {
             $cancels => ['awaiting', 'slot_key'],
             $returns, $approves => ['awaiting', 'decided_at'],
-            $from === null => ['form_id', 'revision_id', 'user_id', 'slot_key', 'answers'],
-            $from === $to => ['revision_id', 'answers'],
+            $from === null => ['form_id', 'revision_id', 'user_id', 'slot_key', 'answers', 'carry_state'],
+            $from === $to => ['revision_id', 'answers', 'carry_state'],
             default => ['revision_id', 'department_id', 'slot_key', 'series_key', 'report_date', 'awaiting', 'answers', 'submitted_at', 'decided_at'],
         };
 

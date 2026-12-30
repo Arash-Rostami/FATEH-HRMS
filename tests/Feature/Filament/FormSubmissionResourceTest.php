@@ -196,6 +196,32 @@ class FormSubmissionResourceTest extends TestCase
         $this->viewPage($admin, $own)->assertActionHidden('sendBack')->assertActionHidden('cancelReport');
     }
 
+    public function test_a_confirmed_decision_and_a_stale_one_stay_within_their_query_ceilings(): void
+    {
+        $form = $this->form([$this->member()]);
+        $sent = $this->send($form, $this->member());
+        [$admin, $other] = [$this->admin(), $this->admin()];
+        $stale = $this->viewPage($admin, $sent);
+        $fresh = $this->viewPage($other, $sent);
+
+        $measure = function (User $actor, Testable $page, string $action): int {
+            $this->actingAs($actor);
+            Cache::flush();
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $page->callAction($action, ['reason' => 'fix it']);
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+
+        $counts = ['confirmed' => $measure($other, $fresh, 'sendBack'), 'stale' => $measure($admin, $stale, 'cancelReport')];
+
+        $this->assertSame(FormSubmissionStatus::Returned, $sent->fresh()->status);
+        $this->assertLessThanOrEqual(16, $counts['confirmed']);
+        $this->assertLessThanOrEqual(13, $counts['stale']);
+    }
+
     public function test_vacant_seat_filter_and_fill(): void
     {
         [$stays, $leaver] = [$this->member(), $this->member()];
@@ -254,10 +280,22 @@ class FormSubmissionResourceTest extends TestCase
         $this->send($form, $this->member());
         $admin = $this->admin(['view']);
 
+        $url = route('forms.export', ['form' => $form->id, 'table' => 'lines']);
+
         $this->listPage($admin)
             ->callAction('exportReports', ['form_id' => $form->id, 'table' => 'lines'])
             ->assertHasNoActionErrors()
-            ->assertFileDownloaded("form-{$form->id}-lines.csv");
+            ->assertRedirect($url);
+
+        $download = $this->actingAs($admin)->get($url)->assertOk()->assertDownload("form-{$form->id}-lines.csv");
+        $this->assertStringContainsString('row-value', $download->streamedContent());
+
+        $this->actingAs($this->admin([]))->get($url)->assertForbidden();
+        $this->actingAs($this->member())->get($url)->assertForbidden();
+        $this->actingAs($admin)->get(route('forms.export', ['form' => $form->id, 'table' => 'nope']))->assertNotFound();
+        config(['app.off' => ['forms']]);
+        $this->actingAs($admin)->get($url)->assertNotFound();
+        config(['app.off' => []]);
 
         $this->listPage($admin)->callAction('issueFeedToken', ['form_id' => $form->id])->assertNotified('نشانی و کلید را همین حالا بردارید');
         $this->assertSame(1, $admin->tokens()->count());

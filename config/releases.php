@@ -31,4 +31,5 @@ return collect([
     'messaging-sibling-nav',               // β.27
     'agent-and-messaging',                 // β.28
     'panel-consistency-and-messaging',     // β.29
+    'forms-and-approvals',                 // β.30
 ])->mapWithKeys(fn (string $id) => [$id => require __DIR__."/releases/{$id}.php"])->all();

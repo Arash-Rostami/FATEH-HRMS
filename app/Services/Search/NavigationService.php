@@ -171,6 +171,18 @@ class NavigationService
                 ],
             ],
             [
+                'id' => 'forms',
+                'title' => 'فرم‌ها',
+                'subtitle' => 'تکمیل، ثبت و تأیید فرم‌ها و گزارش‌های سازمان',
+                'icon' => 'fact_check',
+                'action' => 'route:forms',
+                'module' => 'forms',
+                'keywords' => [
+                    'form', 'forms', 'questionnaire', 'survey', 'report form', 'approval',
+                    'فرم', 'فرم‌ها', 'فرمها', 'پرسش‌نامه', 'پرسشنامه', 'گزارش روزانه', 'ثبت گزارش', 'تأیید گزارش',
+                ],
+            ],
+            [
                 'id' => 'launchpad',
                 'title' => 'پیشخوان برنامه‌ها',
                 'subtitle' => 'برنامه‌های تعاملی HTML سازمان',

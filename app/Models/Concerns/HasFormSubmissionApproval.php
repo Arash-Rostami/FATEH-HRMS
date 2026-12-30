@@ -29,6 +29,13 @@ trait HasFormSubmissionApproval
                 ->whereIn('form_id', Form::query()->addressedTo($user)->select('id'))));
     }
 
+    public function scopeWithoutUnsentCancelled(Builder $query): void
+    {
+        $query->where(fn(Builder $q) => $q
+            ->where('status', '!=', FormSubmissionStatus::Cancelled)
+            ->orWhereNotNull('submitted_at'));
+    }
+
     public function scopeWithVacantSeat(Builder $query): void
     {
         $query->where('status', FormSubmissionStatus::Submitted)

@@ -925,10 +925,26 @@ class FormTest extends TestCase
             ->assertSeeHtml('value="۲۰"')
             ->set('form.answers.site', 'b')
             ->assertSet('form.answers.qty', '100')
+            ->set('form.answers.site', 'a')
+            ->assertSet('form.answers.qty', '10')
+            ->set('form.answers.qty', '100')
+            ->set('form.answers.site', 'b')
+            ->set('form.answers.site', 'a')
+            ->assertSet('form.answers.qty', '100')
+            ->set('form.answers.qty', '')
+            ->set('form.answers.site', 'b')
+            ->assertSet('form.answers.qty', '')
             ->set('form.answers.qty', '7')
             ->set('form.answers.site', 'a')
             ->assertSet('form.answers.qty', '7')
             ->assertSeeHtml('value="۱۷"')
+            ->set('form.answers.qty', '')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        Livewire::actingAs($user)->test(Fill::class, ['formId' => $form->id])->assertSet('form.answers.qty', '');
+
+        $screen->set('form.answers.qty', '7')
             ->set('form.answers.day', $today)
             ->call('submit')
             ->assertHasNoErrors();
@@ -939,6 +955,82 @@ class FormTest extends TestCase
         Livewire::actingAs($user)->test(Detail::class, ['submissionId' => $sent->id])
             ->assertSee('۱۷')
             ->assertSee(__('resources/form/strings.hints.previous', ['value' => '۱۰']));
+    }
+
+    public function test_previous_values_stay_on_the_server_until_their_field_is_visible_and_follow_the_series(): void
+    {
+        $settings = ['series_by' => ['site'], 'approver_ids' => [($approver = $this->member())->id]];
+        $when = ['show_if' => ['field' => 'follow', 'op' => 'equals', 'value' => true]];
+        $fields = [
+            $this->field('site', 'choice', ['required' => true, 'options' => [['key' => 'a', 'label' => 'a'], ['key' => 'b', 'label' => 'b']]]),
+            $this->field('follow', 'boolean'),
+            $this->field('note', 'short_text', ['carry_from' => 'note'] + $when),
+            $this->field('qty', 'integer'),
+        ];
+        $form = $this->live($settings, $this->definition(...[...$fields, $this->field('total', 'calculated', ['calc' => ['op' => 'running_total', 'args' => ['qty']]] + $when)]));
+        $author = $this->member();
+        $sent = $this->submit($this->saveDraft($form, $author), $form, $author, ['site' => 'a', 'follow' => '1', 'note' => 'secret-note', 'qty' => 4242]);
+        $user = $this->member();
+        $screen = Livewire::actingAs($user)->test(Fill::class, ['formId' => $form->id])->set('form.answers.site', 'a')->set('form.answers.follow', '0');
+        $public = fn() => json_encode($screen->snapshot['data']);
+        $hidden = function () use (&$screen, $public) {
+            $this->assertStringNotContainsString('secret-note', $public() . $screen->html());
+            $this->assertStringNotContainsString('4242', $public());
+            $screen->assertDontSee('۴۲۴۲');
+        };
+
+        $hidden();
+        $screen->set('form.answers.follow', '1')->assertSet('form.answers.note', 'secret-note')->assertSeeHtml('value="۴۲۴۲"');
+        $screen->set('form.answers.follow', '0');
+        $hidden();
+        $screen->set('form.answers.follow', '1')->set('form.answers.site', 'b')->assertSet('form.answers.note', '');
+        $screen->set('form.answers.site', 'a')->assertSet('form.answers.note', 'secret-note');
+        $screen->set('form.answers.follow', '0')->call('save')->assertHasNoErrors();
+        $this->assertArrayNotHasKey('note', FormSubmission::findOrFail($screen->get('draftId'))->answers);
+        $hidden();
+
+        $screen->set('form.answers.follow', '1')->set('form.answers.qty', '1')->assertSeeHtml('value="۴۲۴۳"');
+        $this->sendBack($sent, $approver);
+        $screen->call('save')->assertSet('form.answers.note', '')->assertSet('form.answers.qty', '1')->assertSeeHtml('value="۱"')
+            ->assertDontSee('secret-note')->assertDontSee('۴۲۴۳');
+        $this->assertArrayNotHasKey('note', FormSubmission::findOrFail($screen->get('draftId'))->answers);
+
+        $other = $this->member();
+        $this->submit($this->saveDraft($form, $other), $form, $other, ['site' => 'a', 'follow' => '1', 'note' => 'secret-note']);
+        $screen->call('$refresh')->assertSet('form.answers.note', 'secret-note');
+        unset($fields[2]['carry_from']);
+        $form->update(['definition' => $this->definition(...$fields)]);
+        $this->publish($form->refresh());
+        $screen->call('$refresh')->assertSet('form.answers.note', '')->assertSet('form.answers.qty', '1')->assertDontSee('secret-note');
+        $this->assertStringNotContainsString('secret-note', $public());
+    }
+
+    public function test_a_draft_keeps_what_was_suggested_and_what_was_typed_and_never_sends_an_unseen_change(): void
+    {
+        $settings = ['series_by' => ['site'], 'approver_ids' => [($approver = $this->member())->id]];
+        $form = $this->live($settings, $this->definition(
+            $this->field('site', 'choice', ['required' => true, 'options' => [['key' => 'a', 'label' => 'a'], ['key' => 'b', 'label' => 'b']]]),
+            $this->field('note', 'short_text', ['carry_from' => 'note']),
+        ));
+        $sources = [];
+
+        foreach (['a' => 'from-a', 'b' => 'from-b'] as $site => $note) {
+            $author = $this->member();
+            $sources[$site] = $this->submit($this->saveDraft($form, $author), $form, $author, ['site' => $site, 'note' => $note]);
+        }
+
+        $user = $this->member();
+        $open = fn() => Livewire::actingAs($user)->test(Fill::class, ['formId' => $form->id]);
+        $open()->set('form.answers.site', 'a')->assertSet('form.answers.note', 'from-a')->call('save')->assertHasNoErrors();
+        $screen = $open()->assertSet('form.answers.note', 'from-a')->set('form.answers.site', 'b')->assertSet('form.answers.note', 'from-b');
+
+        $this->sendBack($sources['b'], $approver);
+        $screen->call('submit')->assertHasErrors('form')->assertNotDispatched('form-submitted')->assertSet('form.answers.note', '');
+        $draft = FormSubmission::findOrFail($screen->get('draftId'));
+        $this->assertSame([FormSubmissionStatus::Draft, false], [$draft->status, isset($draft->answers['note'])]);
+
+        $screen->set('form.answers.site', 'a')->set('form.answers.note', '')->set('form.answers.site', '')->call('save')->assertHasNoErrors();
+        $open()->set('form.answers.site', 'a')->assertSet('form.answers.note', '')->call('submit')->assertHasNoErrors()->assertDispatched('form-submitted');
     }
 
     public function test_the_query_count_is_the_same_for_one_and_fifty_visible_records(): void
@@ -1125,7 +1217,7 @@ class FormTest extends TestCase
             'upload_first' => 10, 'upload_more' => 10, 'remove_file' => 9, 'submit' => 19, 'discard' => 5,
             'open_submission' => 7, 'detail' => 3, 'download' => 4, 'queue' => 3, 'approve_step' => 8, 'return' => 8,
             'save_returned' => 11, 'resubmit' => 14, 'cancel' => 9, 'late_date' => 5,
-            'screen_approve' => 9, 'screen_repeat' => 6, 'open_tracked' => 9, 'refresh_tracked' => 2, 'detail_tracked' => 6,
+            'screen_approve' => 9, 'screen_repeat' => 6, 'open_tracked' => 9, 'refresh_tracked' => 5,'detail_tracked' => 6,
         ], $steps);
     }
 

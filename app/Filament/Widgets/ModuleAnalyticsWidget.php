@@ -2,12 +2,14 @@
 
 namespace App\Filament\Widgets;
 
+use App\Enums\FormSubmissionStatus;
 use App\Enums\PresenceStatus;
 use App\Enums\ReleaseRequestStatus;
 use App\Enums\ReleaseRequestType;
 use App\Enums\ReservationStatus;
 use App\Enums\SkillRequestStatus;
 use App\Enums\UserType;
+use App\Filament\Resources\FormSubmissionResource;
 use App\Filament\Resources\MediaResource;
 use App\Livewire\Dashboard\AiReport\Presentation\AiReportPresenter;
 use App\Models\Department;
@@ -386,6 +388,23 @@ class ModuleAnalyticsWidget extends Widget implements HasSchemas
     }
 
     #[Computed(seconds: 300, cache: true)]
+    public function formsData(): array
+    {
+        $totals = DB::table('form_submissions')->whereNotNull('submitted_at')
+            ->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+
+        return [
+            Stat::make(__('resources/form_submission/strings.plural_label'), $totals->sum())
+                ->icon('heroicon-o-clipboard-document-list')
+                ->color('primary'),
+            ...array_map(
+                fn (FormSubmissionStatus $status) => Stat::make($status->getLabel(), $totals[$status->value] ?? 0)->color($status->getColor()),
+                array_values(array_filter(FormSubmissionStatus::cases(), fn (FormSubmissionStatus $status) => $status !== FormSubmissionStatus::Draft)),
+            ),
+        ];
+    }
+
+    #[Computed(seconds: 300, cache: true)]
     public function galleriesData(): array
     {
         $stats = DB::table('photos')->selectRaw("
@@ -409,7 +428,7 @@ class ModuleAnalyticsWidget extends Widget implements HasSchemas
 
     public function getActiveStatsCount(): int
     {
-        return match ($this->activeTab) {
+        return ! array_key_exists($this->activeTab, $this->getAllTabs()) ? 0 : match ($this->activeTab) {
             'users' => count($this->usersData),
             'departments' => count($this->departmentsData),
             'ads' => count($this->adsData),
@@ -425,6 +444,7 @@ class ModuleAnalyticsWidget extends Widget implements HasSchemas
             'events' => count($this->eventsData),
             'faqs' => count($this->faqsData),
             'feeds' => count($this->feedsData),
+            'forms' => count($this->formsData),
             'galleries' => count($this->galleriesData),
             'links' => count($this->linksData),
             'notify' => count($this->notifyData),
@@ -467,6 +487,7 @@ class ModuleAnalyticsWidget extends Widget implements HasSchemas
             'energy' => ['icon' => 'heroicon-o-bolt', 'label' => __('resources/energy/strings.label')],
             'contacts' => ['icon' => 'heroicon-o-chat-bubble-left-ellipsis', 'label' => __('resources/contact/strings.plural_label')],
             'feeds' => ['icon' => 'heroicon-o-rss', 'label' => __('resources/feed/strings.plural_label')],
+            'forms' => ['icon' => 'heroicon-o-clipboard-document-list', 'label' => __('resources/form/strings.plural_label')],
             'galleries' => ['icon' => 'heroicon-o-photo', 'label' => __('resources/gallery/strings.plural_label')],
             'links' => ['icon' => 'heroicon-o-link', 'label' => __('resources/link/strings.plural_label')],
             'notify' => ['icon' => 'heroicon-o-envelope', 'label' => __('resources/notify_rule/strings.plural_label')],
@@ -486,7 +507,7 @@ class ModuleAnalyticsWidget extends Widget implements HasSchemas
 
         return array_filter(
             $tabs,
-            fn (string $key) => ! tenantOff(self::TAB_MODULES[$key] ?? $key) && ($key !== 'media' || MediaResource::canViewAny()),
+            fn (string $key) => ! tenantOff(self::TAB_MODULES[$key] ?? $key) && ($key !== 'media' || MediaResource::canViewAny()) && ($key !== 'forms' || FormSubmissionResource::canViewAny()),
             ARRAY_FILTER_USE_KEY
         );
     }
@@ -941,6 +962,7 @@ class ModuleAnalyticsWidget extends Widget implements HasSchemas
             'events' => $this->eventsData,
             'faqs' => $this->faqsData,
             'feeds' => $this->feedsData,
+            'forms' => $this->formsData,
             'galleries' => $this->galleriesData,
             'links' => $this->linksData,
             'notify' => $this->notifyData,

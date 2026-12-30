@@ -125,6 +125,21 @@ class AnswerEngineTest extends TestCase
         $this->engine()->assertRowLimit($definition, ['lines' => array_fill(0, AnswerEngine::MAX_ROWS + 1, [])]);
     }
 
+    public function test_a_calculated_result_outside_the_stored_decimal_range_stays_empty(): void
+    {
+        $definition = ['fields' => [
+            $this->field('a', 'decimal'),
+            $this->field('b', 'decimal'),
+            $this->field('product', 'calculated', ['calc' => ['op' => 'multiply', 'args' => ['a', 'b']]]),
+            $this->field('running', 'calculated', ['calc' => ['op' => 'running_total', 'args' => ['a']]]),
+        ]];
+        $big = '999999999999999';
+
+        $this->assertArrayNotHasKey('product', $this->engine()->compute($definition, ['a' => $big, 'b' => $big]));
+        $this->assertSame('999999999999999000000000', $this->engine()->compute($definition, ['a' => $big, 'b' => '1000000000'])['product']);
+        $this->assertArrayNotHasKey('running', $this->engine()->compute($definition, ['a' => '1'], ['running' => '999999999999999999999999.000000']));
+    }
+
     public function test_a_phone_needs_digits_not_only_punctuation(): void
     {
         $definition = ['fields' => [$this->field('tel', 'phone', ['required' => true])]];

@@ -95,6 +95,15 @@
                 </a>
             @endif
 
+            @if(\App\Filament\Resources\FormResource::canCreate())
+                <div class="mx-1 h-5 w-px bg-[var(--header-border-color)]/50 shrink-0"></div>
+                <a href="{{ \App\Filament\Resources\FormResource::getUrl('create') }}" class="{{ $btn }}">
+                    <span
+                        class="material-symbols-rounded text-[22px] opacity-80 group-hover:opacity-100 transition-opacity">fact_check</span>
+                    <x-ui.modals.tooltip text="ساخت فرم" position="bottom"/>
+                </a>
+            @endif
+
             @include('filament.resources.dashboard.actions-end')
 
         </div>

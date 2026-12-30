@@ -4,6 +4,7 @@ namespace App\Livewire\Dashboard\Form\Presentation;
 
 use App\Enums\FormSubmissionStatus;
 use App\Livewire\Dashboard\Form\Actions\FillRules;
+use App\Livewire\Dashboard\Form\Actions\StoreFormFileAction;
 use App\Models\FormSubmission;
 use App\Models\User;
 use App\Services\Form\AnswerEngine;
@@ -23,6 +24,47 @@ class FormPresenter
             FormSubmissionStatus::Returned, FormSubmissionStatus::Cancelled => 'error',
             FormSubmissionStatus::Approved => 'primary',
         };
+    }
+
+    public static function legend(): array
+    {
+        $chips = [
+            'primary' => 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]',
+            'secondary' => 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]',
+            'tertiary' => 'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]',
+            'error' => 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]',
+        ];
+
+        $rows = fn(array $items) => array_map(
+            fn(array $item) => ['icon' => $item[0], 'chip' => $chips[$item[1]], 'label' => $item[2], 'text' => $item[3]],
+            $items,
+        );
+
+        return [
+            'tabs' => array_map(fn(array $tab) => $tab + ['alpine' => "tab = '{$tab['id']}'", 'activeExpr' => "tab === '{$tab['id']}'"], [
+                ['id' => 'fill', 'icon' => 'edit_note', 'label' => 'تکمیل'],
+                ['id' => 'approval', 'icon' => 'task_alt', 'label' => 'تأیید و بازگشت'],
+                ['id' => 'notes', 'icon' => 'info', 'label' => 'نکات'],
+            ]),
+            'sections' => [
+                'fill' => ['intro' => 'فرم را از فهرست باز کنید، پاسخ دهید و «ثبت گزارش» را بزنید.', 'rows' => $rows([
+                    ['draft', 'primary', 'پیش‌نویس', 'برای هر فرم فقط یک پیش‌نویس باز دارید. با بارگذاری نخستین فایل، پیش‌نویس خودکار ذخیره می‌شود. با «حذف پیش‌نویس»، فایل‌های آن هم پاک می‌شوند.'],
+                    ['history', 'secondary', 'مقدار گزارش قبلی', 'بعضی فیلدها با مقدار گزارش پیشین پر می‌شوند. می‌توانید آن را اصلاح کنید؛ مقدار قبلی زیر فیلد دیده می‌شود.'],
+                    ['functions', 'tertiary', 'جمع کل', 'جمع کل از گزارش‌های قبلی تا تاریخ همین گزارش حساب می‌شود و گزارش‌های در انتظار تأیید را هم دارد. اگر گزارشی برگشت بخورد یا لغو شود، عدد تغییر می‌کند.'],
+                    ['schedule', 'error', 'ثبت دیرهنگام', 'بعضی فرم‌ها پس از چند روز، گزارش آن تاریخ را نمی‌پذیرند. برای اجازهٔ ثبت، با مسئول گزارش‌ها هماهنگ کنید.'],
+                ])],
+                'approval' => ['intro' => 'وضعیت گزارش‌های خود را در «گزارش‌های من» دنبال کنید.', 'rows' => $rows([
+                    ['group', 'primary', 'تأیید همه لازم است', 'اگر فرم چند تأییدکننده داشته باشد، گزارش پس از تأیید همهٔ آن‌ها تأیید می‌شود. فرم بدون تأییدکننده همان لحظهٔ ثبت تأیید می‌شود. کسی گزارش خودش را تأیید نمی‌کند.'],
+                    ['undo', 'secondary', 'گزارش برگشت‌خورده', 'دلیل را بالای گزارش می‌بینید. آن را اصلاح و «ثبت دوباره» کنید؛ حتی اگر فرم بسته شده باشد، تا وقتی فرم برای شماست. گزارش در انتظار تأیید را نمی‌توانید ویرایش کنید.'],
+                    ['block', 'error', 'گزارش لغوشده', 'لغو برگشت‌پذیر نیست. گزارش و دلیل آن را فقط می‌خوانید و اگر لازم باشد گزارش تازه ثبت می‌کنید.'],
+                ])],
+            ],
+            'notes' => [
+                'بعضی فرم‌ها برای هر فرد، تاریخ یا مورد فقط یک گزارش می‌پذیرند.',
+                'هر فیلد فایل تا ' . convertToPersian(StoreFormFileAction::MAX_PER_FIELD) . ' فایل و هر گزارش تا ' . convertToPersian(intdiv(StoreFormFileAction::MAX_TOTAL_KB, 1024)) . ' مگابایت فایل می‌پذیرد.',
+                '«در انتظار من» هم گزارش‌هایی را دارد که باید تأیید کنید و هم گزارش‌های برگشت‌خوردهٔ خودتان.',
+            ],
+        ];
     }
 
     public static function history(array $history, User $viewer): array

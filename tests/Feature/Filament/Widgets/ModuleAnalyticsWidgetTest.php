@@ -87,6 +87,7 @@ class ModuleAnalyticsWidgetTest extends TestCase
             'channelsData' => ['channelsData'],
             'contactsData' => ['contactsData'],
             'faqsData' => ['faqsData'],
+            'formsData' => ['formsData'],
             'mediaData' => ['mediaData'],
             'linksData' => ['linksData'],
             'notifyData' => ['notifyData'],
@@ -130,6 +131,19 @@ class ModuleAnalyticsWidgetTest extends TestCase
 
         $widget->setTab('tasks');
         $this->assertSame('tasks', $widget->activeTab);
+    }
+
+    public function test_the_header_count_of_a_stale_hidden_forms_tab_runs_no_forms_query(): void
+    {
+        $widget = $this->widget();
+        $widget->activeTab = 'forms';
+        $queries = [];
+        DB::listen(function ($query) use (&$queries) { $queries[] = $query->sql; });
+
+        $this->assertSame(0, $widget->getActiveStatsCount());
+        config(['app.off' => ['forms']]);
+        $this->assertSame(0, $widget->getActiveStatsCount());
+        $this->assertStringNotContainsString('form_submissions', implode(' ', $queries));
     }
 
     #[DataProvider('statMethodsProvider')]

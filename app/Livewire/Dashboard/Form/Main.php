@@ -54,7 +54,7 @@ class Main extends Component
     {
         return FormSubmission::query()
             ->where('user_id', Auth::id())
-            ->where(fn($query) => $query->where('status', '!=', FormSubmissionStatus::Cancelled)->orWhereNotNull('submitted_at'))
+            ->withoutUnsentCancelled()
             ->with('revision:id,title')
             ->orderByDesc('updated_at')
             ->orderByDesc('id')

@@ -6,7 +6,6 @@ use App\Enums\FormSubmissionStatus;
 use App\Livewire\Dashboard\Form\Actions\AllowLateDateAction;
 use App\Livewire\Dashboard\Form\Actions\ApproveSubmissionAction;
 use App\Livewire\Dashboard\Form\Actions\CancelSubmissionAction;
-use App\Livewire\Dashboard\Form\Actions\ExportSubmissionsAction;
 use App\Livewire\Dashboard\Form\Actions\IssueFeedTokenAction;
 use App\Livewire\Dashboard\Form\Actions\ReturnSubmissionAction;
 use App\Livewire\Dashboard\Form\Actions\RevokeFeedTokensAction;
@@ -261,7 +260,7 @@ class FormSubmissionTablePresenter
                         return $root ? app(SubmissionProjection::class)->tables($root) : [];
                     }),
             ])
-            ->action(fn(array $data) => app(ExportSubmissionsAction::class)->execute(self::root($data['form_id']), $data['table'] ?? null, Auth::user()));
+            ->action(fn(array $data, $livewire) => $livewire->redirect(route('forms.export', ['form' => $data['form_id'], 'table' => $data['table'] ?? null])));
     }
 
     public static function issueFeedTokenAction(): Action

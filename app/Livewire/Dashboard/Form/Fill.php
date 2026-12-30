@@ -4,6 +4,7 @@ namespace App\Livewire\Dashboard\Form;
 
 use App\Enums\FormSubmissionStatus;
 use App\Livewire\Dashboard\Form\Actions\DiscardDraftAction;
+use App\Livewire\Dashboard\Form\Actions\FillRules;
 use App\Livewire\Dashboard\Form\Actions\RemoveFormFileAction;
 use App\Livewire\Dashboard\Form\Actions\SaveDraftAction;
 use App\Livewire\Dashboard\Form\Actions\StoreFormFileAction;
@@ -55,7 +56,12 @@ class Fill extends Component
     public ?int $returnedId = null;
 
     #[Locked]
-    public array $lookup = [];
+    public array $carried = [];
+
+    #[Locked]
+    public array $edited = [];
+
+    private array $lookups = [];
 
     public function mount(int $formId, ?int $submissionId = null): void
     {
@@ -72,6 +78,11 @@ class Fill extends Component
         $this->revisionId = (int) $this->root->live_id;
         $this->moved = $draft && (int) $draft->revision_id !== $this->revisionId;
         $this->form->seed($this->fields(), $draft?->answers ?? []);
+
+        if ($draft && !$this->returnedId) {
+            $this->carried = $draft->carry_state['carried'] ?? [];
+            $this->edited = $draft->carry_state['edited'] ?? [];
+        }
     }
 
     #[Computed]
@@ -111,7 +122,9 @@ class Fill extends Component
     public function submit(SaveDraftAction $save, SubmitSubmissionAction $action): void
     {
         $sent = $this->attempt(function () use ($save, $action) {
-            [$saved, $answers] = $this->persist($save);
+            [$saved, $answers, $refreshed] = $this->persist($save);
+
+            if ($refreshed) throw FillRules::fail('suggestion_changed');
 
             return $action->execute($saved, $answers, $saved->lock_version, (int) $this->revisionId, Auth::user());
         });
@@ -150,6 +163,12 @@ class Fill extends Component
 
     public function updated(string $property): void
     {
+        if (str_starts_with($property, 'form.answers.')) {
+            $key = explode('.', $property)[2];
+            $this->carried = array_values(array_diff($this->carried, [$key]));
+            $this->edited = array_values(array_unique([...$this->edited, $key]));
+        }
+
         if (!str_starts_with($property, 'form.uploads.')) return;
 
         $spot = preg_replace('/\.\d+$/', '', substr($property, strlen('form.uploads.')));
@@ -160,6 +179,8 @@ class Fill extends Component
 
         $this->attempt(function () use ($files, $spot, $key, $rowId) {
             if (!$files) return;
+
+            if (!$this->draftId && $this->root) $this->recheck();
 
             if (!$this->shows($spot)) throw ValidationException::withMessages(['form' => __('resources/form/strings.errors.upload_gone')]);
 
@@ -178,7 +199,6 @@ class Fill extends Component
     {
         if (!$this->root) return view('livewire.dashboard.form.fill', ['fields' => null]);
 
-        $definition = $this->root->live->definition;
         $fields = $this->fields();
 
         if ((int) $this->root->live_id !== $this->revisionId) {
@@ -187,17 +207,9 @@ class Fill extends Component
             $this->moved = true;
         }
 
-        $stored = $this->draftId ? $this->draft?->answers ?? [] : [];
-        $clean = $engine->normalize($definition, $this->form->payload($fields, $stored));
-        $tracked = array_filter($series->sources($definition)) !== [];
+        [$stored, $clean, $tracked, $found, $visible, $values] = $this->suggest($engine, $series);
 
-        if ($tracked && $this->lookUp($series, $engine, $clean)) {
-            $clean = $engine->normalize($definition, $this->form->payload($fields, $stored));
-        }
-
-        [$visible, $values] = $engine->evaluate($definition, $clean);
-
-        if ($this->lookup['totals'] ?? []) $values = $engine->compute($definition, $clean, $this->lookup['totals']);
+        if ($found['totals']) $values = $engine->compute($this->root->live->definition, $clean, $found['totals']);
 
         $settings = $this->root->live->settings ?? [];
         $history = $this->returnedId ? FormPresenter::history($this->draft?->history ?? [], Auth::user()) : [];
@@ -209,7 +221,7 @@ class Fill extends Component
             'visible' => $visible,
             'calculated' => FormPresenter::calculated($fields, $values),
             'references' => FormPresenter::references($fields, $tracked ? [...$settings['series_by'] ?? [], $settings['date_field'] ?? null] : []),
-            'hints' => FormPresenter::hints($fields, $this->lookup['carried'] ?? []),
+            'hints' => FormPresenter::hints($fields, $found['carried']),
             'files' => $this->draftId ? FormPresenter::files($stored, $this->draftId) : [],
         ]);
     }
@@ -224,7 +236,39 @@ class Fill extends Component
         return $this->root?->live->definition['fields'] ?? [];
     }
 
-    private function lookUp(SeriesLookup $series, AnswerEngine $engine, array $clean): bool
+    private function suggest(AnswerEngine $engine, SeriesLookup $series): array
+    {
+        $definition = $this->root->live->definition;
+        $fields = $this->fields();
+        $stored = $this->draftId ? $this->draft?->answers ?? [] : [];
+        $clean = $engine->normalize($definition, $this->form->payload($fields, $stored));
+        $tracked = array_filter($series->sources($definition)) !== [];
+        $found = $tracked ? $this->lookUp($series, $clean) : ['totals' => [], 'carried' => []];
+        $suggested = $engine->normalize($definition, $found['carried']);
+
+        if (!$this->returnedId) {
+            $this->carried = $this->form->carry($fields, $suggested, $this->carried, $this->edited);
+            $clean = $engine->normalize($definition, $this->form->payload($fields, $stored));
+        }
+
+        [$visible, $values] = $engine->evaluate($definition, $clean);
+
+        if (!$this->returnedId) $this->carried = $this->form->withdraw($fields, $suggested, $this->carried, $this->edited, $visible);
+
+        return [$stored, $clean, $tracked, $found, $visible, $values];
+    }
+
+    private function recheck(): bool
+    {
+        if ($this->returnedId || (int) $this->root->live_id !== $this->revisionId) return false;
+
+        $before = $this->form->answers;
+        $this->suggest(app(AnswerEngine::class), app(SeriesLookup::class));
+
+        return $this->form->answers !== $before;
+    }
+
+    private function lookUp(SeriesLookup $series, array $clean): array
     {
         $definition = $this->root->live->definition;
         $settings = $this->root->live->settings ?? [];
@@ -233,17 +277,12 @@ class Fill extends Component
         $date = $dateField ? $clean[$dateField] ?? null : null;
         $unknown = array_diff($keys, ['@person', '@date'], array_keys($clean)) || (!$date && in_array('@date', $keys, true));
         $date ??= ($this->draftId ? $this->draft?->report_date?->toDateString() : null) ?? today()->toDateString();
-        $key = $keys && !$unknown ? $series->hash($keys, $clean, Auth::id(), $date) : null;
-        $at = $unknown ? [] : [$this->revisionId, $key, $date];
+        if ($unknown) return ['totals' => [], 'carried' => []];
 
-        if (($this->lookup['at'] ?? null) === $at) return false;
-
+        $key = $keys ? $series->hash($keys, $clean, Auth::id(), $date) : null;
         $sent = $this->returnedId ? $this->draft : null;
-        $found = $unknown ? ['totals' => [], 'carried' => []] : $series->previous($definition, $this->formId, $key, $date, $sent?->submitted_at, $sent?->id);
-        $state = $this->returnedId ? [] : $this->form->carry($this->fields(), $engine->normalize($definition, $found['carried']), $this->lookup['state'] ?? []);
-        $this->lookup = ['at' => $at, 'state' => $state] + $found;
 
-        return !$this->returnedId;
+        return $this->lookups["{$this->revisionId}|{$key}|{$date}"] ??= $series->previous($definition, $this->formId, $key, $date, $sent?->submitted_at, $sent?->id);
     }
 
     private function shows(string $spot): bool
@@ -276,6 +315,7 @@ class Fill extends Component
 
         if ($broken = $this->form->malformed($fields)) throw ValidationException::withMessages($broken);
 
+        $refreshed = $this->recheck();
         $answers = $this->form->payload($fields, $this->draftId ? $this->draft?->answers ?? [] : []);
         $engine = app(AnswerEngine::class);
         $clean = $engine->normalize($this->root->live->definition, $answers);
@@ -283,7 +323,7 @@ class Fill extends Component
 
         if ($errors) throw ValidationException::withMessages($errors);
 
-        return [$this->store($action, $answers), $answers];
+        return [$this->store($action, $answers), $answers, $refreshed];
     }
 
     private function store(SaveDraftAction $action, array $answers): FormSubmission
@@ -291,7 +331,9 @@ class Fill extends Component
         if (!$this->root) throw ValidationException::withMessages(['form' => __('resources/form/strings.errors.not_allowed')]);
 
         $created = !$this->draftId;
-        $saved = $action->execute($this->root, $created ? null : $this->heldDraft(), $answers, $this->lockVersion, Auth::user(), $this->lastSent, $this->revisionId);
+        $keys = array_column($this->fields(), 'key');
+        $state = array_map(fn(array $list) => array_values(array_intersect($list, $keys)), ['carried' => $this->carried, 'edited' => $this->edited]);
+        $saved = $action->execute($this->root, $created ? null : $this->heldDraft(), $answers, $this->lockVersion, Auth::user(), $this->lastSent, $this->revisionId, $state);
         $this->draftId = $saved->id;
         $this->lockVersion = $saved->lock_version;
         unset($this->draft);

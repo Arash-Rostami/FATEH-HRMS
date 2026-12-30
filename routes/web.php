@@ -28,6 +28,7 @@ use App\Livewire\Dashboard\Ths\Main as Ths;
 use App\Http\Controllers\CorrespondenceLinkController;
 use App\Http\Controllers\CorrespondenceAttachmentController;
 use App\Http\Controllers\CorrespondencePdfController;
+use App\Http\Controllers\FormExportController;
 use App\Http\Controllers\FormFileController;
 use App\Http\Controllers\IconMissController;
 use App\Http\Controllers\LaunchpadFileController;
@@ -151,6 +152,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/correspondence/{id}/attachment/{index}', CorrespondenceAttachmentController::class)->whereNumber(['id', 'index'])->name('correspondence.attachment');
     Route::get('/forms', Forms::class)->name('forms');
     Route::get('/form/file/{id}/{file}', FormFileController::class)->whereNumber('id')->whereAlphaNumeric('file')->name('form.file');
+    Route::get('/forms/{form}/export', FormExportController::class)->where('form', '[0-9]{1,18}')->middleware('tenant.on:forms')->name('forms.export');
 
     Route::controller(Dms::class)->group(function () {
         Route::get('/authorized/{filename}', 'getAuthorizedFile')

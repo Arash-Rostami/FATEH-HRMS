@@ -50,6 +50,7 @@ return new class extends Migration {
                 $table->date('report_date')->nullable();
                 $table->json('awaiting')->nullable();
                 $table->json('answers')->nullable();
+                $table->json('carry_state')->nullable();
                 $table->json('history')->nullable();
                 $table->unsignedInteger('lock_version')->default(0);
                 $table->dateTime('submitted_at')->nullable();
@@ -63,6 +64,10 @@ return new class extends Migration {
                 $table->index(['status', 'submitted_at']);
                 $table->index(['form_id', 'status', 'report_date']);
                 $table->index(['form_id', 'series_key', 'report_date']);
+            });
+        } elseif (!Schema::hasColumn('form_submissions', 'carry_state')) {
+            Schema::table('form_submissions', function (Blueprint $table) {
+                $table->json('carry_state')->nullable()->after('answers');
             });
         }
     }

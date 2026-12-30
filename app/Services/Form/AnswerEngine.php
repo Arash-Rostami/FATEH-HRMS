@@ -18,6 +18,8 @@ class AnswerEngine
 
     private const INPUTLESS = ['heading', 'note', 'calculated', 'prefilled'];
 
+    private const LIMIT = '1000000000000000000000000';
+
     private const DIGITS = [
         '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
         '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
@@ -120,9 +122,11 @@ class AnswerEngine
         return preg_match('/^-?\d{1,15}(\.\d{1,6})?\z/', $text) ? $this->plain(BigDecimal::of($text)) : null;
     }
 
-    private function plain(BigDecimal $number): string
+    private function plain(BigDecimal $number): ?string
     {
-        return (string) $number->toScale(6, RoundingMode::Down)->strippedOfTrailingZeros();
+        $number = $number->toScale(6, RoundingMode::Down);
+
+        return $number->abs()->isLessThan(self::LIMIT) ? (string) $number->strippedOfTrailingZeros() : null;
     }
 
     private function moment(mixed $raw, string $format): ?string

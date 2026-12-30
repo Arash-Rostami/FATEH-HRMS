@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\FormResource\Schemas;
 
 use App\Enums\FormStatus;
+use App\Enums\FormSubmissionStatus;
 use App\Filament\Resources\FormResource\Schemas\Helper\FormOutline;
 use App\Models\Department;
 use App\Models\Form;
@@ -127,6 +128,25 @@ class FormInfolistPresenter
             ->state(fn(Form $record): ?string => $record->settings['completion_text'] ?? null)
             ->placeholder('-')
             ->extraAttributes(['style' => 'white-space: pre-wrap;'])
+            ->columnSpanFull();
+    }
+
+    public static function statusTotals(): TextEntry
+    {
+        return TextEntry::make('status_totals')
+            ->label(__('resources/form/strings.fields.status_totals'))
+            ->icon('heroicon-o-chart-bar')
+            ->state(function (Form $record): array {
+                $totals = $record->submittedTotals();
+
+                return collect(FormSubmissionStatus::cases())
+                    ->reject(fn(FormSubmissionStatus $status) => $status === FormSubmissionStatus::Draft)
+                    ->map(fn(FormSubmissionStatus $status) => $status->getLabel() . ': ' . convertToPersian($totals[$status->value] ?? 0))
+                    ->prepend(__('resources/form/strings.submitted_total', ['count' => convertToPersian($totals->sum())]))
+                    ->values()
+                    ->all();
+            })
+            ->listWithLineBreaks()
             ->columnSpanFull();
     }
 

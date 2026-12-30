@@ -3,7 +3,7 @@
 return [
     'id' => 'panel-consistency-and-messaging',
     'version' => 'β.29',
-    'badge' => 'جدیدترین',
+    'badge' => 'ظاهر و پیام‌رسان',
     'period' => '۱۳ تا ۲۷ آذر ۱۴۰۵',
     'icon' => 'palette',
     'color' => 'primary',

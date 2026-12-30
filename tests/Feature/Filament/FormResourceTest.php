@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Enums\FormSubmissionStatus;
 use App\Filament\Pages\CreateRecord;
 use App\Filament\Pages\EditRecord;
 use App\Filament\Pages\ListRecords;
@@ -16,6 +17,7 @@ use App\Livewire\Dashboard\Form\Actions\PublishFormAction;
 use App\Livewire\Dashboard\Form\Actions\ToggleIntakeAction;
 use App\Models\Department;
 use App\Models\Form;
+use App\Models\FormSubmission;
 use App\Models\Permission;
 use App\Models\Profile;
 use App\Models\User;
@@ -200,6 +202,34 @@ class FormResourceTest extends TestCase
 
         $this->edit($viewer, $form)->assertForbidden();
         Livewire::actingAs($viewer)->test(CreateForm::class)->assertForbidden();
+    }
+
+    public function test_statistics_count_submitted_reports_and_need_the_response_view_permission(): void
+    {
+        $admin = $this->admin();
+        $form = $this->published($admin);
+
+        foreach ([['submitted', now()], ['approved', now()], ['approved', now()], ['draft', null]] as $i => [$status, $submittedAt]) {
+            FormSubmission::create([
+                'form_id' => $form->id,
+                'revision_id' => $form->live_id,
+                'user_id' => $this->member()->id,
+                'status' => $status,
+                'slot_key' => "u:probe{$i}",
+                'answers' => [],
+                'submitted_at' => $submittedAt,
+            ]);
+        }
+
+        $this->viewPage($admin, $form)->assertDontSee(__('resources/form/strings.sections.statistics'));
+
+        $reader = $this->admin();
+        $reader->permissions()->first()->update(['abilities' => [['module' => 'form', 'actions' => ['view']], ['module' => 'form_submission', 'actions' => ['view']]]]);
+
+        $this->viewPage($reader->fresh(), $form)
+            ->assertSee(__('resources/form/strings.submitted_total', ['count' => convertToPersian(3)]))
+            ->assertSee(FormSubmissionStatus::Approved->getLabel() . ': ' . convertToPersian(2))
+            ->assertSee(FormSubmissionStatus::Submitted->getLabel() . ': ' . convertToPersian(1));
     }
 
     public function test_module_off_refuses_even_a_developer(): void

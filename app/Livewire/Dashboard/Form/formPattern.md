@@ -16,6 +16,7 @@
 - Answers are written only through `FormSubmission::transition` via the module Actions, and every write from a screen carries the screen's locked `lockVersion`. The model itself refuses any other update, checks the decision policy and reason against the locked row, and limits the fields each move may change. Test fixtures use `create()`.
 - A value that is hidden by `show_if`, or an option the live revision no longer has, must never block saving.
 - Running totals and carry-over are read through `SeriesLookup` only, never stored; `show_if` is always evaluated without previous totals, so screen and submit agree.
+- Previous values and sums never go into public Livewire state: `Fill` reads them again on every request. It keeps only two locked lists of field keys, `carried` (holds our suggestion) and `edited` (typed or cleared by the person, never refilled), saved with the draft in `form_submissions.carry_state` (keys only, never in exports, feed or history) and restored on mount. Render, save, submit and the first upload refresh untouched suggestions through one method (`Fill::suggest`, one lookup per request); a submit that finds one changed saves the draft and asks the person to review instead of sending.
 
 ## Story
 
@@ -73,3 +74,10 @@
 
 - Export and feed both read `SubmissionProjection` (approved only, columns by field key); never build a second column list.
 - The feed is `GET /api/forms/{root}/feed` with a one-form Sanctum token (`FormAccessPolicy::feedAbility`); such a token opens no `auth:sanctum` route.
+- The export is `GET /forms/{form}/export` (`FormExportController`): web auth, `tenant.on:forms`, admin panel access plus `FormSubmissionResource::canViewAny`, re-checked by `ExportSubmissionsAction`.
+- `FormPresenter` reads the database twice on purpose: the user `Detail` and the admin infolist share it.
+
+2026-12-30, stage S8 (finish):
+
+- The form view page has a statistics tab (submitted reports counted per status, one grouped query), shown only with response view permission.
+- Table columns have no carry-from picker.

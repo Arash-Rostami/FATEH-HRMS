@@ -12,6 +12,7 @@
                 <x-ui.buttons.title-more>
                     <x-slot:actions>
                         <x-ui.buttons.legend icon="notifications" title="راهنمای نشانگر اعلان" @click="$dispatch('open-modal', { name: 'form-badge-legend' })"/>
+                        <x-ui.buttons.legend icon="help" title="راهنمای فرم‌ها" @click="$dispatch('open-modal', { name: 'form-legend' })"/>
                     </x-slot:actions>
                     <x-slot:menu>
                         <div wire:key="form-menu-links" class="hidden" data-declutter-menu-links>
@@ -26,6 +27,7 @@
                             @endif
                         </div>
                         <x-ui.modals.menu-row icon="notifications" label="راهنمای نشانگر اعلان" click="open = false; $dispatch('open-modal', { name: 'form-badge-legend' })"/>
+                        <x-ui.modals.menu-row icon="help" label="راهنمای فرم‌ها" click="open = false; $dispatch('open-modal', { name: 'form-legend' })"/>
                     </x-slot:menu>
                 </x-ui.buttons.title-more>
             </x-slot:actions>
@@ -35,6 +37,10 @@
             name="form-badge-legend"
             :items="array_values(array_filter([BadgeLegendCatalog::get('forms-controller'), BadgeLegendCatalog::get('forms-controller:nudge')]))"
         />
+
+        <x-ui.modals.dialog name="form-legend" title="راهنمای فرم‌ها">
+            @include('livewire.dashboard.form.legend')
+        </x-ui.modals.dialog>
 
         @include('components.dashboard.header.focus-chip')
 

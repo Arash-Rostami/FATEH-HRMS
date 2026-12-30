@@ -2239,6 +2239,33 @@
             }
         ]
     },
+    "forms": {
+        "title": {
+            "en": "Forms and Approvals"
+        },
+        "standard": [
+            {
+                "en": "Build forms in the admin panel with many field types, repeating tables, conditional fields and calculations, then publish them to chosen people or departments.",
+                "fa": "در پنل مدیریت با انواع فیلد، جدول تکرارشونده، نمایش شرطی و محاسبه فرم بسازید و برای افراد یا واحدهای دلخواه منتشر کنید."
+            },
+            {
+                "en": "Fill in forms with drafts and file attachments, submit them for approval, and return them with a reason for correction.",
+                "fa": "فرم‌ها را با پیش‌نویس و پیوست فایل پر کنید، برای تأیید بفرستید و با ذکر دلیل برای اصلاح بازگردانید."
+            }
+        ],
+        "unique": [
+            {
+                "en": "Running totals and values carried over from the previous report, with approved-only CSV export and a read-only Power BI feed.",
+                "fa": "جمع کل و مقدار گزارش قبلی، همراه خروجی CSV از گزارش‌های تأییدشده و اتصال فقط‌خواندنی Power BI."
+            }
+        ],
+        "ux": [
+            {
+                "en": "A menu dot and a bell tell approvers and senders what is waiting for them.",
+                "fa": "نقطهٔ منو و زنگ، موارد منتظر اقدام را به تأییدکنندگان و ثبت‌کنندگان خبر می‌دهند."
+            }
+        ]
+    },
     "global": {
         "title": {
             "en": "Global System Standards & Features",

@@ -10,6 +10,7 @@ use App\Models\Form;
 use App\Models\FormSubmission;
 use App\Models\Permission;
 use App\Models\User;
+use App\Services\Form\SubmissionProjection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -147,6 +148,114 @@ class FormFeedControllerTest extends TestCase
         Cache::flush();
         $count();
         $this->assertSame($two, $count());
+    }
+
+    private function republish(Form $form, array $fields): Form
+    {
+        $owner = User::findOrFail($form->user_id);
+        $form->update(['definition' => ['v' => 1, 'fields' => $fields]]);
+        app(PublishFormAction::class)->execute(Form::findOrFail($form->id), $owner, $form->lock_version);
+
+        return Form::findOrFail($form->id);
+    }
+
+    private function approved(Form $form, string $slot, array $answers, int $daysAgo = 0): FormSubmission
+    {
+        return FormSubmission::create([
+            'form_id' => $form->id,
+            'revision_id' => $form->live_id,
+            'user_id' => $form->user_id,
+            'slot_key' => "feed:{$slot}",
+            'status' => FormSubmissionStatus::Approved,
+            'answers' => $answers,
+            'submitted_at' => now(),
+            'report_date' => today()->subDays($daysAgo),
+        ]);
+    }
+
+    private function export(Form $form, ?string $table = null): array
+    {
+        $projection = app(SubmissionProjection::class);
+        ob_start();
+        $projection->json($projection->dataset($projection->root($form->id), $table));
+        $json = json_decode(ob_get_clean(), true);
+        ob_start();
+        $projection->csv($projection->dataset($projection->root($form->id), $table));
+        $lines = array_map(fn(string $line) => str_getcsv($line, escape: ''), explode("\n", trim(substr(ob_get_clean(), 3))));
+        $head = array_shift($lines);
+
+        return [$json, array_map(fn(array $line) => array_combine($head, $line), $lines)];
+    }
+
+    public function test_totals_and_option_labels_follow_stored_values_and_each_reports_revision(): void
+    {
+        $choice = fn(string $key, string $label) => ['key' => $key, 'type' => 'choice', 'label' => $key, 'options' => [['key' => 'a', 'label' => $label]]];
+        $fields = fn(array $x, string $label, array $more = []) => [
+            ['key' => 'qty', 'type' => 'decimal', 'label' => 'qty'],
+            ['key' => 'x', 'type' => 'calculated', 'label' => 'x', 'calc' => $x],
+            $choice('zone', $label),
+            ['key' => 'lines', 'type' => 'rows', 'label' => 'lines', 'fields' => [$choice('spot', $label)]],
+            ...$more,
+        ];
+        $form = $this->form();
+        $form = $this->republish($form, $fields(['op' => 'running_total', 'args' => ['qty']], 'North'));
+        $this->approved($form, 'old', ['qty' => '10', 'zone' => 'a', 'lines' => [['_id' => 'r1', 'spot' => 'a']]], 1);
+        $form = $this->republish($form, $fields(['op' => 'sum', 'args' => ['qty', 'qty']], 'South', [['key' => 'y', 'type' => 'calculated', 'label' => 'y', 'calc' => ['op' => 'running_total', 'args' => ['x']]]]));
+        $this->approved($form, 'new', ['qty' => '2.5', 'x' => '5', 'zone' => 'a', 'lines' => [['_id' => 'r2', 'spot' => 'a']]]);
+
+        [$json, $csv] = $this->export($form);
+        $this->assertSame([10, 5], array_column($json['rows'], 'x'));
+        $this->assertSame([null, 5], array_column($json['rows'], 'y'));
+        $this->assertSame(['', '5'], array_column($csv, 'y'));
+        $this->assertSame(['North', 'South'], array_column($json['rows'], 'zone'));
+        $this->assertSame(['a', 'a'], array_column($json['rows'], 'zone.code'));
+        $this->assertSame(['integer', 'number', 'text'], [$json['types']['_id'], $json['types']['qty'], $json['types']['zone.code']]);
+        $this->assertSame($json['columns'], array_keys($json['rows'][0]));
+
+        [$rows] = $this->export($form, 'lines');
+        $this->assertSame(['North', 'South'], array_column($rows['rows'], 'spot'));
+        $this->assertSame(['a', 'a'], array_column($rows['rows'], 'spot.code'));
+    }
+
+    public function test_decimals_leave_the_export_exactly_as_stored(): void
+    {
+        $form = $this->form();
+        foreach (['999999999999999.123456', '0.000001', '-5'] as $i => $qty) $this->approved($form, "d{$i}", ['site' => '-x', 'qty' => $qty]);
+
+        [$json, $csv] = $this->export($form);
+        $this->assertSame(['999999999999999.123456', 0.000001, -5], array_column($json['rows'], 'qty'));
+        $this->assertSame(['999999999999999.123456', '0.000001', '-5'], array_column($csv, 'qty'));
+        $this->assertSame("\u{200F}-x", $csv[0]['site']);
+    }
+
+    public function test_the_export_walks_past_one_batch_and_ignores_a_revision_published_after_it_was_prepared(): void
+    {
+        $form = $this->form();
+        $user = $this->member();
+        FormSubmission::query()->insert(array_map(fn(int $i) => [
+            'form_id' => $form->id,
+            'revision_id' => $form->live_id,
+            'user_id' => $user->id,
+            'slot_key' => "feed:b{$i}",
+            'status' => FormSubmissionStatus::Approved->value,
+            'answers' => '{"site":"s"}',
+            'submitted_at' => now()->startOfSecond()->subMinutes($i % 3),
+            'report_date' => today()->subDays($i % 2)->toDateString(),
+        ], range(1, 1001)));
+
+        $projection = app(SubmissionProjection::class);
+        $dataset = $projection->dataset($projection->root($form->id));
+        $later = $this->republish($form, [['key' => 'site', 'type' => 'short_text', 'label' => 'site', 'required' => true]]);
+        $this->approved($later, 'late', ['site' => 'late']);
+
+        ob_start();
+        $projection->json($dataset);
+        $ids = array_column(json_decode(ob_get_clean(), true)['rows'], '_id');
+
+        $expected = FormSubmission::query()->where('form_id', $form->id)->where('revision_id', $form->live_id)
+            ->orderBy('report_date')->orderBy('submitted_at')->orderBy('id')->pluck('id')->all();
+        $this->assertSame($expected, $ids);
+        $this->assertCount(1001, $ids);
     }
 
     public function test_every_request_rechecks_the_token_the_issuer_and_the_module(): void

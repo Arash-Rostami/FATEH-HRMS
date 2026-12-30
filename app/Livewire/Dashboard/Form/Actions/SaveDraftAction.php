@@ -16,10 +16,10 @@ class SaveDraftAction
     {
     }
 
-    public function execute(Form $root, ?FormSubmission $draft, array $answers, ?int $lockVersion, User $user, ?int $lastSent = null, ?int $revisionId = null): FormSubmission
+    public function execute(Form $root, ?FormSubmission $draft, array $answers, ?int $lockVersion, User $user, ?int $lastSent = null, ?int $revisionId = null, ?array $carryState = null): FormSubmission
     {
         try {
-            [$saved, $before] = DB::transaction(function () use ($root, $draft, $answers, $lockVersion, $user, $lastSent, $revisionId) {
+            [$saved, $before] = DB::transaction(function () use ($root, $draft, $answers, $lockVersion, $user, $lastSent, $revisionId, $carryState) {
                 [$current, $form] = $draft
                     ? FillRules::lockEditable($draft, $user, $revisionId)
                     : FillRules::lockNew($root->getKey(), $user, $revisionId, $lastSent);
@@ -33,6 +33,7 @@ class SaveDraftAction
                     ...$draft ? [] : ['form_id' => $root->getKey(), 'user_id' => $user->id, 'slot_key' => "d:{$user->id}"],
                     'revision_id' => $live->id,
                     'answers' => FillRules::hydrate($live->definition, $this->engine->normalize($live->definition, $answers), $before),
+                    ...$carryState === null ? [] : ['carry_state' => $carryState],
                 ], $user, (int) $lockVersion);
 
                 return [$current, $before];

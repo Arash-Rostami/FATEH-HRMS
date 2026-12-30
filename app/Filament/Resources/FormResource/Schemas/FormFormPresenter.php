@@ -147,7 +147,7 @@ class FormFormPresenter
                 self::showIfValue(),
                 self::showIfValues(),
                 self::showIfNumber(),
-                self::carryFrom(),
+                ...($nested ? [] : [self::carryFrom()]),
             ])
             ->columns(2)
             ->defaultItems(0)
