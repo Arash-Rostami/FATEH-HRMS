@@ -28,7 +28,7 @@
 
                 @if($canReturn || $canReopen || $canCancel)
                     <div wire:key="form-detail-reason" class="mt-6">
-                        <x-ui.forms.textarea name="reason" label="دلیل (برای بازگرداندن، بازگشایی یا لغو)" wire:model="reason" maxlength="1000" mark/>
+                        <x-ui.forms.textarea name="reason" label="دلیل (برای برگشت، باز کردن دوباره یا لغو)" wire:model="reason" maxlength="1000" mark/>
                     </div>
                 @endif
 
@@ -37,13 +37,13 @@
                         @if($canCancel)
                             <div wire:key="form-detail-cancel" class="contents">
                                 <x-ui.buttons.form variant="danger" icon="block" loading="cancelReport"
-                                                   x-on:click="{{ confirmDialog('cancelReport', 'لغو گزارش', 'لغو گزارش برگشت‌پذیر نیست. مطمئن هستید؟', null, 'dispatch', 'danger') }}">لغو گزارش</x-ui.buttons.form>
+                                                   x-on:click="{{ confirmDialog('cancelReport', 'لغو گزارش', 'لغو گزارش قابل بازگشت نیست. مطمئن هستید؟', null, 'dispatch', 'danger') }}">لغو گزارش</x-ui.buttons.form>
                             </div>
                         @endif
                         @if($canReturn || $canReopen)
                             <div wire:key="form-detail-return" class="contents">
                                 <x-ui.buttons.form variant="tonal" icon="undo" loading="sendBack"
-                                                   x-on:click="{{ confirmDialog('sendBack', $canReopen ? 'بازگشایی گزارش' : 'بازگرداندن گزارش', 'گزارش برای اصلاح به ثبت‌کننده بازمی‌گردد. مطمئن هستید؟', null, 'dispatch', 'danger') }}">{{ $canReopen ? 'بازگشایی' : 'بازگرداندن' }}</x-ui.buttons.form>
+                                                   x-on:click="{{ confirmDialog('sendBack', $canReopen ? 'باز کردن دوبارهٔ گزارش' : 'برگشت گزارش برای اصلاح', 'گزارش برای اصلاح به ثبت‌کننده برمی‌گردد. مطمئن هستید؟', null, 'dispatch', 'danger') }}">{{ $canReopen ? 'باز کردن دوباره' : 'برگشت برای اصلاح' }}</x-ui.buttons.form>
                             </div>
                         @endif
                         @if($canApprove)
