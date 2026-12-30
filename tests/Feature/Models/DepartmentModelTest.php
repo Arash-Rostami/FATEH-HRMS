@@ -300,6 +300,12 @@ class DepartmentModelTest extends TestCase
         Report::factory()->create(['departments' => ['ZZDP2']]);
         $this->assertTrue($blocked($withAudience));
 
+        $withForm = Department::create(['code' => 'ZZDP4', 'name' => 'FA', 'description' => 'FA']);
+        $root = DB::table('forms')->insertGetId(['title' => 'zz', 'user_id' => $user->id, 'definition' => '{}', 'audience' => '{}', 'settings' => '{}']);
+        $live = DB::table('forms')->insertGetId(['title' => 'zz', 'user_id' => $user->id, 'definition' => '{}', 'audience' => '{"departments":["ZZDP4"]}', 'settings' => '{}', 'root_id' => $root, 'version' => 1]);
+        DB::table('forms')->where('id', $root)->update(['live_id' => $live]);
+        $this->assertTrue($blocked($withForm));
+
         $free = Department::create(['code' => 'ZZDP3', 'name' => 'F', 'description' => 'F']);
         $this->assertFalse($blocked($free));
         $this->assertNull(Department::find('ZZDP3'));

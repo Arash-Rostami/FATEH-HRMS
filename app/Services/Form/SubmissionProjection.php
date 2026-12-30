@@ -196,7 +196,9 @@ class SubmissionProjection
                 ->where('form_id', $root->id)
                 ->where('status', FormSubmissionStatus::Approved)
                 ->whereIn('revision_id', $revisionIds)
-                ->when($last, fn(Builder $query) => $query->whereRowValues($order, '>', [$last->report_date, $last->submitted_at, $last->id]))
+                ->when($last, fn(Builder $query) => $query
+                    ->where('report_date', '>=', $last->report_date)
+                    ->whereRowValues($order, '>', [$last->report_date, $last->submitted_at, $last->id]))
                 ->orderBy('report_date')
                 ->orderBy('submitted_at')
                 ->orderBy('id')

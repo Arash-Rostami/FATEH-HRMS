@@ -29,7 +29,7 @@ trait HasDepartmentHooks
 
     private static function blockDeleteWhileReferencedOnDeleting(self $department)
     {
-        $referenced = collect(['profiles', 'authorities', 'faqs', 'photos', 'reports', 'media', 'reviews', 'task_details'])
+        $referenced = collect(['profiles', 'authorities', 'faqs', 'photos', 'reports', 'media', 'reviews', 'task_details', 'form_submissions'])
             ->contains(fn(string $table) => DB::table($table)->where('department_id', $department->code)->exists())
             || collect(['feeds', 'photos', 'posts', 'reports', 'media', 'suggestions'])
                 ->contains(fn(string $table) => DB::table($table)->whereJsonContains('departments', $department->code)->exists())
@@ -37,6 +37,7 @@ trait HasDepartmentHooks
             || Ticket::query()->where('extra->target_department', $department->code)->exists()
             || DB::table('dms')->whereJsonContains('owners', $department->code)->exists()
             || DB::table('notify_rules')->whereJsonContains('extra->departments', $department->code)->exists()
+            || DB::table('forms as root')->join('forms as live', 'live.id', '=', 'root.live_id')->whereJsonContains('live.audience->departments', $department->code)->exists()
             || static::query()->where('subordinate_to', $department->code)->exists();
 
         if ($referenced) {
