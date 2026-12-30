@@ -7,9 +7,22 @@ use App\Models\Form;
 use App\Models\FormSubmission;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Laravel\Sanctum\PersonalAccessToken;
 
 final class FormAccessPolicy
 {
+    public const FEED_ABILITY = 'forms-feed:';
+
+    public static function feedAbility(int $formId): string
+    {
+        return self::FEED_ABILITY . $formId;
+    }
+
+    public static function isFeedToken(PersonalAccessToken $token): bool
+    {
+        return array_filter($token->abilities ?? [], fn(string $ability) => str_starts_with($ability, self::FEED_ABILITY)) !== [];
+    }
+
     public static function isEligible(?User $user = null): bool
     {
         return self::actor($user) !== null;

@@ -15,6 +15,7 @@
 
 - Answers are written only through `FormSubmission::transition` via the module Actions, and every write from a screen carries the screen's locked `lockVersion`. The model itself refuses any other update, checks the decision policy and reason against the locked row, and limits the fields each move may change. Test fixtures use `create()`.
 - A value that is hidden by `show_if`, or an option the live revision no longer has, must never block saving.
+- Running totals and carry-over are read through `SeriesLookup` only, never stored; `show_if` is always evaluated without previous totals, so screen and submit agree.
 
 ## Story
 
@@ -60,3 +61,15 @@
 - List and view only. Decisions are header actions of the view page, which holds the `lockVersion` it was mounted with; a late date is a list header action and takes no lock version.
 - Never-submitted drafts are listed only for developers.
 - A sender keeps their own cancelled, once-submitted report in "my reports", read-only; nobody else can focus it.
+
+2026-12-30, stage S6 (totals and carry-over):
+
+- Counted reports are submitted and approved, same series (whole form when `series_by` is empty), strictly before by `(report_date, submitted_at, id)`.
+- `compute()` without `$previous` leaves every `running_total` empty, so submit stores none.
+- Carry-over is top level only, fills an empty or still-untouched field, and never touches a returned report.
+- A value derived from a running total is never in `answers`, so publish refuses it as a carry-over source, a condition source or another total's argument: it came out empty with no error.
+
+2026-12-30, stage S7 (export and feed):
+
+- Export and feed both read `SubmissionProjection` (approved only, columns by field key); never build a second column list.
+- The feed is `GET /api/forms/{root}/feed` with a one-form Sanctum token (`FormAccessPolicy::feedAbility`); such a token opens no `auth:sanctum` route.

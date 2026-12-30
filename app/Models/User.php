@@ -17,6 +17,7 @@ use App\Models\Concerns\Hooks\HasUserHooks;
 use App\Services\Cache\ModelCacheVersion;
 use App\Services\Cache\SkipsAutomaticCacheVersioning;
 use App\Services\User\UserKeyGrouper;
+use App\Support\FormAccessPolicy;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
 use Filament\Panel;
@@ -289,7 +290,10 @@ class User extends Authenticatable implements HasAvatar, FilamentUser, SkipsAuto
 
     public function mcpTokens(): MorphMany
     {
-        return $this->tokens()->whereNotNull('expires_at')->where('abilities', 'not like', '%"*"%');
+        return $this->tokens()
+            ->whereNotNull('expires_at')
+            ->where('abilities', 'not like', '%"*"%')
+            ->where('abilities', 'not like', '%"' . FormAccessPolicy::FEED_ABILITY . '%');
     }
 
     public function liveMcpTokens(): MorphMany

@@ -41,9 +41,9 @@ class AnswerEngine
         return $this->clean($definition['fields'] ?? [], $input, $people);
     }
 
-    public function evaluate(array $definition, array $answers): array
+    public function evaluate(array $definition, array $answers, array $previous = []): array
     {
-        return $this->walk($definition['fields'] ?? [], $answers, $this->index($definition));
+        return $this->walk($definition['fields'] ?? [], $answers, $this->index($definition), previous: $previous);
     }
 
     public function visibility(array $definition, array $answers): array
@@ -51,9 +51,9 @@ class AnswerEngine
         return $this->evaluate($definition, $answers)[0];
     }
 
-    public function compute(array $definition, array $answers): array
+    public function compute(array $definition, array $answers, array $previous = []): array
     {
-        return $this->evaluate($definition, $answers)[1];
+        return $this->evaluate($definition, $answers, $previous)[1];
     }
 
     public function errors(array $definition, array $answers): array
@@ -176,7 +176,7 @@ class AnswerEngine
             ->all();
     }
 
-    private function walk(array $fields, array $answers, array $definitions, array $outer = []): array
+    private function walk(array $fields, array $answers, array $definitions, array $outer = [], array $previous = []): array
     {
         $visible = $values = [];
 
@@ -197,7 +197,7 @@ class AnswerEngine
 
                 $value = $rows ?: null;
             } elseif ($field['type'] === 'calculated') {
-                $value = $this->calculate($field['calc'] ?? [], $scope, $definitions);
+                $value = $this->calculate($field['calc'] ?? [], $scope, $definitions, $previous === [] ? null : ($previous[$key] ?? '0'));
             } else {
                 $value = in_array($field['type'], self::INPUTLESS, true) ? null : ($answers[$key] ?? null);
             }
@@ -230,7 +230,7 @@ class AnswerEngine
         };
     }
 
-    private function calculate(array $calc, array $scope, array $definitions): ?string
+    private function calculate(array $calc, array $scope, array $definitions, ?string $before): ?string
     {
         $args = $calc['args'] ?? [];
         $values = array_map(fn(string $key) => $scope[$key] ?? null, $args);
@@ -246,6 +246,7 @@ class AnswerEngine
             'duration' => $complete ? $this->span($values[0], $values[1]) : null,
             'row_sum' => $this->total(array_column($scope[$args[0]] ?? [], $args[1])),
             'option_number' => $this->decimal(collect($definitions[$args[0]]['options'] ?? [])->firstWhere('key', $values[0])['number'] ?? null),
+            'running_total' => $before === null ? null : $this->total([$before, $values[0] ?? null]),
             default => null,
         };
     }

@@ -27,6 +27,9 @@
                     @else
                         <dd wire:key="form-answer-text" dir="auto" class="text-sm text-[var(--md-sys-color-on-surface)] whitespace-pre-wrap wrap-break-word">{{ $item['text'] ?? '—' }}</dd>
                     @endif
+                    @if($item['hint'])
+                        <dd wire:key="form-answer-hint" class="text-[11px] leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">{{ $item['hint'] }}</dd>
+                    @endif
                 </div>
             @endif
         </div>

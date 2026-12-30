@@ -9,7 +9,6 @@ use App\Livewire\Dashboard\Form\Actions\ReturnSubmissionAction;
 use App\Livewire\Dashboard\Form\Presentation\FormPresenter;
 use App\Models\FormSubmission;
 use App\Models\User;
-use App\Services\Form\AnswerEngine;
 use App\Support\FormAccessPolicy;
 use App\Traits\Livewire\AnnouncesInvalidForm;
 use Closure;
@@ -38,7 +37,7 @@ class Detail extends Component
     {
         $submission = FormSubmission::query()
             ->with('revision:id,title,definition,settings')
-            ->find($this->submissionId, ['id', 'form_id', 'revision_id', 'user_id', 'status', 'awaiting', 'answers', 'history', 'lock_version', 'report_date', 'submitted_at']);
+            ->find($this->submissionId, ['id', 'form_id', 'revision_id', 'user_id', 'status', 'series_key', 'awaiting', 'answers', 'history', 'lock_version', 'report_date', 'submitted_at']);
 
         return $submission && FormAccessPolicy::canView($submission, Auth::user()) ? $submission : null;
     }
@@ -58,14 +57,12 @@ class Detail extends Component
         $this->decide(fn(FormSubmission $submission) => $action->execute($submission, $this->reason, (int) $this->lockVersion, Auth::user()));
     }
 
-    public function render(AnswerEngine $engine)
+    public function render()
     {
         $submission = $this->submission;
 
         if (!$submission) return view('livewire.dashboard.form.detail', ['items' => []]);
 
-        $definition = $submission->revision->definition;
-        $answers = $submission->answers ?? [];
         $user = Auth::user();
         $history = FormPresenter::history($submission->history ?? [], $user);
         $this->lockVersion = $submission->lock_version;
@@ -81,12 +78,7 @@ class Detail extends Component
             'canReturn' => FormAccessPolicy::canReturn($submission, $user),
             'canReopen' => FormAccessPolicy::canReopen($submission, $user),
             'canCancel' => FormAccessPolicy::canCancel($submission, $user),
-            'items' => FormPresenter::answers(
-                $definition['fields'],
-                $answers,
-                $engine->visibility($definition, $answers),
-                FormPresenter::files($answers, $submission->id),
-            ),
+            'items' => FormPresenter::report($submission),
         ]);
     }
 

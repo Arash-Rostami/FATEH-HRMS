@@ -102,6 +102,8 @@ class AnswerEngineTest extends TestCase
         $this->assertSame('10', $answers['rows_total']);
         $this->assertSame('3', $answers['score']);
         $this->assertArrayNotHasKey('running', $answers);
+        $this->assertSame('1.7', $this->engine()->compute($definition, ['a' => '0.2'], ['running' => '1.500000'])['running']);
+        $this->assertSame('0.2', $this->engine()->compute($definition, ['a' => '0.2'], ['other' => '1'])['running']);
     }
 
     public function test_night_shifts_wrap_bad_dates_are_dropped_and_row_and_path_edges_are_safe(): void

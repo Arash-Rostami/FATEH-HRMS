@@ -159,7 +159,9 @@ class FieldCatalogTest extends TestCase
             'option without number' => ['calc', 'out', [$pick, $calc('option_number', ['pick'])]],
             'running total in rows' => ['calc', 'out', [$this->field('items', 'rows', ['fields' => [$qty, $calc('running_total', ['qty'])]])]],
             'unknown carry_from' => ['carry_from', 'qty', [$qty + ['carry_from' => 'ghost']]],
-            'mismatched carry_from' => ['carry_from', 'day', [$qty, $this->field('day', 'date', ['carry_from' => 'qty'])]],
+            'carry_from on a column' => ['carry_from', 'amount', [$qty, $this->field('items', 'rows', ['fields' => [$this->field('amount', 'integer', ['carry_from' => 'qty'])]])]],
+            'carry_from a total' => ['carry_from', 'qty', [$this->field('sum', 'calculated', ['calc' => ['op' => 'running_total', 'args' => ['base']]]), $qty + ['carry_from' => 'sum']]],
+            'mismatched carry_from' =>['carry_from', 'day', [$qty, $this->field('day', 'date', ['carry_from' => 'qty'])]],
         ];
 
         foreach ($cases as $case => [$error, $field, $fields]) {

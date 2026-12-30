@@ -248,6 +248,25 @@ class FormSubmissionResourceTest extends TestCase
             ->assertHasActionErrors(['person_id']);
     }
 
+    public function test_export_and_feed_key_actions(): void
+    {
+        $form = $this->form([]);
+        $this->send($form, $this->member());
+        $admin = $this->admin(['view']);
+
+        $this->listPage($admin)
+            ->callAction('exportReports', ['form_id' => $form->id, 'table' => 'lines'])
+            ->assertHasNoActionErrors()
+            ->assertFileDownloaded("form-{$form->id}-lines.csv");
+
+        $this->listPage($admin)->callAction('issueFeedToken', ['form_id' => $form->id])->assertNotified('نشانی و کلید را همین حالا بردارید');
+        $this->assertSame(1, $admin->tokens()->count());
+        $this->assertSame(0, $admin->mcpTokens()->count());
+
+        $this->listPage($admin)->callAction('revokeFeedTokens', ['form_id' => $form->id])->assertHasNoActionErrors();
+        $this->assertSame(0, $admin->tokens()->count());
+    }
+
     public function test_the_query_count_is_the_same_for_one_and_fifty_listed_reports(): void
     {
         $form = $this->form([$leaver = $this->member()]);

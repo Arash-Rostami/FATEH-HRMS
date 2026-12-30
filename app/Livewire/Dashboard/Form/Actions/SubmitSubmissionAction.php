@@ -7,13 +7,14 @@ use App\Models\Form;
 use App\Models\FormSubmission;
 use App\Models\User;
 use App\Services\Form\AnswerEngine;
+use App\Services\Form\SeriesLookup;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class SubmitSubmissionAction
 {
-    public function __construct(private readonly AnswerEngine $engine)
+    public function __construct(private readonly AnswerEngine $engine, private readonly SeriesLookup $lookup)
     {
     }
 
@@ -39,8 +40,8 @@ class SubmitSubmissionAction
                 $current->transition($approvers ? FormSubmissionStatus::Submitted : FormSubmissionStatus::Approved, [
                     'revision_id' => $revisionId,
                     'department_id' => $user->profile?->department_id,
-                    'slot_key' => $unique ? 's:' . $this->hash($unique, $clean, $user, $date) : "u:{$current->id}",
-                    'series_key' => $series ? $this->hash($series, $clean, $user, $date) : null,
+                    'slot_key' => $unique ? 's:' . $this->lookup->hash($unique, $clean, $user->id, $date) : "u:{$current->id}",
+                    'series_key' => $series ? $this->lookup->hash($series, $clean, $user->id, $date) : null,
                     'report_date' => $date,
                     'awaiting' => $approvers,
                     'answers' => $clean,
@@ -72,29 +73,5 @@ class SubmitSubmissionAction
         }
 
         return $date;
-    }
-
-    private function hash(array $keys, array $answers, User $user, string $date): string
-    {
-        $values = [];
-
-        foreach ($keys as $key) {
-            $value = match ($key) {
-                '@person' => $user->id,
-                '@date' => $date,
-                default => $answers[$key] ?? null,
-            };
-
-            if (is_array($value)) {
-                $value = $value['id'] ?? $value;
-                if (is_array($value)) sort($value);
-            }
-
-            $values[$key] = is_string($value) ? mb_strtolower($value) : $value;
-        }
-
-        ksort($values);
-
-        return hash('sha256', json_encode($values));
     }
 }

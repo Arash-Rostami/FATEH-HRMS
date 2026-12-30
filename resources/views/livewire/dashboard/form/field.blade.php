@@ -120,6 +120,10 @@
                               wire:model="{{ $path }}" dir="{{ $type === 'short_text' ? 'auto' : 'ltr' }}"/>
     @endswitch
 
+    @if(isset($hints[$spot]))
+        <p wire:key="form-previous-{{ $spot }}" class="mt-1.5 px-1 text-[11px] leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">{{ $hints[$spot] }}</p>
+    @endif
+
     @if(!empty($field['help']))
         <p wire:key="form-help-{{ $spot }}" class="mt-1.5 px-1 text-[11px] leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">{{ $field['help'] }}</p>
     @endif

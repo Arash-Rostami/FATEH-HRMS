@@ -43,7 +43,11 @@
                     ? (this.options.find(o => o.value == this.selected)?.label ?? this.selected)
                     : this.selected;
             }
-            this.$watch('selected', (value) => { if (!value) { this.search = ''; this.typing = false; this.refresh(); } });
+            this.$watch('selected', (value) => {
+                this.search = !value ? '' : (this.objectMode ? (this.options.find(o => o.value == value)?.label ?? value) : value);
+                this.typing = false;
+                this.refresh();
+            });
         }
     }"
     @endif

@@ -83,7 +83,7 @@ class Main extends Component
 
     public function loadMore(): void
     {
-        $this->perPage = min($this->perPage + 10, 100);
+        $this->perPage = $this->tab === 'waiting' ? $this->perPage + 10 : min($this->perPage + 10, 100);
     }
 
     public function openForm(int $id): void

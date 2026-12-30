@@ -900,6 +900,47 @@ class FormTest extends TestCase
         $this->assertSame(1, $form->submissions()->count());
     }
 
+    public function test_totals_and_carry_over_follow_the_series_without_overwriting_typed_values(): void
+    {
+        $form = $this->live(['series_by' => ['site'], 'date_field' => 'day'], $this->definition(
+            $this->field('site', 'choice', ['required' => true, 'options' => [['key' => 'a', 'label' => 'a'], ['key' => 'b', 'label' => 'b']]]),
+            $this->field('day', 'date', ['required' => true]),
+            $this->field('qty', 'integer', ['carry_from' => 'qty']),
+            $this->field('total', 'calculated', ['calc' => ['op' => 'running_total', 'args' => ['qty']]]),
+        ));
+
+        foreach (['a' => 10, 'b' => 100] as $site => $qty) {
+            $author = $this->member();
+            $this->submit($this->saveDraft($form, $author), $form, $author, ['site' => $site, 'day' => today()->toDateString(), 'qty' => $qty]);
+        }
+
+        $user = $this->member();
+        $today = ['Year' => (string) jdate()->getYear(), 'Month' => (string) jdate()->getMonth(), 'Day' => (string) jdate()->getDay()];
+        $screen = Livewire::actingAs($user)->test(Fill::class, ['formId' => $form->id])
+            ->assertSet('form.answers.qty', '')
+            ->set('form.answers.site', 'a')
+            ->assertSet('form.answers.qty', '10')
+            ->assertSee(__('resources/form/strings.hints.previous', ['value' => '۱۰']))
+            ->assertSee(__('resources/form/strings.hints.totals_note'))
+            ->assertSeeHtml('value="۲۰"')
+            ->set('form.answers.site', 'b')
+            ->assertSet('form.answers.qty', '100')
+            ->set('form.answers.qty', '7')
+            ->set('form.answers.site', 'a')
+            ->assertSet('form.answers.qty', '7')
+            ->assertSeeHtml('value="۱۷"')
+            ->set('form.answers.day', $today)
+            ->call('submit')
+            ->assertHasNoErrors();
+
+        $sent = FormSubmission::findOrFail($screen->get('draftId'));
+        $this->assertArrayNotHasKey('total', $sent->answers);
+
+        Livewire::actingAs($user)->test(Detail::class, ['submissionId' => $sent->id])
+            ->assertSee('۱۷')
+            ->assertSee(__('resources/form/strings.hints.previous', ['value' => '۱۰']));
+    }
+
     public function test_the_query_count_is_the_same_for_one_and_fifty_visible_records(): void
     {
         $definition = $this->definition($this->field('lines', 'rows', ['fields' => [$this->field('who', 'person'), $this->field('note', 'short_text')]]));
@@ -1053,6 +1094,28 @@ class FormTest extends TestCase
             'cancel' => fn() => app(CancelSubmissionAction::class)->execute($report, 'void', ...$args($manager)),
             'late_date' => fn() => app(AllowLateDateAction::class)->execute($flow, $author->id, today()->toDateString(), User::findOrFail($manager->id)),
         ];
+        $screen = null;
+        $steps += [
+            '_screen' => function () use (&$screen, $first, $author) {
+                $sent = $this->send($this->live(['approver_ids' => [$first->id]]), $author);
+                $screen = Livewire::actingAs(User::findOrFail($first->id))->test(Detail::class, ['submissionId' => $sent->id]);
+            },
+            'screen_approve' => function () use (&$screen) { $screen->call('approve')->assertHasNoErrors(); },
+            'screen_repeat' => function () use (&$screen) { $screen->call('approve')->assertHasNoErrors(); },
+        ];
+        $tracked = $this->live(['approver_ids' => [$first->id]], $this->definition(
+            $this->field('site', 'choice', ['required' => true, 'options' => [['key' => 'a', 'label' => 'a']]]),
+            $this->field('day', 'date', ['required' => true]),
+            $this->field('qty', 'integer', ['carry_from' => 'qty']),
+            $this->field('total', 'calculated', ['calc' => ['op' => 'running_total', 'args' => ['qty']]]),
+        ));
+        $fillTracked = $sentTracked = null;
+        $steps += [
+            '_tracked' => function () use (&$sentTracked, $tracked, $author) { $sentTracked = $this->send($tracked, $author)->id; },
+            'open_tracked' => function () use (&$fillTracked, $tracked) { $fillTracked = Livewire::actingAs($this->member())->test(Fill::class, ['formId' => $tracked->id]); },
+            'refresh_tracked' => function () use (&$fillTracked) { $fillTracked->call('$refresh'); },
+            'detail_tracked' => function () use (&$sentTracked, $first) { Livewire::actingAs($first)->test(Detail::class, ['submissionId' => $sentTracked]); },
+        ];
         NudgeService::register(new FormNudge());
 
         $this->assertQueryBudget([
@@ -1062,6 +1125,7 @@ class FormTest extends TestCase
             'upload_first' => 10, 'upload_more' => 10, 'remove_file' => 9, 'submit' => 19, 'discard' => 5,
             'open_submission' => 7, 'detail' => 3, 'download' => 4, 'queue' => 3, 'approve_step' => 8, 'return' => 8,
             'save_returned' => 11, 'resubmit' => 14, 'cancel' => 9, 'late_date' => 5,
+            'screen_approve' => 9, 'screen_repeat' => 6, 'open_tracked' => 9, 'refresh_tracked' => 2, 'detail_tracked' => 6,
         ], $steps);
     }
 

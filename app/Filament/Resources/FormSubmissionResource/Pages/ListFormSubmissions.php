@@ -16,6 +16,9 @@ class ListFormSubmissions extends ListRecords
     protected function listHeaderActions(): array
     {
         return [
+            FormSubmissionTablePresenter::exportAction(),
+            FormSubmissionTablePresenter::issueFeedTokenAction(),
+            FormSubmissionTablePresenter::revokeFeedTokensAction(),
             FormSubmissionTablePresenter::allowLateDateAction(),
             FormSubmissionResource::setupGuideAction(),
         ];

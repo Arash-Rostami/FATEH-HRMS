@@ -23,6 +23,24 @@ class ResponseForm extends Form
         $this->answers = $this->state($fields, $values);
     }
 
+    public function carry(array $fields, array $values, array $before): array
+    {
+        $carried = [];
+
+        foreach ($fields as $field) {
+            $key = $field['key'];
+            $empty = empty($field['carry_from']) ? null : $this->state([$field], [])[$key] ?? null;
+            if ($empty === null || ($field['type'] === 'person' && ($values[$key]['name'] ?? null) === '')) continue;
+
+            $carried[$key] = $this->state([$field], $values)[$key];
+            $current = $this->answers[$key] ?? $empty;
+
+            if ($current == $empty || (isset($before[$key]) && $current == $before[$key])) $this->answers[$key] = $carried[$key];
+        }
+
+        return $carried;
+    }
+
     public function addRow(array $fields, string $key): void
     {
         $rows = collect($fields)->first(fn(array $field) => $field['key'] === $key && $field['type'] === 'rows');

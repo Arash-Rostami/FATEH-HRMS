@@ -13,6 +13,11 @@ trait HasFormIntake
             ->where(fn(Builder $q) => $q->where('is_template', false)->orWhere('user_id', $user->id));
     }
 
+    public function scopePublished(Builder $query): void
+    {
+        $query->whereNull('root_id')->whereNotNull('live_id')->where('is_template', false);
+    }
+
     public function scopeWithLiveTitle(Builder $query): void
     {
         $query->addSelect(['title' => self::query()->from('forms as published')

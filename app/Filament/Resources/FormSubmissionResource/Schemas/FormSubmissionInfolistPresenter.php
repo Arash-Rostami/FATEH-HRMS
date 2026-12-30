@@ -5,7 +5,6 @@ namespace App\Filament\Resources\FormSubmissionResource\Schemas;
 use App\Livewire\Dashboard\Form\Presentation\FormPresenter;
 use App\Models\Department;
 use App\Models\FormSubmission;
-use App\Services\Form\AnswerEngine;
 use App\Support\FormAccessPolicy;
 use App\Traits\Filament\FilamentFormDivider;
 use Filament\Infolists\Components\TextEntry;
@@ -104,7 +103,7 @@ class FormSubmissionInfolistPresenter
     public static function answers(): Grid
     {
         return Grid::make(2)
-            ->schema(fn(FormSubmission $record): array => self::entries(self::items($record)))
+            ->schema(fn(FormSubmission $record): array => self::entries(once(fn() => FormPresenter::report($record))))
             ->columnSpanFull();
     }
 
@@ -125,19 +124,6 @@ class FormSubmissionInfolistPresenter
             ->columnSpanFull();
     }
 
-    private static function items(FormSubmission $record): array
-    {
-        $definition = $record->revision->definition;
-        $answers = $record->answers ?? [];
-
-        return FormPresenter::answers(
-            $definition['fields'],
-            $answers,
-            app(AnswerEngine::class)->visibility($definition, $answers),
-            FormPresenter::files($answers, $record->id),
-        );
-    }
-
     private static function entries(array $items): array
     {
         return array_map(self::entry(...), $items);
@@ -147,6 +133,7 @@ class FormSubmissionInfolistPresenter
     {
         $entry = TextEntry::make('answer_' . str_replace('.', '_', $item['spot']))
             ->label($item['label'])
+            ->helperText($item['hint'])
             ->columnSpan($item['wide'] ? 'full' : 1);
 
         return match (true) {

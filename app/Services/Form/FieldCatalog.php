@@ -128,7 +128,7 @@ class FieldCatalog
 
             if (!empty($field['show_if'])) $this->checkShowIf($field['show_if'], $scope, $name);
             if ($type === 'calculated') $this->checkCalc($field['calc'] ?? null, $scope, $name, $nested);
-            if (!empty($field['carry_from'])) $this->checkCarryFrom($field['carry_from'], $type, $name);
+            if (!empty($field['carry_from'])) $this->checkCarryFrom($field['carry_from'], $type, $name, $nested);
 
             $level[$key] = $scope[$key] = $field;
         }
@@ -170,6 +170,7 @@ class FieldCatalog
         $valid = $source
             && !in_array($type, [...self::VALUELESS, 'rows', 'file'], true)
             && in_array($op, self::operators($type), true)
+            && !$this->usesTotal($rule['field'])
             && match (true) {
                 $op === 'filled' => true,
                 $op === 'in' => is_array($value) && $value !== [] && array_filter($value, fn($item) => !in_array($item, $keys, true)) === [],
@@ -181,12 +182,13 @@ class FieldCatalog
         if (!$valid) $this->fail('show_if', $name);
     }
 
-    private function checkCarryFrom(mixed $source, string $type, string $name): void
+    private function checkCarryFrom(mixed $source, string $type, string $name, bool $nested): void
     {
         $sourceType = is_string($source) ? ($this->top[$source]['type'] ?? null) : null;
 
-        $valid = !in_array($type, [...self::VALUELESS, 'rows', 'file'], true)
-            && ($sourceType === $type || (in_array($type, self::NUMERIC, true) && in_array($sourceType, self::NUMERIC, true)));
+        $valid = !$nested && !in_array($type, [...self::VALUELESS, 'rows', 'file'], true)
+            && ($sourceType === $type || (in_array($type, self::NUMERIC, true) && in_array($sourceType, self::NUMERIC, true)))
+            && !$this->usesTotal($source);
 
         if (!$valid) $this->fail('carry_from', $name);
     }
@@ -206,11 +208,21 @@ class FieldCatalog
                 && in_array(self::types($scope[$args[0]]['fields'] ?? [])[$args[1]] ?? null, self::NUMERIC, true),
             'option_number' => $types === ['choice']
                 && collect($scope[$args[0]]['options'] ?? [])->every(fn($option) => is_numeric($option['number'] ?? null)),
-            'running_total' => !$nested && count($args) === 1 && $numeric,
+            'running_total' => !$nested && count($args) === 1 && $numeric && !$this->usesTotal($args[0]),
             default => false,
         };
 
-        if (!$valid) $this->fail('calc', $name);
+        if (!$valid || ($nested && collect($args)->contains(fn($arg) => $this->usesTotal($arg)))) $this->fail('calc', $name);
+    }
+
+    private function usesTotal(mixed $key, array $seen = []): bool
+    {
+        if (!is_string($key) || isset($seen[$key])) return false;
+
+        $calc = $this->top[$key]['calc'] ?? [];
+        if (($calc['op'] ?? null) === 'running_total') return true;
+
+        return collect($calc['args'] ?? [])->contains(fn($arg) => $this->usesTotal($arg, $seen + [$key => true]));
     }
 
     private function checkSettings(array $settings, array $fields): void

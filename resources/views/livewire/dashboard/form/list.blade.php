@@ -43,10 +43,10 @@
 
     @if($rows->count() > $perPage)
         <div wire:key="form-more" class="contents">
-            @if($perPage < 100)
+            @if($perPage < 100 || $tab === 'waiting')
                 <x-ui.buttons.load-more page wire:key="form-load-more" action="loadMore"/>
             @else
-                <p wire:key="form-cap-hint" class="py-4 text-center text-xs text-[var(--md-sys-color-on-surface-variant)]">فقط {{ convertToPersian($perPage) }} مورد {{ $tab === 'waiting' ? 'قدیمی‌تر' : 'تازه‌تر' }} نمایش داده می‌شود</p>
+                <p wire:key="form-cap-hint" class="py-4 text-center text-xs text-[var(--md-sys-color-on-surface-variant)]">فقط {{ convertToPersian($perPage) }} مورد تازه‌تر نمایش داده می‌شود</p>
             @endif
         </div>
     @endif

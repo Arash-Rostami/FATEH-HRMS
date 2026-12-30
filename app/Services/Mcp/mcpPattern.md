@@ -204,7 +204,7 @@ Revocation timing: a token's Channel access follows `channel_members`, and a pro
 - The write budget is spent before validation and on replays.
 - Bad-token requests are throttled only after auth (one token lookup each).
 - Deploy: before the first production migrate run `SELECT COUNT(*), COUNT(DISTINCT id), COUNT(DISTINCT token) FROM personal_access_tokens`; the repair adds a primary key and a unique index and aborts on duplicates. The card copies `url('/mcp')`, so before issuing tokens on production set `TRUSTED_PROXIES` correctly, run migrate, then `php artisan config:clear` and rebuild the route/config caches, and finally open the card and confirm the displayed address starts with the public `https://` domain.
-- Sanctum tokens are reserved for MCP in this app. If another Sanctum use appears, add a discriminator (token name prefix or a column) and move `User::mcpTokens()` onto it.
+- The one non-MCP Sanctum use is the Forms data feed (ability prefix `forms-feed:`): `User::mcpTokens()` excludes it and `Sanctum::authenticateAccessTokensUsing` refuses it on `auth:sanctum` routes. Another use needs the same two exclusions.
 - Search pair-scoping is proven by a SQL-binding test, because FULLTEXT cannot see uncommitted rows in a transaction test.
 
 ## Tests

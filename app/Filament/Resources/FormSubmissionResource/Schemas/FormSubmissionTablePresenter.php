@@ -6,12 +6,16 @@ use App\Enums\FormSubmissionStatus;
 use App\Livewire\Dashboard\Form\Actions\AllowLateDateAction;
 use App\Livewire\Dashboard\Form\Actions\ApproveSubmissionAction;
 use App\Livewire\Dashboard\Form\Actions\CancelSubmissionAction;
+use App\Livewire\Dashboard\Form\Actions\ExportSubmissionsAction;
+use App\Livewire\Dashboard\Form\Actions\IssueFeedTokenAction;
 use App\Livewire\Dashboard\Form\Actions\ReturnSubmissionAction;
+use App\Livewire\Dashboard\Form\Actions\RevokeFeedTokensAction;
 use App\Livewire\Dashboard\Form\Presentation\FormPresenter;
 use App\Models\Department;
 use App\Models\Form;
 use App\Models\FormSubmission;
 use App\Models\User;
+use App\Services\Form\SubmissionProjection;
 use App\Support\FormAccessPolicy;
 use App\Traits\Filament\FilamentFilters;
 use Closure;
@@ -20,6 +24,8 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
@@ -218,11 +224,7 @@ class FormSubmissionTablePresenter
             ->modalDescription(__('resources/form_submission/strings.descriptions.allowLateDate'))
             ->visible(fn(): bool => FormAccessPolicy::canManageResponses())
             ->schema([
-                Select::make('form_id')
-                    ->label(__('resources/form_submission/strings.fields.form'))
-                    ->options(fn(): array => self::forms())
-                    ->searchable()
-                    ->required(),
+                self::formSelect(),
                 Select::make('person_id')
                     ->label(__('resources/form_submission/strings.fields.person'))
                     ->options(fn(): array => Arr::except(User::getCachedActiveOptions()->all(), [Auth::id()]))
@@ -240,6 +242,82 @@ class FormSubmissionTablePresenter
                     return __('resources/form_submission/strings.notifications.late_date');
                 });
             });
+    }
+
+    public static function exportAction(): Action
+    {
+        return self::dataAction('exportReports')
+            ->icon('heroicon-o-arrow-down-tray')
+            ->schema([
+                self::formSelect()
+                    ->live()
+                    ->afterStateUpdated(fn(Set $set) => $set('table', null)),
+                Select::make('table')
+                    ->label(__('resources/form_submission/strings.fields.table'))
+                    ->placeholder(__('resources/form_submission/strings.fields.main_table'))
+                    ->options(function (Get $get): array {
+                        $root = app(SubmissionProjection::class)->root((int) $get('form_id'));
+
+                        return $root ? app(SubmissionProjection::class)->tables($root) : [];
+                    }),
+            ])
+            ->action(fn(array $data) => app(ExportSubmissionsAction::class)->execute(self::root($data['form_id']), $data['table'] ?? null, Auth::user()));
+    }
+
+    public static function issueFeedTokenAction(): Action
+    {
+        return self::dataAction('issueFeedToken')
+            ->icon('heroicon-o-key')
+            ->schema([self::formSelect()])
+            ->action(function (array $data): void {
+                $root = self::root($data['form_id']);
+                $token = app(IssueFeedTokenAction::class)->execute($root, Auth::user());
+
+                Notification::make()
+                    ->title(__('resources/form_submission/strings.notifications.feed_token'))
+                    ->body(e(route('forms.feed', $root->id)) . '<br>' . e($token))
+                    ->success()
+                    ->persistent()
+                    ->send();
+            });
+    }
+
+    public static function revokeFeedTokensAction(): Action
+    {
+        return self::dataAction('revokeFeedTokens')
+            ->icon('heroicon-o-no-symbol')
+            ->schema([self::formSelect()])
+            ->action(function (array $data): void {
+                $count = app(RevokeFeedTokensAction::class)->execute(self::root($data['form_id']), Auth::user());
+
+                Notification::make()
+                    ->title(__('resources/form_submission/strings.notifications.feed_revoked', ['count' => convertToPersian($count)]))
+                    ->success()
+                    ->send();
+            });
+    }
+
+    private static function dataAction(string $name): Action
+    {
+        return Action::make($name)
+            ->label(__("resources/form_submission/strings.actions.{$name}"))
+            ->color('gray')
+            ->modalDescription(__("resources/form_submission/strings.descriptions.{$name}"))
+            ->visible(fn(): bool => FormAccessPolicy::canExport());
+    }
+
+    private static function formSelect(): Select
+    {
+        return Select::make('form_id')
+            ->label(__('resources/form_submission/strings.fields.form'))
+            ->options(fn(): array => self::forms())
+            ->searchable()
+            ->required();
+    }
+
+    private static function root(int|string $formId): Form
+    {
+        return app(SubmissionProjection::class)->root((int) $formId) ?? abort(404);
     }
 
     private static function decision(string $name, Closure $allowed, Closure $write): Action
@@ -273,9 +351,7 @@ class FormSubmissionTablePresenter
         return once(fn(): array => Form::query()
             ->select('id')
             ->withLiveTitle()
-            ->whereNull('root_id')
-            ->whereNotNull('live_id')
-            ->where('is_template', false)
+            ->published()
             ->orderByDesc('id')
             ->get()
             ->pluck('title', 'id')

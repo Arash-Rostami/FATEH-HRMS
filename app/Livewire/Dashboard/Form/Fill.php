@@ -14,6 +14,7 @@ use App\Models\Form;
 use App\Models\FormSubmission;
 use App\Models\User;
 use App\Services\Form\AnswerEngine;
+use App\Services\Form\SeriesLookup;
 use App\Traits\Livewire\AnnouncesInvalidForm;
 use Closure;
 use Illuminate\Support\Arr;
@@ -52,6 +53,9 @@ class Fill extends Component
 
     #[Locked]
     public ?int $returnedId = null;
+
+    #[Locked]
+    public array $lookup = [];
 
     public function mount(int $formId, ?int $submissionId = null): void
     {
@@ -170,7 +174,7 @@ class Fill extends Component
         });
     }
 
-    public function render(AnswerEngine $engine)
+    public function render(AnswerEngine $engine, SeriesLookup $series)
     {
         if (!$this->root) return view('livewire.dashboard.form.fill', ['fields' => null]);
 
@@ -184,8 +188,18 @@ class Fill extends Component
         }
 
         $stored = $this->draftId ? $this->draft?->answers ?? [] : [];
-        [$visible, $values] = $engine->evaluate($definition, $engine->normalize($definition, $this->form->payload($fields, $stored)));
+        $clean = $engine->normalize($definition, $this->form->payload($fields, $stored));
+        $tracked = array_filter($series->sources($definition)) !== [];
 
+        if ($tracked && $this->lookUp($series, $engine, $clean)) {
+            $clean = $engine->normalize($definition, $this->form->payload($fields, $stored));
+        }
+
+        [$visible, $values] = $engine->evaluate($definition, $clean);
+
+        if ($this->lookup['totals'] ?? []) $values = $engine->compute($definition, $clean, $this->lookup['totals']);
+
+        $settings = $this->root->live->settings ?? [];
         $history = $this->returnedId ? FormPresenter::history($this->draft?->history ?? [], Auth::user()) : [];
 
         return view('livewire.dashboard.form.fill', [
@@ -194,7 +208,8 @@ class Fill extends Component
             'fields' => $fields,
             'visible' => $visible,
             'calculated' => FormPresenter::calculated($fields, $values),
-            'references' => FormPresenter::references($fields),
+            'references' => FormPresenter::references($fields, $tracked ? [...$settings['series_by'] ?? [], $settings['date_field'] ?? null] : []),
+            'hints' => FormPresenter::hints($fields, $this->lookup['carried'] ?? []),
             'files' => $this->draftId ? FormPresenter::files($stored, $this->draftId) : [],
         ]);
     }
@@ -207,6 +222,28 @@ class Fill extends Component
     private function fields(): array
     {
         return $this->root?->live->definition['fields'] ?? [];
+    }
+
+    private function lookUp(SeriesLookup $series, AnswerEngine $engine, array $clean): bool
+    {
+        $definition = $this->root->live->definition;
+        $settings = $this->root->live->settings ?? [];
+        $keys = $settings['series_by'] ?? [];
+        $dateField = $settings['date_field'] ?? null;
+        $date = $dateField ? $clean[$dateField] ?? null : null;
+        $unknown = array_diff($keys, ['@person', '@date'], array_keys($clean)) || (!$date && in_array('@date', $keys, true));
+        $date ??= ($this->draftId ? $this->draft?->report_date?->toDateString() : null) ?? today()->toDateString();
+        $key = $keys && !$unknown ? $series->hash($keys, $clean, Auth::id(), $date) : null;
+        $at = $unknown ? [] : [$this->revisionId, $key, $date];
+
+        if (($this->lookup['at'] ?? null) === $at) return false;
+
+        $sent = $this->returnedId ? $this->draft : null;
+        $found = $unknown ? ['totals' => [], 'carried' => []] : $series->previous($definition, $this->formId, $key, $date, $sent?->submitted_at, $sent?->id);
+        $state = $this->returnedId ? [] : $this->form->carry($this->fields(), $engine->normalize($definition, $found['carried']), $this->lookup['state'] ?? []);
+        $this->lookup = ['at' => $at, 'state' => $state] + $found;
+
+        return !$this->returnedId;
     }
 
     private function shows(string $spot): bool
