@@ -26,6 +26,7 @@ class EventSyncServiceTest extends TestCase
     protected function tearDown(): void
     {
         DB::rollBack();
+        Carbon::setTestNow();
         parent::tearDown();
     }
 
@@ -322,5 +323,24 @@ class EventSyncServiceTest extends TestCase
 
         $this->assertTrue($recipients->contains('id', $related->id), 'the invited colleague must be a nudge recipient right away, not only within 24h');
         $this->assertTrue($nudge->show($event, $related), 'the nudge condition for the recipient is date >= now, decoupled from the 24h badge window');
+    }
+
+    public function test_event_sync_creates_no_event_for_range_hold(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-08-01 12:00:00'));
+        $booker = User::factory()->create(['status' => 'active']);
+        $resource = Resource::factory()->create(['type' => 'meeting', 'status' => 'active']);
+        $reservation = Reservation::factory()->create([
+            'user_id' => $booker->id,
+            'resource_id' => $resource->id,
+            'start_time' => Carbon::now(),
+            'end_time' => Carbon::now()->addYear(),
+            'is_full_day' => false,
+            'status' => 'active',
+        ]);
+
+        app(EventSyncService::class)->sync($reservation->loadMissing(['user', 'resource']));
+
+        $this->assertSame(0, Event::where('user_id', $booker->id)->count());
     }
 }

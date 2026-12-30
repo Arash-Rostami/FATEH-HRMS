@@ -29,6 +29,7 @@ use App\Models\Profile;
 use App\Models\Review;
 use App\Models\Suggestion;
 use App\Models\User;
+use App\Rules\SuggestionSubmitterNotFromMaOrMg;
 use Filament\Actions\DeleteAction;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -802,5 +803,60 @@ class SuggestionResourceTest extends TestCase
             $offenders,
             "Closure param must be named \$record/\$query (or carry an explicit type hint) so Filament's by-name evaluate() injection binds correctly:\n" . implode("\n", $offenders),
         );
+    }
+
+    private function fails(mixed $userId): bool
+    {
+        $failed = false;
+        (new SuggestionSubmitterNotFromMaOrMg())->validate('user_id', $userId, function () use (&$failed): void {
+            $failed = true;
+        });
+
+        return $failed;
+    }
+
+    public function test_ma_department_submitter_fails(): void
+    {
+        Department::firstOrCreate(['code' => 'MA'], ['name' => 'MA', 'description' => 'MA']);
+        $user = User::factory()->create(['status' => 'active']);
+        Profile::factory()->create(['user_id' => $user->id, 'department_id' => 'MA', 'position' => 'manager']);
+
+        $this->assertTrue($this->fails($user->id));
+    }
+
+    public function test_mg_department_submitter_fails(): void
+    {
+        Department::firstOrCreate(['code' => 'MG'], ['name' => 'MG', 'description' => 'MG']);
+        $user = User::factory()->create(['status' => 'active']);
+        Profile::factory()->create(['user_id' => $user->id, 'department_id' => 'MG', 'position' => 'manager']);
+
+        $this->assertTrue($this->fails($user->id));
+    }
+
+    public function test_non_ma_or_mg_department_submitter_passes(): void
+    {
+        Department::firstOrCreate(['code' => 'TST'], ['name' => 'TST', 'description' => 'TST']);
+        $user = User::factory()->create(['status' => 'active']);
+        Profile::factory()->create(['user_id' => $user->id, 'department_id' => 'TST', 'position' => 'expert']);
+
+        $this->assertFalse($this->fails($user->id));
+    }
+
+    public function test_submitter_without_profile_passes(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+
+        $this->assertFalse($this->fails($user->id));
+    }
+
+    public function test_unresolvable_value_falls_back_to_authenticated_ma_user_and_fails(): void
+    {
+        Department::firstOrCreate(['code' => 'MA'], ['name' => 'MA', 'description' => 'MA']);
+        $authUser = User::factory()->create(['status' => 'active']);
+        Profile::factory()->create(['user_id' => $authUser->id, 'department_id' => 'MA', 'position' => 'manager']);
+
+        $this->actingAs($authUser);
+
+        $this->assertTrue($this->fails(999999999));
     }
 }

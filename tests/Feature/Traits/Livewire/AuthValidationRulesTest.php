@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Auth;
+namespace Tests\Feature\Traits\Livewire;
 
 use App\Traits\Livewire\AuthValidationRules;
 use ReflectionMethod;

@@ -17,6 +17,8 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Rules\ProjectDeadlineCap;
+use App\Rules\TaskLabelLength;
 use Filament\Actions\DeleteAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
@@ -1267,5 +1269,117 @@ class TaskResourceTest extends TestCase
             ->assertSuccessful();
 
         $this->assertNotNull($component->instance()->getMountedAction());
+    }
+
+    private function failsDeadlineCap(?int $projectId, mixed $value): bool
+    {
+        $failed = false;
+        (new ProjectDeadlineCap($projectId))->validate('deadline_date', $value, function () use (&$failed): void {
+            $failed = true;
+        });
+
+        return $failed;
+    }
+
+    private function cappedProject(string $deadline): Project
+    {
+        $owner = User::factory()->create(['status' => 'active', 'presence' => 'onsite', 'role' => 'developer']);
+        Permission::create(['user_id' => $owner->id, 'is_super_admin' => true]);
+
+        return Project::factory()->create([
+            'owner_id' => $owner->id,
+            'member_ids' => [],
+            'departments' => [],
+            'settings' => ['deadline' => $deadline],
+        ]);
+    }
+
+    public function test_over_cap_gregorian_date_fails(): void
+    {
+        $cap = now()->addDays(2)->format('Y-m-d');
+        $project = $this->cappedProject($cap);
+
+        $this->assertTrue($this->failsDeadlineCap($project->id, now()->addDays(3)->format('Y-m-d')));
+    }
+
+    public function test_deadline_on_cap_day_passes(): void
+    {
+        $cap = now()->addDays(2)->format('Y-m-d');
+        $project = $this->cappedProject($cap);
+
+        $this->assertFalse($this->failsDeadlineCap($project->id, $cap));
+    }
+
+    public function test_deadline_before_cap_passes(): void
+    {
+        $cap = now()->addDays(2)->format('Y-m-d');
+        $project = $this->cappedProject($cap);
+
+        $this->assertFalse($this->failsDeadlineCap($project->id, now()->addDay()->format('Y-m-d')));
+    }
+
+    public function test_project_without_cap_setting_passes(): void
+    {
+        $owner = User::factory()->create(['status' => 'active', 'presence' => 'onsite', 'role' => 'developer']);
+        $project = Project::factory()->create(['owner_id' => $owner->id, 'member_ids' => [], 'departments' => []]);
+
+        $this->assertFalse($this->failsDeadlineCap($project->id, now()->addYears(2)->format('Y-m-d')));
+    }
+
+    public function test_null_project_id_passes(): void
+    {
+        $this->assertFalse($this->failsDeadlineCap(null, now()->addYears(2)->format('Y-m-d')));
+    }
+
+    public function test_missing_project_passes(): void
+    {
+        $this->assertFalse($this->failsDeadlineCap(999999999, now()->addYears(2)->format('Y-m-d')));
+    }
+
+    public function test_blank_or_non_date_value_passes(): void
+    {
+        $cap = now()->addDays(2)->format('Y-m-d');
+        $project = $this->cappedProject($cap);
+
+        $this->assertFalse($this->failsDeadlineCap($project->id, null));
+        $this->assertFalse($this->failsDeadlineCap($project->id, ''));
+        $this->assertFalse($this->failsDeadlineCap($project->id, []));
+        $this->assertFalse($this->failsDeadlineCap($project->id, 'not-a-date'));
+    }
+
+    private function failsLabelLength(mixed $value): bool
+    {
+        $failed = false;
+        (new TaskLabelLength())->validate('labels', $value, function () use (&$failed): void {
+            $failed = true;
+        });
+
+        return $failed;
+    }
+
+    public function test_label_over_thirty_chars_fails(): void
+    {
+        $this->assertTrue($this->failsLabelLength(['short', str_repeat('x', 31)]));
+    }
+
+    public function test_label_at_thirty_chars_passes(): void
+    {
+        $this->assertFalse($this->failsLabelLength([str_repeat('x', 30)]));
+    }
+
+    public function test_non_array_value_passes(): void
+    {
+        $this->assertFalse($this->failsLabelLength('not-an-array'));
+        $this->assertFalse($this->failsLabelLength(null));
+    }
+
+    public function test_empty_label_array_passes(): void
+    {
+        $this->assertFalse($this->failsLabelLength([]));
+    }
+
+    public function test_non_string_tag_is_skipped(): void
+    {
+        $this->assertFalse($this->failsLabelLength([123, null, ['nested']]));
     }
 }

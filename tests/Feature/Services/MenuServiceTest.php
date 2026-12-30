@@ -3,6 +3,8 @@
 namespace Tests\Feature\Services;
 
 use App\Models\Workflow;
+use App\Models\AiReport;
+use App\Models\Correspondence;
 use App\Models\TaskDetail;
 use App\Enums\TaskActivityType;
 use App\Enums\FeedCategory;
@@ -43,6 +45,10 @@ use App\Services\Menu\Contracts\MenuBadge;
 use App\Livewire\Dashboard\Profile\Actions\RevokeAgentTokenAction;
 use App\Services\Menu\Indicators\ActiveAds;
 use App\Services\Menu\Indicators\AgentBadge;
+use App\Services\Menu\Indicators\CorrespondenceBadge;
+use App\Services\Menu\Indicators\UnseenAiReports;
+use App\Services\Menu\Notifications\AiReportNudge;
+use App\Services\Menu\Notifications\CorrespondenceNudge;
 use App\Services\Menu\Indicators\DmsBadge;
 use App\Services\Menu\Indicators\EnergyTestBadge;
 use App\Services\Menu\Indicators\PendingSuggestions;
@@ -2417,5 +2423,573 @@ class MenuServiceTest extends TestCase
 
         $insert(['menu_key' => 'pulse:nudge']);
         $this->assertSame($base + 1, $lead());
+    }
+
+    public function test_correspondence_nudge_plans_pending_signatures_for_the_approver(): void
+    {
+        $author = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $approver = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $letter = Correspondence::forceCreate([
+            'user_id' => $author->id,
+            'direction' => Correspondence::DIRECTION_OUT,
+            'type' => 'letter',
+            'status' => Correspondence::STATUS_SHARED,
+            'classification' => Correspondence::CLASSIFICATION_NORMAL,
+            'subject' => 'نامه نیازمند امضا',
+            'awaiting_user_id' => $approver->id,
+            'shared_at' => now(),
+            'parties' => [['user_id' => $approver->id, 'role' => 'approver', 'signed_at' => null]],
+            'recipients' => [$approver->id],
+        ]);
+        $nudge = new CorrespondenceNudge();
+
+        $recipients = $nudge->for($letter);
+
+        $this->assertTrue($recipients->contains('id', $approver->id));
+        $this->assertTrue($nudge->show($letter, $approver));
+        $this->assertStringContainsString('امضای نامه', $nudge->title($letter, $approver));
+        $this->assertStringContainsString('نامهٔ «نامه نیازمند امضا»', $nudge->body($letter, $approver));
+        $this->assertSame('correspondence-controller:nudge', $nudge->getKey());
+        $this->assertSame(route('correspondence', ['open' => $letter->id]), $nudge->url($letter));
+    }
+
+    public function test_correspondence_nudge_masks_confidential_subjects_and_notifies_fyi_only_for_urgent_approval(): void
+    {
+        $author = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $fyi = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $letter = Correspondence::forceCreate([
+            'user_id' => $author->id,
+            'direction' => Correspondence::DIRECTION_OUT,
+            'type' => 'letter',
+            'status' => Correspondence::STATUS_APPROVED,
+            'classification' => Correspondence::CLASSIFICATION_SECRET,
+            'subject' => 'محرمانه',
+            'urgency' => Correspondence::URGENCY_URGENT,
+            'parties' => [['user_id' => $fyi->id, 'role' => 'fyi']],
+            'recipients' => [$fyi->id],
+        ]);
+        $nudge = new CorrespondenceNudge();
+        $recipients = $nudge->for($letter);
+
+        $this->assertTrue($recipients->contains('id', $author->id));
+        $this->assertTrue($recipients->contains('id', $fyi->id));
+        $this->assertStringNotContainsString('محرمانه', $nudge->title($letter, $fyi));
+        $this->assertStringContainsString(__('resources/correspondence/strings.confidential_subject'), $nudge->title($letter, $fyi));
+        $this->assertFalse($nudge->badgeSuppressesCreate());
+        $this->assertTrue($nudge->refresh());
+    }
+
+    public function test_correspondence_nudge_trigger_ignores_irrelevant_edits_and_tracks_its_plan_columns(): void
+    {
+        $author = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $letter = Correspondence::forceCreate([
+            'user_id' => $author->id,
+            'direction' => Correspondence::DIRECTION_OUT,
+            'type' => 'letter',
+            'status' => Correspondence::STATUS_SHARED,
+            'classification' => Correspondence::CLASSIFICATION_NORMAL,
+            'subject' => 'Before',
+            'parties' => [],
+            'recipients' => [],
+        ]);
+        $subject = (new CorrespondenceNudge())->triggers()[0]['subject'];
+        $irrelevant = $letter->fresh();
+        $irrelevant->type = 'certificate';
+        $irrelevant->save();
+
+        $this->assertNull($subject($irrelevant));
+
+        $relevant = $irrelevant->fresh();
+        $relevant->urgency = Correspondence::URGENCY_URGENT;
+        $relevant->save();
+        $this->assertSame((int) $relevant->id, (int) $subject($relevant)->id);
+    }
+
+    public function test_ths_nudge_plans_the_requester_alone_for_a_closed_ticket_awaiting_rating(): void
+    {
+        $requester = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $ticket = Ticket::factory()->create([
+            'requester_id' => $requester->id,
+            'status' => 'closed',
+            'satisfaction_score' => null,
+            'action_result' => null,
+        ]);
+        $nudge = new ThsNudge();
+
+        $this->assertSame([$requester->id], $nudge->for($ticket)->pluck('id')->all());
+        $this->assertTrue($nudge->show($ticket, $requester));
+        $this->assertSame('درخواست شما بسته شد', $nudge->title($ticket, $requester));
+        $this->assertSame(route('ths', ['open' => $ticket->id]), $nudge->url($ticket));
+    }
+
+    public function test_ths_nudge_goes_silent_once_the_ticket_is_closed_and_rated(): void
+    {
+        $requester = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $ticket = Ticket::factory()->create([
+            'requester_id' => $requester->id,
+            'status' => 'closed',
+            'satisfaction_score' => 5,
+        ]);
+
+        $this->assertFalse((new ThsNudge())->show($ticket, $requester));
+        $this->assertFalse((new ThsReplyNudge())->show($ticket->addReply($requester, 'thanks'), $requester));
+        $this->assertCount(0, (new ThsNudge())->for($ticket));
+    }
+
+    public function test_ths_nudge_hides_the_users_own_latest_reply_unless_the_next_action_is_theirs(): void
+    {
+        $assignee = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $requester = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $ticket = Ticket::factory()->create([
+            'assigned_to' => $assignee->id,
+            'requester_id' => $requester->id,
+            'status' => 'in-progress',
+        ]);
+        $ticket->addReply($requester, 'any news?');
+        $nudge = new ThsNudge();
+
+        $this->assertFalse($nudge->show($ticket->fresh(), $requester));
+        $this->assertTrue($nudge->show($ticket->fresh(), $assignee));
+
+        $ticket->addReply($assignee, 'working on it');
+        $this->assertTrue($nudge->show($ticket->fresh(), $assignee));
+        $this->assertTrue($nudge->show($ticket->fresh(), $requester));
+    }
+
+    public function test_ths_reply_nudge_notifies_the_other_party_and_the_assignee_but_not_the_reply_author(): void
+    {
+        $assignee = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $requester = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $ticket = Ticket::factory()->create([
+            'assigned_to' => $assignee->id,
+            'requester_id' => $requester->id,
+            'status' => 'in-progress',
+            'request_subject' => 'Help',
+        ]);
+        $reply = $ticket->addReply($requester, 'any news?');
+        $nudge = new ThsReplyNudge();
+
+        $recipients = $nudge->for($reply)->pluck('id')->all();
+
+        $this->assertContains($assignee->id, $recipients);
+        $this->assertNotContains($requester->id, $recipients);
+        $this->assertTrue($nudge->show($reply, $assignee));
+        $this->assertFalse($nudge->show($reply, $requester));
+        $this->assertFalse($nudge->refresh());
+    }
+
+    private function sharedReport(User $owner, array $attributes = []): AiReport
+    {
+        return AiReport::create([
+            'user_id' => $owner->id,
+            'status' => AiReport::STATUS_READY,
+            'active' => true,
+            'saved_at' => now(),
+            'spec' => ['lang' => 'fa', 'title' => 'گزارش', 'pages' => []],
+            'versions' => [],
+            'title' => 'گزارش فروش',
+            ...$attributes,
+        ]);
+    }
+
+    public function test_ai_report_nudge_plans_one_bell_for_each_unseen_active_recipient_and_never_the_owner(): void
+    {
+        $owner = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $unseen = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $seen = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $inactive = User::factory()->create(['role' => 'user', 'status' => 'inactive']);
+        $report = $this->sharedReport($owner, ['recipients' => [$unseen->id, $seen->id, $inactive->id, $owner->id], 'seen_by' => [$seen->id]]);
+        $nudge = new AiReportNudge();
+
+        $recipients = $nudge->for($report)->pluck('id')->all();
+
+        $this->assertEqualsCanonicalizing([$unseen->id, $seen->id], $recipients);
+        $this->assertTrue($nudge->show($report, $unseen));
+        $this->assertFalse($nudge->show($report, $seen));
+        $this->assertSame('ai-report-controller:nudge', $nudge->getKey());
+        $this->assertFalse($nudge->badgeSuppressesCreate());
+        $this->assertFalse($nudge->refresh());
+        $this->assertStringContainsString($owner->name, $nudge->body($report, $unseen));
+        $this->assertStringContainsString('signature=', $nudge->url($report));
+    }
+
+    public function test_ai_report_nudge_plans_nobody_for_drafts_inactive_failed_or_unshared_reports(): void
+    {
+        $owner = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $recipient = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $nudge = new AiReportNudge();
+
+        foreach ([['saved_at' => null], ['active' => false], ['status' => AiReport::STATUS_FAILED], ['status' => AiReport::STATUS_GENERATING], ['recipients' => []]] as $override) {
+            $report = $this->sharedReport($owner, ['recipients' => [$recipient->id], ...$override]);
+
+            $this->assertCount(0, $nudge->for($report));
+            $this->assertFalse($nudge->show($report, $recipient));
+        }
+    }
+
+    public function test_ai_report_nudge_reconcile_creates_removes_and_never_resurrects_the_bell(): void
+    {
+        $owner = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $recipient = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $report = $this->sharedReport($owner, ['recipients' => [$recipient->id]]);
+        $key = 'ai-report-controller:nudge';
+        $rows = fn () => DatabaseNotification::query()->where('data->menu_key', $key)->where('data->item_id', (string) $report->id);
+
+        NudgeService::register(new AiReportNudge());
+        NudgeService::reconcile($key, AiReport::class, $report->id);
+        $this->assertSame([$recipient->id], $rows()->pluck('notifiable_id')->all());
+
+        $rows()->update(['read_at' => now()]);
+        NudgeService::reconcile($key, AiReport::class, $report->id);
+        $this->assertSame(1, $rows()->count());
+        $this->assertNotNull($rows()->value('read_at'));
+
+        $rows()->update(['read_at' => null]);
+        $report->update(['seen_by' => [$recipient->id]]);
+        NudgeService::reconcile($key, AiReport::class, $report->id);
+        $this->assertSame(0, $rows()->count());
+
+        $report->update(['seen_by' => []]);
+        NudgeService::reconcile($key, AiReport::class, $report->id);
+        $this->assertSame(1, $rows()->count());
+
+        $report->update(['recipients' => []]);
+        NudgeService::reconcile($key, AiReport::class, $report->id);
+        $this->assertSame(0, $rows()->count());
+
+        $report->update(['recipients' => [$recipient->id]]);
+        NudgeService::reconcile($key, AiReport::class, $report->id);
+        $report->delete();
+        NudgeService::reconcile($key, AiReport::class, $report->id);
+        $this->assertSame(0, $rows()->count());
+    }
+
+    public function test_ai_report_nudge_is_not_registered_when_the_module_is_off_for_the_tenant(): void
+    {
+        config(['app.off' => ['ai-report']]);
+        $owner = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $recipient = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $report = $this->sharedReport($owner, ['recipients' => [$recipient->id]]);
+
+        NudgeService::register(new AiReportNudge());
+        NudgeService::reconcile('ai-report-controller:nudge', AiReport::class, $report->id);
+
+        $this->assertSame(0, DatabaseNotification::query()->where('data->menu_key', 'ai-report-controller:nudge')->count());
+    }
+
+    public function test_correspondence_nudge_plan_follows_status_signed_state_and_urgency(): void
+    {
+        $author = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $signed = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $unsigned = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $fyi = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $base = [
+            'user_id' => $author->id,
+            'direction' => Correspondence::DIRECTION_OUT,
+            'type' => 'letter',
+            'classification' => Correspondence::CLASSIFICATION_NORMAL,
+            'subject' => 'Plan',
+            'route_mode' => Correspondence::ROUTE_PARALLEL,
+            'parties' => [
+                ['user_id' => $signed->id, 'role' => 'approver', 'signed_at' => now()->toDateTimeString()],
+                ['user_id' => $unsigned->id, 'role' => 'approver', 'signed_at' => null],
+                ['user_id' => $fyi->id, 'role' => 'fyi'],
+            ],
+            'recipients' => [$signed->id, $unsigned->id, $fyi->id],
+        ];
+        $nudge = new CorrespondenceNudge();
+
+        $shared = Correspondence::forceCreate($base + ['status' => Correspondence::STATUS_SHARED]);
+        $ids = $nudge->for($shared)->pluck('id')->all();
+        $this->assertSame([$unsigned->id], $ids);
+        $this->assertNotContains($author->id, $ids);
+
+        $draft = Correspondence::forceCreate($base + ['status' => Correspondence::STATUS_DRAFT]);
+        $this->assertCount(0, $nudge->for($draft));
+
+        $rejected = Correspondence::forceCreate($base + ['status' => Correspondence::STATUS_REJECTED]);
+        $this->assertSame([$author->id], $nudge->for($rejected)->pluck('id')->all());
+        $this->assertStringContainsString('رد شد', $nudge->title($rejected, $author));
+
+        $approved = Correspondence::forceCreate($base + ['status' => Correspondence::STATUS_APPROVED]);
+        $this->assertSame([$author->id], $nudge->for($approved)->pluck('id')->all());
+        $this->assertStringContainsString('تأیید شد', $nudge->title($approved, $author));
+    }
+
+    public function test_correspondence_nudge_trigger_tracks_a_route_mode_change_because_the_plan_depends_on_it(): void
+    {
+        $author = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $letter = Correspondence::forceCreate([
+            'user_id' => $author->id,
+            'direction' => Correspondence::DIRECTION_OUT,
+            'type' => 'letter',
+            'status' => Correspondence::STATUS_SHARED,
+            'classification' => Correspondence::CLASSIFICATION_NORMAL,
+            'route_mode' => Correspondence::ROUTE_SEQUENTIAL,
+            'subject' => 'Route',
+            'parties' => [],
+            'recipients' => [],
+        ]);
+        $subject = (new CorrespondenceNudge())->triggers()[0]['subject'];
+        $changed = $letter->fresh();
+        $changed->route_mode = Correspondence::ROUTE_PARALLEL;
+        $changed->save();
+
+        $this->assertSame((int) $letter->id, (int) $subject($changed)->id);
+    }
+
+    public function test_correspondence_badge_covers_waiting_signatures_and_recent_unseen_letters(): void
+    {
+        $author = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $viewer = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $badge = app(CorrespondenceBadge::class);
+
+        $this->assertFalse($badge->isActive());
+        $this->actingAs($viewer);
+        $waiting = Correspondence::forceCreate([
+            'user_id' => $author->id,
+            'direction' => Correspondence::DIRECTION_OUT,
+            'type' => 'letter',
+            'status' => Correspondence::STATUS_SHARED,
+            'route_mode' => Correspondence::ROUTE_SEQUENTIAL,
+            'awaiting_user_id' => $viewer->id,
+            'shared_at' => now(),
+            'created_at' => now(),
+            'parties' => [],
+        ]);
+        $this->assertTrue($badge->isActive());
+
+        $waiting->forceFill(['status' => Correspondence::STATUS_DONE, 'awaiting_user_id' => null])->save();
+        $unseen = Correspondence::forceCreate([
+            'user_id' => $author->id,
+            'direction' => Correspondence::DIRECTION_OUT,
+            'type' => 'letter',
+            'status' => Correspondence::STATUS_SHARED,
+            'route_mode' => Correspondence::ROUTE_SEQUENTIAL,
+            'shared_at' => now(),
+            'created_at' => now(),
+            'parties' => [['user_id' => $viewer->id, 'role' => 'fyi', 'opened_at' => null, 'signed_at' => null]],
+            'recipients' => [$viewer->id],
+        ]);
+        $this->assertTrue($badge->isActive());
+        $unseen->forceFill(['parties' => [['user_id' => $viewer->id, 'role' => 'fyi', 'opened_at' => now()->toIso8601String()]]])->save();
+        $this->assertFalse($badge->isActive());
+
+        Correspondence::forceCreate([
+            'user_id' => $author->id,
+            'direction' => Correspondence::DIRECTION_OUT,
+            'type' => 'letter',
+            'status' => Correspondence::STATUS_SHARED,
+            'route_mode' => Correspondence::ROUTE_PARALLEL,
+            'shared_at' => now()->subMonths(7),
+            'created_at' => now()->subMonths(7),
+            'parties' => [['user_id' => $viewer->id, 'role' => 'approver', 'opened_at' => null, 'signed_at' => null]],
+            'recipients' => [$viewer->id],
+        ]);
+        $this->assertFalse($badge->isActive());
+    }
+
+    private function sharedLetter(User $author, array $overrides): Correspondence
+    {
+        return Correspondence::forceCreate(array_replace([
+            'user_id' => $author->id,
+            'direction' => Correspondence::DIRECTION_OUT,
+            'type' => 'letter',
+            'status' => Correspondence::STATUS_SHARED,
+            'route_mode' => Correspondence::ROUTE_SEQUENTIAL,
+            'shared_at' => now(),
+            'created_at' => now(),
+            'parties' => [],
+            'recipients' => [],
+        ], $overrides));
+    }
+
+    public function test_correspondence_badge_lights_for_an_unsigned_parallel_approver_and_not_once_she_has_signed(): void
+    {
+        $author = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $viewer = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $badge = app(CorrespondenceBadge::class);
+        $this->actingAs($viewer);
+        $parallel = fn (array $party, $sharedAt) => $this->sharedLetter($author, [
+            'route_mode' => Correspondence::ROUTE_PARALLEL,
+            'shared_at' => $sharedAt,
+            'parties' => [array_replace(['user_id' => $viewer->id, 'role' => 'approver', 'opened_at' => now()->toIso8601String()], $party)],
+            'recipients' => [$viewer->id],
+        ]);
+
+        $signed = $parallel(['signed_at' => now()->toIso8601String()], now()->subDays(40));
+        $this->assertFalse($badge->isActive());
+
+        $signed->forceFill(['parties' => [['user_id' => $viewer->id, 'role' => 'approver', 'opened_at' => now()->toIso8601String()]]])->save();
+        $this->assertTrue($badge->isActive());
+    }
+
+    public function test_correspondence_badge_ignores_unseen_letters_older_than_thirty_days_and_signed_or_opened_ones(): void
+    {
+        $author = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $viewer = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $badge = app(CorrespondenceBadge::class);
+        $this->actingAs($viewer);
+        $party = ['user_id' => $viewer->id, 'role' => 'fyi'];
+
+        $this->sharedLetter($author, ['shared_at' => now()->subDays(31), 'parties' => [$party], 'recipients' => [$viewer->id]]);
+        $this->sharedLetter($author, ['parties' => [[...$party, 'signed_at' => now()->toIso8601String()]], 'recipients' => [$viewer->id]]);
+        $this->sharedLetter($author, ['status' => Correspondence::STATUS_APPROVED, 'parties' => [$party], 'recipients' => [$viewer->id]]);
+        $this->assertFalse($badge->isActive());
+
+        $this->sharedLetter($author, ['shared_at' => now()->subDays(29), 'parties' => [$party], 'recipients' => [$viewer->id]]);
+        $this->assertTrue($badge->isActive());
+    }
+
+    public function test_correspondence_badge_lights_for_an_unopened_routed_incoming_letter_and_clears_once_opened(): void
+    {
+        $author = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $viewer = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $badge = app(CorrespondenceBadge::class);
+        $this->actingAs($viewer);
+        $party = ['user_id' => $viewer->id, 'role' => 'fyi'];
+
+        $letter = $this->sharedLetter($author, ['status' => Correspondence::STATUS_ROUTED, 'direction' => Correspondence::DIRECTION_IN, 'type' => 'incoming', 'parties' => [$party], 'recipients' => [$viewer->id]]);
+        $this->assertTrue($badge->isActive());
+
+        $letter->forceFill(['parties' => [[...$party, 'opened_at' => now()->toIso8601String()]]])->save();
+        $this->assertFalse($badge->isActive());
+    }
+
+    public function test_correspondence_rev_changes_for_a_new_eligible_letter_and_not_for_an_unrelated_one(): void
+    {
+        $author = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $viewer = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $badge = app(CorrespondenceBadge::class);
+        $this->actingAs($viewer);
+        $party = ['user_id' => $viewer->id, 'role' => 'fyi'];
+
+        $this->sharedLetter($author, ['awaiting_user_id' => $viewer->id, 'updated_at' => now()->subDay()]);
+        $this->assertTrue($badge->isActive());
+        $before = $badge->rev();
+
+        $stranger = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $this->sharedLetter($author, ['awaiting_user_id' => $stranger->id, 'parties' => [['user_id' => $stranger->id, 'role' => 'fyi']], 'recipients' => [$stranger->id]]);
+        $badge->isActive();
+        $this->assertSame($before, $badge->rev());
+
+        $this->sharedLetter($author, ['status' => Correspondence::STATUS_ROUTED, 'direction' => Correspondence::DIRECTION_IN, 'type' => 'incoming', 'parties' => [$party], 'recipients' => [$viewer->id]]);
+        $badge->isActive();
+        $this->assertNotSame($before, $badge->rev());
+        $this->assertStringStartsWith('2|', $badge->rev());
+    }
+
+    public function test_ths_badge_lights_for_a_requester_awaiting_rating_and_clears_once_rated(): void
+    {
+        $requester = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $this->actingAs($requester);
+        $badge = new ThsBadge();
+
+        $ticket = Ticket::factory()->create([
+            'requester_id' => $requester->id,
+            'status' => 'closed',
+            'satisfaction_score' => null,
+            'action_result' => null,
+        ]);
+        $this->assertTrue($badge->isActive());
+
+        $ticket->forceFill(['satisfaction_score' => 5])->saveQuietly();
+        $this->assertFalse($badge->isActive());
+    }
+
+    public function test_ths_badge_ignores_a_withdrawn_ticket_and_is_off_for_guests(): void
+    {
+        $requester = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        Ticket::factory()->create([
+            'requester_id' => $requester->id,
+            'status' => 'closed',
+            'satisfaction_score' => null,
+            'action_result' => Ticket::WITHDRAWN_RESULT,
+        ]);
+        $badge = new ThsBadge();
+
+        $this->actingAs($requester);
+        $this->assertFalse($badge->isActive());
+
+        auth()->logout();
+        $this->assertFalse($badge->isActive());
+    }
+
+    public function test_ths_badge_clears_for_the_assignee_when_the_ticket_leaves_in_progress(): void
+    {
+        $assignee = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $this->actingAs($assignee);
+        $badge = new ThsBadge();
+        $ticket = Ticket::factory()->create(['assigned_to' => $assignee->id, 'status' => 'in-progress']);
+
+        $this->assertTrue($badge->isActive());
+
+        $ticket->forceFill(['status' => 'closed', 'satisfaction_score' => 4])->saveQuietly();
+        $this->assertFalse($badge->isActive());
+    }
+
+    public function test_unseen_ai_reports_badge_lights_for_a_shared_ready_report_and_clears_when_opened(): void
+    {
+        $owner = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $recipient = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $badge = new UnseenAiReports();
+        $report = AiReport::create([
+            'user_id' => $owner->id,
+            'status' => AiReport::STATUS_READY,
+            'active' => true,
+            'saved_at' => now(),
+            'recipients' => [$recipient->id],
+            'spec' => ['lang' => 'fa', 'title' => 'گزارش', 'pages' => []],
+        ]);
+
+        $this->actingAs($recipient);
+        $this->assertTrue($badge->isActive());
+
+        $this->actingAs($owner);
+        $this->assertFalse($badge->isActive());
+
+        $report->markSeenBy($recipient->id);
+        $this->actingAs($recipient);
+        $this->assertFalse($badge->isActive());
+    }
+
+    public function test_unseen_ai_reports_badge_ignores_drafts_and_inactive_reports_and_guests(): void
+    {
+        $owner = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $recipient = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $base = [
+            'user_id' => $owner->id,
+            'status' => AiReport::STATUS_READY,
+            'active' => true,
+            'saved_at' => now(),
+            'recipients' => [$recipient->id],
+            'spec' => ['lang' => 'fa', 'title' => 'گزارش', 'pages' => []],
+        ];
+        AiReport::create([...$base, 'saved_at' => null]);
+        AiReport::create([...$base, 'active' => false]);
+        $badge = new UnseenAiReports();
+
+        $this->actingAs($recipient);
+        $this->assertFalse($badge->isActive());
+
+        AiReport::create($base);
+        $this->assertTrue($badge->isActive());
+
+        auth()->logout();
+        $this->assertFalse($badge->isActive());
+    }
+
+    public function test_the_report_nudge_hides_an_expired_report_but_shows_a_live_one(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $expired = Report::factory()->create(['active' => true, 'report_date' => now()->subDays(10)->toDateString(), 'expires_at' => now()->subDay()->toDateString()]);
+        $live = Report::factory()->create(['active' => true, 'report_date' => now()->subDays(10)->toDateString(), 'expires_at' => now()->addDays(5)->toDateString()]);
+        $open = Report::factory()->create(['active' => true, 'expires_at' => null]);
+
+        $nudge = new ReportNudge();
+
+        $this->assertFalse($nudge->show($expired, $user));
+        $this->assertTrue($nudge->show($live, $user));
+        $this->assertTrue($nudge->show($open, $user));
     }
 }

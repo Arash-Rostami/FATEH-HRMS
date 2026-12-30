@@ -341,7 +341,7 @@ Presenters (shared by the page and `LogsRelationManager`): `Schemas/NotifyLogTab
 - **Performance:** `->with('rule:id,name')` (no per-row query), user names through `once(User::getCachedAllOptions())`, `PaginationMode::Simple` (no
   `COUNT(*)` on a table that can hold hundreds of thousands of rows), default sort `created_at desc` on the `created_at` index, `run_id`/`user_id`/`notify_rule_id`
   indexes serve the run lookup and the rule/user filters. Recipient search is a `LIKE %…%` scan: acceptable for an occasional admin lookup, narrow with a rule/date filter first.- **Retention:** rows are deleted automatically after 90 days by `model:prune`; the page says so in its empty state and in the guide.
-- Tests: `tests/Feature/Filament/NotifyLogsPageTest.php` (page, filters, groups, infolist totals, read-only, toggle, tenant off) and the logs-tab tests in `NotifyRuleResourceTest`.
+- Tests: `tests/Feature/Filament/NotifyRuleResourceTest.php` (logs page: filters, groups, infolist totals, read-only, toggle, tenant off; plus the logs-tab tests).
 
 ## Deploy notes
 
@@ -359,7 +359,7 @@ Presenters (shared by the page and `LogsRelationManager`): `Schemas/NotifyLogTab
 `tests/Feature/Services/NotifyConditionsTest.php` (conditions: catalog, operators, matching, validation, summary),
 `tests/Feature/Jobs/SendNotifyRuleJobTest.php` (coordinator: row kinds, ceiling, skips, light payload, conditions re-check),
 `tests/Feature/Jobs/SendNotifyChunkJobTest.php` (chunk failure paths), `tests/Feature/Services/RecipientResolverTest.php` (audience, skips),
-`tests/Feature/Filament/NotifyRuleResourceTest.php` (CRUD, window validation, conditions form, logs tab, Send-test), `tests/Feature/Filament/NotifyLogsPageTest.php` (logs page), `tests/Feature/Services/SmsChannelTest.php` (incl. `sendMany`).
+`tests/Feature/Filament/NotifyRuleResourceTest.php` (CRUD, window validation, conditions form, logs tab, logs page, Send-test), `tests/Feature/Services/SmsChannelTest.php` (incl. `sendMany`).
 
 RTL icon note: the paper-airplane on the log toggle is `svg(..., 'rtl:-scale-x-100')`, like the Send-test button. The two log empty states cannot take an `Svg` (`emptyStateIcon()` only accepts a string/enum), so `NotifyLogTablePresenter::emptyDescription()` prepends a scoped `<style>.fi-ta-empty-state-icon-bg svg{transform:scaleX(-1)}</style>` to the description instead.
 

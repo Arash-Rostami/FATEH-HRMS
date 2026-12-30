@@ -14,6 +14,7 @@ use App\Traits\Filament\HandlesSaveExceptions;
 use App\Models\Permission;
 use App\Models\Photo;
 use App\Models\User;
+use App\Rules\FileSizeByType;
 use Filament\Actions\DeleteAction;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -423,5 +424,39 @@ class GalleryResourceTest extends TestCase
             $offenders,
             "Closure param must be named \$record/\$query (or carry an explicit type hint) so Filament's by-name evaluate() injection binds correctly:\n" . implode("\n", $offenders),
         );
+    }
+
+    private function fails(FileSizeByType $rule, UploadedFile $file): bool
+    {
+        $failed = false;
+        $rule->validate('path', $file, function () use (&$failed): void {
+            $failed = true;
+        });
+
+        return $failed;
+    }
+
+    public function test_image_passes_under_the_image_tier_and_fails_over_it(): void
+    {
+        $rule = new FileSizeByType();
+
+        $this->assertFalse($this->fails($rule, UploadedFile::fake()->create('a.jpg', config('uploads.image') - 1, 'image/jpeg')));
+        $this->assertTrue($this->fails($rule, UploadedFile::fake()->create('a.jpg', config('uploads.image') + 1, 'image/jpeg')));
+    }
+
+    public function test_video_passes_under_the_video_tier_and_fails_over_it(): void
+    {
+        $rule = new FileSizeByType();
+
+        $this->assertFalse($this->fails($rule, UploadedFile::fake()->create('a.mp4', 90000, 'video/mp4')));
+        $this->assertTrue($this->fails($rule, UploadedFile::fake()->create('a.mp4', 97281, 'video/mp4')));
+    }
+
+    public function test_document_passes_under_the_document_tier_and_fails_over_it(): void
+    {
+        $rule = new FileSizeByType();
+
+        $this->assertFalse($this->fails($rule, UploadedFile::fake()->create('a.pdf', config('uploads.document') - 1, 'application/pdf')));
+        $this->assertTrue($this->fails($rule, UploadedFile::fake()->create('a.pdf', config('uploads.document') + 1, 'application/pdf')));
     }
 }

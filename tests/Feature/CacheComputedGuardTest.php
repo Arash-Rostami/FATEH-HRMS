@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Services;
+namespace Tests\Feature;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -226,7 +226,7 @@ class CacheComputedGuardTest extends TestCase
     private function phpFiles(): array
     {
         $files = [];
-        $base = dirname(__DIR__, 3);
+        $base = dirname(__DIR__, 2);
 
         foreach (self::SCAN_DIRS as $dir) {
             $path = $base . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $dir);
@@ -245,6 +245,6 @@ class CacheComputedGuardTest extends TestCase
 
     private function rel(SplFileInfo $file): string
     {
-        return str_replace(dirname(__DIR__, 3) . DIRECTORY_SEPARATOR, '', $file->getPathname());
+        return str_replace(dirname(__DIR__, 2) . DIRECTORY_SEPARATOR, '', $file->getPathname());
     }
 }

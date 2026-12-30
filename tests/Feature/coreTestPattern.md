@@ -6,12 +6,13 @@
 - Run only the single method a change touches, with `--filter`, one at a time, in the background.
 - Livewire DB wiring wins where the two guides overlap. Do not copy it here.
 - Open §1a first, then only the section for the kind of test you are writing.
+- A test on the live MySQL dev database (`useMysql()`) never creates, alters or drops a table.
 
 ## Story
 
 This is the canonical guide for the unit/feature tests that sit **outside** the Livewire dashboard and the admin Filament panel — the project's "core logic" layer under `tests/Feature/{Jobs,Support,Rules,Services,Models}/`. It complements `tests/Feature/Livewire/Dashboard/livewireTestPattern.md` (user-panel components) and `app/Filament/filamentPattern.md` (admin resources); it does not duplicate them. When a convention here overlaps with that guide, the Livewire guide's §1 (DB wiring) and §11 (direct tests) win and are referenced rather than copied.
 
-**Who this is for:** any AI agent or human writing a test for a Job, a Support policy, a validation Rule, a Service, or an Eloquent Model. Read this first, then look at `Services/NudgeServiceTest.php`, `Services/ValidationServiceTest.php`, `Services/ExceptionPresenterTest.php` (the flat multi-panel service — also pins the `bootstrap/app.php` renderable lanes: debug-off non-Livewire 500 view data, 404 passthrough; sets `setLocale('fa')` in setUp because `.env.testing` pins `en`), `Models/UserModelTest.php`, `Models/TicketModelTest.php`, `Rules/SuperAdminExclusionTest.php`, and `Support/SuggestionAccessPolicyTest.php` as reference implementations.
+**Who this is for:** any AI agent or human writing a test for a Job, a Support policy, a validation Rule, a Service, or an Eloquent Model. Read this first, then look at `Services/NudgeServiceTest.php`, `Services/ValidationServiceTest.php`, `Services/ExceptionPresenterTest.php` (the flat multi-panel service — also pins the `bootstrap/app.php` renderable lanes: debug-off non-Livewire 500 view data, 404 passthrough; sets `setLocale('fa')` in setUp because `.env.testing` pins `en`), `Models/UserModelTest.php`, `Models/TicketModelTest.php`, and `Support/SuggestionAccessPolicyTest.php` as reference implementations.
 
 ---
 
@@ -28,7 +29,7 @@ Each test file owns **one target class** and folds **all** of that target's rele
 | `tests/Feature/Services/{Correspondence,Search,ProjectTask}/` | a service moved out of `app/Support` | `<Class>Test.php` | `CorrespondencePdfTest.php` (also covers `CorrespondenceFonts`), `FaultTolerantGlobalSearchProviderTest.php`, `ProjectCharterTest.php` |
 
 1a-b. **Pin `role => 'user'` on every non-elevated factory user a policy depends on** (2026-08-30): `UserFactory` assigns `role` RANDOMLY (`fake()->randomElement(['user','admin'])`). Before the `TicketAccessPolicy` elevated-bypass this was load-bearing nowhere, so old fixtures were written without a role. Any policy/authorization code that branches on `hasElevatedRole()` turns that randomness into a 50% test flake — a "stranger"/"requester" fixture can be a random admin and wrongly pass a deny-assertion. Pin `'role' => 'user'` explicitly on every non-elevated test user (see `TicketAccessPolicyTest`, `ThsResourceTest`, `ThsTest` after the 2026-08-30 fix); only explicitly-elevated fixtures set `role => 'admin'/'developer'`. (See filamentPattern.md Rule 56.)
-| `tests/Feature/Rules/` | a validation Rule shared across modules (a single-resource rule goes in that `<X>ResourceTest.php`) | `<Rule>Test.php` | `SuperAdminExclusionTest.php` |
+| `tests/Feature/Rules/` | a validation Rule shared across modules (a single-resource rule goes in that `<X>ResourceTest.php`) | `<Rule>Test.php` | none today (every current rule has one resource) |
 | `tests/Feature/Services/` | a Service class | `<Service>Test.php` | `NudgeServiceTest.php`, `ValidationServiceTest.php` |
 | `tests/Feature/Models/` | an Eloquent Model | `<Model>ModelTest.php` | `UserModelTest.php`, `TicketModelTest.php` |
 | `tests/Feature/Config/` | one bespoke `config/*.php` file | `<Name>ConfigTest.php` | `AppConfigTest.php`, `TenantsConfigTest.php` |
@@ -65,7 +66,7 @@ Cover **core workflow dynamics, not tiny details.** Skip framework plumbing (pla
 
 DB wiring + `useMysql()` skeleton — see `tests/Feature/Livewire/Dashboard/livewireTestPattern.md` §1. This project's migrations are MySQL-authored (collations, column modifiers) and fail under the sqlite testing DB, so `RefreshDatabase` / `DatabaseMigrations` is broken project-wide; every test that touches the DB copies that verbatim `useMysql()` helper and wraps each test in `DB::beginTransaction()` / `DB::rollBack()`.
 
-**Pure-logic tests skip the skeleton entirely.** Accessors, mutators, casts, validation rules, sanitization, and Jalali-assembly that work on an in-memory `new Model([...])` or a pure service need no DB — just `extends Tests\TestCase` (see `ContentSanitizerServiceTest`, `PersianDateFieldServiceTest`, `SuperAdminExclusionTest`, the in-memory accessor tests inside `UserModelTest`/`TicketModelTest`). Mix freely within a single file: `UserModelTest` runs scope/DB-backed tests through `useMysql` and the accessor/`extra`-bucketing tests on `new User()` in the same class.
+**Pure-logic tests skip the skeleton entirely.** Accessors, mutators, casts, validation rules, sanitization, and Jalali-assembly that work on an in-memory `new Model([...])` or a pure service need no DB — just `extends Tests\TestCase` (see `ContentSanitizerServiceTest`, `PersianDateFieldServiceTest`, the rule methods in `Filament/LinkResourceTest`, the in-memory accessor tests inside `UserModelTest`/`TicketModelTest`). Mix freely within a single file: `UserModelTest` runs scope/DB-backed tests through `useMysql` and the accessor/`extra`-bucketing tests on `new User()` in the same class.
 
 **Actor creation:** `User::factory()->create(['status' => 'active'])` always (Livewire guide §14b). Add `type`/`role`/`profile.department_id`/`position` only when the target gates on them.
 
@@ -80,7 +81,7 @@ Cache and static state are **not** transactional, so a warmed value leaks across
 - **Targeted `Cache::forget('exact-key')`** when you know the key — preferred. `ValidationServiceTest` forgets `reservation_policies_{$type}` per `ResourceType` + `reservation_disabled_types`.
 - **Blanket `Cache::flush()`** when several keys are touched — `StateServiceTest`, `NudgeServiceTest`, `UserModelTest`, `TicketModelTest`.
 - **Static arrays on the target class** — `NudgeService::reset()` in `ReconcileNudgeJobTest` and `NudgeServiceTest` (the booted `NudgeServiceProvider` pre-registers real nudges; `reset()` clears `$rules`/`$registered`/`$wired` so a test's fake rule is the only one live).
-- **Laravel `once()` memoization** — `Once::flush()` + `Cache::forget('permission_modules')` in `SuperAdminExclusionTest`, because `Permission::availableModules()` memoizes via `once(Cache::remember(...))` and the call-site hash survives between tests.
+- **Laravel `once()` memoization** — `Once::flush()` + `Cache::forget('permission_modules')` in `Filament/PermissionResourceTest`, because `Permission::availableModules()` memoizes via `once(Cache::remember(...))` and the call-site hash survives between tests.
 - **First-class callable `Cache::forget(...)` inside model events is unreliable** — a `booted()` closure written as `fn() => collect($keys)->each(Cache::forget(...))` does NOT reliably forget keys that were primed via `Cache::remember($key, <DateTime TTL>, ...)`. `Collection::each` passes `(value, key)`, so the call becomes `Cache::forget('user_all_options', 1)` (2-arg), and that path silently fails to evict `Cache::remember`-stored entries while still evicting `Cache::put`-stored ones. Use an explicit `foreach ($keys as $k) { Cache::forget($k); }` (or `each(fn($k) => Cache::forget($k))`) — direct 1-arg `Cache::forget($k)` works inside `created`/`saved`/`deleted` listeners. `UserModelTest::test_creating_user_invalidates_cached_all_option_list` guards this: prime `user_all_options` via `getCachedAllOptions()`, create a user, assert `Cache::has('user_all_options')` is false and the refreshed map includes the new user.
 - **Private static caches on a class** — reset via reflection in tearDown: `ContentSanitizerServiceTest` resets `ContentSanitizerService::$dbIsUtf8mb4` to `null`; `UserModelTest` calls `User::resetTodaysDeskCache()` (and the `resetTodaysDeskCache` test reflects into `$todaysDeskCache` to prove it clears).
 - **Auth state** — `SuggestionAccessPolicyTest` calls `Auth::logout()` in `tearDown` before rollback, because the policy reads `Auth::user()`.
@@ -114,7 +115,7 @@ app(SmsChannel::class)->text($recipient, $message);
 
 ## 5. Rule-test shape — the `fails()` helper + message-placeholder test
 
-Mirror `Rules/UniqueLiveDocumentTest.php` and `Rules/SuperAdminExclusionTest.php`:
+Mirror the `UniqueLiveDocument` methods in `Filament/DmsResourceTest.php` and the `SuperAdminExclusion` methods in `Filament/PermissionResourceTest.php`:
 
 ```php
 private function fails(SuperAdminExclusion $rule, mixed $value): bool
@@ -129,7 +130,7 @@ private function fails(SuperAdminExclusion $rule, mixed $value): bool
 
 - Test the boundary both ways: at-cap passes, cap+1 fails (proves `>` not `>=`).
 - Test the guard arithmetic explicitly — `SuperAdminExclusion`'s `max(1, floor($total * 0.20))` is pinned by seeding 2 modules (max becomes 1 via the `max(1,…)` floor guard), 5 modules (cap 1), and 10 modules (cap 2).
-- Fixture strategy follows the implementation: `SuperAdminExclusionTest` seeds `Cache::put('permission_modules', [...])` because `Permission::availableModules()` reads from that cache via `once()`. `UniqueLiveDocumentTest` instead builds a synthetic table with `Schema::create` in `setUp` / `Schema::dropIfExists` in `tearDown`. Pick whichever matches the target; do not touch the real production table.
+- Fixture strategy follows the implementation: the `SuperAdminExclusion` methods seed `Cache::put('permission_modules', [...])` because `Permission::availableModules()` reads from that cache via `once()`. The `UniqueLiveDocument` methods seed real `dms` rows with per-run random codes inside the transaction. Pick whichever matches the target; never create, alter or drop a table. (2026-12-30: the earlier synthetic-`dms` fixture was removed.)
 - Add a message-placeholders test: set locale `fa`, trigger a fail, capture the `$fail` message, assert it contains the substituted values and NOT the raw `:placeholder` tokens.
 
 ---
@@ -196,21 +197,20 @@ Runs need the owner's go-ahead: ask once at stage end, background only (they slo
 ```bash
 php artisan test tests/Feature/Jobs
 php artisan test tests/Feature/Support
-php artisan test tests/Feature/Rules
 php artisan test tests/Feature/Services
 php artisan test tests/Feature/Models
 php artisan test tests/Feature/Config
 php artisan test tests/Feature/Enums
 php artisan test tests/Feature/Helpers
 
-php artisan test tests/Feature/Jobs tests/Feature/Support tests/Feature/Rules tests/Feature/Services tests/Feature/Models tests/Feature/Config tests/Feature/Enums tests/Feature/Helpers
+php artisan test tests/Feature/Jobs tests/Feature/Support tests/Feature/Services tests/Feature/Models tests/Feature/Config tests/Feature/Enums tests/Feature/Helpers
 ```
 
 The combined command runs all core layers at once — the cross-file cache/static-leak check.
 
 Run the single class while iterating (`--filter="NudgeServiceTest"`), then the whole category, then the combined command before finishing — the combined run catches cross-file cache/queue/static leaks that a single-class run hides.
 
-**Status as of 2026-08-14:** the combined core + Enums suite is green at the committed state with 9 categorized skips. Enum coverage of the original set is complete: the first 17 `app/Enums/*` have a dedicated `*EnumTest.php` (`SkillIconEnumTest`/`SkillRequestStatusEnumTest`/`SkillTierEnumTest` filled the last gaps; `SkillIcon` is a pure-cases enum — cases-count/order/uniqueness/`default()`/`tryFrom`/`from` only, no method map). Run: `php artisan test tests/Feature/Jobs tests/Feature/Support tests/Feature/Rules tests/Feature/Services tests/Feature/Models tests/Feature/Config tests/Feature/Enums tests/Feature/Helpers`. Test/assertion totals drift while the working tree is mid-edit, so they are intentionally not pinned here; the stable figure is the §8 skip count (4 categories, 9 skips as of 2026-08-14) — if a run shows a different skip count, re-verify each extra/missing skip against §8 and update §8's list rather than trusting the raw number, and never record a skip count in this status line that §8 does not account for.
+**Status as of 2026-08-14:** the combined core + Enums suite is green at the committed state with 9 categorized skips. Enum coverage of the original set is complete: the first 17 `app/Enums/*` have a dedicated `*EnumTest.php` (`SkillIconEnumTest`/`SkillRequestStatusEnumTest`/`SkillTierEnumTest` filled the last gaps; `SkillIcon` is a pure-cases enum — cases-count/order/uniqueness/`default()`/`tryFrom`/`from` only, no method map). Run: `php artisan test tests/Feature/Jobs tests/Feature/Support tests/Feature/Services tests/Feature/Models tests/Feature/Config tests/Feature/Enums tests/Feature/Helpers`. Test/assertion totals drift while the working tree is mid-edit, so they are intentionally not pinned here; the stable figure is the §8 skip count (4 categories, 9 skips as of 2026-08-14) — if a run shows a different skip count, re-verify each extra/missing skip against §8 and update §8's list rather than trusting the raw number, and never record a skip count in this status line that §8 does not account for.
 
 ---
 

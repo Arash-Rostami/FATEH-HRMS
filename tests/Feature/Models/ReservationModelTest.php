@@ -6,6 +6,7 @@ use App\Enums\ReservationStatus;
 use App\Models\Reservation;
 use App\Models\Resource;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -21,6 +22,7 @@ class ReservationModelTest extends TestCase
     protected function tearDown(): void
     {
         DB::rollBack();
+        Carbon::setTestNow();
         parent::tearDown();
     }
 
@@ -301,5 +303,42 @@ class ReservationModelTest extends TestCase
 
         $this->assertStringContainsString('Alice', $label);
         $this->assertStringContainsString('Meeting Room A', $label);
+    }
+
+    public function test_reservation_model_isRange_matches_context_semantics(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-08-01 12:00:00'));
+        $range = Reservation::factory()->make([
+            'start_time' => Carbon::now(),
+            'end_time' => Carbon::now()->addYear(),
+            'is_full_day' => false,
+        ]);
+        $this->assertTrue($range->isRange());
+
+        $intraday = Reservation::factory()->make([
+            'start_time' => Carbon::now(),
+            'end_time' => Carbon::now()->addHour(),
+            'is_full_day' => false,
+        ]);
+        $this->assertFalse($intraday->isRange());
+    }
+
+    public function test_display_time_shows_end_date_when_cross_day(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-08-01 12:00:00'));
+        $range = Reservation::factory()->make([
+            'start_time' => Carbon::parse('2026-08-01 09:00:00'),
+            'end_time' => Carbon::parse('2027-08-01 17:00:00'),
+            'is_full_day' => false,
+        ]);
+        $intraday = Reservation::factory()->make([
+            'start_time' => Carbon::parse('2026-08-01 09:00:00'),
+            'end_time' => Carbon::parse('2026-08-01 17:00:00'),
+            'is_full_day' => false,
+        ]);
+
+        $this->assertNotSame($range->display_time, $intraday->display_time);
+        $this->assertSame(4, substr_count($range->display_time, '/'));
+        $this->assertSame(2, substr_count($intraday->display_time, '/'));
     }
 }

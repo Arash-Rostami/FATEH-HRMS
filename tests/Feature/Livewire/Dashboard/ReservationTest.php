@@ -4157,4 +4157,41 @@ class ReservationTest extends TestCase
 
         $this->assertDatabaseHas('reservations', ['user_id' => $user->id, 'resource_id' => $resource->id, 'status' => 'cancelled_user']);
     }
+
+    public function test_book_action_long_hold_guard_is_skipped_for_admin_by_default_and_applies_when_the_bypass_is_off(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-08-01 12:00:00'));
+        $admin = User::factory()->create(['status' => 'active', 'role' => 'admin']);
+        $resource = Resource::factory()->create(['type' => 'desk', 'status' => 'active']);
+        $longHold = 'برای ثبت رزرو بلندمدت از مدیر سامانه کمک بگیرید.';
+        $message = function (bool $bypass) use ($admin, $resource): string {
+            try {
+                app(BookAction::class)->execute($admin, $resource, Carbon::now(), Carbon::now()->addYear(), false, null, $bypass);
+            } catch (\Throwable $e) {
+                return $e->getMessage();
+            }
+
+            return '';
+        };
+
+        $this->assertNotSame($longHold, $message(true));
+        $this->assertSame($longHold, $message(false));
+    }
+
+    public function test_book_action_rejects_range_for_non_admin(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-08-01 12:00:00'));
+        $user = User::factory()->create(['status' => 'active', 'role' => 'user']);
+        $resource = Resource::factory()->create(['type' => 'desk', 'status' => 'active']);
+
+        $thrown = null;
+        try {
+            app(BookAction::class)->execute($user, $resource, Carbon::now(), Carbon::now()->addYear(), false);
+        } catch (\Throwable $e) {
+            $thrown = $e;
+        }
+
+        $this->assertNotNull($thrown, 'Non-admin must not create a range booking.');
+        $this->assertStringContainsString('مدیر سامانه', $thrown->getMessage());
+    }
 }

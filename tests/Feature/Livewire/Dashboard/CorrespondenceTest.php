@@ -11,6 +11,7 @@ use App\Livewire\Dashboard\Correspondence\Actions\DeliverLinkAction;
 use App\Livewire\Dashboard\Correspondence\Actions\DeliverManuallyAction;
 use App\Livewire\Dashboard\Correspondence\Actions\LetterRules;
 use App\Livewire\Dashboard\Correspondence\Actions\LetterWrite;
+use App\Livewire\Dashboard\Correspondence\Actions\MarkOpenedAction;
 use App\Livewire\Dashboard\Correspondence\Actions\ReceiveLetterAction;
 use App\Livewire\Dashboard\Correspondence\Actions\RejectLetterAction;
 use App\Livewire\Dashboard\Correspondence\Actions\RerouteLetterAction;
@@ -24,6 +25,7 @@ use App\Livewire\Dashboard\Correspondence\Actions\WithdrawLetterAction;
 use App\Livewire\Dashboard\Correspondence\Forms\LetterForm;
 use App\Livewire\Dashboard\Correspondence\Presentation\CorrespondencePresenter;
 use App\Jobs\GenerateCorrespondenceJob;
+use App\Jobs\ReconcileNudgeJob;
 use App\Jobs\SendCorrespondenceJob;
 use App\Livewire\Dashboard\Correspondence\Main;
 use App\Livewire\Dashboard\Correspondence\Workspace;
@@ -38,6 +40,7 @@ use App\Services\Correspondence\CorrespondenceFonts;
 use Illuminate\Cache\RateLimiter as CacheRateLimiter;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -3330,5 +3333,33 @@ class CorrespondenceTest extends TestCase
         $this->assertStringContainsString('$wire.blank()', $html);
         $this->assertStringContainsString('$wire.switchTab(&#039;report&#039;)', $html);
         $this->assertStringContainsString('ابزارهای بیشتر', $html);
+    }
+
+    private function sharedLetter(User $author, array $overrides): Correspondence
+    {
+        return Correspondence::forceCreate(array_replace([
+            'user_id' => $author->id,
+            'direction' => Correspondence::DIRECTION_OUT,
+            'type' => 'letter',
+            'status' => Correspondence::STATUS_SHARED,
+            'route_mode' => Correspondence::ROUTE_SEQUENTIAL,
+            'shared_at' => now(),
+            'created_at' => now(),
+            'parties' => [],
+            'recipients' => [],
+        ], $overrides));
+    }
+
+    public function test_opening_a_routed_incoming_letter_stamps_it_and_reconciles_the_bell(): void
+    {
+        Bus::fake();
+        $author = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $viewer = User::factory()->create(['role' => 'user', 'status' => 'active']);
+        $letter = $this->sharedLetter($author, ['status' => Correspondence::STATUS_ROUTED, 'direction' => Correspondence::DIRECTION_IN, 'type' => 'incoming', 'parties' => [['user_id' => $viewer->id, 'role' => 'fyi']], 'recipients' => [$viewer->id]]);
+
+        app(MarkOpenedAction::class)->execute($letter, (int) $viewer->id);
+
+        $this->assertNotEmpty($letter->fresh()->parties[0]['opened_at']);
+        Bus::assertDispatched(ReconcileNudgeJob::class, fn (ReconcileNudgeJob $job) => $job->ruleKey === 'correspondence-controller:nudge' && (int) $job->subjectId === (int) $letter->id);
     }
 }
