@@ -1,6 +1,6 @@
-<dl class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<dl class="grid grid-cols-1 lg:grid-cols-2 gap-4">
     @foreach($items as $item)
-        <div wire:key="form-answer-{{ $item['spot'] }}" @class(['min-w-0', 'md:col-span-2' => $item['wide']])>
+        <div wire:key="form-answer-{{ $item['spot'] }}" @class(['min-w-0', 'lg:col-span-2' => $item['wide']])>
             @if($item['type'] === 'heading')
                 <dt wire:key="form-answer-heading" class="text-sm font-bold text-[var(--md-sys-color-on-surface)]">{{ $item['label'] }}</dt>
             @else

@@ -26,6 +26,16 @@ class FormPresenter
         };
     }
 
+    public static function workflowSteps(): array
+    {
+        return [
+            ['step' => 1, 'icon' => 'edit_note', 'title' => 'تکمیل فرم', 'description' => 'فرم را انتخاب کنید و پاسخ دهید.'],
+            ['step' => 2, 'icon' => 'send', 'title' => 'ثبت گزارش', 'description' => 'گزارش برای تأیید فرستاده می‌شود.'],
+            ['step' => 3, 'icon' => 'fact_check', 'title' => 'تأیید یا بازگشت', 'description' => 'گزارش برگشت‌خورده اصلاح و دوباره ثبت می‌شود.'],
+            ['step' => 4, 'icon' => 'task_alt', 'title' => 'تأییدشده', 'description' => 'پس از تأیید همهٔ تأییدکنندگان.'],
+        ];
+    }
+
     public static function legend(): array
     {
         $chips = [

@@ -8,7 +8,7 @@
                 <x-ui.buttons.form variant="tonal" size="sm-icon" icon="delete" title="حذف ردیف" aria-label="حذف ردیف" loading="removeRow"
                                    x-on:click="{{ confirmDialog('removeRow', 'حذف ردیف', 'ردیف و فایل‌های آن حذف می‌شود. مطمئن هستید؟', [$field['key'], (string) $rowId], 'dispatch', 'danger') }}" x-bind:disabled="uploading > 0"/>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 @foreach($field['fields'] as $child)
                     @if(($visible["{$field['key']}.{$rowId}.{$child['key']}"] ?? false) && $child['type'] !== 'prefilled')
                         @include('livewire.dashboard.form.field', ['field' => $child, 'spot' => "{$field['key']}.{$rowId}.{$child['key']}"])

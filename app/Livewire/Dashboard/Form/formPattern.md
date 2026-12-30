@@ -81,3 +81,9 @@
 
 - The form view page has a statistics tab (submitted reports counted per status, one grouped query), shown only with response view permission.
 - Table columns have no carry-from picker.
+
+2026-12-30, the staff screen follows the Suggestions layout through the shared wrappers (`viewPattern.md` §8.45).
+
+- The list count shows the loaded rows, or `N+` when more exist; it never runs a count query.
+- Phones keep the list-or-item switch with the back button; the welcome panel stacks under the list when nothing is open.
+- Field grids turn two-column from `lg`, because the list takes 320px from `md`.

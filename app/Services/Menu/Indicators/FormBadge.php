@@ -9,7 +9,7 @@ class FormBadge implements MenuBadge
 {
     public function getBody(): string
     {
-        return 'گزارشی منتظر تأیید شماست یا گزارش شما برگشت خورده است. برای پیگیری، بخش فرم‌ها را باز کنید.';
+        return 'گزارشی منتظر تأیید شماست یا گزارش شما برگشت خورده است. برای پیگیری، بخش فرم‌ساز را باز کنید.';
     }
 
     public function getKey(): string

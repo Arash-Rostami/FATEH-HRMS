@@ -42,7 +42,7 @@ class BadgeLegendCatalog
                 'correspondence' => ['label' => 'مکاتبات', 'icon' => 'mail'],
                 'launchpad' => ['label' => 'پیشخوان برنامه‌ها', 'icon' => 'rocket_launch'],
                 'agent' => ['label' => 'اتصال دستیار', 'icon' => 'smart_toy'],
-                ...tenantOff('forms') ? [] : ['forms' => ['label' => 'فرم‌ها', 'icon' => 'fact_check']],
+                ...tenantOff('forms') ? [] : ['forms' => ['label' => 'فرم‌ساز', 'icon' => 'fact_check']],
             ],
             'tasks' => [
                 'list' => ['label' => 'فهرست', 'icon' => 'checklist'],
@@ -316,7 +316,7 @@ class BadgeLegendCatalog
                 'label' => 'گزارشی منتظر اقدام شماست',
                 'lights' => 'وقتی گزارشی منتظر تأیید شما باشد یا گزارش خودتان برگشت خورده باشد.',
                 'clears' => 'با تأیید یا برگرداندن گزارش، یا ثبت دوبارهٔ گزارش برگشت‌خورده. فقط دیدن گزارش نقطه را خاموش نمی‌کند.',
-                'surface' => 'نقطهٔ کنار گزینهٔ «فرم‌ها» در منوی اصلی.',
+                'surface' => 'نقطهٔ کنار گزینهٔ «فرم‌ساز» در منوی اصلی.',
             ],
             'forms-controller:nudge' => [
                 'group' => 'compliance', 'subgroup' => 'forms', 'tone' => 'sage', 'icon' => 'fact_check',

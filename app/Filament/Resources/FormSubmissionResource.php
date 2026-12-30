@@ -37,6 +37,11 @@ class FormSubmissionResource extends Resource
         ['label' => 'بررسی', 'icon' => 'menu_book', 'view' => 'filament.resources.form_submission.guide.overview'],
     ];
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return !FormResource::canViewAny() && !tenantOffName(static::getSlug());
+    }
+
     protected static function permits(string $action, ?Model $record = null): bool
     {
         return $action === 'view'

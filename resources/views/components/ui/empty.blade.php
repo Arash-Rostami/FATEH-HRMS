@@ -6,8 +6,32 @@
     'fill' => false,
     'watermark' => null,
     'animate' => false,
+    'action' => null,
 ])
 
+@if($variant === 'panel')
+<div {{ $attributes->class('h-full min-h-[480px] flex flex-col items-center justify-center p-8 md:p-12 rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm') }}>
+    <div class="flex flex-col items-center w-full">
+        <span class="material-symbols-rounded mb-4 select-none !text-[96px] text-[var(--md-sys-color-on-surface)] opacity-[0.07]">
+            {{ $icon }}
+        </span>
+
+        <h3 class="text-base font-bold mb-1 text-[var(--md-sys-color-on-surface)]">
+            {{ $title }}
+        </h3>
+
+        <p class="text-sm mb-6 text-center text-[var(--md-sys-color-on-surface-variant)] max-w-[260px] leading-relaxed">
+            {{ $description }}
+        </p>
+
+        {{ $action }}
+
+        <div class="w-full h-px mt-10 bg-gradient-to-r from-transparent via-[var(--md-sys-color-outline-variant)] to-transparent opacity-40 my-6"></div>
+
+        {{ $slot }}
+    </div>
+</div>
+@else
 @php
     [$iconBox, $iconSize, $heading] = match ($variant) {
         'welcome' => ['p-6 rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm', 'text-[56px] leading-none', 'text-lg font-bold'],
@@ -41,3 +65,4 @@
         <div class="mt-4 w-full{{ $contentZ }}">{{ $slot }}</div>
     @endif
 </div>
+@endif

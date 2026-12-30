@@ -487,7 +487,7 @@ class ModuleAnalyticsWidget extends Widget implements HasSchemas
             'energy' => ['icon' => 'heroicon-o-bolt', 'label' => __('resources/energy/strings.label')],
             'contacts' => ['icon' => 'heroicon-o-chat-bubble-left-ellipsis', 'label' => __('resources/contact/strings.plural_label')],
             'feeds' => ['icon' => 'heroicon-o-rss', 'label' => __('resources/feed/strings.plural_label')],
-            'forms' => ['icon' => 'heroicon-o-clipboard-document-list', 'label' => __('resources/form/strings.plural_label')],
+            'forms' => ['icon' => 'heroicon-o-clipboard-document-list', 'label' => __('resources/form/strings.nav_label')],
             'galleries' => ['icon' => 'heroicon-o-photo', 'label' => __('resources/gallery/strings.plural_label')],
             'links' => ['icon' => 'heroicon-o-link', 'label' => __('resources/link/strings.plural_label')],
             'notify' => ['icon' => 'heroicon-o-envelope', 'label' => __('resources/notify_rule/strings.plural_label')],

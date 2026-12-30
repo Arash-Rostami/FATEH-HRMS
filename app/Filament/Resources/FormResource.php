@@ -208,6 +208,11 @@ class FormResource extends Resource
         return __('resources/form/strings.label');
     }
 
+    public static function getNavigationLabel(): string
+    {
+        return __('resources/form/strings.nav_label');
+    }
+
     public static function getPluralModelLabel(): string
     {
         return __('resources/form/strings.plural_label');

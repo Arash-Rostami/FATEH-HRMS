@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 class TaskResource extends SearchResource
 {
     protected string $type = 'task';
-    protected string $group = 'تسک بورد';
+    protected string $group = 'برد وظایف';
     protected string $icon = 'view_kanban';
     protected string $model = Task::class;
     protected array $columns = ['title', 'description'];

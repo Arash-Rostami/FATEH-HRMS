@@ -5,8 +5,11 @@
 - Admin CSS masks Filament so it matches the user panel. Do not restyle one page in a new look.
 - Light, dark, and the colour theme come from the user panel. Do not hardcode a Filament palette.
 - Open the heading below only for the Filament part you are styling.
+- A section that lifts or animates traps its dropdowns behind later buttons. Raise it only while one is open (`:has(...[aria-expanded="true"])`).
 
 ## Story
+
+2026-12-30: the form builder's people list opened under the create and cancel buttons, because `.fi-section:hover` moves the box and gives it its own layer.
 
 ## 1. Design Vision & Integration Philosophy
 **Goal: completely mask Filament's default aesthetic** so the user cannot tell they've crossed from the custom Livewire User Panel into the Filament Admin Panel.

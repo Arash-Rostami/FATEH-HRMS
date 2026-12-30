@@ -4,6 +4,7 @@ return [
     'label' => 'فرم',
     'plural_label' => 'فرم‌ها',
     'nav_group' => 'عملیات و منابع',
+    'nav_label' => 'فرم‌ساز',
 
     'sections' => [
         'basics' => 'مشخصات فرم',

@@ -802,6 +802,11 @@
         @apply shadow-[0_8px_24px_color-mix(in_srgb,var(--md-sys-color-primary),_transparent_18%)] -translate-y-px;
     }
 
+    .fi-section:has(.fi-select-input-btn[aria-expanded="true"]) {
+        position: relative;
+        z-index: 10;
+    }
+
     .fi-section-header,
     .fi-card-header {
         @apply px-6 py-4 border-b border-[var(--md-sys-color-outline-variant)] mb-4;

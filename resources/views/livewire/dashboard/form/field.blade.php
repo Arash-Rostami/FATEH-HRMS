@@ -10,7 +10,7 @@
 @php($hint = isset($field['min'], $field['max']) ? 'از ' . convertToPersian($field['min']) . ' تا ' . convertToPersian($field['max']) : null)
 
 <div wire:key="form-field-{{ $spot }}"
-     @class(['min-w-0', 'md:col-span-2' => ($field['width'] ?? 'full') !== 'half' || in_array($type, ['rows', 'heading'], true)])
+     @class(['min-w-0', 'lg:col-span-2' => ($field['width'] ?? 'full') !== 'half' || in_array($type, ['rows', 'heading'], true)])
      @if(in_array($type, ['scale', 'boolean', 'rows', 'person'], true) || ($type === 'choice' && count($options) <= 8)) id="{{ $path }}" tabindex="-1" @endif
      @if($referenced && $type !== 'rows') x-on:change="$event.target.hasAttribute('x-model') || $wire.$refresh()" @endif>
     @switch($type)

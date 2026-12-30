@@ -636,6 +636,32 @@ class FormTest extends TestCase
             ->assertSet('submissionId', null);
     }
 
+    public function test_search_filters_each_tab_by_title_literally_and_restarts_paging(): void
+    {
+        Livewire::withoutLazyLoading();
+        [$approver, $user] = [$this->member(), $this->member()];
+        $definition = $this->definition($this->field('site', 'short_text'), $this->field('day', 'date', ['required' => true]));
+        $named = function (string $title) use ($approver, $definition) {
+            $form = $this->form(['title' => $title, 'definition' => $definition, 'settings' => ['approver_ids' => [$approver->id]]]);
+            $this->publish($form);
+
+            return Form::findOrFail($form->id);
+        };
+        [$hit, $miss] = [$named('Zq%probe'), $named('Zqxprobe')];
+        [$sent, $other] = [$this->send($hit, $user), $this->send($miss, $user)];
+
+        Livewire::actingAs($user)->test(Main::class)
+            ->set('search', 'Zq%')
+            ->assertSeeHtml("wire:key=\"form-forms-{$hit->id}\"")->assertDontSeeHtml("wire:key=\"form-forms-{$miss->id}\"")
+            ->call('loadMore')->set('search', 'Zq%p')->assertSet('perPage', 10)
+            ->call('switchTab', 'mine')->assertSet('search', '')
+            ->set('search', 'Zq%')->assertSeeHtml("data-rf=\"form-{$sent->id}\"")->assertDontSeeHtml("data-rf=\"form-{$other->id}\"")
+            ->set('search', 'nothing-here')->assertSee('موردی یافت نشد');
+
+        Livewire::withQueryParams(['tab' => 'waiting'])->actingAs($approver)->test(Main::class)
+            ->set('search', 'Zq%')->assertSeeHtml("data-rf=\"form-{$sent->id}\"")->assertDontSeeHtml("data-rf=\"form-{$other->id}\"");
+    }
+
     public function test_hidden_bad_value_and_retired_option_never_block_a_draft(): void
     {
         $form = $this->live([], $this->definition(

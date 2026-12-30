@@ -832,6 +832,10 @@ Read this before touching any form; the owner has repeated these many times. Pro
 8a. **Gotcha, boolean attribute bound to a counter (2026-12-12):** Alpine removes a bound `disabled` only for `false`/`null`/`undefined`, so `x-bind:disabled="uploading"` with a numeric counter (`uploading: 0` in `x-ui.modals.base`, `attach-busy` ±1) leaves the button disabled forever; always bind `uploading > 0` (the modal Cancel/Save in `x-ui.modals.action`, the Correspondence composer send). Boolean `uploading` flags are fine as they are.
 9. **Routine per form:** short audit (issues first) → Edit fixes → `npm run build` (background) → one read-only `claude-reviewer`, then one test completer/runner (affected methods only, one at a time) → one index row → tell the owner what to look at.
 
+### 8.45 Master-detail list screen wrappers (Suggestions and Forms, 2026-12-30)
+
+A list beside a detail pane is built from these, never copied: `x-ui.list-panel` (list card with title, count, search, inner scroll; slots `tools`, `footer`), `x-ui.row-card` (row with card-bar and needs-action badge; slots `head`, `meta`, `footer`; the caller owns the `wire:key` wrapper with class `group`), `x-ui.empty variant="panel"` (welcome panel; slot `action` and the default slot), `x-ui.flowchart` (step diagram with notes), `x-ui.loaders.skeleton.detail` (opening an item) and `x-ui.loaders.skeleton.master-detail` (lazy page placeholder).
+
 ### 8.43 Blade echo gotcha: never put `}` directly before `}}` (2026-12-01)
 
 Blade closes `{{ ... }}` at the FIRST `}}` it finds, so an expression ending in its own brace (a `match { ... }` block, an array/closure body) written as `... default => 'x' }}` is cut off mid-block and the whole page dies with `Unclosed '{' does not match ')'` (hit by the header holiday bulb row in `navbars/top.blade.php`, fixed with one space: `'x' } }}`). Keep a space between the last `}` of the expression and the closing `}}`, or compute the value in a `@php` line first.

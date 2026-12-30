@@ -7,6 +7,8 @@ use App\Filament\Resources\DepartmentResource;
 use App\Filament\Resources\DmsResource;
 use App\Filament\Resources\FAQResource;
 use App\Filament\Resources\FeedResource;
+use App\Filament\Resources\FormResource;
+use App\Filament\Resources\FormSubmissionResource;
 use App\Filament\Resources\GalleryResource;
 use App\Filament\Resources\OnboardingResource;
 use App\Filament\Resources\PostResource;
@@ -23,5 +25,6 @@ return [
         [UserResource::class, ProfileResource::class, DepartmentResource::class],
         [AdResource::class, OnboardingResource::class],
         [ProjectResource::class, TaskResource::class],
+        [FormResource::class, FormSubmissionResource::class],
     ],
 ];

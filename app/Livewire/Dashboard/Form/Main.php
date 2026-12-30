@@ -3,10 +3,13 @@
 namespace App\Livewire\Dashboard\Form;
 
 use App\Enums\FormSubmissionStatus;
+use App\Livewire\Dashboard\Form\Presentation\FormPresenter;
 use App\Models\Form;
 use App\Models\FormSubmission;
 use App\Support\FormAccessPolicy;
 use App\Traits\Livewire\FocusOnRecord;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -24,6 +27,8 @@ class Main extends Component
 
     #[Url(as: 'tab')]
     public string $tab = 'forms';
+
+    public string $search = '';
 
     #[Locked]
     public int $perPage = 10;
@@ -44,6 +49,7 @@ class Main extends Component
             ->select(['id', 'closes_at'])
             ->withLiveTitle()
             ->availableTo(Auth::user())
+            ->when($this->search !== '', $this->titled('live'))
             ->orderByDesc('id')
             ->limit($this->perPage + 1)
             ->get();
@@ -55,6 +61,7 @@ class Main extends Component
         return FormSubmission::query()
             ->where('user_id', Auth::id())
             ->withoutUnsentCancelled()
+            ->when($this->search !== '', $this->titled('revision'))
             ->with('revision:id,title')
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
@@ -67,6 +74,7 @@ class Main extends Component
     {
         return FormSubmission::query()
             ->waitingFor(Auth::user())
+            ->when($this->search !== '', $this->titled('revision'))
             ->with('revision:id,title', 'user:id,name')
             ->orderBy('updated_at')
             ->orderBy('id')
@@ -78,7 +86,13 @@ class Main extends Component
     {
         $this->tab = in_array($tab, ['mine', 'waiting'], true) ? $tab : 'forms';
         $this->perPage = 10;
+        $this->search = '';
         $this->listing = true;
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->perPage = 10;
     }
 
     public function loadMore(): void
@@ -116,7 +130,10 @@ class Main extends Component
         $this->submissionId = $draft ? null : $row->id;
         $this->listing = false;
 
-        if ($this->tab === 'forms' && !$draft) $this->tab = $own ? 'mine' : 'waiting';
+        if ($this->tab === 'forms' && !$draft) {
+            $this->tab = $own ? 'mine' : 'waiting';
+            $this->search = '';
+        }
 
         return true;
     }
@@ -125,6 +142,7 @@ class Main extends Component
     public function showSubmission(int $id): void
     {
         $this->tab = 'mine';
+        $this->search = '';
         unset($this->submissions);
         $this->focusRecord($id);
     }
@@ -150,11 +168,18 @@ class Main extends Component
 
     public function render()
     {
-        return view('livewire.dashboard.form')->extends('layouts.app')->section('content');
+        return view('livewire.dashboard.form', ['workFlow' => FormPresenter::workflowSteps()])->extends('layouts.app')->section('content');
     }
 
     protected function recordFocusType(): string
     {
         return 'form';
+    }
+
+    private function titled(string $relation): Closure
+    {
+        $term = '%' . addcslashes($this->search, '\\%_') . '%';
+
+        return fn(Builder $query) => $query->whereHas($relation, fn(Builder $titled) => $titled->where('title', 'like', $term));
     }
 }

@@ -2241,7 +2241,7 @@
     },
     "forms": {
         "title": {
-            "en": "Forms and Approvals"
+            "en": "Form Builder"
         },
         "standard": [
             {
@@ -2263,6 +2263,10 @@
             {
                 "en": "A menu dot and a bell tell approvers and senders what is waiting for them.",
                 "fa": "نقطهٔ منو و زنگ، موارد منتظر اقدام را به تأییدکنندگان و ثبت‌کنندگان خبر می‌دهند."
+            },
+            {
+                "en": "Search forms and reports by title.",
+                "fa": "فرم‌ها و گزارش‌ها را با عنوان جستجو کنید."
             }
         ]
     },
