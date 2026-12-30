@@ -346,6 +346,7 @@ return [
     [
         'id' => 'forms',
         'icon' => 'fact_check',
+        'nav' => ['type' => 'route', 'target' => 'forms'],
         'title' => 'فرم‌ها',
         'nav_category' => 'فرآیندها و تصمیم‌گیری',
         'cms_hint' => 'این بخش هنوز در دست ساخت است.',

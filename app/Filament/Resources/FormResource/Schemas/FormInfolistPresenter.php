@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\FormResource\Schemas;
 
+use App\Enums\FormStatus;
 use App\Filament\Resources\FormResource\Schemas\Helper\FormOutline;
 use App\Models\Department;
 use App\Models\Form;
@@ -27,10 +28,8 @@ class FormInfolistPresenter
         return TextEntry::make('status')
             ->label(__('resources/form/strings.fields.status'))
             ->icon('heroicon-o-signal')
-            ->state(fn(Form $record): string => FormTablePresenter::status($record))
-            ->formatStateUsing(fn(string $state): string => __("resources/form/strings.statuses.{$state}"))
-            ->badge()
-            ->color(fn(string $state): string => FormTablePresenter::statusColor($state));
+            ->state(fn(Form $record): FormStatus => FormStatus::of($record))
+            ->badge();
     }
 
     public static function version(): TextEntry
@@ -153,7 +152,7 @@ class FormInfolistPresenter
     {
         return TextEntry::make($name)
             ->label(__("resources/form/strings.fields.{$name}"))
-            ->formatStateUsing(fn($state) => $state ? toJalali($state, 'Y/m/d H:i') : '—')
+            ->formatStateUsing(fn(Form $record): string => $record->adminDateLabel($name))
             ->extraAttributes(['dir' => 'ltr', 'style' => 'unicode-bidi: isolate;'])
             ->alignRight()
             ->iconPosition(IconPosition::After)
@@ -165,7 +164,7 @@ class FormInfolistPresenter
     {
         return TextEntry::make($name)
             ->label(__("resources/form/strings.fields.{$name}"))
-            ->formatStateUsing(fn($state) => $state ? toJalali($state) : '-')
+            ->formatStateUsing(fn(Form $record): string => $record->adminDateLabel($name, '-'))
             ->extraAttributes(['dir' => 'ltr', 'style' => 'unicode-bidi: isolate;'])
             ->alignRight()
             ->iconPosition(IconPosition::After)

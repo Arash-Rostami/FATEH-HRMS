@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Livewire\Dashboard\Form\Presentation;
+
+use App\Enums\FormSubmissionStatus;
+use App\Livewire\Dashboard\Form\Actions\FillRules;
+use Illuminate\View\ComponentAttributeBag;
+
+class FormPresenter
+{
+    public static function statusColor(FormSubmissionStatus $status): string
+    {
+        return match ($status) {
+            FormSubmissionStatus::Draft => 'secondary',
+            FormSubmissionStatus::Submitted => 'tertiary',
+            FormSubmissionStatus::Returned, FormSubmissionStatus::Cancelled => 'error',
+            FormSubmissionStatus::Approved => 'primary',
+        };
+    }
+
+    public static function model(string $path, bool $live): ComponentAttributeBag
+    {
+        return new ComponentAttributeBag([$live ? 'wire:model.live' : 'wire:model' => $path]);
+    }
+
+    public static function candidates(array $options): array
+    {
+        return array_map(fn(int|string $key, string $label) => ['id' => $key, 'name' => $label], array_keys($options), $options);
+    }
+
+    public static function people(array $people, mixed $current): array
+    {
+        if (filled($current) && !in_array($current, array_column($people, 'value'))) {
+            $people[] = ['value' => (int) $current, 'label' => 'کاربر غیرفعال'];
+        }
+
+        return $people;
+    }
+
+    public static function scale(): array
+    {
+        return array_map(convertToPersian(...), range(0, 10));
+    }
+
+    public static function lastYear(): int
+    {
+        return jdate()->getYear() + 5;
+    }
+
+    public static function references(array $fields): array
+    {
+        return collect($fields)
+            ->flatMap(fn(array $field) => [$field, ...($field['fields'] ?? [])])
+            ->flatMap(fn(array $field) => array_filter([$field['show_if']['field'] ?? null, ...($field['calc']['args'] ?? [])]))
+            ->flip()
+            ->all();
+    }
+
+    public static function calculated(array $fields, array $values, string $prefix = ''): array
+    {
+        $found = [];
+
+        foreach ($fields as $field) {
+            $key = $field['key'];
+
+            if ($field['type'] === 'calculated') {
+                $found[$prefix . $key] = convertToPersian($values[$key] ?? null) ?? '';
+            } elseif ($field['type'] === 'rows') {
+                foreach ($values[$key] ?? [] as $row) {
+                    $found += self::calculated($field['fields'], $row, "{$prefix}{$key}.{$row['_id']}.");
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    public static function files(array $answers, int $submissionId): array
+    {
+        $files = [];
+
+        foreach (FillRules::files($answers) as $id => [$slot, $file]) {
+            $files[$slot][] = [
+                'id' => $id,
+                'name' => $file['name'],
+                'image' => str_starts_with($file['mime'] ?? '', 'image/'),
+                'size' => convertToPersian((string) max(1, (int) round($file['size'] / 1024))) . ' کیلوبایت',
+                'url' => route('form.file', [$submissionId, $id]),
+            ];
+        }
+
+        return $files;
+    }
+
+    public static function answers(array $fields, array $values, array $visible, array $files, string $prefix = ''): array
+    {
+        $items = [];
+
+        foreach ($fields as $field) {
+            $spot = $prefix . $field['key'];
+
+            if ($field['type'] === 'note' || $field['type'] === 'prefilled' || !($visible[$spot] ?? false)) continue;
+
+            $value = $values[$field['key']] ?? null;
+
+            $items[] = [
+                'spot' => $spot,
+                'label' => $field['label'],
+                'type' => $field['type'],
+                'wide' => ($field['width'] ?? 'full') !== 'half' || $field['type'] === 'rows' || $field['type'] === 'heading',
+                'text' => $value === null || in_array($field['type'], ['rows', 'file'], true) ? null : self::text($field, $value),
+                'files' => $files[$spot] ?? [],
+                'rows' => $field['type'] === 'rows'
+                    ? array_map(fn(array $row) => self::answers($field['fields'], $row, $visible, $files, "{$spot}.{$row['_id']}."), $value ?? [])
+                    : [],
+            ];
+        }
+
+        return $items;
+    }
+
+    private static function text(array $field, mixed $value): string
+    {
+        $labels = array_column($field['options'] ?? [], 'label', 'key');
+
+        return match ($field['type']) {
+            'choice', 'multi_choice' => implode('، ', array_map(fn($key) => $labels[$key] ?? $key, (array) $value)),
+            'boolean' => __('resources/form/strings.' . ($value ? 'yes' : 'no')),
+            'person' => (string) $value['name'],
+            'date' => toJalali($value, 'j F Y'),
+            'integer', 'decimal', 'slider', 'scale', 'duration', 'calculated', 'time' => (string) convertToPersian($value),
+            default => (string) $value,
+        };
+    }
+}

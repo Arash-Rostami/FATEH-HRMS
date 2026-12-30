@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\FormResource\Schemas;
 
+use App\Enums\FormStatus;
 use App\Filament\Resources\FormResource;
+use App\Filament\Resources\FormResource\Schemas\Helper\FormPacker;
 use App\Livewire\Dashboard\Form\Actions\PublishFormAction;
 use App\Livewire\Dashboard\Form\Actions\ToggleIntakeAction;
 use App\Models\Form;
@@ -15,38 +17,11 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
-use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class FormTablePresenter
 {
-    private const STATUS_COLORS = [
-        'template' => 'info',
-        'draft' => 'gray',
-        'closed' => 'danger',
-        'scheduled' => 'warning',
-        'expired' => 'gray',
-        'open' => 'success',
-    ];
-
-    public static function status(Form $record): string
-    {
-        return match (true) {
-            $record->is_template => 'template',
-            !$record->live_id => 'draft',
-            (bool) $record->closed_at => 'closed',
-            (bool) $record->opens_at?->isFuture() => 'scheduled',
-            (bool) $record->closes_at?->isPast() => 'expired',
-            default => 'open',
-        };
-    }
-
-    public static function statusColor(string $status): string
-    {
-        return self::STATUS_COLORS[$status];
-    }
-
     public static function title(): TextColumn
     {
         return TextColumn::make('title')
@@ -61,10 +36,8 @@ class FormTablePresenter
     {
         return TextColumn::make('status')
             ->label(__('resources/form/strings.fields.status'))
-            ->state(fn(Form $record): string => self::status($record))
-            ->formatStateUsing(fn(string $state): string => __("resources/form/strings.statuses.{$state}"))
-            ->badge()
-            ->color(fn(string $state): string => self::statusColor($state));
+            ->state(fn(Form $record): FormStatus => FormStatus::of($record))
+            ->badge();
     }
 
     public static function changes(): IconColumn
@@ -98,7 +71,7 @@ class FormTablePresenter
     {
         return TextColumn::make('created_at')
             ->label(__('resources/form/strings.fields.created_at'))
-            ->formatStateUsing(fn($state) => $state ? toJalali($state, 'Y/m/d') : '-')
+            ->formatStateUsing(fn(Form $record): string => $record->createdLabel('-'))
             ->sortable()
             ->color('gray')
             ->toggleable(isToggledHiddenByDefault: true);
@@ -108,7 +81,7 @@ class FormTablePresenter
     {
         return TextColumn::make('updated_at')
             ->label(__('resources/form/strings.fields.updated_at'))
-            ->formatStateUsing(fn($state) => $state ? toJalali($state, 'Y/m/d') : '-')
+            ->formatStateUsing(fn(Form $record): string => $record->updatedLabel('-'))
             ->sortable()
             ->color('gray')
             ->toggleable(isToggledHiddenByDefault: false);
@@ -139,6 +112,8 @@ class FormTablePresenter
             ->modalDescription(__('resources/form/strings.actions.publish_description'))
             ->visible(fn(Form $record): bool => FormResource::canEdit($record) && !$record->is_template && $record->hasUnpublishedChanges())
             ->action(function (Form $record, $livewire): void {
+                abort_unless(FormResource::canEdit($record), 403);
+
                 self::attempt(function () use ($record, $livewire) {
                     app(PublishFormAction::class)->execute($record, auth()->user(), $livewire->lockVersion);
                     $livewire->lockVersion = $record->lock_version;
@@ -167,6 +142,8 @@ class FormTablePresenter
             ->requiresConfirmation()
             ->visible(fn(Form $record): bool => FormResource::canEdit($record) && !$record->is_template && $record->live_id && (bool) $record->closed_at === $open)
             ->action(function (Form $record) use ($open): void {
+                abort_unless(FormResource::canEdit($record), 403);
+
                 self::attempt(
                     fn() => app(ToggleIntakeAction::class)->execute($record, auth()->user(), $open),
                     __('resources/form/strings.notifications.' . ($open ? 'opened' : 'closed')),
@@ -197,19 +174,7 @@ class FormTablePresenter
             ->modalSubmitActionLabel($label)
             ->color('gray')
             ->requiresConfirmation()
-            ->beforeReplicaSaved(fn(Form $replica) => $replica->forceFill([
-                'root_id' => null,
-                'version' => null,
-                'live_id' => null,
-                'opens_at' => null,
-                'closes_at' => null,
-                'closed_at' => null,
-                'history' => [],
-                'lock_version' => 0,
-                'user_id' => auth()->id(),
-                'is_template' => $template,
-                'definition' => Arr::except($replica->definition ?? [], 'retired'),
-            ]));
+            ->beforeReplicaSaved(fn(Form $replica) => FormPacker::resetReplica($replica, $template));
     }
 
     private static function attempt(Closure $operation, string $success): void

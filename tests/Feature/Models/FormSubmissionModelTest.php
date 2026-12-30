@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Models;
 
+use App\Enums\FormSubmissionStatus;
 use App\Models\Form;
 use App\Models\FormSubmission;
 use App\Models\User;
@@ -98,5 +99,32 @@ class FormSubmissionModelTest extends TestCase
 
         $this->assertRejected(fn() => $submission->delete());
         $this->assertNotNull(FormSubmission::find($submission->id));
+    }
+
+    public function test_transition_allows_only_legal_moves_on_the_current_version(): void
+    {
+        $form = $this->published($this->audience(true));
+        $actor = User::findOrFail($form->user_id);
+        $start = ['form_id' => $form->id, 'revision_id' => $form->live_id, 'user_id' => $actor->id, 'slot_key' => 'probe'];
+
+        $this->assertRejected(fn() => (new FormSubmission())->transition(FormSubmissionStatus::Approved, $start, $actor, 0));
+
+        $submission = (new FormSubmission())->transition(FormSubmissionStatus::Draft, $start, $actor, 0);
+        $this->assertSame(0, $submission->lock_version);
+
+        $submission->transition(FormSubmissionStatus::Draft, [], $actor, 0);
+        $this->assertSame(1, $submission->lock_version);
+        $this->assertRejected(fn() => $submission->transition(FormSubmissionStatus::Draft, [], $actor, 0));
+
+        config(['app.off' => ['forms']]);
+        $this->assertRejected(fn() => $submission->transition(FormSubmissionStatus::Submitted, [], $actor, 1));
+        config(['app.off' => []]);
+
+        $submission->transition(FormSubmissionStatus::Submitted, [], $actor, 1);
+        $this->assertRejected(fn() => $submission->transition(FormSubmissionStatus::Draft, [], $actor, 2));
+
+        $stored = FormSubmission::findOrFail($submission->id);
+        $this->assertSame(FormSubmissionStatus::Submitted, $stored->status);
+        $this->assertSame(['draft', 'submitted'], array_column($stored->history, 'action'));
     }
 }

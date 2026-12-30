@@ -4,6 +4,7 @@ namespace App\Filament\Resources\FormResource\Schemas\Helper;
 
 use App\Models\Form;
 use App\Services\Form\FieldCatalog;
+use Filament\Forms\Components\Repeater;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
@@ -33,6 +34,40 @@ class FormPacker
             ->all();
 
         return self::rekey($field, $keys);
+    }
+
+    public static function cloneItem(Repeater $component, string $item): void
+    {
+        $items = $component->getRawState();
+        $copy = self::duplicate($items[$item]);
+
+        if ($uuid = $component->generateUuid()) {
+            $items[$uuid] = $copy;
+        } else {
+            $items[] = $copy;
+        }
+
+        $component->rawState($items);
+        $component->collapsed(false, shouldMakeComponentCollapsible: false);
+        $component->callAfterStateUpdated();
+        $component->shouldPartiallyRenderAfterActionsCalled() ? $component->partiallyRender() : null;
+    }
+
+    public static function resetReplica(Form $replica, bool $template): void
+    {
+        $replica->forceFill([
+            'root_id' => null,
+            'version' => null,
+            'live_id' => null,
+            'opens_at' => null,
+            'closes_at' => null,
+            'closed_at' => null,
+            'history' => [],
+            'lock_version' => 0,
+            'user_id' => auth()->id(),
+            'is_template' => $template,
+            'definition' => Arr::except($replica->definition ?? [], 'retired'),
+        ]);
     }
 
     public static function pack(array $data): array

@@ -102,6 +102,7 @@ class FieldCatalog
             }
 
             if ($label === '') $this->fail('label', $name);
+            if ($key === 'form') $this->fail('reserved_key', $name);
             if (isset($this->seen[$key])) $this->fail('duplicate_key', $name);
             if (isset($this->locked[$key]) && $this->locked[$key] !== $type) $this->fail('type_changed', $name);
             $this->seen[$key] = true;

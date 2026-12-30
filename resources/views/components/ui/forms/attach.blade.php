@@ -20,6 +20,8 @@
     'icon' => 'attach_file',
     'buttonClass' => null,
     'preview' => false,
+    'heading' => null,
+    'mark' => false,
 ])
 
 @php
@@ -131,6 +133,9 @@
             </template>
         </div>
     @else
+    @if ($heading)
+        <p class="-mb-1.5 px-1 text-xs font-medium text-[var(--md-sys-color-on-surface-variant)]">{{ $heading }}@if($mark)<span class="text-[var(--md-sys-color-error)]"> *</span>@endif</p>
+    @endif
     <div
         x-on:dragenter.prevent="over = true"
         x-on:dragover.prevent="over = true"

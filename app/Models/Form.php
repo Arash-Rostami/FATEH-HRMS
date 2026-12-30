@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasJalaliAdminLabels;
 use App\Models\Concerns\HasUser;
 use App\Models\Concerns\Hooks\HasFormHooks;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,6 +14,7 @@ use Illuminate\Support\Arr;
 class Form extends Model
 {
     use HasUser,
+        HasJalaliAdminLabels,
         HasFormHooks;
 
     protected $fillable = [

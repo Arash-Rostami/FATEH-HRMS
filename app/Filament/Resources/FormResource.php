@@ -59,7 +59,8 @@ class FormResource extends Resource
         return [
             Action::make('edit')
                 ->icon('heroicon-m-pencil')
-                ->url(static::getUrl('edit', ['record' => $record])),
+                ->url(static::getUrl('edit', ['record' => $record]))
+                ->visible(static::canEdit($record)),
         ];
     }
 

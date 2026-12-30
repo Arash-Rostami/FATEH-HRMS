@@ -13,6 +13,9 @@
 - A field code is unique across the whole form, table columns included (`FieldPickers::uses`); `distinct()` only sees one repeater.
 - Admin screens refuse anyone who fails `FormAccessPolicy::isEligible`, whatever their grants.
 
+- Answers are written only through `FormSubmission::transition` via the module Actions, and every write from a screen carries the screen's locked `lockVersion`.
+- A value that is hidden by `show_if`, or an option the live revision no longer has, must never block saving.
+
 ## Story
 
 2026-12-30, stage S2 (data core only, no screens): tables `forms` and `form_submissions`, both models, `FormAccessPolicy`, `FieldCatalog`, `PublishFormAction`. Admin builder, filling, approval, totals and export come in later stages.
@@ -25,3 +28,11 @@
 - The hooks refuse a model whose `root_id` or `live_id` was not selected, so never save or delete a partly loaded `Form`.
 - Lists that check approvers eager-load `revision:id,settings`.
 - Model events do not fire on query-builder updates or deletes; do not write to these tables that way.
+
+2026-12-30, stage S4 (filling screens): `AnswerEngine` alone normalises, shows or hides, calculates and validates answers; the screens never repeat those rules.
+
+- A duration whose end is before its start runs past midnight.
+- The field key `form` is reserved: it is the screen's general error key.
+- A new first draft is refused when this person submitted this form after the screen opened.
+- A missing space between two Blade component attributes leaves the raw `<x-...>` tag in the page and tests that only look for text still pass; the field test asserts no `<x-` remains.
+- Livewire morphs before it dispatches `upload-finish`, so an upload control that the upload itself removes is heard only on `window`.

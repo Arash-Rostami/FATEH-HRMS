@@ -11,6 +11,7 @@ use App\Filament\Resources\FormResource\Pages\CreateForm;
 use App\Filament\Resources\FormResource\Pages\EditForm;
 use App\Filament\Resources\FormResource\Pages\ListForms;
 use App\Filament\Resources\FormResource\Pages\ViewForm;
+use App\Filament\Resources\FormResource\Schemas\FormTablePresenter;
 use App\Livewire\Dashboard\Form\Actions\PublishFormAction;
 use App\Livewire\Dashboard\Form\Actions\ToggleIntakeAction;
 use App\Models\Department;
@@ -20,6 +21,7 @@ use App\Models\Profile;
 use App\Models\User;
 use App\Traits\Filament\HandlesActionExceptions;
 use App\Traits\Filament\HandlesSaveExceptions;
+use Closure;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Repeater;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -28,13 +30,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class FormResourceTest extends TestCase
 {
     private const ALL = ['view', 'create', 'update', 'delete'];
 
-    private ?\Closure $undoRepeaterFake = null;
+    private ?Closure $undoRepeaterFake = null;
 
     protected function setUp(): void
     {
@@ -530,6 +533,119 @@ class FormResourceTest extends TestCase
             ->assertFormFieldEnabled('definition.fields.2.key')
             ->set('data.definition.fields.2.key', 'name')
             ->assertFormFieldEnabled('definition.fields.2.key');
+    }
+
+    public function test_sortable_columns_order_the_table(): void
+    {
+        $admin = $this->admin();
+        $first = $this->form($admin, ['title' => '0-Sort a']);
+        $second = $this->form($admin, ['title' => '0-Sort b']);
+        Form::query()->whereKey($first->id)->toBase()->update(['created_at' => '2026-01-01 10:00:00', 'updated_at' => '2026-01-02 10:00:00']);
+        Form::query()->whereKey($second->id)->toBase()->update(['created_at' => '2026-02-01 10:00:00', 'updated_at' => '2026-02-02 10:00:00']);
+
+        $list = Livewire::actingAs($admin)->test(ListForms::class)->searchTable('0-Sort');
+
+        foreach (['title', 'created_at', 'updated_at'] as $column) {
+            foreach (['asc' => [$first->id, $second->id], 'desc' => [$second->id, $first->id]] as $direction => $expected) {
+                $list->sortTable($column, $direction);
+
+                $this->assertSame($expected, $list->instance()->getTableRecords()->pluck('id')->all(), "{$column} {$direction}");
+            }
+        }
+    }
+
+    public function test_created_at_filter_scopes_the_list_from_either_side(): void
+    {
+        $admin = $this->admin();
+        $old = $this->form($admin, ['title' => '0-Old']);
+        $new = $this->form($admin, ['title' => '0-New']);
+        Form::query()->whereKey($old->id)->toBase()->update(['created_at' => '2026-01-10 10:00:00']);
+        Form::query()->whereKey($new->id)->toBase()->update(['created_at' => '2026-03-10 10:00:00']);
+
+        Livewire::actingAs($admin)->test(ListForms::class)
+            ->filterTable('created_at', ['from' => '2026-02-01'])
+            ->assertCanSeeTableRecords([$new])
+            ->assertCanNotSeeTableRecords([$old])
+            ->filterTable('created_at', ['until' => '2026-02-01'])
+            ->assertCanSeeTableRecords([$old])
+            ->assertCanNotSeeTableRecords([$new]);
+    }
+
+    public function test_group_and_query_closures_use_correct_param_names(): void
+    {
+        $contents = file_get_contents(base_path('app/Filament/Resources/FormResource/Schemas/FormTablePresenter.php'));
+
+        preg_match_all('/\b(?:modifyQueryUsing|query)\s*\(\s*(?:static\s+)?(?:function|fn)\s*\(([^)]*)\)/', $contents, $single);
+        preg_match_all('/\b(?:true|false|blank):\s*fn\s*\(([^)]*)\)/', $contents, $ternary);
+
+        $this->assertCount(3, $ternary[1]);
+
+        foreach ([...$single[1], ...$ternary[1]] as $parameters) {
+            $this->assertMatchesRegularExpression('/\$(?:query|q)\b/', $parameters);
+        }
+    }
+
+    public function test_edit_heading_names_the_form(): void
+    {
+        $admin = $this->admin();
+        $form = $this->form($admin, ['title' => '0-Heading form']);
+
+        $this->assertStringContainsString($form->title, (string) $this->edit($admin, $form)->instance()->getHeading());
+    }
+
+    public function test_intake_and_publish_actions_refuse_a_view_only_admin_even_when_invoked_directly(): void
+    {
+        $form = $this->published($this->admin());
+        $this->actingAs($this->admin(['view']));
+        $page = new ViewForm;
+
+        foreach ([
+            'publish' => fn() => (FormTablePresenter::publishAction()->getActionFunction())($form, $page),
+            'close' => fn() => (FormTablePresenter::closeAction()->getActionFunction())($form),
+            'open' => fn() => (FormTablePresenter::openAction()->getActionFunction())($form),
+        ] as $name => $invoke) {
+            try {
+                $invoke();
+                $this->fail("{$name} ran for a view-only admin.");
+            } catch (HttpException $e) {
+                $this->assertSame(403, $e->getStatusCode(), $name);
+            }
+        }
+
+        $this->assertNull(Form::findOrFail($form->id)->closed_at);
+    }
+
+    public function test_changing_a_field_type_clears_its_carry_over_source(): void
+    {
+        $admin = $this->admin();
+        $form = $this->form($admin, ['definition' => $this->definition(
+            $this->field('qty', 'integer'),
+            $this->field('rate', 'integer', ['carry_from' => 'qty']),
+        )]);
+
+        $this->edit($admin, $form)
+            ->assertSet('data.definition.fields.1.carry_from', 'qty')
+            ->set('data.definition.fields.1.type', 'short_text')
+            ->assertSet('data.definition.fields.1.carry_from', null)
+            ->call('save')
+            ->assertHasNoFormErrors();
+    }
+
+    public function test_saving_a_published_form_with_a_retired_field_unchanged_adds_no_changes(): void
+    {
+        $admin = $this->admin();
+        $form = $this->published($admin, [
+            'settings' => ['approver_ids' => [$this->member()->id]],
+            'definition' => $this->definition($this->field('name', 'short_text'), $this->field('qty', 'integer')),
+        ]);
+        $form->update(['definition' => $this->definition($this->field('name', 'short_text'))]);
+        $form = $this->publish($form, $admin);
+        $this->assertArrayHasKey('retired', $form->definition);
+        $this->assertFalse($form->hasUnpublishedChanges());
+
+        $this->edit($admin, $form)->call('save')->assertHasNoFormErrors();
+
+        $this->assertFalse(Form::findOrFail($form->id)->hasUnpublishedChanges());
     }
 
     public function test_query_budget_per_form_action_stays_at_the_recorded_ceiling(): void

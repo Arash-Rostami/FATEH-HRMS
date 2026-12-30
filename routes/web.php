@@ -13,6 +13,7 @@ use App\Livewire\Dashboard\Channel\Main as Channel;
 use App\Livewire\Dashboard\Correspondence\Main as Correspondence;
 use App\Livewire\Dashboard\Dms\Main as Dms;
 use App\Livewire\Dashboard\Energy\Main as Energy;
+use App\Livewire\Dashboard\Form\Main as Forms;
 use App\Livewire\Dashboard\Launchpad\Main as Launchpad;
 use App\Livewire\Dashboard\Knowledge\Main as Knowledge;
 use App\Livewire\Dashboard\Profile\Main as Profile;
@@ -27,6 +28,7 @@ use App\Livewire\Dashboard\Ths\Main as Ths;
 use App\Http\Controllers\CorrespondenceLinkController;
 use App\Http\Controllers\CorrespondenceAttachmentController;
 use App\Http\Controllers\CorrespondencePdfController;
+use App\Http\Controllers\FormFileController;
 use App\Http\Controllers\IconMissController;
 use App\Http\Controllers\LaunchpadFileController;
 use App\Http\Controllers\LaunchpadGoController;
@@ -147,6 +149,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/reservation', Reservation::class)->name('reservation');
     Route::get('/correspondence/{id}/pdf', CorrespondencePdfController::class)->whereNumber('id')->name('correspondence.pdf');
     Route::get('/correspondence/{id}/attachment/{index}', CorrespondenceAttachmentController::class)->whereNumber(['id', 'index'])->name('correspondence.attachment');
+    Route::get('/forms', Forms::class)->name('forms');
+    Route::get('/form/file/{id}/{file}', FormFileController::class)->whereNumber('id')->whereAlphaNumeric('file')->name('form.file');
 
     Route::controller(Dms::class)->group(function () {
         Route::get('/authorized/{filename}', 'getAuthorizedFile')

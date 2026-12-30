@@ -156,21 +156,7 @@ class FormFormPresenter
             ->reorderable()
             ->reorderableWithButtons()
             ->cloneable()
-            ->cloneAction(fn(Action $action) => $action->action(function (array $arguments, Repeater $component): void {
-                $items = $component->getRawState();
-                $copy = FormPacker::duplicate($items[$arguments['item']]);
-
-                if ($uuid = $component->generateUuid()) {
-                    $items[$uuid] = $copy;
-                } else {
-                    $items[] = $copy;
-                }
-
-                $component->rawState($items);
-                $component->collapsed(false, shouldMakeComponentCollapsible: false);
-                $component->callAfterStateUpdated();
-                $component->shouldPartiallyRenderAfterActionsCalled() ? $component->partiallyRender() : null;
-            }))
+            ->cloneAction(fn(Action $action) => $action->action(fn(array $arguments, Repeater $component) => FormPacker::cloneItem($component, $arguments['item'])))
             ->itemLabel(fn(array $state): ?string => $state['label'] ?? null)
             ->columnSpanFull();
     }
@@ -222,6 +208,7 @@ class FormFormPresenter
             ->required()
             ->selectablePlaceholder(false)
             ->live()
+            ->afterStateUpdated(fn(Set $set) => $set('carry_from', null))
             ->disabled(fn(Get $get, $livewire, ?Form $record) => FieldPickers::published($get, $livewire, $record))
             ->dehydrated();
     }

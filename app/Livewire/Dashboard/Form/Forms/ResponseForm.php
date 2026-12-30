@@ -1,0 +1,149 @@
+<?php
+
+namespace App\Livewire\Dashboard\Form\Forms;
+
+use App\Livewire\Dashboard\Form\Actions\FillRules;
+use App\Services\Form\AnswerEngine;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+use Livewire\Form;
+use Morilog\Jalali\CalendarUtils;
+use Morilog\Jalali\Jalalian;
+
+class ResponseForm extends Form
+{
+    private const INPUTLESS = ['heading', 'note', 'calculated', 'prefilled', 'file'];
+
+    public array $answers = [];
+
+    public array $uploads = [];
+
+    public function seed(array $fields, array $values): void
+    {
+        $this->answers = $this->state($fields, $values);
+    }
+
+    public function addRow(array $fields, string $key): void
+    {
+        $rows = collect($fields)->first(fn(array $field) => $field['key'] === $key && $field['type'] === 'rows');
+
+        if ($rows && count($this->answers[$key] ?? []) < AnswerEngine::MAX_ROWS) {
+            $this->answers[$key][Str::random(13)] = $this->state($rows['fields'], []);
+        }
+    }
+
+    public function removeRow(string $key, string $rowId): void
+    {
+        unset($this->answers[$key][$rowId]);
+    }
+
+    public function payload(array $fields, array $stored = []): array
+    {
+        $payload = $this->read($fields, $this->answers);
+
+        foreach (FillRules::files($stored) as $id => [$slot]) {
+            $parts = explode('.', $slot);
+
+            if (count($parts) === 1) {
+                $payload[$slot][] = $id;
+
+                continue;
+            }
+
+            [$key, $rowId, $child] = $parts;
+            $at = array_search($rowId, array_column($payload[$key] ?? [], '_id'), true);
+
+            if ($at !== false) $payload[$key][$at][$child][] = $id;
+        }
+
+        return $payload;
+    }
+
+    public function unreadable(array $fields, array $payload, array $clean, string $prefix = ''): array
+    {
+        $errors = [];
+
+        foreach ($fields as $field) {
+            $key = $field['key'];
+
+            if ($field['type'] === 'rows') {
+                foreach ($payload[$key] ?? [] as $at => $row) {
+                    $errors += $this->unreadable($field['fields'], $row, $clean[$key][$at] ?? [], "{$prefix}{$key}.{$row['_id']}.");
+                }
+            } elseif ($field['type'] !== 'file' && filled($payload[$key] ?? null) && !isset($clean[$key])) {
+                $errors[$prefix . $key] = __('resources/form/strings.errors.answer_format', ['field' => $field['label']]);
+            }
+        }
+
+        return $errors;
+    }
+
+    private function state(array $fields, array $values): array
+    {
+        $state = [];
+
+        foreach ($fields as $field) {
+            if (in_array($field['type'], self::INPUTLESS, true)) continue;
+
+            $value = $values[$field['key']] ?? null;
+
+            $state[$field['key']] = match ($field['type']) {
+                'rows' => collect($value ?? [])->mapWithKeys(fn(array $row) => [$row['_id'] => $this->state($field['fields'], $row)])->all(),
+                'date' => $this->parts($value),
+                'choice' => in_array($value, array_column($field['options'] ?? [], 'key'), true) ? $value : '',
+                'multi_choice' => array_values(array_intersect((array) ($value ?? []), array_column($field['options'] ?? [], 'key'))),
+                'boolean' => $value === null || $value === '' ? '' : ($value ? '1' : '0'),
+                'person' => is_array($value) ? $value['id'] : ($value ?? ''),
+                default => (string) ($value ?? ''),
+            };
+        }
+
+        return $state;
+    }
+
+    private function read(array $fields, array $state): array
+    {
+        $values = [];
+
+        foreach ($fields as $field) {
+            if (in_array($field['type'], self::INPUTLESS, true)) continue;
+
+            $value = $state[$field['key']] ?? null;
+
+            if ($field['type'] === 'rows') {
+                $value = collect((array) $value)
+                    ->map(fn($row, $id) => ['_id' => (string) $id] + $this->read($field['fields'], (array) $row))
+                    ->values()
+                    ->all();
+            } elseif ($field['type'] === 'date') {
+                $value = $this->gregorian((array) $value);
+            }
+
+            if ($value !== null && $value !== '' && $value !== []) $values[$field['key']] = $value;
+        }
+
+        return $values;
+    }
+
+    private function parts(mixed $date): array
+    {
+        if (!is_string($date) || !preg_match('/^\d{4}-\d{2}-\d{2}\z/', $date)) return ['Year' => '', 'Month' => '', 'Day' => ''];
+
+        $jalali = Jalalian::fromCarbon(Carbon::parse($date));
+
+        return ['Year' => (string) $jalali->getYear(), 'Month' => (string) $jalali->getMonth(), 'Day' => (string) $jalali->getDay()];
+    }
+
+    private function gregorian(array $parts): ?string
+    {
+        $year = (int) ($parts['Year'] ?? 0);
+        $month = (int) ($parts['Month'] ?? 0);
+        $day = (int) ($parts['Day'] ?? 0);
+
+        if (!$year && !$month && !$day) return null;
+
+        return CalendarUtils::checkDate($year, $month, $day, true)
+            ? (new Jalalian($year, $month, $day))->toCarbon()->toDateString()
+            : "{$year}/{$month}/{$day}";
+    }
+}
