@@ -5,6 +5,7 @@ namespace App\Filament\Resources\FeedResource\Schemas;
 use App\Enums\FeedCategory;
 use App\Models\Feed;
 use App\Models\User;
+use App\Rules\LotteryPoolKeepsPollSecret;
 use App\Rules\LotteryRunnersInAudience;
 use App\Support\FileNamer;
 use App\Support\LotteryAccessPolicy;
@@ -104,6 +105,7 @@ class FeedFormPresenter
                     ->options(fn (Get $get): array => ['all' => __('resources/feed/strings.lottery.pool_all')] + collect($get('poll_options'))->pluck('option')->filter()->values()->all())
                     ->default(['all'])
                     ->required($on)
+                    ->rule(fn (Get $get) => new LotteryPoolKeepsPollSecret((bool) $get('poll_secret_enabled'), $get('poll_secret_until'), $get('lottery_closes_at')))
                     ->disabled($frozen)
                     ->visible($on),
                 Select::make('lottery_runners')
@@ -155,6 +157,7 @@ class FeedFormPresenter
         if ($locked) {
             $data['category'] = $record->category;
             $data['poll_options'] = $record->poll_options;
+            $data['poll_secret'] = $record->poll_secret;
         }
 
         if (tenantOff('feed:lottery')) return $data;
@@ -278,8 +281,9 @@ class FeedFormPresenter
 
         if ($categoryValue !== FeedCategory::Poll->value) {
             $data['poll_options'] = null;
+            $data['poll_secret'] = null;
 
-            unset($data['poll_mode'], $data['poll_comments_enabled'], $data['poll_reactions_enabled']);
+            unset($data['poll_mode'], $data['poll_comments_enabled'], $data['poll_reactions_enabled'], $data['poll_secret_enabled'], $data['poll_secret_until']);
 
             return $data;
         }
@@ -290,8 +294,11 @@ class FeedFormPresenter
         $choices = array_values(Arr::wrap($data['poll_options'] ?? []));
 
         $data['poll_options'] = array_merge([$mode, $comments, $reactions], $choices);
+        $data['poll_secret'] = !empty($data['poll_secret_enabled'])
+            ? ['until' => !empty($data['poll_secret_until']) ? Carbon::parse($data['poll_secret_until'])->toDateTimeString() : null]
+            : null;
 
-        unset($data['poll_mode'], $data['poll_comments_enabled'], $data['poll_reactions_enabled']);
+        unset($data['poll_mode'], $data['poll_comments_enabled'], $data['poll_reactions_enabled'], $data['poll_secret_enabled'], $data['poll_secret_until']);
 
         return $data;
     }
@@ -306,6 +313,11 @@ class FeedFormPresenter
         $data['poll_comments_enabled'] = $extracted['comments'];
         $data['poll_reactions_enabled'] = $extracted['reactions'];
         $data['poll_options'] = $extracted['choices'];
+
+        $secret = $data['poll_secret'] ?? null;
+        $data['poll_secret_enabled'] = $secret !== null;
+        $data['poll_secret_until'] = is_array($secret) ? ($secret['until'] ?? null) : null;
+        unset($data['poll_secret']);
 
         return $data;
     }
@@ -334,6 +346,25 @@ class FeedFormPresenter
                     ->label(__('resources/feed/strings.fields.poll_reactions_enabled'))
                     ->default(true)
                     ->helperText(__('resources/feed/strings.hints.poll_reactions_enabled')),
+
+                Toggle::make('poll_secret_enabled')
+                    ->label(__('resources/feed/strings.fields.poll_secret_enabled'))
+                    ->helperText(__('resources/feed/strings.hints.poll_secret_enabled'))
+                    ->default(false)
+                    ->live()
+                    ->disabled(self::pollLocked(...))
+                    ->columnSpanFull(),
+
+                DateTimePicker::make('poll_secret_until')
+                    ->label(__('resources/feed/strings.fields.poll_secret_until'))
+                    ->hintIcon('heroicon-o-question-mark-circle', __('resources/feed/strings.hints.poll_secret_until'))
+                    ->when(auth()->user()?->getPreference('persian_dates', true) ?? true, fn (DateTimePicker $picker) => $picker->jalali(), fn (DateTimePicker $picker) => $picker->native(false))
+                    ->seconds(false)
+                    ->nullable()
+                    ->visible(fn (Get $get): bool => (bool) $get('poll_secret_enabled'))
+                    ->disabled(self::pollLocked(...))
+                    ->validatedWhenNotDehydrated(false)
+                    ->columnSpanFull(),
             ])
             ->visibleJs('$get(\'category\') === \'Poll\'')
             ->dehydrated(fn($get) => ($get('category')?->value ?? $get('category')) === FeedCategory::Poll->value)

@@ -1,8 +1,8 @@
 @props(['steps'])
 
-<div {{ $attributes->class('flex items-start min-w-0') }}>
+<div {{ $attributes->class('flex items-start min-w-0 overflow-x-auto') }}>
     @foreach($steps as $i => $step)
-        <div class="flex-1 min-w-0 flex flex-col items-center gap-2">
+        <div class="flex-1 min-w-12 flex flex-col items-center gap-2">
             <div class="flex items-center w-full">
                 <div class="flex-1 h-[3px] rounded-full {{ $i === 0 ? 'invisible' : ($step['state'] !== 'upcoming' ? 'bg-[var(--md-sys-color-primary)]' : 'bg-[var(--md-sys-color-outline-variant)]/50') }}"></div>
                 <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 {{ match($step['state']) {

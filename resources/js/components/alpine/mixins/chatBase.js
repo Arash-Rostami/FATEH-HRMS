@@ -59,6 +59,8 @@ const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
 const UNREAD_MARK_PREFIX = 'chat-unread:';
 const NEWEST_UNREAD_SEL = '[data-newest-unread]';
 const SEND_WATCHDOG_MS = 30000;
+const SWITCH_WATCHDOG_MS = 15000;
+const UPLOAD_STALL_MS = 60000;
 const ROW_WAIT_MS = 15000;
 const ROW_REFRESHES = 3;
 const UNDELIVERED_MSG = 'وضعیت ارسال پیام مشخص نیست';
@@ -129,6 +131,7 @@ export default function chatBase(scope) {
     let pulses = 0;
     let applied = null;
     let digest;
+    let uploadStallTimer = null;
     const draftKey = (room) => `${DRAFT_PREFIX}${document.documentElement.dataset.uid ?? ''}:${scope}:${room}`;
     const rowSel = (id) => `[data-rf="${BOOKMARKS}-${id}"]`;
     const heardKey = () => `${UNREAD_MARK_PREFIX}${document.documentElement.dataset.uid ?? ''}:${scope}`;
@@ -1009,6 +1012,36 @@ export default function chatBase(scope) {
             if (box) box.readOnly = true;
         },
 
+        _switchCall(seq, call) {
+            let timer;
+            const limit = new Promise((_, reject) => {
+                timer = setTimeout(() => {
+                    reject(new Error('switch timeout'));
+                    try {
+                        const action = call?._livewireAction;
+                        action?.cancel?.();
+                        if (action) action._fire = null;
+                    } catch {}
+                    if (this._switching !== seq) return;
+                    this.roomSwap(false);
+                    this.toast('گفتگو باز نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید.', 'error');
+                    this._repollNow(false);
+                }, SWITCH_WATCHDOG_MS);
+            });
+            return Promise.race([call, limit]).finally(() => clearTimeout(timer));
+        },
+
+        watchUpload(active) {
+            clearTimeout(uploadStallTimer);
+            if (!active) return;
+            uploadStallTimer = setTimeout(() => {
+                if (!this.uploading) return;
+                for (let i = this.uploading; i > 0; i--) this.$wire.cancelUpload('composer.attachments');
+                this.uploading = 0;
+                this.toast('بارگذاری متوقف شد. دوباره تلاش کنید.', 'warning');
+            }, UPLOAD_STALL_MS);
+        },
+
         _switchEnd(seq) {
             if (this._switching !== seq) return;
             this._switching = null;
@@ -1775,6 +1808,7 @@ export default function chatBase(scope) {
 
         destroy() {
             this.stopPolling();
+            this.watchUpload(false);
             clearTimeout(this._scrollSettleTimer);
             if (this.undoTimeout !== null) clearTimeout(this.undoTimeout);
         }

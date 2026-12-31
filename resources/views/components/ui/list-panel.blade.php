@@ -1,6 +1,6 @@
 @props(['title', 'count' => null, 'searchPlaceholder', 'scrollId' => null, 'tools' => null, 'footer' => null])
 
-<x-ui.forms.card class="!p-0 gap-0 overflow-hidden max-md:max-h-[calc(100vh-15rem)] md:h-[calc(130vh-6rem)] flex flex-col">
+<x-ui.forms.card class="!p-0 gap-0 overflow-hidden max-md:max-h-[calc(100dvh-7rem)] md:h-[calc(130vh-6rem)] flex flex-col">
 
     <div class="p-3 flex flex-col gap-3 animate-enter stagger-1">
 

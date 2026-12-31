@@ -1,7 +1,7 @@
 @use('App\Livewire\Dashboard\Form\Presentation\FormPresenter')
 
 <div dir="rtl"
-     x-on:confirmation-confirmed.window="{{ confirmDialogListener(['approve' => false, 'sendBack' => false, 'cancelReport' => false]) }}">
+     x-on:confirmation-confirmed.window="if ($event.detail.params === {{ $submissionId }}) { {{ confirmDialogListener(['approve' => false, 'sendBack' => false, 'cancelReport' => false]) }} }">
     <x-ui.forms.card class="max-md:!p-4">
         @if(!$this->submission)
             <div wire:key="form-detail-gone" class="contents">
@@ -37,19 +37,19 @@
                         @if($canCancel)
                             <div wire:key="form-detail-cancel" class="contents">
                                 <x-ui.buttons.form variant="danger" icon="block" loading="cancelReport"
-                                                   x-on:click="{{ confirmDialog('cancelReport', 'لغو گزارش', 'لغو گزارش قابل بازگشت نیست. مطمئن هستید؟', null, 'dispatch', 'danger') }}">لغو گزارش</x-ui.buttons.form>
+                                                   x-on:click="{{ confirmDialog('cancelReport', 'لغو گزارش', 'لغو گزارش قابل بازگشت نیست. مطمئن هستید؟', $submissionId, 'dispatch', 'danger') }}">لغو گزارش</x-ui.buttons.form>
                             </div>
                         @endif
                         @if($canReturn || $canReopen)
                             <div wire:key="form-detail-return" class="contents">
                                 <x-ui.buttons.form variant="tonal" icon="undo" loading="sendBack"
-                                                   x-on:click="{{ confirmDialog('sendBack', $canReopen ? 'باز کردن دوبارهٔ گزارش' : 'برگشت گزارش برای اصلاح', 'گزارش برای اصلاح به ثبت‌کننده برمی‌گردد. مطمئن هستید؟', null, 'dispatch', 'danger') }}">{{ $canReopen ? 'باز کردن دوباره' : 'برگشت برای اصلاح' }}</x-ui.buttons.form>
+                                                   x-on:click="{{ confirmDialog('sendBack', $canReopen ? 'باز کردن دوبارهٔ گزارش' : 'برگشت گزارش برای اصلاح', 'گزارش برای اصلاح به ثبت‌کننده برمی‌گردد. مطمئن هستید؟', $submissionId, 'dispatch', 'danger') }}">{{ $canReopen ? 'باز کردن دوباره' : 'برگشت برای اصلاح' }}</x-ui.buttons.form>
                             </div>
                         @endif
                         @if($canApprove)
                             <div wire:key="form-detail-approve" class="contents">
                                 <x-ui.buttons.form icon="task_alt" loading="approve"
-                                                   x-on:click="{{ confirmDialog('approve', 'تأیید گزارش', 'این گزارش را تأیید می‌کنید؟' . ($vacantNames ? ' به‌جای این افراد نیز تأیید ثبت می‌شود: ' . $vacantNames : '')) }}">تأیید</x-ui.buttons.form>
+                                                   x-on:click="{{ confirmDialog('approve', 'تأیید گزارش', 'این گزارش را تأیید می‌کنید؟' . ($vacantNames ? ' به‌جای این افراد نیز تأیید ثبت می‌شود: ' . $vacantNames : ''), $submissionId) }}">تأیید</x-ui.buttons.form>
                             </div>
                         @endif
                     </div>

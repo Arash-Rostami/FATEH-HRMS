@@ -15,7 +15,10 @@
     <div class="relative w-9 h-9 shrink-0 rounded-lg flex items-center justify-center bg-[color-mix(in_srgb,var(--md-sys-color-primary)_8%,var(--md-sys-color-surface))] border border-[color-mix(in_srgb,var(--md-sys-color-primary)_15%,transparent)]"
          :class="[item.ai ? 'ai-halo !border-[color-mix(in_srgb,var(--ai-color)_25%,transparent)]' : '', pinEditMode ? 'animate-shiver' : '']">
         <template x-if="item.ai">
-            <span aria-hidden="true" class="absolute top-1 left-1 z-10 material-symbols-rounded !text-[11px] text-[var(--ai-color)] pointer-events-none">auto_awesome</span>
+            <span aria-hidden="true" :class="item.pilot ? 'right-1' : 'left-1'" class="absolute top-1 z-10 material-symbols-rounded !text-[11px] text-[var(--ai-color)] pointer-events-none">auto_awesome</span>
+        </template>
+        <template x-if="item.pilot">
+            <x-ui.pilot-mark />
         </template>
         <template x-if="item.agent">
             <span aria-hidden="true" class="absolute bottom-1 right-1 z-10 material-symbols-rounded !text-[10px] text-[var(--ai-color)] pointer-events-none">smart_toy</span>

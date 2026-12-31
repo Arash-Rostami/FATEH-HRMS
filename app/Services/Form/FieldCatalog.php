@@ -17,6 +17,10 @@ class FieldCatalog
 
     private const VALUELESS = ['heading', 'note'];
 
+    public const PER_PAGE = 10;
+
+    public const PER_PAGE_LIMITS = [5, 50];
+
     public const NOT_IDENTIFYING = ['short_text', 'long_text', 'file', 'rows', 'calculated', 'heading', 'note'];
 
     private array $errors = [];
@@ -37,6 +41,34 @@ class FieldCatalog
             $type === 'boolean', in_array($type, self::NUMERIC, true) => ['equals', 'not_equals', 'filled'],
             default => ['filled'],
         };
+    }
+
+    public static function questions(array $fields): array
+    {
+        return array_values(array_filter($fields, fn($field) => !in_array($field['type'] ?? null, [...self::VALUELESS, 'prefilled'], true)));
+    }
+
+    public static function pages(array $fields, int $perPage): array
+    {
+        $left = count(self::questions($fields));
+        $pages = [];
+        $page = $held = 0;
+
+        foreach ($fields as $field) {
+            $breaks = ($field['type'] ?? null) === 'heading' && !empty($field['new_page']);
+
+            if ($held && ($breaks || ($held >= $perPage && $left))) {
+                $page++;
+                $held = 0;
+            }
+
+            $pages[$field['key']] = $page;
+            $asks = count(self::questions([$field]));
+            $held += $asks;
+            $left -= $asks;
+        }
+
+        return $pages;
     }
 
     public function errors(mixed $definition, mixed $settings, ?array $previous = null, ?array $activeIds = null): array
@@ -252,6 +284,11 @@ class FieldCatalog
         $lateDays = $settings['late_days'] ?? null;
 
         if ($lateDays !== null && (!is_int($lateDays) || $lateDays < 0)) $this->fail('late_days');
+
+        $perPage = $settings['per_page'] ?? null;
+        [$least, $most] = self::PER_PAGE_LIMITS;
+
+        if ($perPage !== null && (!is_int($perPage) || $perPage < $least || $perPage > $most)) $this->fail('per_page');
 
         if (filled($dateField)) {
             $field = is_string($dateField) ? ($fields[$dateField] ?? null) : null;

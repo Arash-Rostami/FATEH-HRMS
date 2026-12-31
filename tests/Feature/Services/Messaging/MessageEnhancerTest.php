@@ -6,7 +6,6 @@ use App\Models\Channel;
 use App\Models\ChannelMessage;
 use App\Models\Message;
 use App\Services\Messaging\MessageEnhancer;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as HttpClientFactory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -123,30 +122,25 @@ class MessageEnhancerTest extends TestCase
         $this->assertSame(0, ChannelMessage::quotaUsed(self::USER));
     }
 
-    public function test_a_server_error_trips_the_breaker_and_refunds_the_unit(): void
+    public function test_a_paused_module_answers_down_without_calling_the_gateway(): void
     {
-        Http::fake(['*' => Http::response('', 503)]);
-
-        $result = $this->enhance($this->channel);
-
-        $this->assertSame('unreachable', $result['error']);
-        $this->assertTrue(Cache::has('channel:ai:down'));
-        $this->assertSame(0, ChannelMessage::quotaUsed(self::USER));
-
         Http::fake();
-        $second = $this->enhance($this->channel);
+        Cache::put('channel:ai:down', 1, 60);
 
-        $this->assertSame('down', $second['error']);
+        $this->assertSame('down', $this->enhance($this->channel)['error']);
         Http::assertNothingSent();
     }
 
-    public function test_a_dead_connection_is_unreachable_and_trips_the_breaker(): void
+    public function test_a_fresh_cooldown_answers_busy_without_calling_the_gateway(): void
     {
-        Http::fake(fn () => throw new ConnectionException('down'));
+        Http::fake();
+        Cache::put('channel:ai:cooldown:' . self::USER, 1, 60);
 
-        $this->assertSame('unreachable', $this->enhance($this->contact)['error']);
-        $this->assertTrue(Cache::has('contact:ai:down'));
-        $this->assertSame(0, Message::quotaUsed(self::USER));
+        $result = $this->enhance($this->channel);
+
+        $this->assertSame('busy', $result['error']);
+        $this->assertTrue($result['soft']);
+        Http::assertNothingSent();
     }
 
     public function test_a_spent_quota_returns_the_soft_quota_error_without_calling_the_gateway(): void
@@ -162,41 +156,6 @@ class MessageEnhancerTest extends TestCase
         $this->assertTrue($result['out']);
         $this->assertSame(ChannelMessage::quotaCap(), ChannelMessage::quotaUsed(self::USER));
         Http::assertNothingSent();
-    }
-
-    public function test_a_held_lock_or_a_fresh_cooldown_answers_busy_without_calling_the_gateway(): void
-    {
-        Http::fake();
-        $lock = Cache::lock('channel:ai:busy:' . self::USER, 60);
-        $this->assertTrue($lock->get());
-
-        $this->assertSame('busy', $this->enhance($this->channel)['error']);
-
-        $lock->release();
-        Cache::put('channel:ai:cooldown:' . self::USER, 1, 60);
-
-        $result = $this->enhance($this->channel);
-
-        $this->assertSame('busy', $result['error']);
-        $this->assertTrue($result['soft']);
-        Http::assertNothingSent();
-        $this->assertSame(0, ChannelMessage::quotaUsed(self::USER));
-    }
-
-    public function test_the_cooldown_is_armed_only_after_a_gateway_call(): void
-    {
-        config(['ai.channel.enhance.cooldown' => 60]);
-        Http::fake(['*' => Http::response($this->reply('ok'))]);
-
-        $this->enhance($this->channel);
-
-        $this->assertTrue(Cache::has('channel:ai:cooldown:' . self::USER));
-
-        Cache::forget('channel:ai:cooldown:' . self::USER);
-        Cache::put(ChannelMessage::quotaKey(self::USER), ChannelMessage::quotaCap(), now()->endOfDay());
-        $this->enhance($this->channel);
-
-        $this->assertFalse(Cache::has('channel:ai:cooldown:' . self::USER));
     }
 
     public function test_the_answer_loses_invisible_and_bidi_control_characters_but_keeps_digits_and_links(): void

@@ -46,7 +46,7 @@
             }
         }"
         x-init="quotes = shuffle(quotes); type()"
-        class="hidden md:relative md:flex items-center gap-0 px-2.5" dir="rtl"
+        class="{{ ($showOnPhone ?? false) ? 'relative flex min-w-0' : 'hidden md:relative md:flex' }} items-center gap-0 px-2.5" dir="rtl"
     >
         <h1 class="relative z-10 text-[var(--md-sys-color-primary)] animate-pulse flex-shrink-0">✦</h1>
         <div class="relative z-10 w-px h-[18px] bg-[var(--md-sys-color-primary)]/20 mx-2 flex-shrink-0"></div>

@@ -6,7 +6,6 @@ use App\Models\Comment;
 use App\Models\Feed;
 use App\Services\Ai\AiClient;
 use DomainException;
-use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -42,71 +41,34 @@ class SuggestFeedReplyAction
             return $this->result($userId, '', 'none');
         }
 
-        $lock = Cache::lock("feed:ai:busy:{$userId}", 3 * ((int) AiClient::setting('feed', 'timeout') + (int) AiClient::setting('feed', 'connect_timeout')));
+        return $this->client->throttle(
+            'feed',
+            'feed',
+            $userId,
+            fn () => $this->suggest($userId, $caption, $parent),
+            fn () => $this->result($userId, '', 'busy'),
+        );
+    }
 
-        if (!$lock->get()) {
-            return $this->result($userId, '', 'busy');
-        }
-
-        try {
-            $cooling = AiClient::cooldownActive('feed', $userId);
-        } catch (Throwable $e) {
-            $lock->release();
-
-            throw $e;
-        }
-
-        if ($cooling) {
-            $lock->release();
-
-            return $this->result($userId, '', 'busy');
-        }
-
-        $day = now()->format('Y-m-d');
+    private function suggest(int $userId, string $caption, string $parent): array
+    {
+        $asked = false;
 
         try {
-            $over = Feed::consumeQuota($userId, $day) > Feed::quotaCap();
+            $run = $this->client->charge('feed', 'feed', Feed::class, $userId, function () use (&$asked, $caption, $parent) {
+                $asked = true;
+
+                return $this->ask($caption, $parent);
+            });
         } catch (Throwable $e) {
-            $lock->release();
+            throw_unless($asked, $e);
+            report($e);
+            Cache::put('feed:ai:down', 1, (int) AiClient::setting('feed', 'down_for'));
 
-            throw $e;
+            return $this->result($userId, '', 'unreachable');
         }
 
-        if ($over) {
-            try {
-                Feed::refundQuota($userId, $day);
-            } finally {
-                $lock->release();
-            }
-
-            return $this->result($userId, '', 'quota');
-        }
-
-        try {
-            $reply = $this->ask($caption, $parent);
-        } catch (Throwable $e) {
-            Feed::refundQuota($userId, $day);
-
-            $code = $e instanceof DomainException ? $e->getMessage() : 'unreachable';
-
-            if (!$e instanceof DomainException && !$e instanceof RequestException) {
-                report($e);
-            }
-
-            if ($e instanceof RequestException ? ($e->response->status() >= 500 || $e->response->status() === 429) : $code === 'unreachable') {
-                Cache::put('feed:ai:down', 1, (int) AiClient::setting('feed', 'down_for'));
-            }
-
-            return $this->result($userId, '', in_array($code, ['blocked', 'too_large', 'empty'], true) ? 'empty' : 'unreachable');
-        } finally {
-            try {
-                AiClient::startCooldown('feed', $userId);
-            } finally {
-                $lock->release();
-            }
-        }
-
-        return $this->result($userId, $reply, null);
+        return $this->result($userId, (string) $run['value'], in_array($run['error'], ['blocked', 'too_large'], true) ? 'empty' : $run['error']);
     }
 
     private function plain(mixed $text): string

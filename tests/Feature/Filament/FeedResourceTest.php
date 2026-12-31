@@ -127,12 +127,15 @@ class FeedResourceTest extends TestCase
                 'user_id' => $admin->id,
                 'poll_mode' => 'multiple',
                 'poll_options' => [['option' => '']],
+                'poll_secret_enabled' => true,
+                'poll_secret_until' => '2030-01-01 10:00:00',
             ])
             ->call('create')
             ->assertHasNoFormErrors();
 
         $feed = Feed::where('user_id', $admin->id)->latest('id')->firstOrFail();
         $this->assertEmpty($feed->poll_options);
+        $this->assertNull($feed->poll_secret);
         $this->assertSame('General', $feed->category);
     }
 
@@ -669,6 +672,27 @@ class FeedResourceTest extends TestCase
 
         $component->callFormComponentAction('poll_options', 'delete', arguments: ['item' => array_key_first($component->get('data.poll_options'))])
             ->assertSet('data.lottery_pool', []);
+    }
+
+    public function test_a_hidden_poll_refuses_a_lottery_limited_to_one_answer(): void
+    {
+        $admin = $this->developer();
+        $admin->update(['extra' => ['preferences' => ['persian_dates' => false]]]);
+
+        Livewire::actingAs($admin)->test(CreateFeed::class)
+            ->fillForm([
+                'content' => '<p>0-lottery-secret</p>',
+                'category' => 'Poll',
+                'user_id' => $admin->id,
+                'poll_options' => [['option' => 'A'], ['option' => 'B']],
+                'poll_secret_enabled' => true,
+                'lottery_enabled' => true,
+                'lottery_pool' => [0],
+                'lottery_runners' => [$admin->id],
+                'lottery_closes_at' => now()->addDay()->format('Y-m-d H:i:s'),
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['lottery_pool']);
     }
 
     public function test_create_feed_persists_the_lottery_settings(): void

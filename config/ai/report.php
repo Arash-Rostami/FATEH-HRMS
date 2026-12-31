@@ -5,6 +5,7 @@ return [
     'cooldown' => 3,
     'timeout' => 120,
     'connect_timeout' => 10,
+    'backup_time' => 60,
     'max_output' => 16384,
     'stale_minutes' => 5,
     'stale_draft_days' => 7,

@@ -179,7 +179,7 @@
     <div wire:key="profile-header-quote" class="relative flex items-center gap-3 px-6 pb-4 sm:px-8">
         <span class="material-symbols-rounded shrink-0 text-2xl text-[var(--md-sys-color-primary)]">auto_stories</span>
         <div class="min-w-0 flex-1 overflow-hidden">
-            @include('filament.widgets.dashboard')
+            @include('filament.widgets.dashboard', ['showOnPhone' => true])
         </div>
     </div>
 </div>

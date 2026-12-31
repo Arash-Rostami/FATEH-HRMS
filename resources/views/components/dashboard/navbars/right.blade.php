@@ -38,10 +38,11 @@
                 {{ $key === 'feed' && feedAiOn() ? '!text-[var(--ai-color)] group-hover:!text-[var(--md-sys-color-surface)]' : '' }}">
                 {{ $tab['icon'] }}
             </span>
+            <x-ui.pilot-mark :module="$key" class="!top-0.5 !left-0.5"/>
 
             @if($key === 'feed' && feedAiOn())
                 <span wire:key="feed-ai-rail-sparkle" aria-hidden="true"
-                      class="material-symbols-rounded !text-[11px] absolute top-1 left-1 z-10 text-[var(--ai-color)] group-hover:text-[var(--md-sys-color-surface)] transition-colors duration-300 pointer-events-none">auto_awesome</span>
+                      class="material-symbols-rounded !text-[11px] absolute top-1 {{ in_array($key, tenantPilotKeys(), true) ? 'right-1' : 'left-1' }} z-10 text-[var(--ai-color)] group-hover:text-[var(--md-sys-color-surface)] transition-colors duration-300 pointer-events-none">auto_awesome</span>
             @endif
 
             @if(in_array($tab['agent'] ?? null, $agentModules, true))

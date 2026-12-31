@@ -10,15 +10,25 @@
 - A field key keeps its type for the life of the form, also after removal (`retired`, taken only from the previous revision).
 - The builder saves real types: `v` integer 1, ids and `late_days` integers, `required` a bool, `calc.args` and `fields` lists.
 - Each tenant file states `forms` itself (on for `persol`, off for `fateh` and `demo`); a tenant that omits it gets it on. `APP_OFF` replaces the tenant map, so it must list `forms` too.
+- A confirm dialog on a report passes the report id and its listener checks it: the dialog outlives the component that opened it, and the next report may already be open.
 - A field code is unique across the whole form, table columns included (`FieldPickers::uses`); `distinct()` only sees one repeater.
 - Admin screens refuse anyone who fails `FormAccessPolicy::isEligible`, whatever their grants.
-
+- Pages come only from `FieldCatalog::pages` (`settings.per_page`, default 10; a heading with `new_page` also starts one). A field on another page is not rendered but stays in `form.answers`; a save error moves `Fill::$step` to its page.
+- A form link is `route('forms', ['form' => id])` (`Main::$shared`). It opens the fill screen and grants nothing: `Fill` alone decides access.
 - Answers are written only through `FormSubmission::transition` via the module Actions, and every write from a screen carries the screen's locked `lockVersion`. The model itself refuses any other update, checks the decision policy and reason against the locked row, and limits the fields each move may change. Test fixtures use `create()`.
 - A value that is hidden by `show_if`, or an option the live revision no longer has, must never block saving.
 - Running totals and carry-over are read through `SeriesLookup` only, never stored; `show_if` is always evaluated without previous totals, so screen and submit agree.
 - Previous values and sums never go into public Livewire state: `Fill` reads them again on every request. It keeps only two locked lists of field keys, `carried` (holds our suggestion) and `edited` (typed or cleared by the person, never refilled), saved with the draft in `form_submissions.carry_state` (keys only, never in exports, feed or history) and restored on mount. Render, save, submit and the first upload refresh untouched suggestions through one method (`Fill::suggest`, one lookup per request); a submit that finds one changed saves the draft and asks the person to review instead of sending.
 
+- A draft is created only through `Fill::persist`, the first upload included: it is what refuses an unreadable answer instead of dropping it.
+
 ## Story
+
+2026-12-31: the first upload saved through `store()` and silently dropped an unreadable number.
+
+2026-12-31: forms got a shareable link; a `?form=` left in the URL after submitting reopened a blank form on reload, so `focusRecord` clears it.
+
+2026-12-31: long forms split into steps (owner: a fixed maximum of questions per page, adjustable per form).
 
 2026-12-30, stage S2 (data core only, no screens): tables `forms` and `form_submissions`, both models, `FormAccessPolicy`, `FieldCatalog`, `PublishFormAction`. Admin builder, filling, approval, totals and export come in later stages.
 
@@ -87,3 +97,11 @@
 - The list count shows the loaded rows, or `N+` when more exist; it never runs a count query.
 - Phones keep the list-or-item switch with the back button; the welcome panel stacks under the list when nothing is open.
 - Field grids turn two-column from `lg`, because the list takes 320px from `md`.
+
+2026-12-31: with the next waiting report opening by itself, a confirm dialog left open from the previous report could approve the new one.
+
+2026-12-31, fill screen script (`data/form.js`, chunk `form`):
+
+- `Fill::store()` dispatches `form-saved`; a refused write sends nothing, so the screen stays unsaved.
+- A new control that replaces the open `Fill` carries `data-form-leave`, so unsaved answers are asked about first.
+- The script holds no `show_if` or calculation rule; the server stays authoritative.

@@ -164,6 +164,12 @@ class ViewServiceProviderTest extends TestCase
             $data['backdrop']['images']
         );
 
+        request()->setRouteResolver(fn () => (new Route('GET', '/forms', []))->name('forms'));
+        $view = $factory->make('layouts.app');
+        $composer->compose($view);
+
+        $this->assertContains('resources/js/components/alpine/modules/form.js', $view->getData()['viteEntries']);
+
         request()->setRouteResolver(fn () => (new Route('GET', '/x', []))->name('ads'));
         $view = $factory->make('layouts.app');
         $composer->compose($view);
@@ -476,5 +482,6 @@ class ViewServiceProviderTest extends TestCase
         $this->assertStringContainsString('window.__moduleChunks', $html);
         $this->assertStringContainsString('"dms":', $html);
         $this->assertStringContainsString('"tasksheet":', $html);
+        $this->assertStringContainsString('"form":', $html);
     }
 }

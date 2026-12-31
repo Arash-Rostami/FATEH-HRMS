@@ -35,6 +35,7 @@
                     <x-ui.forms.radio
                         label="دسته‌بندی"
                         name="analytics-category"
+                        :stacked="false"
                         :options="collect($presenter->categories())->map(fn ($cat) => $cat['label'])->all()"
                         x-on:change="switchCategory($event.target.value)"
                         x-bind:checked="category === $el.value"

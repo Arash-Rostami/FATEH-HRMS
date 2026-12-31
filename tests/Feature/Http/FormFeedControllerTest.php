@@ -110,6 +110,16 @@ class FormFeedControllerTest extends TestCase
         return $this->withHeaders(['Authorization' => $token ? "Bearer {$token}" : ''])->get("/api/forms/{$form->id}/feed{$query}");
     }
 
+    public function test_a_token_stops_working_outside_the_pilot_departments(): void
+    {
+        config(['app.pilot' => []]);
+        $form = $this->form();
+        $token = app(IssueFeedTokenAction::class)->execute($form, $this->exporter());
+
+        config(['app.pilot' => ['forms' => ['PLT']]]);
+        $this->feed($form, $token)->assertForbidden();
+    }
+
     public function test_the_feed_holds_approved_reports_and_their_rows_only(): void
     {
         $form = $this->form();

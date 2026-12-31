@@ -90,12 +90,12 @@
         ],
         "unique": [
             {
-                "en": "Polls can allow one choice or several. Results appear after voting, and comments and reactions can be turned on or off for each poll.",
-                "fa": "نظرسنجی را تک‌انتخابی یا چندانتخابی بسازید. نتیجه پس از ثبت رأی دیده می‌شود. نظر و واکنش را می‌توانید برای هر نظرسنجی جداگانه روشن یا خاموش کنید."
+                "en": "Polls can allow one choice or several. Results stay hidden until you vote, then appear instantly. A poll can also keep its results secret from everyone until a set time or forever. Comments and reactions can be turned on or off for each poll.",
+                "fa": "نظرسنجی را تک‌انتخابی یا چندانتخابی بسازید. نتیجه تا زمانی که رأی ندهید پنهان می‌ماند و بلافاصله پس از ثبت رأی نمایش داده می‌شود. می‌توانید نتیجهٔ یک نظرسنجی را برای همه تا زمان مشخص یا برای همیشه پنهان کنید. نظر و واکنش را می‌توانید برای هر نظرسنجی جداگانه روشن یا خاموش کنید."
             },
             {
-                "en": "In organizations where it is enabled, a poll can include a prize draw: set the voting deadline, who is eligible, who runs the draw and how many winners. Winners are drawn one by one by popping balloons.",
-                "fa": "در سازمان‌هایی که این امکان فعال است، نظرسنجی می‌تواند قرعه‌کشی داشته باشد. مهلت رأی، افراد مشمول، مجری و تعداد برندگان را تعیین کنید. برندگان با ترکاندن بادکنک، یکی‌یکی مشخص می‌شوند."
+                "en": "In organizations where it is enabled, a poll can include a prize draw: set the voting deadline, who is eligible, who runs the draw and how many winners. Winners are drawn one by one by popping balloons. When a poll hides its results past the draw, the draw is among all voters.",
+                "fa": "در سازمان‌هایی که این امکان فعال است، نظرسنجی می‌تواند قرعه‌کشی داشته باشد. مهلت رأی، افراد مشمول، مجری و تعداد برندگان را تعیین کنید. برندگان با ترکاندن بادکنک، یکی‌یکی مشخص می‌شوند. اگر نتایج تا پس از قرعه‌کشی پنهان بماند، قرعه بین همهٔ رأی‌دهندگان انجام می‌شود."
             },
             {
                 "en": "Where AI is enabled, employees can ask for a suggested comment or reply, within a daily limit. They read it and send it themselves.",
@@ -232,8 +232,8 @@
                 "fa": "هر گالری را برای همه، یک واحد یا چند واحد منتشر کنید؛ هر کس فقط چیزی را می‌بیند که اجازه‌اش را دارد."
             },
             {
-                "en": "The audience gets a bell notification when a new gallery is published.",
-                "fa": "وقتی گالری تازه‌ای منتشر می‌شود، مخاطبانش در زنگوله از آن باخبر می‌شوند."
+                "en": "The audience gets a bell notification when a new gallery is published, and a red dot on the Gallery tab until they open it.",
+                "fa": "وقتی گالری تازه‌ای منتشر می‌شود، مخاطبانش در زنگوله باخبر می‌شوند و تا باز کردن گالری، نقطهٔ قرمزی روی زبانهٔ آن می‌بینند."
             },
             {
                 "en": "Two ways to look: a side-by-side timeline, or a compact photo wall on larger screens.",
@@ -1138,8 +1138,8 @@
         ],
         "ux": [
             {
-                "en": "Turn on «Only items needing my action» to see what is waiting for you.",
-                "fa": "برای دیدن مواردی که منتظر اقدام شما هستند، «فقط نیازمند اقدام من» را روشن کنید."
+                "en": "Turn on «Waiting for my action» to see what is waiting for you.",
+                "fa": "برای دیدن مواردی که منتظر اقدام شما هستند، «در انتظار اقدام من» را روشن کنید."
             },
             {
                 "en": "High-priority suggestions appear first, and you can set a reminder on any of them.",
@@ -2267,6 +2267,34 @@
             {
                 "en": "Search forms and reports by title.",
                 "fa": "فرم‌ها و گزارش‌ها را با عنوان جستجو کنید."
+            },
+            {
+                "en": "You are warned before unsaved answers are lost, the late-date limit shows under the date, approvers move on to the next waiting report and see the earlier return reason.",
+                "fa": "پیش از از دست رفتن پاسخ‌های ذخیره‌نشده هشدار می‌گیرید، مهلت ثبت دیرهنگام زیر تاریخ دیده می‌شود و تأییدکننده به گزارش منتظر بعدی می‌رود و دلیل برگشت پیشین را می‌بیند."
+            },
+            {
+                "en": "The form list marks forms you have not answered yet, then shows your unfinished draft or last report status with its date, plus serial number, approvers, late limit and deadline on each card. Until you answer, the card shows when the form was created.",
+                "fa": "در فهرست فرم‌ها، فرم بی‌پاسخ نشان‌دار است و پس از آن پیش‌نویس ناتمام یا وضعیت آخرین گزارش با تاریخ آن دیده می‌شود. شماره، تأییدکننده، تأخیر مجاز و مهلت هم روی کارت است. تا پیش از پاسخ، تاریخ ایجاد فرم دیده می‌شود."
+            },
+            {
+                "en": "Long forms are split into steps with previous and next buttons; each form sets how many questions a page holds (10 by default), and any heading can start a new page.",
+                "fa": "فرم‌های بلند در چند گام با دکمه‌های «قبلی» و «بعدی» پر می‌شوند و تعداد پرسش هر صفحه برای هر فرم قابل تنظیم است (پیش‌فرض ۱۰). هر عنوان هم می‌تواند صفحهٔ تازه‌ای باز کند."
+            },
+            {
+                "en": "Each form has a link you can copy and send; it opens that form, only for the people it is addressed to.",
+                "fa": "هر فرم لینکی دارد که می‌توانید آن را کپی و ارسال کنید. لینک همان فرم را فقط برای مخاطبان آن باز می‌کند."
+            },
+            {
+                "en": "When answers are long sentences, they are listed one per line so they stay easy to read.",
+                "fa": "وقتی گزینه‌ها جمله‌های بلند باشند، هر کدام در یک خط نشان داده می‌شوند تا خوانا بمانند."
+            },
+            {
+                "en": "Questions with several answers show up to 8 options as tick boxes; longer lists open with a search box.",
+                "fa": "پرسش‌های چند گزینه‌ای تا ۸ گزینه را با جعبهٔ انتخاب نشان می‌دهند و فهرست‌های بلندتر با جستجو و به‌صورت باز نمایش داده می‌شوند."
+            },
+            {
+                "en": "Every question is numbered automatically.",
+                "fa": "پرسش‌ها خودکار شماره‌گذاری می‌شوند."
             }
         ]
     },

@@ -62,6 +62,7 @@ export default defineConfig({
                 'resources/js/components/alpine/modules/ai-report.js',
                 'resources/js/components/alpine/modules/correspondence.js',
                 'resources/js/components/alpine/modules/knowledge.js',
+                'resources/js/components/alpine/modules/form.js',
             ],
             refresh: true,
         }),

@@ -46,6 +46,7 @@ class Feed extends Model
         'content',
         'media_paths',
         'poll_options',
+        'poll_secret',
         'lottery',
     ];
 
@@ -138,6 +139,7 @@ class Feed extends Model
         return [
             'media_paths' => 'array',
             'poll_options' => 'array',
+            'poll_secret' => 'array',
             'lottery' => 'array',
         ];
     }

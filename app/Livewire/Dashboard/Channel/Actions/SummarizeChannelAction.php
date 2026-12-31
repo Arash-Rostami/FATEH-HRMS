@@ -6,13 +6,11 @@ use App\Models\Channel;
 use App\Models\ChannelMessage;
 use App\Services\Ai\AiClient;
 use DomainException;
-use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use JsonException;
-use Throwable;
 
 class SummarizeChannelAction
 {
@@ -24,8 +22,6 @@ class SummarizeChannelAction
     ];
 
     private int $spent = 0;
-
-    private bool $called = false;
 
     private int $channelId = 0;
 
@@ -66,38 +62,15 @@ class SummarizeChannelAction
             return $this->result('', 'question', $userId);
         }
 
-        $ttl = 3 * ((int) AiClient::setting('channel', 'timeout') + (int) AiClient::setting('channel', 'connect_timeout'));
-        $lock = Cache::lock("channel:ai:busy:{$userId}", $ttl);
-
-        $cooldown = "channel:ai:cooldown:{$userId}";
-
-        if (!$lock->get()) {
-            return $this->result('', 'busy', $userId);
-        }
-
-        $this->called = false;
         $this->cut = false;
 
-        try {
-            if (Cache::has($cooldown)) {
-                return $this->result('', 'busy', $userId);
-            }
+        $busy = fn () => $this->result('', 'busy', $userId);
 
-            return Cache::funnel('channel:ai:slots')
-                ->limit((int) config('ai.channel.slots', 3))
-                ->releaseAfter($ttl)
-                ->block(0)
-                ->then(
-                    fn () => $this->generate($channelId, $userId, $config, $mode === 'ask' ? $question : ''),
-                    fn () => $this->result('', 'busy', $userId),
-                );
-        } finally {
-            if ($this->called) {
-                Cache::put($cooldown, 1, (int) AiClient::setting('channel', 'cooldown'));
-            }
-
-            $lock->release();
-        }
+        return $this->client->throttle('channel', 'channel', $userId, fn () => Cache::funnel('channel:ai:slots')
+            ->limit((int) config('ai.channel.slots', 3))
+            ->releaseAfter(3 * ((int) AiClient::setting('channel', 'timeout') + (int) AiClient::setting('channel', 'connect_timeout')))
+            ->block(0)
+            ->then(fn () => $this->generate($channelId, $userId, $config, $mode === 'ask' ? $question : ''), $busy), $busy);
     }
 
     private function generate(int $channelId, int $userId, array $config, string $question): array
@@ -112,35 +85,9 @@ class SummarizeChannelAction
             return $this->result('', 'none', $userId);
         }
 
-        $day = now()->format('Y-m-d');
+        $run = $this->client->charge('channel', 'channel', Channel::class, $userId, fn () => $this->ask((string) $config['task'], $question, $lines));
 
-        if (Channel::consumeQuota($userId, $day) > Channel::quotaCap()) {
-            Channel::refundQuota($userId, $day);
-
-            return $this->result('', 'quota', $userId);
-        }
-
-        $this->called = true;
-
-        try {
-            $answer = $this->ask((string) $config['task'], $question, $lines);
-        } catch (DomainException | RequestException $e) {
-            $code = $e instanceof DomainException ? $e->getMessage() : 'unreachable';
-
-            if ($e instanceof RequestException ? ($e->response->status() >= 500 || $e->response->status() === 429) : $code === 'unreachable') {
-                Cache::put('channel:ai:down', 1, (int) AiClient::setting('channel', 'down_for'));
-            }
-
-            Channel::refundQuota($userId, $day);
-
-            return $this->result('', in_array($code, ['blocked', 'too_large', 'empty'], true) ? $code : 'unreachable', $userId);
-        } catch (Throwable $e) {
-            Channel::refundQuota($userId, $day);
-
-            throw $e;
-        }
-
-        return $this->result($answer, null, $userId, $truncated);
+        return $this->result((string) $run['value'], $run['error'], $userId, $run['error'] === null && $truncated);
     }
 
     private function lines(int $channelId, int $hours): array

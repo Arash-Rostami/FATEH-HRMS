@@ -152,6 +152,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             this._ghostHide();
             this._destroyed = true;
             this.stopPolling();
+            this.watchUpload(false);
             ac?.abort();
             clearTimeout(this._declutterTimer);
             this._swipeAc?.abort();
@@ -349,7 +350,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
             this.cancelPoll();
             this.roomSwap(true);
             this._switchBegin(seq);
-            return this._afterSend().then(() => seq === selectSeq && this._isl().selectContact(id))
+            return this._afterSend().then(() => seq === selectSeq && this._switchCall(seq, this._isl().selectContact(id)))
                 .finally(() => this._switchEnd(seq))
                 .then(() => {
                     if (seq !== selectSeq) return;
@@ -529,6 +530,7 @@ export default function contact({ senderId = null, smsYear = null } = {}) {
                 : null;
             if (ghost && ta()) {
                 ta().value = '';
+                wire.set('composer.body', '', false);
                 this.refitComposer();
             }
             let settled = false;

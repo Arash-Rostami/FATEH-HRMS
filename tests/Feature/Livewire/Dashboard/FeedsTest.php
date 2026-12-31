@@ -593,6 +593,42 @@ class FeedsTest extends TestCase
         $this->assertSame(0, Poll::where('feed_id', $feed->id)->where('user_id', $user->id)->count());
     }
 
+    public function test_secret_poll_hides_results_from_voters_until_deadline_then_reveals(): void
+    {
+        $user = User::factory()->create(['status' => 'active']);
+        $this->cleanSlate();
+        $feed = Feed::factory()->create([
+            'user_id' => $user->id,
+            'category' => 'Poll',
+            'poll_options' => ['single', '1', '1', 'A', 'B'],
+            'poll_secret' => ['until' => now()->addDay()->format('Y-m-d H:i:s')],
+        ]);
+        Poll::create(['feed_id' => $feed->id, 'user_id' => $user->id, 'option_index' => 0]);
+
+        Livewire::withoutLazyLoading();
+        $page = Livewire::actingAs($user)->test(Feeds::class);
+        $page->assertSee('نتایج پس از مهلت تعیین‌شده نمایش داده می‌شود');
+        $page->assertDontSee('۱ رأی');
+
+        $feed->forceFill(['poll_secret' => null])->saveQuietly();
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs($user)->test(Feeds::class)
+            ->assertDontSee('نتایج پس از مهلت تعیین‌شده')
+            ->assertSee('۱ رأی');
+
+        $feed->forceFill(['poll_secret' => ['until' => null]])->saveQuietly();
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs($user)->test(Feeds::class)
+            ->assertSee('نتایج این نظرسنجی پنهان است')
+            ->assertDontSee('۱ رأی');
+
+        $feed->forceFill(['poll_secret' => ['until' => now()->subDay()->format('Y-m-d H:i:s')]])->saveQuietly();
+        Livewire::withoutLazyLoading();
+        Livewire::actingAs($user)->test(Feeds::class)
+            ->assertDontSee('نتایج این نظرسنجی پنهان است')
+            ->assertSee('۱ رأی');
+    }
+
     public function test_vote_as_guest_is_noop(): void
     {
         $this->cleanSlate();

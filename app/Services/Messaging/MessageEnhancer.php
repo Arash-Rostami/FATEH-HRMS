@@ -4,13 +4,11 @@ namespace App\Services\Messaging;
 
 use App\Services\Ai\AiClient;
 use DomainException;
-use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use JsonException;
-use Throwable;
 
 class MessageEnhancer
 {
@@ -22,8 +20,6 @@ class MessageEnhancer
     ];
 
     private int $spent = 0;
-
-    private bool $called = false;
 
     private int $subjectId = 0;
 
@@ -47,31 +43,13 @@ class MessageEnhancer
             return $this->result('', 'question', $userId);
         }
 
-        $stem = $module['stem'];
-
-        $lock = Cache::lock("{$stem}:ai:busy:{$userId}", 3 * ((int) AiClient::setting($this->settings, 'timeout') + (int) AiClient::setting($this->settings, 'connect_timeout')));
-
-        $cooldown = "{$stem}:ai:cooldown:{$userId}";
-
-        if (!$lock->get()) {
-            return $this->result('', 'busy', $userId);
-        }
-
-        try {
-            if (Cache::has($cooldown)) {
-                return $this->result('', 'busy', $userId);
-            }
-
-            return $this->generate($userId, $text);
-        } finally {
-            try {
-                if ($this->called) {
-                    Cache::put($cooldown, 1, (int) AiClient::setting($this->settings, 'cooldown'));
-                }
-            } finally {
-                $lock->release();
-            }
-        }
+        return $this->client->throttle(
+            $module['stem'],
+            $this->settings,
+            $userId,
+            fn () => $this->generate($userId, $text),
+            fn () => $this->result('', 'busy', $userId),
+        );
     }
 
     public function fail(array $module, int $subjectId, int $userId, string $error): array
@@ -98,7 +76,6 @@ class MessageEnhancer
     private function begin(array $module, int $subjectId): void
     {
         $this->spent = 0;
-        $this->called = false;
         $this->cut = false;
         $this->module = $module;
         $this->settings = Str::after($module['config'], 'ai.');
@@ -107,42 +84,15 @@ class MessageEnhancer
 
     private function generate(int $userId, string $text): array
     {
-        $model = $this->module['quota'];
-        $down = "{$this->module['stem']}:ai:down";
+        $stem = $this->module['stem'];
 
-        if (Cache::has($down)) {
+        if (Cache::has("{$stem}:ai:down")) {
             return $this->result('', 'down', $userId);
         }
 
-        $day = now()->format('Y-m-d');
+        $run = $this->client->charge($stem, $this->settings, $this->module['quota'], $userId, fn () => $this->ask($text));
 
-        if ($model::consumeQuota($userId, $day) > $model::quotaCap()) {
-            $model::refundQuota($userId, $day);
-
-            return $this->result('', 'quota', $userId);
-        }
-
-        $this->called = true;
-
-        try {
-            $answer = $this->ask($text);
-        } catch (DomainException | RequestException $e) {
-            $code = $e instanceof DomainException ? $e->getMessage() : 'unreachable';
-
-            if ($e instanceof RequestException ? ($e->response->status() >= 500 || $e->response->status() === 429) : $code === 'unreachable') {
-                Cache::put($down, 1, (int) AiClient::setting($this->settings, 'down_for'));
-            }
-
-            $model::refundQuota($userId, $day);
-
-            return $this->result('', in_array($code, ['blocked', 'too_large', 'empty'], true) ? $code : 'unreachable', $userId);
-        } catch (Throwable $e) {
-            $model::refundQuota($userId, $day);
-
-            throw $e;
-        }
-
-        return $this->result($answer, null, $userId);
+        return $this->result((string) $run['value'], $run['error'], $userId);
     }
 
     private function sanitize(string $text): string

@@ -1041,7 +1041,7 @@ class MenuServiceTest extends TestCase
             ['class' => Photo::class, 'on' => ['created', 'updated', 'deleted'], 'subject' => null],
         ], $nudge->triggers());
         $this->assertTrue($nudge->refresh());
-        $this->assertFalse($nudge->badgeSuppressesCreate(), 'gallery has no badge row to check before creating the nudge');
+        $this->assertFalse(method_exists($nudge, 'badgeSuppressesCreate'), 'the gallery badge row covers later photos, same as feed');
         $url = $nudge->url($photo);
         $this->assertStringContainsString('tab=gallery', $url);
         $this->assertStringContainsString('open=4', $url);
@@ -1159,7 +1159,7 @@ class MenuServiceTest extends TestCase
             $this->assertFalse($nudge->show($inactive, $user), $model);
         }
 
-        foreach ([[new FeedNudge(), Feed::class], [new PostNudge(), Post::class]] as [$nudge, $model]) {
+        foreach ([[new FeedNudge(), Feed::class], [new PostNudge(), Post::class], [new PhotoNudge(), Photo::class]] as [$nudge, $model]) {
             $stale = new $model(['active' => true]);
             $stale->created_at = now()->subDays(31);
 

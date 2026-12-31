@@ -6,6 +6,7 @@ use App\Enums\FormSubmissionStatus;
 use App\Livewire\Dashboard\Form\Presentation\FormPresenter;
 use App\Models\Form;
 use App\Models\FormSubmission;
+use App\Models\User;
 use App\Support\FormAccessPolicy;
 use App\Traits\Livewire\FocusOnRecord;
 use Closure;
@@ -25,13 +26,18 @@ class Main extends Component
 {
     use FocusOnRecord;
 
+    private const PER_PAGE = 10;
+
     #[Url(as: 'tab')]
     public string $tab = 'forms';
 
     public string $search = '';
 
+    #[Url(as: 'form')]
+    public ?int $shared = null;
+
     #[Locked]
-    public int $perPage = 10;
+    public int $perPage = self::PER_PAGE;
 
     #[Locked]
     public ?int $formId = null;
@@ -46,8 +52,23 @@ class Main extends Component
     public function forms(): Collection
     {
         return Form::query()
-            ->select(['id', 'closes_at'])
+            ->select(['id', 'closes_at', 'created_at'])
             ->withLiveTitle()
+            ->withMax(['submissions as last_sent_at' => fn(Builder $query) => $this->mine($query)
+                ->where('status', '!=', FormSubmissionStatus::Cancelled)], 'submitted_at')
+            ->withMax(['submissions as draft_edited_at' => fn(Builder $query) => $this->mine($query)
+                ->where('status', FormSubmissionStatus::Draft)], 'updated_at')
+            ->addSelect([
+                'last_status' => $this->mine(FormSubmission::query())
+                    ->select('status')
+                    ->whereColumn('form_id', 'forms.id')
+                    ->whereNotIn('status', [FormSubmissionStatus::Draft, FormSubmissionStatus::Cancelled])
+                    ->latest('submitted_at')
+                    ->limit(1),
+                'live_settings' => Form::query()->from('forms as published')
+                    ->select('published.settings')
+                    ->whereColumn('published.id', 'forms.live_id'),
+            ])
             ->availableTo(Auth::user())
             ->when($this->search !== '', $this->titled('live'))
             ->orderByDesc('id')
@@ -58,8 +79,7 @@ class Main extends Component
     #[Computed]
     public function submissions(): Collection
     {
-        return FormSubmission::query()
-            ->where('user_id', Auth::id())
+        return $this->mine(FormSubmission::query())
             ->withoutUnsentCancelled()
             ->when($this->search !== '', $this->titled('revision'))
             ->with('revision:id,title')
@@ -82,28 +102,45 @@ class Main extends Component
             ->get(['id', 'form_id', 'revision_id', 'user_id', 'status', 'report_date', 'updated_at']);
     }
 
+    #[Computed]
+    public function approverNames(): Collection
+    {
+        return User::getCachedActiveOptions();
+    }
+
     public function switchTab(string $tab): void
     {
         $this->tab = in_array($tab, ['mine', 'waiting'], true) ? $tab : 'forms';
-        $this->perPage = 10;
+        $this->perPage = self::PER_PAGE;
         $this->search = '';
         $this->listing = true;
     }
 
     public function updatedSearch(): void
     {
-        $this->perPage = 10;
+        $this->perPage = self::PER_PAGE;
     }
 
     public function loadMore(): void
     {
-        $this->perPage = $this->tab === 'waiting' ? $this->perPage + 10 : min($this->perPage + 10, 100);
+        $next = $this->perPage + self::PER_PAGE;
+        $this->perPage = $this->tab === 'waiting' ? $next : min($next, 100);
+    }
+
+    public function mount(): void
+    {
+        $this->formId ??= $this->shared;
+    }
+
+    public function restoreAfterFocus(): void
+    {
+        $this->shared = null;
     }
 
     public function openForm(int $id): void
     {
         $this->formId = $id;
-        $this->submissionId = null;
+        $this->submissionId = $this->shared = null;
         $this->listing = false;
     }
 
@@ -135,6 +172,8 @@ class Main extends Component
             $this->search = '';
         }
 
+        $this->shared = null;
+
         return true;
     }
 
@@ -148,15 +187,24 @@ class Main extends Component
     }
 
     #[On('forms-changed')]
-    public function refreshLists(): void
+    public function refreshLists(?int $decided = null): void
     {
         unset($this->forms, $this->submissions, $this->waiting);
+
+        if (!$decided || $decided !== $this->submissionId || $this->tab !== 'waiting') return;
+
+        $next = $this->waiting->first(fn(FormSubmission $row) => $row->status === FormSubmissionStatus::Submitted && $row->id !== $decided);
+
+        if (!$next) return;
+
+        $this->open = null;
+        $this->focusRecord($next->id);
     }
 
     #[On('form-closed')]
     public function backToList(): void
     {
-        $this->formId = $this->submissionId = null;
+        $this->formId = $this->submissionId = $this->shared = null;
         $this->listing = false;
         $this->refreshLists();
     }
@@ -176,10 +224,15 @@ class Main extends Component
         return 'form';
     }
 
+    private function mine(Builder $query): Builder
+    {
+        return $query->where('user_id', Auth::id());
+    }
+
     private function titled(string $relation): Closure
     {
         $term = '%' . addcslashes($this->search, '\\%_') . '%';
 
-        return fn(Builder $query) => $query->whereHas($relation, fn(Builder $titled) => $titled->where('title', 'like', $term));
+        return fn(Builder $query) => $query->whereRelation($relation, 'title', 'like', $term);
     }
 }

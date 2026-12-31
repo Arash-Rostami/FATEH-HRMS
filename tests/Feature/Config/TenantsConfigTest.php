@@ -237,6 +237,24 @@ class TenantsConfigTest extends TestCase
         }
     }
 
+    public function test_a_pilot_entry_names_its_departments_and_never_a_pre_login_switch(): void
+    {
+        $this->assertNotEmpty(config('tenants'));
+
+        foreach (config('tenants') as $slug => $tenant) {
+            foreach ($tenant['modules'] ?? [] as $key => $value) {
+                if (is_bool($value)) {
+                    continue;
+                }
+
+                $this->assertIsArray($value, "tenant '{$slug}' key '{$key}' must be true, false or a department list");
+                $this->assertNotEmpty($value, "tenant '{$slug}' key '{$key}' lists no department");
+                $this->assertContainsOnly('string', $value);
+                $this->assertNotContains($key, ['password-reset', 'auth:sibling', 'notify', 'notify:mail', 'notify:sms', 'feed:lottery'], "tenant '{$slug}' cannot pilot '{$key}'");
+            }
+        }
+    }
+
     public function test_password_reset_is_off_for_fateh_and_on_for_persol(): void
     {
         $tenants = require base_path('config/tenants.php');
@@ -245,10 +263,11 @@ class TenantsConfigTest extends TestCase
         $this->assertArrayNotHasKey('password-reset', $tenants['persol']['modules']);
     }
 
-    public function test_feed_lottery_is_opt_in_and_only_persol_has_it(): void
+    public function test_only_persol_has_the_feed_lottery(): void
     {
         $this->assertFalse(config('tenants.fateh.modules')['feed:lottery'] ?? true);
-        $this->assertTrue(config('tenants.persol.modules')['feed:lottery']);
+        $this->assertFalse(config('tenants.demo.modules')['feed:lottery'] ?? true);
+        $this->assertTrue(config('tenants.persol.modules')['feed:lottery'] ?? true);
     }
 
     public function test_fateh_turns_the_correspondence_module_off(): void

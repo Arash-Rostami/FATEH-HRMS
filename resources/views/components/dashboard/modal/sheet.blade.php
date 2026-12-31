@@ -93,6 +93,7 @@
                                 <span class="relative w-[52px] h-[52px] rounded-[18px] flex items-center justify-center transition-colors"
                                       :class="tab.key === railActive ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]' : 'bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-on-surface-variant)]'">
                                     <span class="material-symbols-rounded text-[26px]" :class="tab.key === railActive ? 'font-fill' : ''" x-text="tab.icon"></span>
+                                    <template x-if="tab.pilot"><x-ui.pilot-mark/></template>
                                     <template x-if="tab.badge && tab.key !== railActive"><x-ui.notification-badge/></template>
                                 </span>
                                 <span class="max-w-full truncate px-0.5" x-text="tab.label"></span>
@@ -112,6 +113,7 @@
                            :class="item.disabled ? 'opacity-40' : ''">
                             <span class="relative w-9 h-9 shrink-0 rounded-xl flex items-center justify-center bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-on-surface-variant)]">
                                 <span class="material-symbols-rounded text-[20px]" x-text="item.icon"></span>
+                                <template x-if="item.pilot"><x-ui.pilot-mark/></template>
                                 <template x-if="item.hasNotification"><x-ui.notification-badge/></template>
                             </span>
                             <span class="min-w-0 flex-1">

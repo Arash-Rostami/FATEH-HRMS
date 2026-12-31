@@ -3,6 +3,7 @@
 namespace Tests\Feature\Services;
 
 use App\Services\TenantService;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use RuntimeException;
@@ -254,6 +255,22 @@ class TenantServiceTest extends TestCase
         $this->assertContains('projects', $keys);
         $this->assertNotContains('reservation', $keys);
         $this->assertSame([], $this->off([])->offKeys());
+    }
+
+    public function test_pilot_keys_cover_module_aliases_and_mark_only_piloted_items(): void
+    {
+        config(['app.pilot' => ['forms' => ['PBS'], 'contact:voice' => ['PBS']]]);
+        $keys = (new TenantService)->pilotKeys();
+
+        $this->assertContains('forms', $keys);
+        $this->assertContains('form', $keys);
+        $this->assertContains('contact:voice', $keys);
+        $this->assertNotContains('contact', $keys);
+        $this->assertStringContainsString('science', Blade::render('<x-ui.pilot-mark module="contact:voice"/>'));
+        $this->assertStringNotContainsString('science', Blade::render('<x-ui.pilot-mark module="channel:voice"/>'));
+
+        config(['app.pilot' => []]);
+        $this->assertSame([], (new TenantService)->pilotKeys());
     }
 
     public function test_small_tool_keys_work_without_a_registry_entry(): void

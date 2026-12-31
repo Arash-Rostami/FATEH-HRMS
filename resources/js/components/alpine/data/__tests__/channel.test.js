@@ -323,6 +323,16 @@ describe('channel() island-scoped action wiring — wire-capture correctness', (
         expect(c.$wire._islands.sidebar.refreshUnread).toHaveBeenCalledOnce();
     });
 
+    test('selectChannel swallows a switch that was given up, and unlocks', async () => {
+        const c = channel();
+        c.$wire = createWireMock();
+        c.$nextTick = (cb) => { cb(); return Promise.resolve(); };
+        c._switchCall = vi.fn(() => Promise.reject(new Error('switch timeout')));
+
+        await expect(c.selectChannel(5)).resolves.toBeUndefined();
+        expect(c._switching).toBeNull();
+    });
+
     test('selectChannel ignores a click on the open channel unless the browse or create view is showing', async () => {
         const c = channel();
         c.$wire = createWireMock({ activeChannelId: 3, mobileShowChat: true, browseMode: false, createMode: false });

@@ -43,6 +43,18 @@ class FormInfolistPresenter
                 : __('resources/form/strings.never_published'));
     }
 
+    public static function link(): TextEntry
+    {
+        return TextEntry::make('link')
+            ->label(__('resources/form/strings.fields.link'))
+            ->icon('heroicon-o-link')
+            ->state(fn(Form $record): string => route('forms', ['form' => $record->id]))
+            ->copyable()
+            ->extraAttributes(['dir' => 'ltr'])
+            ->visible(fn(Form $record): bool => !$record->is_template)
+            ->columnSpanFull();
+    }
+
     public static function opensAt(): TextEntry
     {
         return self::dateTime('opens_at');

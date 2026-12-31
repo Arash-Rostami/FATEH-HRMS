@@ -8,11 +8,6 @@ use App\Services\Menu\Contracts\MenuNudge;
 
 class PhotoNudge implements MenuNudge
 {
-    public function badgeSuppressesCreate(): bool
-    {
-        return false;
-    }
-
     public function body($subject, User $user): string
     {
         return 'تصویر جدیدی در گالری آپلود شده است.';
@@ -35,7 +30,7 @@ class PhotoNudge implements MenuNudge
 
     public function show($subject, User $user): bool
     {
-        return (bool) $subject->active;
+        return (bool) $subject->active && $subject->isFresh();
     }
 
     public function title($subject, User $user): string

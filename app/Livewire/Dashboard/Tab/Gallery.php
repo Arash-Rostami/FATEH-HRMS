@@ -2,12 +2,14 @@
 
 namespace App\Livewire\Dashboard\Tab;
 
+use App\Livewire\Dashboard\Tab\Actions\MarkPhotosAsReadAction;
 use App\Livewire\Dashboard\Tab\Presentation\GalleryPresenter;
 use App\Models\Photo;
 use App\Services\Cache\ModelCacheVersion;
 use App\Traits\Livewire\FocusOnRecord;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Isolate;
 use Livewire\Attributes\Lazy;
@@ -45,8 +47,12 @@ class Gallery extends Component
         }
     }
 
-    public function mount(): void
+    public function mount(MarkPhotosAsReadAction $markPhotosAsReadAction): void
     {
+        if ($userId = Auth::id()) {
+            $markPhotosAsReadAction->execute($userId);
+        }
+
         $this->view = session('gallery_view_mode') === 'wall' && !tenantOff('gallery:wall') && !preg_match('/Mobi/i', (string) request()->userAgent())
             ? 'wall'
             : 'filmstrip';

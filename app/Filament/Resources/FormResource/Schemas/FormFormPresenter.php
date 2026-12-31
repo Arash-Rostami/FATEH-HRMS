@@ -14,6 +14,7 @@ use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Slider;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -87,6 +88,30 @@ class FormFormPresenter
             ->helperText(__('resources/form/strings.hints.late_days'));
     }
 
+    public static function perPage(): Slider
+    {
+        return Slider::make('settings.per_page')
+            ->label(__('resources/form/strings.fields.per_page'))
+            ->range(minValue: FieldCatalog::PER_PAGE_LIMITS[0], maxValue: FieldCatalog::PER_PAGE_LIMITS[1])
+            ->step(5)
+            ->default(FieldCatalog::PER_PAGE)
+            ->rtl()
+            ->pips()
+            ->live()
+            ->helperText(function (Get $get): string {
+                $fields = array_values($get('definition.fields') ?? []);
+                $total = count(FieldCatalog::questions($fields));
+                $each = (int) ($get('settings.per_page') ?: FieldCatalog::PER_PAGE);
+                $pages = FieldCatalog::pages($fields, $each);
+
+                return __('resources/form/strings.hints.per_page', [
+                    'total' => convertToPersian($total),
+                    'each' => convertToPersian($each),
+                    'pages' => convertToPersian($pages ? max($pages) + 1 : 1),
+                ]);
+            });
+    }
+
     public static function audienceAll(): Toggle
     {
         return Toggle::make('audience.all')
@@ -134,6 +159,7 @@ class FormFormPresenter
                 self::type($nested),
                 self::width(),
                 self::required(),
+                ...($nested ? [] : [self::newPage()]),
                 self::bound('min'),
                 self::bound('max'),
                 self::choiceOptions(),
@@ -232,6 +258,15 @@ class FormFormPresenter
             ->inline(false)
             ->live()
             ->visible(fn(Get $get) => !in_array($get('type'), FormPacker::UNANSWERED, true));
+    }
+
+    private static function newPage(): Toggle
+    {
+        return Toggle::make('new_page')
+            ->label(__('resources/form/strings.fields.new_page'))
+            ->inline(false)
+            ->live()
+            ->visible(fn(Get $get) => $get('type') === 'heading');
     }
 
     private static function bound(string $name): TextInput

@@ -105,16 +105,24 @@ class FeedPresenter
 
     public function pollData(Feed $feed): array
     {
-        $results = $feed->pollResults();
+        $results     = $feed->pollResults();
+        $secret      = $feed->poll_secret;
+        $secretUntil = !empty($secret['until']) ? Carbon::parse($secret['until']) : null;
+        $userVotes   = auth()->check()
+            ? $feed->polls->where('user_id', auth()->id())->pluck('option_index')->map(static fn ($v) => (int) $v)->all()
+            : [];
 
         return [
-            'isMultiple' => $feed->pollSettings()['mode'] === 'multiple',
-            'options'    => $feed->pollChoices(),
-            'total'      => $results['total'],
-            'counts'     => $results['counts'],
-            'userVotes'  => auth()->check()
-                ? $feed->polls->where('user_id', auth()->id())->pluck('option_index')->map(static fn ($v) => (int) $v)->all()
-                : [],
+            'isMultiple'  => $feed->pollSettings()['mode'] === 'multiple',
+            'options'     => $feed->pollChoices(),
+            'total'       => $results['total'],
+            'counts'      => $results['counts'],
+            'userVotes'   => $userVotes,
+            'secretUntil' => $secretUntil,
+            'secret'      => $secret !== null,
+            'showResults' => $secret !== null
+                ? ($secretUntil?->isPast() ?? false)
+                : (!auth()->check() || $userVotes !== [] || !LotteryAccessPolicy::canVote($feed)),
         ];
     }
 

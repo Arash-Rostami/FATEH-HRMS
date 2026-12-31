@@ -31,6 +31,7 @@
                       :style="isActive('{{ $item['id'] }}') ? 'color: var(--md-sys-color-on-primary); filter: drop-shadow(0 0 8px rgba(255,255,255,0.5));' : ''">
                     {{ $item['icon'] }}
                 </span>
+                <x-ui.pilot-mark :module="$item['id']" class="!top-1 !left-1"/>
 
                 <span class="text-[13.5px] leading-tight text-center uppercase rotate-180 [writing-mode:vertical-rl] transition-[opacity,letter-spacing,font-weight] duration-300 {{ $ease }}"
                       :class="isHovered('{{ $item['id'] }}') || isActive('{{ $item['id'] }}') ? 'font-bold opacity-100 !tracking-[5px] lg:!tracking-[3px]' : 'font-normal opacity-95 !tracking-[4px] lg:!tracking-[2px]'">

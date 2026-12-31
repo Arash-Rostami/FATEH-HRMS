@@ -33,6 +33,7 @@
  * Each tenant may carry an optional 'modules' map: 'modules' => ['reservation' => false, 'status:chart' => false].
  * Keys are module ids from config/modules.php or 'module:view' keys; false hides it, true (or an unlisted key)
  * leaves it on, so a missing key never needs a tenant edit and a sub-tenant can set true to un-hide.
+ * A list of department codes is a pilot: 'forms' => ['PBS', 'PS', 'BS'] shows it only to those departments and developers.
  * Small tools have no registry entry: 'radio' => false, 'calculator' => false, 'stopwatch' => false hide the tool's
  * menu item and floating panel. 'auth:sibling' => false hides the login card's sibling-apps flip (its list is the
  * tenant's top-level 'sibling' => tenantSiblings('<slug>', [...]); logos are matched by name in resources/assets/img/<slug>/sibling/).

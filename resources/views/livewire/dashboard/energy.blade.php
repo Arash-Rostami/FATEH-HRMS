@@ -68,9 +68,11 @@
                         <div
                             class="group relative rounded-2xl bg-[var(--md-sys-color-surface)] shadow-sm overflow-hidden">
                             <x-ui.card-bar/>
-                            @include('livewire.dashboard.energy.header')
+                            <div wire:key="energy-step-{{ $step }}" class="motion-reduce:animate-none {{ match($back) { true => 'animate-[slideRightFade_0.8s_cubic-bezier(0.33,1,0.68,1)_backwards]', false => 'animate-[slideLeftFade_0.8s_cubic-bezier(0.33,1,0.68,1)_backwards]', default => '' } }}">
+                                @include('livewire.dashboard.energy.header')
 
-                            @include('livewire.dashboard.energy.answers')
+                                @include('livewire.dashboard.energy.answers')
+                            </div>
 
                             @include('livewire.dashboard.energy.navigations')
                         </div>

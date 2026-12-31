@@ -16,7 +16,7 @@
 
         <div class="flex flex-col md:flex-row gap-4">
             <aside class="w-full md:w-80 shrink-0">
-                <x-ui.forms.card class="!p-0 gap-0 overflow-hidden max-md:max-h-[calc(100vh-15rem)] md:h-[calc(130vh-6rem)] flex flex-col">
+                <x-ui.forms.card class="!p-0 gap-0 overflow-hidden max-md:max-h-[calc(100dvh-7rem)] md:h-[calc(130vh-6rem)] flex flex-col">
                     <div class="flex flex-col gap-3 p-3">
                         <x-ui.title icon="format_list_bulleted" :title="$listTitle">
                             <x-slot:actions>

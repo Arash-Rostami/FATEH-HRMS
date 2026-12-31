@@ -5,6 +5,7 @@
                        class="flex-shrink-0 w-8 h-8 order-3 md:order-4 rounded-lg transition-all hover:brightness-95 active:scale-90 disabled:opacity-50 bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] md:bg-transparent md:hover:bg-[color-mix(in_srgb,var(--md-sys-color-primary)_12%,transparent)] md:hover:text-[var(--md-sys-color-primary)]"
                        aria-label="ضبط پیام صوتی" title="ضبط پیام صوتی">
         <span class="material-symbols-rounded text-[18px] md:text-[14px]">mic</span>
+        <x-ui.pilot-mark :module="$pilot"/>
     </x-ui.buttons.form>
     <x-ui.buttons.form size="sm-icon" variant="neutral" x-show="recording" x-cloak x-on:click="discardRecording()"
                        class="flex-shrink-0 order-2 md:order-3" aria-label="لغو ضبط" title="لغو ضبط">

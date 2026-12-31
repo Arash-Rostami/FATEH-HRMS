@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Dashboard\Form;
 
+use App\Enums\FormSubmissionStatus;
 use App\Livewire\Dashboard\Form\Actions\ApproveSubmissionAction;
 use App\Livewire\Dashboard\Form\Actions\CancelSubmissionAction;
 use App\Livewire\Dashboard\Form\Actions\FillRules;
@@ -101,6 +102,6 @@ class Detail extends Component
         $this->reset('reason');
         [$message, $type] = FormPresenter::decisionMessage($decided->status);
         $this->dispatch('toast', message: $message, type: $type);
-        $this->dispatch('forms-changed');
+        $this->dispatch('forms-changed', decided: $decided->status === FormSubmissionStatus::Cancelled ? null : $this->submissionId);
     }
 }

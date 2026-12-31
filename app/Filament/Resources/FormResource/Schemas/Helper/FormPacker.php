@@ -93,6 +93,7 @@ class FormPacker
                 'series_by' => $strings($settings['series_by'] ?? []),
                 'date_field' => $settings['date_field'] ?? null,
                 'late_days' => filled($settings['late_days'] ?? null) ? (int) $settings['late_days'] : null,
+                'per_page' => in_array((int) ($settings['per_page'] ?? 0), [0, FieldCatalog::PER_PAGE], true) ? null : (int) $settings['per_page'],
                 'approver_ids' => $ids($settings['approver_ids'] ?? []),
                 'completion_text' => trim((string) ($settings['completion_text'] ?? '')),
             ], filled(...)),
@@ -109,7 +110,7 @@ class FormPacker
             'closes_at' => $form->closes_at?->toDateTimeString(),
             'definition' => ['fields' => self::unpackFields($fields, FieldCatalog::types($fields))],
             'audience' => ($form->audience ?? []) + ['all' => false, 'users' => [], 'departments' => []],
-            'settings' => ($form->settings ?? []) + ['unique_by' => [], 'series_by' => [], 'approver_ids' => []],
+            'settings' => ($form->settings ?? []) + ['unique_by' => [], 'series_by' => [], 'approver_ids' => [], 'per_page' => FieldCatalog::PER_PAGE],
         ];
     }
 
@@ -146,6 +147,7 @@ class FormPacker
         ];
 
         if (filled($help = trim((string) ($field['help'] ?? '')))) $packed['help'] = $help;
+        if ($type === 'heading' && filter_var($field['new_page'] ?? false, FILTER_VALIDATE_BOOL)) $packed['new_page'] = true;
 
         if (in_array($type, self::CHOICES, true)) {
             $packed['options'] = array_map(fn(array $option) => [

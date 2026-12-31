@@ -1,4 +1,5 @@
 import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest'
+import { readFileSync } from 'node:fs'
 import contact from '../contact.js'
 import { createWireMock, installWireProbe, stubResizeObserver } from '../../mixins/__tests__/_wireMock.js'
 
@@ -1502,8 +1503,7 @@ describe('contact send ghost', () => {
         expect(vp.querySelector('[data-ghost] [dir="auto"]').textContent).toBe('hello');
         expect(send).toHaveBeenCalledWith('hello', null, expect.any(String), true);
         expect(ta.value).toBe('');
-        expect(c.$wire.composer.body).toBe('server-draft');
-        expect(c.$wire.set).not.toHaveBeenCalled();
+        expect(c.$wire.set).toHaveBeenCalledWith('composer.body', '', false);
 
         resolveSend();
         await pending;
@@ -1512,9 +1512,40 @@ describe('contact send ghost', () => {
 
         expect(vp.querySelector('[data-ghost]')).toBeNull();
         expect(ta.value).toBe('');
-        expect(c.$wire.composer.body).toBe('server-draft');
-        expect(c.$wire.set).not.toHaveBeenCalled();
+        expect(c.$wire.set).toHaveBeenCalledTimes(1);
         expect(c.$wire.$island).toHaveBeenCalled();
+    });
+
+    test('a failed ghost send puts the typed text back from the draft', async () => {
+        const c = contact();
+        const { rejectSend } = holdSend(c);
+        c.$wire.activeUserId = 5;
+        c.toast = vi.fn();
+        const ta = withTextarea('hello');
+        const footer = document.createElement('footer');
+        footer.dataset.room = '5';
+        document.body.appendChild(footer);
+        footer.appendChild(ta);
+        withGhostViewport();
+        c._draftSave('5', 'hello');
+
+        const pending = c.sendMessage();
+        expect(ta.value).toBe('');
+        rejectSend(new Error('boom'));
+        await pending;
+
+        expect(ta.value).toBe('hello');
+        expect(c.$wire.set).toHaveBeenLastCalledWith('composer.body', 'hello', false);
+    });
+
+    test('both composers bind the send button classes as an object, so a redraw cannot leave it hidden', () => {
+        for (const module of ['contact', 'channel']) {
+            const blade = readFileSync(`resources/views/livewire/dashboard/${module}/composer.blade.php`, 'utf8');
+            const button = blade.slice(blade.indexOf('x-on:click.prevent="sendMessage"'), blade.indexOf('aria-label="ارسال پیام"'));
+
+            expect(button).toContain('x-bind:class="{');
+            expect(button).toContain(`tenantOff('${module}:voice') ? '' : ' !hidden'`);
+        }
     });
 
     test('the ghost is removed after a rejected send', async () => {

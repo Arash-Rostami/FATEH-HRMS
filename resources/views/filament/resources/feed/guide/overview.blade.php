@@ -73,7 +73,7 @@
                 </div>
                 <div class="flex-1 flex flex-col gap-1.5">
                     <p class="text-[13px] font-black text-[var(--md-sys-color-on-surface)]">نظرسنجی (فقط دستهٔ نظرسنجی)</p>
-                    <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">در دستهٔ نظرسنجی، گزینه‌ها و تنظیمات رأی‌گیری، نظر و واکنش را مشخص کنید.</p>
+                    <p class="text-[12px] text-[var(--md-sys-color-on-surface-variant)] leading-6 font-medium">در دستهٔ نظرسنجی، گزینه‌ها و تنظیمات رأی‌گیری، نظر و واکنش را مشخص کنید. با «پنهان‌بودن نتایج» می‌توانید نتیجه را تا زمانی که تعیین می‌کنید یا برای همیشه در پنل کاربری از همه پنهان نگه دارید. در این حالت قرعه‌کشی فقط بین همهٔ رأی‌دهندگان انجام می‌شود، مگر آنکه مهلت نمایش نتایج حداکثر برابر مهلت قرعه‌کشی باشد.</p>
                 </div>
             </div>
             <div class="flex items-start gap-4 p-5 hover:bg-[var(--md-sys-color-surface-container)] transition-colors duration-300">

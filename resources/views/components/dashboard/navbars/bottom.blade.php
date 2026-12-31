@@ -5,6 +5,7 @@
         'key' => $key,
         'label' => $tab['label'],
         'icon' => $tab['icon'],
+        'pilot' => in_array($key, tenantPilotKeys(), true),
         'badge' => collect((array) ($tab['badge'] ?? []))->contains(fn ($k) => $menuState[$k] ?? false),
     ])->values();
 @endphp

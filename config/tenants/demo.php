@@ -78,6 +78,7 @@ return array_replace_recursive(require __DIR__ . '/_base.php', [
         'password-reset' => false,
         'auth:sibling' => false,
         'forms' => false,
+        'feed:lottery' => false,
     ],
 
     'sibling' => [],

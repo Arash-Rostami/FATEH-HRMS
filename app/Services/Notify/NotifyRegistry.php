@@ -111,7 +111,9 @@ final class NotifyRegistry
 
     public static function trackables(): array
     {
-        return once(fn () => Cache::remember('notify:trackables', now()->addDay(), function () {
+        $key = config('app.pilot') ? 'notify:trackables:' . md5(json_encode(config('app.off'))) : 'notify:trackables';
+
+        return once(fn () => Cache::remember($key, now()->addDay(), function () {
             $labels = [];
             $off = [];
 

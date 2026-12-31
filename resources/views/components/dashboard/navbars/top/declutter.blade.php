@@ -33,7 +33,7 @@
                 <p wire:key="declutter-history-empty" x-show="!recent.length" x-cloak class="px-3 py-2 text-[11px] text-[var(--md-sys-color-on-surface-variant)]">هنوز بخشی را ندیده‌اید</p>
 
                 <template x-for="item in recent" :key="'rc-' + item.key">
-                    <x-ui.modals.menu-row icon="" label="" icon-expr="item.icon" label-expr="item.title" click="go(item)" x-bind:data-module="item.module"/>
+                    <x-ui.modals.menu-row icon="" label="" icon-expr="item.icon" label-expr="item.title" pilot-expr="item.pilot" click="go(item)" x-bind:data-module="item.module"/>
                 </template>
                 <div x-show="recent.length" class="mt-1 pt-1 mx-1 border-t border-[var(--md-sys-color-outline-variant)]/30 flex justify-end [&>button]:!w-auto [&>button]:px-3">
                     <x-ui.modals.menu-row icon="delete_sweep" label="پاک کردن سابقه" click="clearRecent()"/>

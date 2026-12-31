@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Widgets\AccountWidget;
 use App\Filament\Widgets\Dashboard;
+use App\Http\Middleware\ApplyPilotModules;
 use App\Http\Middleware\EnsureHasPermission;
 use App\Http\Middleware\UpdateLastSeen;
 use App\Livewire\Admin\ManagePreferences;
@@ -83,7 +84,7 @@ class AdminPanelProvider extends PanelProvider
                 ->viteTheme('resources/css/core/filament.css')
                 ->databaseNotifications()
                 ->databaseNotificationsPolling(random_int(60, 75) . 's')
-                ->authMiddleware([Authenticate::class, EnsureHasPermission::class])
+                ->authMiddleware([Authenticate::class, EnsureHasPermission::class, ApplyPilotModules::class])
         );
     }
 }

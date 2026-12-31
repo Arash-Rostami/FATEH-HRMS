@@ -443,7 +443,7 @@ describe('menu AI assistant entry — tenancy gate, accent flag and click action
     })
 
     test('the forms entry carries the badge id and follows its own tenant key', () => {
-        withBootedMenu({}, (m) => expect(m.items.find((i) => i.id === 'forms-controller')).toMatchObject({ href: '/forms', module: 'forms' }))
+        withBootedMenu({}, (m) => expect(m.items.find((i) => i.id === 'forms-controller')).toMatchObject({ href: '/forms', module: 'form', pin: 'forms' }))
         withBootedMenu({ off: ['forms'] }, (m) => expect(m.items.map((i) => i.id)).not.toContain('forms-controller'))
     })
 

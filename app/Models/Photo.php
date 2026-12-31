@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Models\Concerns\HasAudience;
 use App\Models\Concerns\HasDepartment;
+use App\Models\Concerns\HasMenuState;
+use App\Models\Concerns\HasNudgeTracking;
 use App\Models\Concerns\HasPublicAssetUrl;
 use App\Models\Concerns\Hooks\HasPhotoHooks;
 use App\Traits\CleansAttachedFiles;
@@ -20,9 +22,13 @@ class Photo extends Model
         HasAudience,
         HasNotifyEvents,
         HasDepartment,
+        HasMenuState,
+        HasNudgeTracking,
         HasPhotoHooks;
 
     public const AUDIENCE_INCLUDES_DEPARTMENT_ID = true;
+
+    public const NUDGE_KEY = 'gallery-controller:nudge';
 
     protected $fillable = [
         'path',

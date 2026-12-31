@@ -84,9 +84,10 @@
                     wire:loading.attr="disabled" wire:target="send"
                     loading="send"
                     class="flex-shrink-0 order-3 md:order-4 shadow-none hover:brightness-110 hover:-translate-y-0.5 disabled:hover:translate-y-0"
-                    x-bind:class="($wire.composer.body && $wire.composer.body.length > 0) || $wire.composer.attachments.length > 0
-                        ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
-                        : 'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] md:bg-transparent{{ tenantOff('channel:voice') ? '' : ' !hidden' }}'"
+                    x-bind:class="{
+                        'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]': $wire.composer.body || $wire.composer.attachments.length > 0,
+                        'bg-[var(--md-sys-color-surface-variant)] text-[var(--md-sys-color-on-surface-variant)] md:bg-transparent{{ tenantOff('channel:voice') ? '' : ' !hidden' }}': !$wire.composer.body && !$wire.composer.attachments.length,
+                    }"
                     aria-label="ارسال پیام">
                 <span wire:loading.remove wire:target="send" class="material-symbols-rounded text-[18px] md:text-[14px] font-fill rotate-180">send</span>
             </x-ui.buttons.form>
@@ -107,7 +108,7 @@
                 <span class="material-symbols-rounded text-[18px] md:text-[14px]">attach_file</span>
             </label>
             @unless(tenantOff('channel:voice'))
-                @include('livewire.dashboard.messaging.voice', ['inputId' => 'composer-cattachments'])
+                @include('livewire.dashboard.messaging.voice', ['inputId' => 'composer-cattachments', 'pilot' => 'channel:voice'])
             @endunless
             </div>
             <div class="hidden md:flex items-center justify-center w-full h-[14px]" aria-hidden="true">
@@ -121,7 +122,7 @@
             <input id="composer-cattachments" type="file" multiple wire:model="composer.attachments" class="hidden"
                    x-on:change.capture="screenPicked($event, @js(AttachmentScreening::rules()))"
                    x-on:livewire-upload-start="uploading++; uploadPct = 0"
-                   x-on:livewire-upload-progress="uploadPct = $event.detail.progress"
+                   x-on:livewire-upload-progress="uploadPct = $event.detail.progress; watchUpload(true)"
                    x-on:livewire-upload-finish="uploading = Math.max(0, uploading - 1)"
                    x-on:livewire-upload-error="uploading = Math.max(0, uploading - 1)"
                    x-on:livewire-upload-cancel="uploading = Math.max(0, uploading - 1)"

@@ -8,8 +8,11 @@
 - A bulk write that changes a badge calls `StateService::flush()` itself. The model event will not.
 - Open only the Signal heading, or the one indicator, that you are changing.
 - A view or open counter is bumped without touching `updated_at` and names only the viewer in `stateParticipants()`.
+- A nudge that lights a badge gates `show()` on `isFresh()`, or editing an old item relights it.
 
 ## Story
+
+- 2027-01-01: the new Gallery badge would have relit for old albums after the 30-day prune, because `PhotoNudge::show` checked only `active`.
 
 - 2026-12-24 (final review): deleting or restoring a `Task` or `Project` also names everyone with a reminder on it (their reminder count depends on the host), and an `Event` owner change names the previous owner.
 
@@ -52,6 +55,7 @@ App\Services\Menu\
 │   ├── SharedEvents.php            key=shared-events         isActive = !StateService::viewedToday('calendar') && (EventShare::hasImminentFor($u) || Event::hasImminentSharedFor($u))
 │   ├── UnreadPosts.php             key=posts-controller      isActive = Post::hasReachableUnreadFor($u)
 │   ├── UnreadFeeds.php             key=feeds                 isActive = auth()->user() !== null && Feed::hasUnreadFor($user->id)   (per-user, via HasNudgeTracking)
+│   ├── UnreadPhotos.php            key=gallery-controller    isActive = Photo::hasUnreadFor($user->id)   (same shape as UnreadFeeds; 2027-01-01)
 │   ├── UnseenAiReports.php         key=ai-report-controller  isActive = AiReport::unseenBy($u)->exists()   (saved + ready + active report shared with the user and not in `seen_by`; cleared by `markSeenBy` when a recipient opens it; `StateService::flush()` on open and on share/unshare; the paired per-report bell is `AiReportNudge`)
 │   ├── UnseenLaunchpads.php        key=launchpad-controller  isActive = Launchpad::unseenBy($u)->exists()   (live launchpad shared with the user, never the owner, not yet in `seen_by`; cleared by `markSeenBy` on open, unlit by deactivation/expiry/unshare/delete because `scopeUnseenBy` rides `scopeLive` + audience; flushed by `HasLaunchpadHooks` and after `markSeenBy`; badge-only, no nudge)
 │   ├── UnseenMedia.php             key=media-controller  isActive = Media::newFor($u)->exists()   (library-visible parent released within `media.new_days` (30), never the owner, with something playable and no progress row for the viewer on it or any episode; an episode never qualifies; nothing is written when the page opens, `Media` uses `HasMenuState` (create/update/delete refresh the badge like Post and Feed), and a first play refreshes `StateService` only when `StateService::lit()` (a read-only peek at the viewer's generation-keyed map, the same slot `state()` writes; a missing generation reads as lit and is never minted) says the dot is lit; expired/inactive stay quiet; badge-only, no nudge, no toast, no mail, 2026-11-21)
@@ -135,6 +139,7 @@ all structurally identical (no per-user method, no sub-interface).
 | `SharedEvents` | `shared-events` | `auth()->user() !== null && (EventShare::hasImminentFor($user) \|\| Event::hasImminentSharedFor($user))` |
 | `UnreadPosts` | `posts-controller` | `Post::hasUnreadFor($user)` (via `HasNudgeTracking`) |
 | `UnreadFeeds` | `feeds` | `auth()->user() !== null && Feed::hasUnreadFor($user->id)` (via `HasNudgeTracking`) |
+| `UnreadPhotos` | `gallery-controller` | `auth()->user() !== null && Photo::hasUnreadFor($user->id)`; cleared by `MarkPhotosAsReadAction` when the Gallery tab mounts |
 | `UnreadMessages` | `contacts-controller` | `auth()->user() !== null && Message::hasUnreadFor($user->id)` |
 | `UnseenAiReports` | `ai-report-controller` | `auth()->user() !== null && AiReport::unseenBy($user->id)->exists()` (a saved + ready + active report shared with the user and not in `seen_by`; legend rows `ai-report-controller` + `:nudge` in `BadgeLegendCatalog` (`compliance` group, `ai-report` subgroup)) |
 | `UnseenLaunchpads` | `launchpad-controller` | `auth()->user() !== null && Launchpad::unseenBy($user->id)->exists()` (a live launchpad shared with the user, never the owner, not yet in `seen_by`; legend row `launchpad-controller` in `BadgeLegendCatalog` (`compliance` group, `launchpad` subgroup); badge-only, no nudge — see `app/Livewire/Dashboard/Launchpad/launchpadPattern.md`) |
@@ -583,7 +588,7 @@ Design choices:
   the new subject existed) gives "excluding the current item" semantics for free. `register()`
   captures the flag via `method_exists($nudge, 'badgeSuppressesCreate')` (default `true`). A nudge
   opts OUT by implementing `badgeSuppressesCreate(): bool { return false; }` — required only where
-  the badge condition is **not** a superset of the nudge condition. `PhotoNudge` also opts out (Gallery has no badge row, so the check was a wasted query). Other opt-outs include `FormNudge`, `AiReportNudge`, `CorrespondenceNudge`, `ReminderOverdueNudge`, and `SharedEventsNudge`
+  the badge condition is **not** a superset of the nudge condition. `PhotoNudge` no longer opts out (2027-01-01: the Gallery has a badge row, `UnreadPhotos`). Opt-outs include `FormNudge`, `AiReportNudge`, `CorrespondenceNudge`, `ReminderOverdueNudge`, and `SharedEventsNudge`
   (badge = imminent ≤24h, nudge = any future event), `ContactNudge` (badge = any unread, nudge =
   per-chat; a new chat must still alert even when another chat already lit the badge), `DmsNudge` /
   `ThsNudge`/`ThsReplyNudge` (a `Read`/`Reply` on an already-badge-lit doc/ticket must still CREATE a nudge for the
@@ -797,7 +802,7 @@ hits, de-duplicated by id, kept on the instance) and `rev()` is «count|max(upda
 set, so a new eligible letter moves it and an unrelated letter does not (`rev()` before `isActive()` is
 «0|»; a cache-miss now fetches `updated_at` and materialises `incoming()` rows, still inside the cached closure,
 so a cache hit costs nothing); none (boolean-flip) — `SharedEvents`, `UnreadPosts`,
-`UnreadFeeds`, `SpecialDays`, `TasksImminent`, `TasksPendingApproval`, `UnreadMessages`,
+`UnreadFeeds`, `UnreadPhotos`, `SpecialDays`, `TasksImminent`, `TasksPendingApproval`, `UnreadMessages`,
 `EnergyTestBadge`, `ReminderBadge`.
 
 **Nudge** — one class implementing `MenuNudge` in `Notifications\` + one
@@ -918,8 +923,8 @@ Convention: the method takes the **user id** as a parameter (`hasUnreadFor($u)`,
 `canSubmit($u)`) rather than reading `auth()->user()` inside the model, so it is callable from the
 queued nudge reconcile job (no auth context) and from tests — mirroring
 `requiresAttentionFor($subject,$user)`. The indicator reads `auth()->user()` once and passes
-`$user->id` down. `PhotoNudge`/`ReportNudge`/`ProjectNudge` are nudge-only (no badge, no shared
-condition) so they have no model method to extract; `SpecialDays` is badge-only and its `Profile`
+`$user->id` down. `ReportNudge`/`ProjectNudge` are nudge-only (no badge, no shared
+condition) so they have no model method to extract (`PhotoNudge` has the `UnreadPhotos` badge since 2027-01-01); `SpecialDays` is badge-only and its `Profile`
 date query is a one-off aggregate with no nudge counterpart, left inline.
 
 `ContactNudge` batches its per-recipient unread count to avoid an N+1: `for()` calls
@@ -1242,14 +1247,14 @@ id):
 `for()`-primes-`body()` idiom); `show = true`; `badgeSuppressesCreate = false` (a new chat must still
 alert even when another chat already lit the aggregate badge).
 
-## Department-scoped + broadcast nudges (`PhotoNudge`, `ReportNudge`) — nudge-only, no badge
+## Department-scoped + broadcast nudges (`PhotoNudge` with the `UnreadPhotos` badge, `ReportNudge` nudge-only)
 
 Both are **Signal-2 only** (no `MenuBadge`, no menu dot) — the bell row is the whole signal.
 
 - **`PhotoNudge`** (key `gallery-controller:nudge`) — `for = $subject->audienceUsers()` (2026-10-16;
   `Photo` opts into `AUDIENCE_INCLUDES_DEPARTMENT_ID`, so audience = `department_id` + `departments`);
   empty audience → all active users (a public gallery photo broadcasts). The old implicit `'MA'`
-  recipient was dropped — MA now gets a photo nudge only when it is in the audience. `show = (bool) $subject->active`,
+  recipient was dropped — MA now gets a photo nudge only when it is in the audience. `show = active && isFresh()` (2027-01-01, as `FeedNudge`: editing an old album must not relight the badge),
   `refresh = true`.
 - **`ReportNudge`** (key `reports-controller:nudge`) — `for = $subject->audienceUsers()` (2026-10-16; was a
   broadcast to all active users, so a restricted report no longer nudges other departments; `Report::department_id` is the subject, not the audience),
@@ -1263,9 +1268,8 @@ Both are **Signal-2 only** (no `MenuBadge`, no menu dot) — the bell row is the
   `ReconcileNudgeJob` for every Post/Feed/Report whose `departments` JSON contains the old or new code, and every Photo whose
   `department_id` or `departments` does (beside the existing open-Ticket reconcile), so a moved user's bell rows follow the
   audience instead of lingering until the next subject save.
-- **Keys** — `gallery-controller` / `reports-controller` bare keys do **not** exist as menu items or
-  tab badges; fine for nudge-only rules (the `:nudge` suffix is the only thing that matters for
-  isolation, and there is no badge counterpart to collide with).
+- **Keys** — `gallery-controller` is the Gallery tab badge (`UnreadPhotos`, 2027-01-01). `reports-controller`
+  has no menu item or tab badge; fine for a nudge-only rule (the `:nudge` suffix is what isolates it).
 
 ## `ChannelNudge` — dual-state row migrates on `entered_at`
 

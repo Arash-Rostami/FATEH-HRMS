@@ -5,11 +5,15 @@ namespace App\Livewire\Dashboard\Form\Presentation;
 use App\Enums\FormSubmissionStatus;
 use App\Livewire\Dashboard\Form\Actions\FillRules;
 use App\Livewire\Dashboard\Form\Actions\StoreFormFileAction;
+use App\Models\Form;
 use App\Models\FormSubmission;
 use App\Models\User;
 use App\Services\Form\AnswerEngine;
+use App\Services\Form\FieldCatalog;
 use App\Services\Form\SeriesLookup;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\ComponentAttributeBag;
 
 class FormPresenter
@@ -24,6 +28,62 @@ class FormPresenter
             FormSubmissionStatus::Returned, FormSubmissionStatus::Cancelled => 'error',
             FormSubmissionStatus::Approved => 'primary',
         };
+    }
+
+    public static function card(Form $row, Collection $people): array
+    {
+        $settings = json_decode($row->live_settings ?? '', true) ?: [];
+        $all = $settings['approver_ids'] ?? [];
+        $ids = array_diff($all, [Auth::id()]);
+        $names = $people->only($ids)->values();
+        $late = $settings['late_days'] ?? null;
+        $sent = $row->last_status ? FormSubmissionStatus::from($row->last_status) : null;
+        $status = $row->draft_edited_at ? FormSubmissionStatus::Draft : $sent;
+        $date = fn($value) => toJalali($value, 'j F Y');
+
+        return [
+            'serial' => 'FN-' . $row->created_at->format('Ymd') . '-' . str_pad((string) $row->id, 6, '0', STR_PAD_LEFT),
+            'key' => match (true) {
+                (bool) $row->draft_edited_at => 'form-row-draft',
+                (bool) $row->last_sent_at => 'form-row-sent',
+                default => 'form-row-new',
+            },
+            'color' => $status ? self::statusColor($status) : 'default',
+            'label' => $status?->getLabel() ?? 'بی‌پاسخ',
+            'approver' => match (true) {
+                !$all => 'بدون نیاز به تأیید',
+                !$ids => 'تأیید با مسئول گزارش‌ها',
+                $names->isEmpty() => self::DEPARTED,
+                default => $names->first(),
+            },
+            'others' => $names->count() > 1 ? convertToPersian($names->count() - 1) . '+' : null,
+            'approvers' => $names->implode('، '),
+            'late' => match (true) {
+                $late === null => null,
+                $late === 0 => 'فقط ثبت همان روز',
+                default => 'تا ' . convertToPersian($late) . ' روز تأخیر',
+            },
+            'closes' => $row->closes_at ? 'مهلت تا ' . $date($row->closes_at) : null,
+            'date' => match (true) {
+                (bool) $row->draft_edited_at => 'آخرین ویرایش: ' . $date($row->draft_edited_at),
+                (bool) $row->last_sent_at => 'آخرین ثبت: ' . $date($row->last_sent_at),
+                default => $date($row->created_at),
+            },
+        ];
+    }
+
+    public static function stepper(array $fields, array $pages, array $shown, array $open, int $step): array
+    {
+        return array_map(fn(int $page, int $index) => [
+            'icon' => 'edit_note',
+            'label' => 'گام ' . convertToPersian($index + 1),
+            'meta' => convertToPersian(count(array_filter(FieldCatalog::questions($fields), fn(array $field) => $pages[$field['key']] === $page && ($shown[$field['key']] ?? false)))) . ' پرسش',
+            'state' => match (true) {
+                $index === $step => 'active',
+                $index < $step => 'done',
+                default => 'upcoming',
+            },
+        ], $open, array_keys($open));
     }
 
     public static function workflowSteps(): array
@@ -59,12 +119,16 @@ class FormPresenter
             'sections' => [
                 'fill' => ['intro' => 'فرم را از فهرست باز کنید، پاسخ دهید و «ثبت گزارش» را بزنید.', 'rows' => $rows([
                     ['draft', 'primary', 'پیش‌نویس', 'برای هر فرم فقط یک پیش‌نویس باز دارید. با بارگذاری نخستین فایل، پیش‌نویس خودکار ذخیره می‌شود. با «حذف پیش‌نویس»، فایل‌های آن هم پاک می‌شوند.'],
+                    ['event_available', 'secondary', 'وضعیت در فهرست فرم‌ها', 'فرمی که هنوز پاسخی به آن نداده‌اید نشان قرمز دارد. پس از ذخیرهٔ پیش‌نویس، «پیش‌نویس» با تاریخ آخرین ویرایش و پس از ثبت، وضعیت و تاریخ آخرین گزارش جای آن را می‌گیرد. تأییدکننده، تأخیر مجاز و مهلت فرم هم روی کارت دیده می‌شود.'],
+                    ['format_list_numbered', 'primary', 'فرم چندصفحه‌ای', 'فرم‌های بلند در چند گام نشان داده می‌شوند. با «قبلی» و «بعدی» جابه‌جا شوید؛ پاسخ‌ها می‌مانند و «ثبت گزارش» در گام آخر است.'],
+                    ['content_copy', 'primary', 'لینک فرم', 'با دکمهٔ کپی روی کارت، لینک فرم را بردارید و بفرستید. لینک دسترسی تازه نمی‌دهد و فقط مخاطبان فرم می‌توانند آن را پر کنند.'],
                     ['history', 'secondary', 'پر شدن خودکار از گزارش قبلی', 'بعضی فیلدها با مقدار گزارش قبلی پر می‌شوند. می‌توانید آن را اصلاح کنید؛ مقدار قبلی زیر فیلد دیده می‌شود.'],
                     ['functions', 'tertiary', 'جمع کل', 'جمع کل از گزارش‌های قبلی تا تاریخ همین گزارش حساب می‌شود و گزارش‌های در انتظار تأیید را هم دارد. اگر گزارشی برگشت بخورد یا لغو شود، عدد تغییر می‌کند.'],
                     ['schedule', 'error', 'ثبت دیرهنگام', 'بعضی فرم‌ها پس از چند روز، گزارش آن تاریخ را نمی‌پذیرند. برای اجازهٔ ثبت، با مسئول گزارش‌ها هماهنگ کنید.'],
                 ])],
                 'approval' => ['intro' => 'وضعیت گزارش‌های خود را در «گزارش‌های من» دنبال کنید.', 'rows' => $rows([
                     ['group', 'primary', 'تأیید همه لازم است', 'اگر فرم چند تأییدکننده داشته باشد، گزارش پس از تأیید همهٔ آن‌ها تأیید می‌شود. فرم بدون تأییدکننده همان لحظهٔ ثبت تأیید می‌شود. کسی گزارش خودش را تأیید نمی‌کند.'],
+                    ['skip_next', 'primary', 'گزارش بعدی خودکار باز می‌شود', 'در «در انتظار اقدام من» پس از تأیید یا برگشت، گزارش منتظر بعدی باز می‌شود. دلیل برگشت پیشین هم بالای گزارشِ دوباره ثبت‌شده دیده می‌شود.'],
                     ['undo', 'secondary', 'گزارش برگشت‌خورده', 'دلیل را بالای گزارش می‌بینید. آن را اصلاح و «ثبت دوباره» کنید؛ حتی اگر فرم بسته شده باشد، تا وقتی فرم برای شماست. گزارش در انتظار تأیید را نمی‌توانید ویرایش کنید.'],
                     ['block', 'error', 'گزارش لغوشده', 'لغو قابل بازگشت نیست. گزارش و دلیل آن را فقط می‌خوانید و اگر لازم باشد گزارش تازه ثبت می‌کنید.'],
                 ])],
@@ -72,7 +136,7 @@ class FormPresenter
             'notes' => [
                 'بعضی فرم‌ها برای هر فرد، تاریخ یا مورد فقط یک گزارش می‌پذیرند.',
                 'هر فیلد فایل تا ' . convertToPersian(StoreFormFileAction::MAX_PER_FIELD) . ' فایل و هر گزارش تا ' . convertToPersian(intdiv(StoreFormFileAction::MAX_TOTAL_KB, 1024)) . ' مگابایت فایل می‌پذیرد.',
-                '«در انتظار من» هم گزارش‌هایی را دارد که باید تأیید کنید و هم گزارش‌های برگشت‌خوردهٔ خودتان.',
+                '«در انتظار اقدام من» هم گزارش‌هایی را دارد که باید تأیید کنید و هم گزارش‌های برگشت‌خوردهٔ خودتان.',
             ],
         ];
     }
@@ -100,9 +164,14 @@ class FormPresenter
 
     public static function notice(FormSubmissionStatus $status, array $entries): ?array
     {
-        if (!in_array($status, [FormSubmissionStatus::Returned, FormSubmissionStatus::Cancelled], true)) return null;
+        $resent = $status === FormSubmissionStatus::Submitted;
 
-        return Arr::first($entries, fn(array $entry) => $entry['action'] === $status->value);
+        if (!$resent && !in_array($status, [FormSubmissionStatus::Returned, FormSubmissionStatus::Cancelled], true)) return null;
+
+        $action = $resent ? FormSubmissionStatus::Returned->value : $status->value;
+        $entry = Arr::first($entries, fn(array $entry) => $entry['action'] === $action);
+
+        return $entry && $resent ? [...$entry, 'label' => 'دلیل برگشت پیشین'] : $entry;
     }
 
     public static function decisionMessage(FormSubmissionStatus $status): array
@@ -175,6 +244,16 @@ class FormPresenter
         }
 
         return $hints;
+    }
+
+    public static function lateHint(array $settings, ?int $returnedId): array
+    {
+        $field = $settings['date_field'] ?? null;
+        $late = $settings['late_days'] ?? null;
+
+        if ($returnedId || !$field || $late === null) return [];
+
+        return [$field => __('resources/form/strings.hints.late_limit', ['date' => toJalali(today()->subDays($late), 'j F Y')])];
     }
 
     public static function report(FormSubmission $submission): array

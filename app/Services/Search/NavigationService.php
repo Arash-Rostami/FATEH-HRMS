@@ -176,7 +176,7 @@ class NavigationService
                 'subtitle' => 'تکمیل، ثبت و تأیید فرم‌ها و گزارش‌های سازمان',
                 'icon' => 'fact_check',
                 'action' => 'route:forms',
-                'module' => 'forms',
+                'module' => 'form',
                 'keywords' => [
                     'form', 'forms', 'questionnaire', 'survey', 'report form', 'approval',
                     'فرم', 'فرم‌ها', 'فرمها', 'فرم‌ساز', 'فرم ساز', 'پرسش‌نامه', 'پرسشنامه', 'گزارش روزانه', 'ثبت گزارش', 'تأیید گزارش',

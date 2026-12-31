@@ -64,6 +64,7 @@ return new class extends Migration {
                 $table->index(['status', 'submitted_at']);
                 $table->index(['form_id', 'status', 'report_date']);
                 $table->index(['form_id', 'series_key', 'report_date']);
+                $table->index(['form_id', 'user_id', 'status', 'submitted_at']);
             });
         } elseif (!Schema::hasColumn('form_submissions', 'carry_state')) {
             Schema::table('form_submissions', function (Blueprint $table) {

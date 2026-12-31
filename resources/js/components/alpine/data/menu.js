@@ -5,11 +5,11 @@ import persistentStateMixin from '../mixins/persistentState.js';
 import newTabMixin from '../mixins/newTab.js';
 import { OLD_PINS_KEY, PIN_LIMIT, PINS_EVENT, PINS_KEY, eligiblePinCount, readPins, writePins } from './shortcut.js';
 
-const PIN_KEYS = {taskboard: 'tasks', project: 'projects', announce: 'post', faq: 'faqs', channel: 'channels'};
+const PIN_KEYS = {taskboard: 'tasks', project: 'projects', form: 'forms', announce: 'post', faq: 'faqs', channel: 'channels'};
 
 const pinKeyOf = (i) => (i.href === '-' || i.adminOnly || i.pin === null ? null : i.pin ?? PIN_KEYS[i.module] ?? i.module ?? null);
 
-const withSearchKey = (i) => ({...i, pin: pinKeyOf(i), _searchKey: `${i.title || ''} ${i.sub || ''} ${i.module || ''}`.toLowerCase()});
+const withSearchKey = (i) => ({...i, pin: pinKeyOf(i), _searchKey: `${i.title || ''} ${i.sub || ''} ${i.module || ''} ${pinKeyOf(i) || ''}`.toLowerCase()});
 
 const BASE_ITEMS = [
     {id: 'admin-controller', href: '/admin', icon: 'admin_panel_settings', title: 'پنل مدیریت', sub: 'تنظیمات سیستمی', adminOnly: true, group: 'اصلی'},
@@ -19,7 +19,7 @@ const BASE_ITEMS = [
     {id: 'tasks-controller', href: '/tasks', icon: 'dashboard', title: 'برد وظایف', sub: 'فردی/تیمی', module: 'taskboard', group: 'فضای کاری'},
     {id: 'projects-controller', href: '/projects', icon: 'workspaces', title: 'پروژه‌ها', sub: 'فضای کاری تیمی', module: 'project', group: 'فضای کاری'},
     {id: 'tasksheet-controller', href: '/tasksheet', icon: 'assignment_turned_in', title: 'تسک‌شیت', sub: 'گزارش عملکرد شخصی', module: 'tasksheet', group: 'فضای کاری'},
-    {id: 'forms-controller', href: '/forms', icon: 'fact_check', title: 'فرم‌ساز', sub: 'ثبت و تأیید گزارش', module: 'forms', group: 'فضای کاری'},
+    {id: 'forms-controller', href: '/forms', icon: 'fact_check', title: 'فرم‌ساز', sub: 'ثبت و تأیید گزارش', module: 'form', group: 'فضای کاری'},
     {id: 'ai-report-controller', href: '/ai-report', icon: 'article', title: 'گزارش ساز هوشمند', sub: 'تولید گزارش با هوش مصنوعی', module: 'ai-report', group: 'فضای کاری', ai: true},
     {id: 'ai-assistant', href: '-', icon: 'auto_awesome', title: 'دستیار هوش مصنوعی', sub: 'گفتگو با هوش مصنوعی', module: 'ai-assistant', action: 'ai-assistant', group: 'فضای کاری', ai: true, requires: 'aiAssistant'},
     {id: 'correspondence-controller', href: '/correspondence', icon: 'mail', title: 'مکاتبات', sub: 'نامه‌های اداری', module: 'correspondence', group: 'خدمات', aiView: 'correspondence:ai'},
@@ -573,6 +573,7 @@ export default function menu(options = {}) {
             const canAdmin = options.canAdmin === true;
             const disabledTypes = new Set(options.disabledReservationTypes || []);
             const off = new Set(options.off || []);
+            const pilot = new Set(options.pilot || []);
             const menuState = options.menuState || {};
 
             const wide = window.innerWidth >= 1024;
@@ -591,6 +592,7 @@ export default function menu(options = {}) {
                         ai,
                         aiIcon: ai === true,
                         agent: (options.agentModules || []).includes(base.module),
+                        pilot: pilot.has(base.module) || pilot.has(base.id.split('-')[0]) || pilot.has(base.offKey),
                         get hasNotification() {
                             return globalThis.Alpine?.store('menuBadges')?.on(id, menuState[id], options.menuRevs?.[id]) ??!!menuState[id];
                         },

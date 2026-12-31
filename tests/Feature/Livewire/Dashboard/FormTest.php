@@ -24,6 +24,7 @@ use App\Models\Form;
 use App\Models\FormSubmission;
 use App\Models\Permission;
 use App\Models\User;
+use App\Services\Form\FieldCatalog;
 use App\Services\Menu\Indicators\FormBadge;
 use App\Services\Menu\Notifications\FormNudge;
 use App\Services\Menu\NudgeService;
@@ -585,11 +586,59 @@ class FormTest extends TestCase
         Livewire::actingAs($this->member())->test(Detail::class, ['submissionId' => $sent->id])->assertDontSee('report.pdf');
     }
 
+    public function test_a_long_form_is_split_into_steps_and_an_error_opens_its_page(): void
+    {
+        $fields = array_map(fn(int $i) => $this->field("q{$i}", 'short_text', $i === 1 ? ['required' => true] : []), range(1, 7));
+        $form = $this->live(['per_page' => 5], $this->definition(...$fields));
+
+        Livewire::actingAs($this->member())->test(Fill::class, ['formId' => $form->id])
+            ->assertSeeHtml('form.answers.q5')
+            ->assertDontSeeHtml('form.answers.q6')
+            ->assertDontSee('ثبت گزارش')
+            ->set('step', 1)
+            ->assertSeeHtml('form.answers.q6')
+            ->call('submit')
+            ->assertHasErrors('form.answers.q1')
+            ->assertSet('step', 0);
+
+        $broken = [$this->field('a', 'short_text'), $this->field('h', 'heading', ['new_page' => true]), $this->field('b', 'short_text')];
+        $this->assertSame(['a' => 0, 'h' => 1, 'b' => 1], FieldCatalog::pages($broken, 5));
+    }
+
+    public function test_a_form_link_opens_the_form_and_grants_no_access(): void
+    {
+        $form = $this->live([], $this->definition($this->field('q1', 'short_text')));
+
+        Livewire::withoutLazyLoading()->withQueryParams(['form' => $form->id])->actingAs($this->member())->test(Main::class)
+            ->assertSet('formId', $form->id)
+            ->assertSeeHtml("focus-chip-{$form->id}")
+            ->call('clearFocus')
+            ->assertSet('formId', $form->id)
+            ->assertDontSeeHtml("focus-chip-{$form->id}");
+
+        $link = fn() => Livewire::actingAs($this->member())->test(Fill::class, ['formId' => $form->id]);
+
+        $publishFor = function (bool $all) use ($form): void {
+            $root = Form::findOrFail($form->id);
+            $root->update(['audience' => ['all' => $all, 'users' => [], 'departments' => []]]);
+            $this->publish($root);
+        };
+
+        $publishFor(false);
+        $link()->assertSee('این فرم اکنون برای ثبت باز نیست');
+
+        $publishFor(true);
+        $link()->assertDontSee('این فرم اکنون برای ثبت باز نیست');
+
+        Form::query()->whereKey($form->id)->toBase()->update(['closed_at' => now()]);
+        $link()->assertSee('این فرم اکنون برای ثبت باز نیست');
+    }
+
     public function test_every_field_type_renders_and_a_shown_field_follows_its_source(): void
     {
         $options = ['options' => [['key' => 'a', 'label' => 'گزینه الف'], ['key' => 'b', 'label' => 'گزینه ب']]];
         $types = ['short_text', 'long_text', 'email', 'phone', 'url', 'integer', 'decimal', 'slider', 'scale', 'date', 'time', 'duration', 'multi_choice', 'boolean', 'person', 'file', 'heading', 'note'];
-        $form = $this->live([], $this->definition(
+        $form = $this->live(['per_page' => 50], $this->definition(
             $this->field('site', 'choice', $options),
             $this->field('extra', 'short_text', ['label' => 'فیلد وابسته', 'show_if' => ['field' => 'site', 'op' => 'equals', 'value' => 'b']]),
             $this->field('lines', 'rows', ['fields' => [$this->field('amount', 'integer'), $this->field('total', 'calculated', ['calc' => ['op' => 'sum', 'args' => ['amount', 'amount']]])]]),
@@ -634,6 +683,42 @@ class FormTest extends TestCase
             ->call('openSubmission', $draft->id)
             ->assertSet('formId', null)
             ->assertSet('submissionId', null);
+    }
+
+    public function test_forms_list_shows_my_open_draft_then_my_last_report(): void
+    {
+        $form = $this->live();
+        $user = $this->member();
+        $list = function () use ($form, $user) {
+            Livewire::withoutLazyLoading();
+
+            return Livewire::actingAs($user)->test(Main::class)->set('search', $form->fresh()->live->title);
+        };
+
+        $list()->assertSeeHtml('wire:key="toggle-form-waiting-only"')->assertSeeHtml('wire:key="form-action-badge"')->assertSee('بی‌پاسخ')->assertSee('بدون نیاز به تأیید')->assertSee(toJalali($form->fresh()->created_at, 'j F Y'))->assertDontSee('آخرین ویرایش')->assertSee(str_pad((string) $form->id, 6, '0', STR_PAD_LEFT));
+        $draft = $this->saveDraft($form, $user, ['site' => 'a']);
+        $list()->assertDontSeeHtml('wire:key="form-action-badge"')->assertSeeHtml('wire:key="form-row-draft"')->assertSee('آخرین ویرایش')->assertDontSeeHtml('wire:key="form-row-sent"');
+        $this->submit($draft, $form, $user, ['site' => 'a', 'day' => today()->toDateString()]);
+        $list()->assertSeeHtml('wire:key="form-row-sent"')->assertDontSeeHtml('wire:key="form-row-draft"');
+    }
+
+    public function test_deciding_opens_the_next_report_and_shows_the_earlier_return_reason_and_late_limit(): void
+    {
+        Livewire::withoutLazyLoading();
+        $approver = $this->member();
+        $form = $this->live(['approver_ids' => [$approver->id]]);
+        [$first, $second] = [$this->send($form, $this->member()), $this->send($form, $this->member())];
+
+        Livewire::withQueryParams(['tab' => 'waiting'])->actingAs($approver)->test(Main::class)
+            ->call('openSubmission', $first->id)
+            ->call('refreshLists', $first->id)
+            ->assertSet('submissionId', $second->id);
+
+        $returned = [['action' => 'returned', 'label' => 'x', 'note' => 'fix']];
+        $this->assertSame('دلیل برگشت پیشین', FormPresenter::notice(FormSubmissionStatus::Submitted, $returned)['label']);
+        $this->assertNull(FormPresenter::notice(FormSubmissionStatus::Submitted, []));
+        $this->assertArrayHasKey('day', FormPresenter::lateHint(['date_field' => 'day', 'late_days' => 2], null));
+        $this->assertSame([], FormPresenter::lateHint(['date_field' => 'day', 'late_days' => 2], $first->id));
     }
 
     public function test_search_filters_each_tab_by_title_literally_and_restarts_paging(): void

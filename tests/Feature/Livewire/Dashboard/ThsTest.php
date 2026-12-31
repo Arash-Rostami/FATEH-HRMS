@@ -3709,25 +3709,6 @@ class ThsTest extends TestCase
         }
     }
 
-    public function test_ticket_assistant_does_not_trip_the_breaker_on_a_client_error_but_does_on_a_server_error(): void
-    {
-        $user = $this->aiUser();
-
-        foreach ([[401, 2, false], [500, 2, true]] as [$status, $sent, $down]) {
-            $this->forgetAiKeys($user);
-            Http::swap(new HttpClientFactory);
-            Http::fake(['*' => Http::response([], $status)]);
-
-            $component = $this->aiForm($user)->call('suggestTicketText');
-            Cache::forget("ths:ai:busy:{$user->id}");
-            $component->call('suggestTicketText');
-
-            Http::assertSentCount($sent);
-            $this->assertSame($down, Cache::has('ths:ai:down'));
-            $this->assertSame(0, Ticket::quotaUsed($user->id));
-        }
-    }
-
     public function test_ticket_assistant_refunds_instead_of_crashing_when_the_no_refund_config_is_missing(): void
     {
         $user = $this->aiUser();

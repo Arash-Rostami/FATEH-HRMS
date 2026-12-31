@@ -163,6 +163,7 @@ class TabPresenter
         $shortcuts = [
             ['key' => 'home', 'title' => 'خانه', 'icon' => 'home', 'type' => 'tab', 'target' => 'home', 'url' => null],
         ];
+        $pilot = tenantPilotKeys();
 
         foreach (config('modules', []) as $module) {
             $nav = $module['nav'] ?? null;
@@ -177,8 +178,9 @@ class TabPresenter
                 'icon'   => $nav['icon'] ?? $module['icon'],
                 'type'   => $nav['type'],
                 'target' => $nav['target'],
-                'module' => $module['id'] === 'projects' ? 'project' : $module['id'],
+                'module' => ['projects' => 'project', 'forms' => 'form'][$module['id']] ?? $module['id'],
                 'url'    => $nav['type'] === 'tab' ? null : route($nav['target']),
+                'pilot'  => in_array($module['id'], $pilot, true),
             ];
         }
 
@@ -200,6 +202,7 @@ class TabPresenter
                 'subtitle' => null,
                 'new' => false,
                 'expiring' => false,
+                'pilot' => $s['pilot'] ?? false,
             ])
             ->concat($this->launchpadOptions())
             ->sortBy(fn (array $item) => array_search($item['group'], array_keys(self::GADGET_GROUPS), true))

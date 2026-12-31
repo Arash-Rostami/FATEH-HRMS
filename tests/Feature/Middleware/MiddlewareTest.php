@@ -3,13 +3,17 @@
 namespace Tests\Feature\Middleware;
 
 use App\Http\Middleware\AdaptLazyLoading;
+use App\Http\Middleware\ApplyPilotModules;
 use App\Http\Middleware\EnsureHasPermission;
 use App\Http\Middleware\EnsureUserModulePermission;
 use App\Http\Middleware\MeasureRequest;
 use App\Http\Middleware\SecureLetterLink;
 use App\Http\Middleware\UpdateLastSeen;
+use App\Models\Department;
 use App\Models\Permission;
+use App\Models\Profile;
 use App\Models\User;
+use Filament\Facades\Filament;
 use Illuminate\Cache\Events\RetrievingKey;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -59,6 +63,51 @@ class MiddlewareTest extends TestCase
         }
         DB::purge('mysql');
         config(['database.default' => 'mysql']);
+    }
+
+    private function pilot(string $role, string $department): User
+    {
+        config(['app.pilot' => ['gallery' => ['PLT'], 'status:chart' => ['PLT']], 'app.off' => []]);
+        $this->app['auth']->forgetGuards();
+        $user = User::factory()->create(['status' => 'active', 'role' => $role]);
+        Department::firstOrCreate(['code' => $department], ['name' => $department, 'description' => '']);
+        Profile::factory()->create(['user_id' => $user->id, 'department_id' => $department, 'employment_status' => 'probational', 'position' => 'expert']);
+
+        return $user;
+    }
+
+    public function test_pilot_modules_and_views_are_hidden_from_users_outside_the_listed_departments(): void
+    {
+        $user = $this->pilot('user', 'OUT');
+        Route::get('/_test/pilot-module', fn () => response('OK'))->middleware('web')->name('dashboard.tab.gallery');
+        Route::get('/_test/pilot-view', fn () => response(tenantOff('status:chart') ? 'hidden' : 'shown'))->middleware('web');
+
+        $this->actingAs($user)->get('/_test/pilot-module')->assertNotFound();
+
+        config(['app.off' => []]);
+        $this->actingAs($user)->get('/_test/pilot-view')->assertSee('hidden');
+    }
+
+    public function test_pilot_modules_stay_open_to_listed_departments_and_developers(): void
+    {
+        Route::get('/_test/pilot-module', fn () => response(tenantOff('status:chart') ? 'hidden' : 'shown'))->middleware('web')->name('dashboard.tab.gallery');
+
+        foreach ([['user', 'PLT'], ['developer', 'OUT']] as [$role, $department]) {
+            $user = $this->pilot($role, $department);
+            $this->actingAs($user)->get('/_test/pilot-module')->assertOk()->assertSee('shown');
+        }
+    }
+
+    public function test_the_chat_pulse_skips_the_pilot_check_that_other_web_routes_run(): void
+    {
+        $router = app('router');
+
+        $this->assertContains(ApplyPilotModules::class, $router->getMiddlewareGroups()['web']);
+        $this->assertContains(ApplyPilotModules::class, $router->getRoutes()->getByName('chat.pulse')->excludedMiddleware());
+
+        $mcp = collect($router->getRoutes()->getRoutes())->first(fn ($route) => $route->uri() === 'mcp' && in_array('POST', $route->methods(), true));
+        $this->assertContains(ApplyPilotModules::class, $mcp->gatherMiddleware());
+        $this->assertContains(ApplyPilotModules::class, Filament::getPanel('admin')->getAuthMiddleware());
     }
 
     public function test_ensure_has_permission_aborts_403_for_guest(): void

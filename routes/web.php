@@ -38,6 +38,7 @@ use App\Http\Controllers\MediaProgressController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ChatRewriteController;
 use App\Http\Controllers\PushSubscriptionController;
+use App\Http\Middleware\ApplyPilotModules;
 use App\Http\Middleware\UpdateLastSeen;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -134,7 +135,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/push/subscription', PushSubscriptionController::class)->middleware('throttle:20,1')->name('push.subscription');
     Route::post('/chat/send', [ChatController::class, 'send'])->middleware('throttle:chat-send')->withoutMiddleware(UpdateLastSeen::class)->name('chat.send');
     Route::post('/chat/rewrite', ChatRewriteController::class)->middleware('throttle:chat-rewrite')->withoutMiddleware(UpdateLastSeen::class)->name('chat.rewrite');
-    Route::get('/chat/pulse',[ChatController::class, 'pulse'])->middleware('throttle:chat-pulse')->withoutMiddleware(UpdateLastSeen::class)->name('chat.pulse');
+    Route::get('/chat/pulse',[ChatController::class, 'pulse'])->middleware('throttle:chat-pulse')->withoutMiddleware([UpdateLastSeen::class, ApplyPilotModules::class])->name('chat.pulse');
     Route::get('/ai-report', AiReport::class)->name('ai-report');
     Route::get('/ai-report/shared/{report}', AiReport::class)->middleware('signed')->name('ai-report.shared');
     Route::get('/correspondence', Correspondence::class)->name('correspondence');

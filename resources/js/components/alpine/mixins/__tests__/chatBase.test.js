@@ -1207,6 +1207,104 @@ describe('chatBase toast + scroll', () => {
     });
 });
 
+describe('chatBase recovery from a request that never settles', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    const stuck = () => {
+        const c = Object.assign(chatBase('contact'), { toast: vi.fn(), _repollNow: vi.fn(), roomSwap: vi.fn() });
+        c.$wire = { cancelUpload: vi.fn() };
+        return c;
+    };
+
+    test('a room switch that never answers is cancelled and unlocks the composer', async () => {
+        const c = stuck();
+        const call = new Promise(() => {});
+        call._livewireAction = { cancel: vi.fn() };
+        c._switching = 3;
+
+        const done = c._switchCall(3, call).finally(() => c._switchEnd(3)).catch(() => 'gave up');
+        await vi.advanceTimersByTimeAsync(15000);
+
+        expect(await done).toBe('gave up');
+        expect(call._livewireAction.cancel).toHaveBeenCalled();
+        expect(c._switching).toBe(null);
+        expect(c.toast).toHaveBeenCalledTimes(1);
+        expect(c._repollNow).toHaveBeenCalledWith(false);
+    });
+
+    test('a room switch that answers in time does nothing extra', async () => {
+        const c = stuck();
+        await c._switchCall(1, Promise.resolve('ok'));
+        await vi.advanceTimersByTimeAsync(15000);
+
+        expect(c.toast).not.toHaveBeenCalled();
+    });
+
+    test('an upload with no progress for a minute is cancelled and frees the buttons', async () => {
+        const c = stuck();
+        c.uploading = 1;
+        c.watchUpload(true);
+        await vi.advanceTimersByTimeAsync(59000);
+        c.watchUpload(true);
+        await vi.advanceTimersByTimeAsync(59000);
+        expect(c.$wire.cancelUpload).not.toHaveBeenCalled();
+
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(c.$wire.cancelUpload).toHaveBeenCalledWith('composer.attachments');
+        expect(c.uploading).toBe(0);
+    });
+
+    test('each chat keeps its own upload timer, and destroying one stops only its own', async () => {
+        const first = stuck();
+        const second = stuck();
+        first.uploading = 1;
+        second.uploading = 1;
+        first.watchUpload(true);
+        second.watchUpload(true);
+        second.destroy();
+        await vi.advanceTimersByTimeAsync(60000);
+
+        expect(first.$wire.cancelUpload).toHaveBeenCalledTimes(1);
+        expect(second.$wire.cancelUpload).not.toHaveBeenCalled();
+    });
+
+    test('a stalled upload cancels every queued file, and nothing when none is left', async () => {
+        const c = stuck();
+        c.uploading = 2;
+        c.watchUpload(true);
+        await vi.advanceTimersByTimeAsync(60000);
+        expect(c.$wire.cancelUpload).toHaveBeenCalledTimes(2);
+
+        c.watchUpload(true);
+        await vi.advanceTimersByTimeAsync(60000);
+        expect(c.$wire.cancelUpload).toHaveBeenCalledTimes(2);
+        expect(c.toast).toHaveBeenCalledTimes(1);
+    });
+
+    test('a switch waiting behind another request can no longer run after giving up', async () => {
+        const c = stuck();
+        const call = new Promise(() => {});
+        call._livewireAction = { cancel: vi.fn(), _fire: vi.fn() };
+        c._switching = 1;
+
+        const done = c._switchCall(1, call).catch(() => 'gave up');
+        await vi.advanceTimersByTimeAsync(15000);
+
+        expect(await done).toBe('gave up');
+        expect(call._livewireAction._fire).toBe(null);
+    });
+
+    test('a finished upload stops the watch', async () => {
+        const c = stuck();
+        c.watchUpload(true);
+        c.watchUpload(false);
+        await vi.advanceTimersByTimeAsync(120000);
+
+        expect(c.$wire.cancelUpload).not.toHaveBeenCalled();
+    });
+});
+
 describe('chatBase search/filter panel toggles', () => {
     test('openMessageSearch toggles searchMessages and closes the type-filter panel when opening', () => {
         const c = chatBase('contact');

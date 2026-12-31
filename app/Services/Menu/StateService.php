@@ -15,6 +15,7 @@ use App\Services\Menu\Indicators\TasksPendingApproval;
 use App\Services\Menu\Indicators\TasksTodo;
 use App\Services\Menu\Indicators\ThsBadge;
 use App\Services\Menu\Indicators\UnreadFeeds;
+use App\Services\Menu\Indicators\UnreadPhotos;
 use App\Services\Menu\Indicators\UnreadPosts;
 
 use App\Services\Menu\Indicators\DmsBadge;
@@ -38,6 +39,7 @@ class StateService
         SharedEvents::class,
         UnreadPosts::class,
         UnreadFeeds::class,
+        UnreadPhotos::class,
         SpecialDays::class,
         TasksTodo::class,
         TasksImminent::class,

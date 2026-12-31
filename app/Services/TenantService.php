@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +45,38 @@ final class TenantService
         return array_values(array_filter(array_unique($keys), $this->off(...)));
     }
 
+    public function pilotKeys(): array
+    {
+        if (!config('app.pilot')) {
+            return [];
+        }
+
+        $modules = config('modules');
+        $pilot = array_flip(array_keys(config('app.pilot')));
+
+        return array_keys($this->withAliases($this->withDependents($pilot, $modules), $modules));
+    }
+
+    public function applyPilot(?User $user): bool
+    {
+        $pilot = config('app.pilot');
+
+        if (!$pilot || !$user || $user->isDeveloper()) {
+            return false;
+        }
+
+        $department = User::getCachedActiveDeptMap()->get((int) $user->id);
+        $hidden = array_keys(array_filter($pilot, fn (array $departments): bool => !in_array($department, $departments, true)));
+
+        if ($hidden === []) {
+            return false;
+        }
+
+        config(['app.off' => array_values(array_unique([...config('app.off'), ...$hidden]))]);
+
+        return true;
+    }
+
     public function offName(string $name): bool
     {
         if (!config('app.off')) {
@@ -62,6 +96,26 @@ final class TenantService
         return $this->off($this->word($slot))
             || $this->off($this->word(strstr($slot, '-', true) ?: $slot))
             || ($sub !== '' && $this->off($this->word($sub === 'tickets' ? 'ths' : $sub)));
+    }
+
+    public function abortIfOff(Request $request): void
+    {
+        if (!config('app.off')) {
+            return;
+        }
+
+        $name = (string) $request->route()?->getName();
+        $names = str_ends_with($name, 'livewire.update')
+            ? collect($request->input('components'))
+                ->pluck('snapshot')
+                ->filter(fn ($snapshot) => is_string($snapshot))
+                ->map(fn ($snapshot) => json_decode($snapshot, true)['memo']['name'] ?? '')
+                ->filter(fn ($component) => is_string($component))->all()
+            : [$name];
+
+        foreach ($names as $component) {
+            abort_if($this->offName($component), 404);
+        }
     }
 
     public function lookup(): array

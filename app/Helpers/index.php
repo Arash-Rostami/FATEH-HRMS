@@ -660,6 +660,13 @@ if (!function_exists('tenantOffKeys')) {
     }
 }
 
+if (!function_exists('tenantPilotKeys')) {
+    function tenantPilotKeys(): array
+    {
+        return app(TenantService::class)->pilotKeys();
+    }
+}
+
 if (!function_exists('aiAssistantEnabled')) {
     function aiAssistantEnabled(): bool
     {

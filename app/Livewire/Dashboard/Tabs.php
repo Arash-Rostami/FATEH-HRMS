@@ -117,7 +117,8 @@ class Tabs extends Component
                 'component' => Gallery::class,
                 'label' => 'گالری',
                 'icon' => 'photo_library',
-                'bg' => 'bg-surface-container-high'
+                'bg' => 'bg-surface-container-high',
+                'badge' => 'gallery-controller',
             ],
             'links' => [
                 'component' => Links::class,

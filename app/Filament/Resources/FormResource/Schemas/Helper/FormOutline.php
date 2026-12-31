@@ -33,6 +33,7 @@ class FormOutline
             empty($settings['series_by']) ? null : $line('series_by', $names($settings['series_by'])),
             empty($settings['date_field']) ? null : $line('date_field', $names([$settings['date_field']])),
             isset($settings['late_days']) ? $line('late_days', convertToPersian($settings['late_days'])) : null,
+            isset($settings['per_page']) ? $line('per_page', convertToPersian($settings['per_page'])) : null,
         ]));
     }
 }

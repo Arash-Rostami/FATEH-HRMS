@@ -20,6 +20,8 @@ class Main extends Component
     public int $step = 1;
     public int $totalSteps = 0;
     #[Locked]
+    public ?bool $back = null;
+    #[Locked]
     public int $monthIndex = 0;
     public bool $canProceed = false;
     public bool $canSubmit = false;
@@ -59,6 +61,7 @@ class Main extends Component
     {
         if ($this->step < $this->totalSteps) {
             $this->step++;
+            $this->back = false;
             $this->updateState();
         }
     }
@@ -67,6 +70,7 @@ class Main extends Component
     {
         if ($this->step > 1) {
             $this->step--;
+            $this->back = true;
             $this->updateState();
         }
     }

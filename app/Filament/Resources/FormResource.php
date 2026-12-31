@@ -106,6 +106,7 @@ class FormResource extends Resource
                     FormFormPresenter::seriesBy(),
                     FormFormPresenter::dateField(),
                     FormFormPresenter::lateDays(),
+                    FormFormPresenter::perPage()->columnSpanFull(),
                 ])
                 ->columns(2)
                 ->columnSpanFull(),
@@ -138,6 +139,7 @@ class FormResource extends Resource
                                     FormInfolistPresenter::title(),
                                     FormInfolistPresenter::status(),
                                     FormInfolistPresenter::version(),
+                                    FormInfolistPresenter::link(),
                                     FormInfolistPresenter::opensAt(),
                                     FormInfolistPresenter::closesAt(),
                                     FormInfolistPresenter::blockers(),

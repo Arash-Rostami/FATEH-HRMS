@@ -46,7 +46,9 @@
                         wire:key="poll-opt-{{ $feed->id }}-{{ $index }}"
                         class="relative w-full overflow-hidden rounded-xl px-3 py-2.5 text-right transition-all duration-200 disabled:opacity-100 disabled:cursor-default {{ $state['isMine'] ? 'bg-[var(--md-sys-color-primary-container)]' : 'bg-[var(--md-sys-color-surface-container-highest)]' }} {{ auth()->check() ? 'cursor-pointer hover:brightness-95 active:scale-[0.99]' : '' }}"
                     >
-                        <span class="absolute inset-y-0 right-0 bg-[var(--md-sys-color-primary)]/15 transition-all duration-500" style="width: {{ $state['pct'] }}%"></span>
+                        @if($poll['showResults'])
+                            <span wire:key="poll-bar-{{ $feed->id }}-{{ $index }}" class="absolute inset-y-0 right-0 bg-[var(--md-sys-color-primary)]/15 transition-all duration-500" style="width: {{ $state['pct'] }}%"></span>
+                        @endif
                         <span class="relative flex items-center justify-between gap-2">
                             <span class="flex items-center gap-1.5 text-[13px] font-medium text-[var(--md-sys-color-on-surface)]">
                                 @if($state['isMine'])
@@ -54,25 +56,35 @@
                                 @endif
                                 {!! superClean($option) !!}
                             </span>
-                            <span class="shrink-0 text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)]">
-                                {{ convertToPersian($state['count']) }}@if($poll['total'] > 0)<span class="opacity-50 mx-0.5">·</span>%{{ convertToPersian($state['pct']) }}@endif
-                            </span>
+                            @if($poll['showResults'])
+                                <span wire:key="poll-count-{{ $feed->id }}-{{ $index }}" class="flex shrink-0 items-center gap-2">
+                                    <span class="text-[11px] font-medium text-[var(--md-sys-color-on-surface-variant)]">{{ convertToPersian($state['count']) }}</span>
+                                    @if($poll['total'] > 0)
+                                        <span class="w-px h-3 bg-[var(--md-sys-color-outline-variant)]/50"></span>
+                                        <span class="text-[13px] font-black text-[var(--md-sys-color-primary)]">%{{ convertToPersian($state['pct']) }}</span>
+                                    @endif
+                                </span>
+                            @endif
                         </span>
                     </button>
                 @endforeach
 
                 <div class="flex items-center justify-between px-1 pt-0.5">
                     <span class="flex items-center gap-1.5">
-                        <span class="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">{{ convertToPersian($poll['total']) }} رأی</span>
+                        @if($poll['showResults'])
+                            <span wire:key="poll-total-{{ $feed->id }}" class="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">{{ convertToPersian($poll['total']) }} رأی</span>
+                        @else
+                            <span wire:key="poll-hint-{{ $feed->id }}" class="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">{{ $poll['secret'] ? ($poll['secretUntil'] ? 'نتایج پس از مهلت تعیین‌شده نمایش داده می‌شود' : 'نتایج این نظرسنجی پنهان است') : 'برای دیدن نتایج، رأی خود را ثبت کنید' }}</span>
+                        @endif
                         @if($poll['isMultiple'])
                             <span class="text-[10px] font-medium rounded-lg px-2 py-0.5 bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">چندانتخابی</span>
                         @endif
                     </span>
                     @auth
                         @if(!empty($poll['userVotes']))
-                            <span class="flex items-center gap-1 text-[11px] font-medium text-[var(--md-sys-color-primary)]">
+                            <span class="flex items-center gap-1 text-[11px] font-medium text-[var(--md-sys-color-primary)] whitespace-nowrap">
                                 <span class="material-symbols-rounded !text-[13px]">how_to_vote</span>
-                                رأی شما ثبت شد
+                                ثبت شد
                             </span>
                         @endif
                     @endauth

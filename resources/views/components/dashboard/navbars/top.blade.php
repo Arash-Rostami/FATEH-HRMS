@@ -8,7 +8,7 @@
 @inject('shortcutPresenter', \App\Livewire\Dashboard\Tab\Presentation\TabPresenter::class)
 @inject('reservationRules', \App\Services\Reservation\ValidationService::class)
 
-<div x-data='menu({ canAdmin: @json(canAdmin()), disabledReservationTypes: @json(disabledReservationTypes()), reservationDefault: @json($reservationRules->defaultBookableType()), shortcutKeys: @json(array_column($shortcutPresenter->shortcuts(), 'key')), menuState: @json($menuState), menuRevs: @json($menuRevs), aiAssistant: @json(aiAssistantOn()), aiViews: @json($aiViews), agentModules: @json($agentModules)@if(config('app.off')), off: @json(tenantOffKeys())@endif })'
+<div x-data='menu({ canAdmin: @json(canAdmin()), disabledReservationTypes: @json(disabledReservationTypes()), reservationDefault: @json($reservationRules->defaultBookableType()), shortcutKeys: @json(array_column($shortcutPresenter->shortcuts(), 'key')), menuState: @json($menuState), menuRevs: @json($menuRevs), aiAssistant: @json(aiAssistantOn()), aiViews: @json($aiViews), agentModules: @json($agentModules)@if(config('app.off')), off: @json(tenantOffKeys())@endif @if(config('app.pilot')), pilot: @json(tenantPilotKeys())@endif })'
      id="navbar"
      @resize.window="updatePerPage"
      :class="isVisible ? 'translate-y-0' : '-translate-y-[60px] lg:-translate-y-[80px]'"

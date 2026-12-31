@@ -7,7 +7,6 @@ use App\Livewire\Dashboard\Ths\Forms\TicketForm;
 use App\Models\Department;
 use App\Models\Ticket;
 use App\Services\Ai\AiClient;
-use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -79,36 +78,13 @@ class SuggestTicketTextAction
             return $this->skeleton($form, $labels, $userId, 'unreachable', 'down');
         }
 
-        $day = now()->format('Y-m-d');
+        $run = $this->client->charge('ths', 'ticket', Ticket::class, $userId, fn () => $this->ask($form, $labels), (array) config('ai.ticket.no_refund'));
 
-        if (Ticket::consumeQuota($userId, $day) > Ticket::quotaCap()) {
-            Ticket::refundQuota($userId, $day);
-
-            return $this->skeleton($form, $labels, $userId, 'quota', 'quota');
+        if ($run['error'] !== null) {
+            return $this->skeleton($form, $labels, $userId, $run['error'], $run['status'] ? "http_{$run['status']}" : $run['error']);
         }
 
-        try {
-            $draft = $this->ask($form, $labels);
-        } catch (\DomainException | RequestException $e) {
-            $code = $e instanceof \DomainException ? $e->getMessage() : 'unreachable';
-
-            $outcome = $e instanceof RequestException ? 'http_' . $e->response->status() : $code;
-
-            if ($e instanceof RequestException ? ($e->response->status() >= 500 || $e->response->status() === 429) : $code === 'unreachable') {
-                Cache::put('ths:ai:down', 1, (int) AiClient::setting('ticket', 'down_for'));
-            }
-
-            if (!in_array($code, (array) config('ai.ticket.no_refund'), true)) {
-                Ticket::refundQuota($userId, $day);
-            }
-
-            return $this->skeleton($form, $labels, $userId, in_array($code, ['blocked', 'too_large', 'empty'], true) ? $code : 'unreachable', $outcome);
-        } catch (\Throwable $e) {
-            Ticket::refundQuota($userId, $day);
-
-            throw $e;
-        }
-
+        $draft = $run['value'];
         $blanks = $this->apply($form, $draft['subject'], $draft['description']);
         $question = $form->priority === 'high' && is_string($draft['question'] ?? null)
             ? (AiClient::cleanText($draft['question'], false, (int) config('ai.ticket.subject_max')) ?: null)
@@ -140,7 +116,13 @@ class SuggestTicketTextAction
             ['role' => 'user', 'content' => "FENCE: {$fence}\nDEPARTMENT: {$labels['department']}\nREQUEST TYPE: {$labels['type']}\nREQUEST AREA: {$labels['area']}\nPRIORITY: {$form->priority} ({$labels['priority']})\n<<<USER_TEXT:{$fence}>>>\nSUBJECT: {$cut($form->subject)}\nDESCRIPTION: {$cut($form->description)}\n<<<END:{$fence}>>>"],
         ];
 
+        $started = microtime(true);
+
         for ($attempt = 0; $attempt < 2; $attempt++) {
+            if ($attempt > 0 && microtime(true) - $started > (int) AiClient::setting('ticket', 'retry_within')) {
+                break;
+            }
+
             try {
                 $reply = $this->client->json($messages, self::SCHEMA, 'ticket');
             } finally {

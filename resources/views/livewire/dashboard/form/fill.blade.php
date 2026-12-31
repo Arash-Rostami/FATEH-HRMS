@@ -1,7 +1,9 @@
 <div dir="rtl"
-     x-data="{ uploading: 0 }"
-     x-on:attach-busy.window="uploading = Math.max(0, uploading + ($event.detail.busy ? 1 : -1))"
-     x-on:confirmation-confirmed.window="{{ confirmDialogListener(['discard' => false, 'removeFile' => true, 'removeRow' => 'spread']) }}">
+     x-data="form"
+     x-on:attach-busy.window="onBusy($event.detail.busy)"
+     x-on:confirmation-confirmed.window="{{ confirmDialogListener(['discard' => false, 'removeFile' => true, 'removeRow' => 'spread']) }}"
+     x-on:form-saved="saved()"
+     x-on:form-leave="{{ confirmDialog('formLeave', 'خروج بدون ذخیره', 'تغییرهای ذخیره‌نشده از بین می‌رود. خارج می‌شوید؟', null, 'dispatch', 'danger') }}">
     <x-ui.forms.card class="max-md:!p-4">
         @if($fields === null)
             <div wire:key="form-fill-closed" class="contents">
@@ -25,13 +27,26 @@
                     </div>
                 @endif
 
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                @if($steps)
+                    <x-ui.stepper wire:key="form-fill-stepper" :steps="$steps" class="mb-6"/>
+                @endif
+
+                <div wire:key="form-fill-page-{{ $page }}" class="grid grid-cols-1 lg:grid-cols-2 gap-4 motion-reduce:animate-none {{ match($back) { true => 'animate-[slideRightFade_0.8s_cubic-bezier(0.33,1,0.68,1)_backwards]', false => 'animate-[slideLeftFade_0.8s_cubic-bezier(0.33,1,0.68,1)_backwards]', default => '' } }}">
                     @foreach($fields as $field)
-                        @if(($visible[$field['key']] ?? false) && $field['type'] !== 'prefilled')
+                        @if(($visible[$field['key']] ?? false) && $pages[$field['key']] === $page && $field['type'] !== 'prefilled')
                             @include('livewire.dashboard.form.field', ['field' => $field, 'spot' => $field['key']])
                         @endif
                     @endforeach
                 </div>
+
+                @if($steps)
+                    <div wire:key="form-fill-steps" class="flex items-center justify-between gap-2 mt-6">
+                        <x-ui.buttons.form variant="tonal" icon="arrow_forward" loading="step" x-bind:disabled="uploading > 0 || $wire.step === 0"
+                                           x-on:click="$root.scrollIntoView({ behavior: 'smooth' }); $wire.$set('step', $wire.step - 1)">قبلی</x-ui.buttons.form>
+                        <x-ui.buttons.form variant="tonal" icon="arrow_back" loading="step" x-bind:disabled="uploading > 0 || $wire.step >= {{ count($steps) - 1 }}"
+                                           x-on:click="$root.scrollIntoView({ behavior: 'smooth' }); $wire.$set('step', $wire.step + 1)">بعدی</x-ui.buttons.form>
+                    </div>
+                @endif
 
                 @if($history)
                     <div wire:key="form-fill-history">
@@ -57,8 +72,10 @@
             @endif
             @if($fields !== null)
                 <div wire:key="form-fill-write" class="contents">
-                    <x-ui.buttons.form variant="tonal" icon="draft" wire:click="save" loading="save" x-bind:disabled="uploading > 0">{{ $returnedId ? 'ذخیرهٔ تغییرات' : 'ذخیرهٔ پیش‌نویس' }}</x-ui.buttons.form>
-                    <x-ui.buttons.form icon="task_alt" wire:click="submit" loading="submit" x-bind:disabled="uploading > 0">{{ $returnedId ? 'ثبت دوباره' : 'ثبت گزارش' }}</x-ui.buttons.form>
+                    <x-ui.buttons.form variant="tonal" icon="draft" x-on:click="mark()" wire:click="save" loading="save" x-bind:disabled="uploading > 0">{{ $returnedId ? 'ذخیرهٔ تغییرات' : 'ذخیرهٔ پیش‌نویس' }}</x-ui.buttons.form>
+                    @if(!$steps || $step === count($steps) - 1)
+                        <x-ui.buttons.form wire:key="form-fill-submit" icon="task_alt" x-on:click="mark()" wire:click="submit" loading="submit" x-bind:disabled="uploading > 0">{{ $returnedId ? 'ثبت دوباره' : 'ثبت گزارش' }}</x-ui.buttons.form>
+                    @endif
                 </div>
             @endif
         </div>

@@ -44,6 +44,7 @@ return [
     'ai_document_modules' => $tenant['ai']['document']['modules'] ?? [],
     'ai_document_ai' => env('AI_DOCUMENT_AI', $tenant['ai']['document']['ai'] ?? false),
     'ai_document_chat' => env('AI_DOCUMENT_CHAT', $tenant['ai']['document']['chat'] ?? false),
+    'pilot' => env('APP_OFF') === null ? array_filter($tenant['modules'] ?? [], 'is_array') : [],
     'off' => env('APP_OFF') === null ? array_keys(array_filter($tenant['modules'] ?? [], fn ($v) => !$v)) : array_values(array_filter(array_map('trim', explode(',', env('APP_OFF'))))),
     'favicon' => env('APP_FAVICON', $tenant['app']['favicon']),
     'background_image' => env('APP_BACKGROUND_IMAGE', $tenant['background']['user'] ),

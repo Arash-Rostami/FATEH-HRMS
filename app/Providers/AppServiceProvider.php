@@ -19,22 +19,7 @@ class AppServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(database_path('migrations/migrated'));
 
         Event::listen(Logout::class, fn(Logout $event) => $event->user?->markOffline());
-        Event::listen(RouteMatched::class, function (RouteMatched $event) {
-            if (!config('app.off')) return;
-
-            $name = (string)$event->route->getName();
-            $names = str_ends_with($name, 'livewire.update')
-                ? collect($event->request->input('components'))
-                    ->pluck('snapshot')
-                    ->filter(fn($s) => is_string($s))
-                    ->map(fn($s) => json_decode($s, true)['memo']['name'] ?? '')
-                    ->filter(fn($n) => is_string($n))->all()
-                : [$name];
-
-            foreach ($names as $n) {
-                abort_if(tenantOffName($n), 404);
-            }
-        });
+        Event::listen(RouteMatched::class, fn (RouteMatched $event) => $this->app->make(TenantService::class)->abortIfOff($event->request));
     }
 
     /**

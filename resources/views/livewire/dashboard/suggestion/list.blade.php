@@ -15,7 +15,7 @@
             <x-ui.buttons.toggle
                 wire:click="setAttentionOnly({{ $this->attentionOnly ? 'false' : 'true' }})"
                 :checked="$this->attentionOnly"
-                title="فقط نیازمند اقدام من"
+                title="در انتظار اقدام من"
                 name="suggestion-attention-only"
                 class="min-w-0 flex-1 justify-between h-10 md:order-2 md:w-full md:flex-none [&>span]:min-w-0 [&>span]:truncate"
             />
@@ -117,7 +117,7 @@
     <x-slot:footer>
     @if($this->suggestions->hasMorePages())
         @if($perPage < 100)
-            <x-ui.buttons.load-more page wire:key="suggestion-load-more" action="loadMore" />
+            <x-ui.buttons.load-more page wire:key="suggestion-load-more" action="loadMore" wrapper-class="!py-2"/>
         @else
             <p wire:key="suggestion-cap-hint" class="py-4 text-center text-xs text-[var(--md-sys-color-on-surface-variant)]">برای دیدن بقیهٔ پیشنهادها، جستجو را دقیق‌تر کنید</p>
         @endif

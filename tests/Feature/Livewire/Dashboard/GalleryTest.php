@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Livewire\Dashboard;
 
+use App\Jobs\ReconcileNudgeJob;
 use App\Livewire\Dashboard\Tab\Gallery;
 use App\Livewire\Dashboard\Tab\Presentation\GalleryPresenter;
 use App\Models\Department;
@@ -50,6 +51,25 @@ class GalleryTest extends TestCase
         config(['database.default' => 'mysql']);
     }
 
+    public function test_the_gallery_badge_lights_for_the_audience_and_clears_on_opening_for_that_person_only(): void
+    {
+        Department::firstOrCreate(['code' => 'IT'], ['name' => 'IT']);
+        [$viewer, $colleague] = User::factory()->count(2)->create(['status' => 'active', 'presence' => 'onsite'])->all();
+        foreach ([$viewer, $colleague] as $user) {
+            Profile::factory()->create(['user_id' => $user->id, 'department_id' => 'IT']);
+        }
+        $photo = Photo::factory()->create(['department_id' => 'IT', 'departments' => null, 'active' => true]);
+        dispatch_sync(new ReconcileNudgeJob(Photo::NUDGE_KEY, Photo::class, $photo->id));
+
+        $this->assertTrue(Photo::hasUnreadFor($viewer->id));
+        $this->assertTrue(Photo::hasUnreadFor($colleague->id));
+
+        Livewire::actingAs($viewer)->test(Gallery::class);
+
+        $this->assertFalse(Photo::hasUnreadFor($viewer->id));
+        $this->assertTrue(Photo::hasUnreadFor($colleague->id));
+    }
+
     public function test_query_budget_per_gallery_action_stays_at_the_recorded_ceiling(): void
     {
         Photo::query()->delete();
@@ -60,7 +80,7 @@ class GalleryTest extends TestCase
         $component = null;
 
         $this->assertQueryBudget(
-            ['mount' => 5, 'load_more' => 1, 'wall_view' => 0, 'open_record' => 1, 'clear_focus' => 1],
+            ['mount' => 6, 'load_more' => 1, 'wall_view' => 0, 'open_record' => 2, 'clear_focus' => 1],
             [
                 'mount' => function () use (&$component, $user) {
                     $component = Livewire::actingAs($user)->test(Gallery::class);

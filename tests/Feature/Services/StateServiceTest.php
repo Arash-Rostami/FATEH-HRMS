@@ -140,7 +140,7 @@ class StateServiceTest extends TestCase
             'LaunchpadTablePresenter', 'MarkImplementationCompleteAction', 'MarkMessagesAsReadAction',
             'SubmitDecisionAction', 'SubmitFeedbackAction', 'UpdateLaunchpadAction',
         ], $flushing, 'a new global flush needs a reason: name the people with refreshUsersOrFlush instead');
-        $this->assertSame(['Ad', 'Feed', 'Media', 'Post', 'Suggestion'], $global, 'a new HasMenuState model must define stateParticipants');
+        $this->assertSame(['Ad', 'Feed', 'Media', 'Photo', 'Post', 'Suggestion'], $global, 'a new HasMenuState model must define stateParticipants');
     }
 
     private function bumpsGlobalVersion(callable $write): bool

@@ -15,6 +15,7 @@ class ModuleChunkComposer
         'ai-report' => 'ai-report', 'ai-report.shared' => 'ai-report',
         'correspondence' => 'correspondence',
         'knowledge' => 'knowledge',
+        'forms' => 'form',
     ];
 
     public function compose(View $view): void

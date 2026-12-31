@@ -4,12 +4,11 @@
     <div class="max-w-[88rem] shell-wide mx-auto page-wrapper">
         @php($rows = match($tab) { 'mine' => $this->submissions, 'waiting' => $this->waiting, default => $this->forms })
         @php($count = $rows->count() > $perPage ? $perPage . '+' : $rows->count())
-        <x-ui.title icon="fact_check" :count="$count" :title="match($tab) { 'mine' => 'گزارش‌های من', 'waiting' => 'در انتظار من', default => 'فرم‌ساز' }">
+        <x-ui.title icon="fact_check" :count="$count" :title="match($tab) { 'mine' => 'گزارش‌های من', 'waiting' => 'در انتظار اقدام من', default => 'فرم‌ساز' }">
             <x-slot:actions>
                 <x-ui.buttons.module-links :active="$tab" :tabs="[
                     ['id' => 'forms', 'icon' => 'fact_check', 'label' => 'فرم‌ها', 'click' => '$wire.switchTab(\'forms\')'],
                     ['id' => 'mine', 'icon' => 'history', 'label' => 'گزارش‌های من', 'click' => '$wire.switchTab(\'mine\')'],
-                    ['id' => 'waiting', 'icon' => 'pending_actions', 'label' => 'در انتظار من', 'click' => '$wire.switchTab(\'waiting\')'],
                 ]"/>
                 <x-ui.buttons.title-more>
                     <x-slot:actions>
@@ -23,9 +22,6 @@
                             @endif
                             @if($tab !== 'mine')
                                 <x-ui.modals.menu-row wire:key="form-menu-mine" icon="history" label="گزارش‌های من" click="open = false; $wire.switchTab('mine')"/>
-                            @endif
-                            @if($tab !== 'waiting')
-                                <x-ui.modals.menu-row wire:key="form-menu-waiting" icon="pending_actions" label="در انتظار من" click="open = false; $wire.switchTab('waiting')"/>
                             @endif
                         </div>
                         <x-ui.modals.menu-row icon="notifications" label="راهنمای نشانگر اعلان" click="open = false; $dispatch('open-modal', { name: 'form-badge-legend' })"/>
@@ -44,7 +40,7 @@
             @include('livewire.dashboard.form.legend')
         </x-ui.modals.dialog>
 
-        @include('components.dashboard.header.focus-chip')
+        @include('components.dashboard.header.focus-chip', ['open' => $open ?? ($shared === $formId ? $shared : null), 'chipLabel' => !$open && $shared ? 'لینک فرم' : null])
 
         @php($shown = ($formId || $submissionId) && !$listing)
         <div class="flex flex-col md:flex-row gap-4" x-data="{ busy: 0 }" x-on:attach-busy.window="busy = Math.max(0, busy + ($event.detail.busy ? 1 : -1))">
@@ -54,10 +50,10 @@
 
             <main @class(['flex-1 min-w-0', 'max-md:hidden' => ($formId || $submissionId) && $listing])
                   wire:loading.class.remove="max-md:hidden" wire:target="openForm,openSubmission"
-                  x-layer.mobile="($wire.formId || $wire.submissionId) && !$wire.listing" x-layer-close="window.attachBusy || $wire.backToList()">
+                  x-layer.mobile="($wire.formId || $wire.submissionId) && !$wire.listing" x-layer-close="window.attachBusy || $refs.formBack.click()">
                 @if($formId || $submissionId)
                     <div wire:key="form-back" class="md:hidden mb-3" x-bind:inert="busy > 0">
-                        <x-ui.buttons.form variant="tonal" icon="arrow_forward" wire:click="backToList">بازگشت</x-ui.buttons.form>
+                        <x-ui.buttons.form variant="tonal" icon="arrow_forward" wire:click="backToList" x-ref="formBack" data-form-leave>بازگشت</x-ui.buttons.form>
                     </div>
                 @endif
 

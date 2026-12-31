@@ -470,13 +470,16 @@
                             <x-ui.card-bar />
 
                             <span
-                                class="flex items-center justify-center w-12 h-12 rounded-xl {{ match($item['group']) {
+                                class="relative flex items-center justify-center w-12 h-12 rounded-xl {{ match($item['group']) {
                                     'program' => 'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]',
                                     'sso' => 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]',
                                     default => 'bg-[var(--md-sys-color-surface-variant)]/70 text-[var(--md-sys-color-primary)] group-hover:bg-[var(--md-sys-color-primary-container)]',
                                 } }} group-hover:scale-110 transition-all shadow-xs">
                                 <span class="material-symbols-rounded text-2xl"
                                       aria-hidden="true">{{ $item['icon'] }}</span>
+                                @if($item['pilot'] ?? false)
+                                    <x-ui.pilot-mark/>
+                                @endif
                             </span>
                             <span data-t="{{ $item['title'] }}"
                                   class="text-[11px] font-bold text-[var(--md-sys-color-on-surface)] leading-tight">
@@ -571,7 +574,10 @@
                                        border border-[var(--md-sys-color-outline-variant)]/40
                                        hover:border-[var(--md-sys-color-primary)]/50 active:scale-95 transition-all duration-200
                                        focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-primary)]/40">
-                            <span class="material-symbols-rounded text-[15px] text-[var(--md-sys-color-primary)]" x-text="item.icon"></span>
+                            <span class="relative flex">
+                                <span class="material-symbols-rounded text-[15px] text-[var(--md-sys-color-primary)]" x-text="item.icon"></span>
+                                <template x-if="item.pilot"><x-ui.pilot-mark/></template>
+                            </span>
                             <span class="whitespace-nowrap" x-text="item.title"></span>
                         </button>
                     </template>
@@ -595,8 +601,9 @@
                                            focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-primary)]/40">
 
                                 <span
-                                    class="flex items-center justify-center w-7 h-7 rounded-lg bg-[var(--md-sys-color-primary-container)]/50 text-[var(--md-sys-color-primary)] group-hover/btn:bg-[var(--md-sys-color-primary-container)] group-hover/btn:scale-105 transition-all">
+                                    class="relative flex items-center justify-center w-7 h-7 rounded-lg bg-[var(--md-sys-color-primary-container)]/50 text-[var(--md-sys-color-primary)] group-hover/btn:bg-[var(--md-sys-color-primary-container)] group-hover/btn:scale-105 transition-all">
                                     <span class="material-symbols-rounded text-[18px]" x-text="item.icon"></span>
+                                    <template x-if="item.pilot"><x-ui.pilot-mark/></template>
                                 </span>
 
                             <span
@@ -646,8 +653,11 @@
                             <template x-for="(key, idx) in pinned" :key="key">
                                 <div
                                     class="inline-flex items-center gap-1.5 ps-3 pe-1 h-9 rounded-xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border border-[var(--md-sys-color-primary)]/20 shadow-xs">
-                                        <span class="material-symbols-rounded text-[17px]"
-                                              x-text="itemByKey(key)?.icon"></span>
+                                        <span class="relative flex">
+                                            <span class="material-symbols-rounded text-[17px]"
+                                                  x-text="itemByKey(key)?.icon"></span>
+                                            <template x-if="itemByKey(key)?.pilot"><x-ui.pilot-mark/></template>
+                                        </span>
                                     <span class="text-[12px] font-bold whitespace-nowrap"
                                           x-text="itemByKey(key)?.title"></span>
 
@@ -702,9 +712,11 @@
                                     :class="isPinned(item.key)
                                             ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
                                             : 'text-[var(--md-sys-color-on-surface)] bg-[var(--md-sys-color-surface-container-highest)]'">
-                                    <span
-                                        class="material-symbols-rounded text-[19px] text-[var(--md-sys-color-primary)] shrink-0"
-                                        x-text="item.icon"></span>
+                                    <span class="relative flex shrink-0">
+                                        <span class="material-symbols-rounded text-[19px] text-[var(--md-sys-color-primary)]"
+                                              x-text="item.icon"></span>
+                                        <template x-if="item.pilot"><x-ui.pilot-mark/></template>
+                                    </span>
                                 <span class="text-[11px] font-bold leading-tight flex-1 truncate"
                                       x-text="item.title"></span>
                                 <span class="material-symbols-rounded text-[17px] shrink-0"

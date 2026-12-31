@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AdaptLazyLoading;
+use App\Http\Middleware\ApplyPilotModules;
 use App\Http\Middleware\EnsureTenantModuleOn;
 use App\Http\Middleware\EnsureUserModulePermission;
 use App\Http\Middleware\MeasureRequest;
@@ -36,7 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'letter.link' => SecureLetterLink::class,
         ]);
         $middleware->prependToGroup('web', [MeasureRequest::class]);
-        $middleware->appendToGroup('web', [UpdateLastSeen::class, AdaptLazyLoading::class]);
+        $middleware->appendToGroup('web', [UpdateLastSeen::class, AdaptLazyLoading::class, ApplyPilotModules::class]);
         $middleware->encryptCookies(except: [AdaptLazyLoading::COOKIE]);
         $middleware->validateCsrfTokens(except: ['media/progress', 'media/notes']);
 
