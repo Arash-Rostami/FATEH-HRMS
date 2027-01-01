@@ -115,6 +115,7 @@ class Main extends Component
             ->waitingForPublishApproval(Auth::user())
             ->when($this->search !== '', fn(Builder $query) => $query->whereRaw('INSTR(title, ?) > 0', [$this->search]))
             ->orderBy('id')
+            ->limit($this->perPage + 1)
             ->get(['id', 'title', 'awaiting']);
     }
 
@@ -154,7 +155,8 @@ class Main extends Component
     {
         $this->review = null;
         $this->tab = 'waiting';
-        $row = $this->publishing->firstWhere('id', $id);
+        $row = $this->publishing->firstWhere('id', $id)
+            ?? Form::query()->waitingForPublishApproval(Auth::user())->find($id, ['id', 'awaiting']);
 
         if (!$row) return;
 
@@ -249,7 +251,21 @@ class Main extends Component
 
     public function render()
     {
-        return view('livewire.dashboard.form', ['workFlow' => FormPresenter::workflowSteps()])->extends('layouts.app')->section('content');
+        $rows = match ($this->tab) {
+            'mine' => $this->submissions,
+            'waiting' => $this->waiting,
+            default => $this->forms,
+        };
+        $publishing = $this->tab === 'waiting' ? $this->publishing : collect();
+        $hasMore = $rows->count() > $this->perPage || $publishing->count() > $this->perPage;
+
+        return view('livewire.dashboard.form', [
+            'workFlow' => FormPresenter::workflowSteps(),
+            'rows' => $rows,
+            'publishing' => $publishing->take($this->perPage),
+            'hasMore' => $hasMore,
+            'count' => min($rows->count(), $this->perPage) + min($publishing->count(), $this->perPage) . ($hasMore ? '+' : ''),
+        ])->extends('layouts.app')->section('content');
     }
 
     protected function recordFocusType(): string

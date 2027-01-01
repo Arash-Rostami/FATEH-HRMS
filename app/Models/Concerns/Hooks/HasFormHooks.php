@@ -17,6 +17,11 @@ trait HasFormHooks
         static::updated(self::refreshMenuOnUpdated(...));
     }
 
+    public function save(array $options = []): bool
+    {
+        return DB::transaction(fn() => parent::save($options));
+    }
+
     private static function refreshMenuOnUpdated(self $form): void
     {
         if (!$form->wasChanged('awaiting')) return;
@@ -33,7 +38,12 @@ trait HasFormHooks
 
     private static function rejectWaitingChangeOnUpdating(self $form): void
     {
-        if ($form->getRawOriginal('awaiting') !== null && $form->awaiting !== null && $form->isDirty(['title', 'definition', 'audience', 'settings'])) {
+        if (!$form->isDirty(['title', 'definition', 'audience', 'settings'])) return;
+
+        $token = self::query()->whereKey($form->getKey())->lockForUpdate()->value('awaiting')['token'] ?? null;
+        $closing = $form->isDirty('awaiting') && $form->awaiting === null && ($form->getOriginal('awaiting')['token'] ?? null) === $token;
+
+        if ($token !== null && !$closing) {
             throw ValidationException::withMessages(['form' => __('resources/form/strings.errors.waiting')]);
         }
     }

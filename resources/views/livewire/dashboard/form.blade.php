@@ -2,9 +2,6 @@
 
 <div dir="rtl" class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade-page">
     <div class="max-w-[88rem] shell-wide mx-auto page-wrapper">
-        @php($rows = match($tab) { 'mine' => $this->submissions, 'waiting' => $this->waiting, default => $this->forms })
-        @php($publishing = $tab === 'waiting' ? $this->publishing : collect())
-        @php($count = min($rows->count(), $perPage) + $publishing->count() . ($rows->count() > $perPage ? '+' : ''))
         <x-ui.title icon="fact_check" :count="$count" :title="match($tab) { 'mine' => 'گزارش‌های من', 'waiting' => 'در انتظار اقدام من', default => 'فرم‌ساز' }">
             <x-slot:actions>
                 <x-ui.buttons.module-links :active="$tab" :tabs="[

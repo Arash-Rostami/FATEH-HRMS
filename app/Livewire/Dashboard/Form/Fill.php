@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Services\Form\AnswerEngine;
 use App\Services\Form\FieldCatalog;
 use App\Services\Form\SeriesLookup;
+use App\Support\FormAccessPolicy;
 use App\Traits\Livewire\AnnouncesInvalidForm;
 use Closure;
 use Illuminate\Support\Arr;
@@ -76,7 +77,7 @@ class Fill extends Component
     public ?string $preview = null;
 
     #[Locked]
-    public bool $taken = false;
+    public ?int $taken = null;
 
     public string $reason = '';
 
@@ -111,9 +112,10 @@ class Fill extends Component
         if ($this->preview) {
             $root = Form::query()
                 ->waitingForPublishApproval(Auth::user())
-                ->find($this->formId, ['id', 'live_id', 'title', 'definition', 'settings', 'audience', 'opens_at', 'closes_at', 'awaiting']);
+                ->find($this->formId, ['id', 'root_id', 'live_id', 'title', 'definition', 'settings', 'audience', 'opens_at', 'closes_at', 'awaiting']);
+            $held = $root && $root->awaiting['token'] === $this->preview && FormAccessPolicy::canApprovePublish($root);
 
-            return ($root?->awaiting['token'] ?? null) === $this->preview ? $root->setRelation('live', $root) : null;
+            return $held ? $root->setRelation('live', $root) : null;
         }
 
         if ($this->returnedId && !$this->draft) return null;
@@ -178,19 +180,23 @@ class Fill extends Component
 
     public function adopt(): void
     {
+        if ($this->preview || $this->returnedId || $this->draftId || !$this->taken) return;
+
+        $offered = $this->taken;
         $this->resetValidation();
-        $this->taken = false;
+        $this->taken = null;
         unset($this->draft);
         $draft = $this->draft;
 
-        if (!$draft || !$this->root) return;
+        if ($draft?->id !== $offered || !$this->root) return;
 
         $this->draftId = $draft->id;
         $this->lockVersion = $draft->lock_version;
         $this->moved = (int) $draft->revision_id !== $this->revisionId;
-        $kept = $this->form->keep($this->fields(), $draft->answers ?? [], $this->carried);
-        $this->carried = array_values(array_diff($this->carried, $kept));
-        $this->edited = array_values(array_unique([...$this->edited, ...$kept]));
+        $taken = $this->form->keep($this->fields(), $draft->answers ?? [], $draft->carry_state['edited'] ?? [], $this->edited);
+        $suggested = array_intersect($taken, $draft->carry_state['carried'] ?? []);
+        $this->carried = array_values(array_unique([...array_diff($this->carried, $taken), ...$suggested]));
+        $this->edited = array_values(array_unique([...$this->edited, ...array_diff($taken, $suggested)]));
         $this->dispatch('forms-changed');
     }
 
@@ -316,7 +322,11 @@ class Fill extends Component
         $engine = app(AnswerEngine::class);
         $definition = $this->root->live->definition;
         $visible = $engine->visibility($definition, $engine->normalize($definition, $this->payload()));
-        $target = (int) array_search(min($wrong), $this->openPages($pages, $visible), true);
+        $open = $this->openPages($pages, $visible);
+
+        if (!$shown = array_intersect($wrong, $open)) return;
+
+        $target = array_search(min($shown), $open, true);
 
         if ($target === $this->step) return;
 
@@ -486,13 +496,17 @@ class Fill extends Component
     private function attempt(Closure $write): mixed
     {
         $this->resetValidation();
-        $this->taken = false;
+        $this->taken = null;
 
         try {
             return $write();
         } catch (ValidationException $e) {
             unset($this->root);
-            $this->taken = ($e->errors()['form'][0] ?? null) === __('resources/form/strings.errors.draft_exists');
+
+            if (($e->errors()['form'][0] ?? null) === __('resources/form/strings.errors.draft_exists')) {
+                unset($this->draft);
+                $this->taken = $this->draft?->id;
+            }
 
             $errors = collect($e->errors())
                 ->mapWithKeys(fn(array $messages, string $key) => [$key === 'form' || str_starts_with($key, 'form.') ? $key : "form.answers.{$key}" => $messages])

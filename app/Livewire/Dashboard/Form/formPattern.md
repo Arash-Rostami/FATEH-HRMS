@@ -5,12 +5,12 @@
 - Generic module: no industry, job or client concept in code. Anything specific is a per-form setting.
 - `forms` holds roots (`root_id` null, editable) and revisions (frozen). A published revision is never updated or deleted; publish again instead.
 - `PublishFormAction` is the only way a definition, audience or approver list goes live. It validates through `FieldCatalog` and normalises the audience.
-- Publish approvers (`settings.publish_approver_ids`, optional) make publish set `forms.awaiting` `{token, by, at, left}` on the root instead of a revision. All must approve; the requester cannot be one; the last approval publishes through `PublishFormAction::publish` without `canBuild`, in the requester's name, and records nothing if validation fails.
-- Approve and return lock the root and match the screen's `awaiting.token` (never `lock_version`, which moves on request, return, withdraw and publish only). Return needs a reason of at most 500 characters; any builder with edit access may withdraw.
-- While `awaiting` is set, edit, publish and delete are blocked in the UI and under the lock (`HasFormHooks` refuses a delete or a title, definition, audience or settings change); close, open, late date, copy and template stay allowed. Do not block through `canEdit`: withdraw would disappear.
+- Publish approvers (`settings.publish_approver_ids`, optional) make publish set `forms.awaiting` `{token, by, at, left}` on the root instead of a revision. All must approve; the requester cannot be one; the last approval publishes through `PublishFormAction::finalize` (locks, checks the token and that the actor holds the only seat left; the revision writer is private), in the requester's name, and records nothing if validation fails.
+- Approve and return lock the root and match the screen's `awaiting.token` (never `lock_version`, which moves on request, return, withdraw and publish only). Return needs a reason of at most 500 characters; publish and withdraw need `canEditForm`, never the wider `canBuild`.
+- While `awaiting` is set, edit, publish and delete are blocked in the UI and under the lock (`HasFormHooks` saves in a transaction and refuses a delete, or a title, definition, audience or settings change, against the locked row, so a stale model is refused too); close, open, late date, copy and template stay allowed. Do not block through `canEdit`: withdraw would disappear.
 - The publish preview is the one staff screen that reads the editable root: `Fill` with a locked `preview` token, loaded only while the viewer is in `left` and the token matches, set as its own `live`. It has no draft, no series lookup and no file inputs, and `persist` refuses.
 - `HasFormHooks` refreshes the menu of old and new publish participants whenever `awaiting` changes; `FormPublishNudge` tells pending approvers, then the requester.
-- A second tab's `draft_exists` keeps the typed answers; `Fill::adopt` moves them onto the existing draft, taking its values only where this screen is empty or suggested.
+- A second tab's `draft_exists` keeps the typed answers; `Fill::adopt` works only for the draft offered there (`taken`) and takes its values, clears and carried marks for every field this screen has not edited.
 - Copy and template clear the audience, both approver lists and `awaiting`.
 - Fill and publish approvers must be active and inside the module pilot (developers excepted), checked in `FieldCatalog`.
 - The form's reports relation manager lists through `FormSubmissionResource::listable`, so its badge counts what it lists.
@@ -19,7 +19,7 @@
 - A field key keeps its type for the life of the form, also after removal (`retired`, taken only from the previous revision).
 - The builder saves real types: `v` integer 1, ids and `late_days` integers, `required` a bool, `calc.args` and `fields` lists.
 - Each tenant file states `forms` itself (a pilot for `persol`: PBS, PS, BS; off for `fateh` and `demo`); a tenant that omits it gets it on. `APP_OFF` replaces the tenant map, so it must list `forms` too.
-- A confirm dialog on a report passes the report id and its listener checks it: the dialog outlives the component that opened it, and the next report may already be open.
+- A confirm dialog on a report passes the report id and its listener checks it: the dialog outlives the component that opened it, and the next report may already be open. The publish preview passes `['publish', formId, token]`.
 - A field code is unique across the whole form, table columns included (`FieldPickers::uses`); `distinct()` only sees one repeater.
 - Admin screens refuse anyone who fails `FormAccessPolicy::isEligible`, whatever their grants.
 - Pages come only from `FieldCatalog::pages` (`settings.per_page`, default 10; a heading with `new_page` also starts one). A field on another page is not rendered but stays in `form.answers`; a save error moves `Fill::$step` to its page.

@@ -17,7 +17,7 @@ trait HasFormPublishing
             return;
         }
 
-        $query->whereNull('root_id')->whereJsonContains('awaiting->left', $user->id);
+        $query->whereNull('root_id')->whereJsonContains('awaiting->left', $user->id)->where('awaiting->by', '!=', $user->id);
     }
 
     public function hasUnpublishedChanges(): bool

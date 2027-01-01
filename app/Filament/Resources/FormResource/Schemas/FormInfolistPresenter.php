@@ -5,8 +5,9 @@ namespace App\Filament\Resources\FormResource\Schemas;
 use App\Enums\FormStatus;
 use App\Enums\FormSubmissionStatus;
 use App\Filament\Resources\FormResource\Schemas\Helper\FormOutline;
+use App\Filament\Resources\FormSubmissionResource;
+use App\Filament\Resources\FormSubmissionResource\Schemas\FormSubmissionTablePresenter;
 use App\Livewire\Dashboard\Form\Presentation\FormPresenter;
-use App\Models\Department;
 use App\Models\Form;
 use App\Models\User;
 use App\Services\Form\FieldCatalog;
@@ -71,7 +72,7 @@ class FormInfolistPresenter
         return TextEntry::make('blockers')
             ->label(__('resources/form/strings.fields.blockers'))
             ->icon('heroicon-o-exclamation-triangle')
-            ->state(fn(Form $record): array => once(fn() => app(FieldCatalog::class)->errors($record->definition, $record->settings ?? [], $record->live?->definition, empty($record->settings['approver_ids']) && empty($record->settings['publish_approver_ids']) ? null : User::getCachedActiveOptions()->keys()->all())))
+            ->state(fn(Form $record): array => app(FieldCatalog::class)->errors($record->definition, $record->settings ?? [], $record->live?->definition, empty($record->settings['approver_ids']) && empty($record->settings['publish_approver_ids']) ? null : User::getCachedActiveOptions()->keys()->all()))
             ->placeholder(__('resources/form/strings.no_blockers'))
             ->listWithLineBreaks()
             ->bulleted()
@@ -106,17 +107,7 @@ class FormInfolistPresenter
         return TextEntry::make('audience_list')
             ->label(__('resources/form/strings.fields.audience'))
             ->icon('heroicon-o-user-group')
-            ->state(function (Form $record): array {
-                if (!empty($record->audience['all'])) return [__('resources/form/strings.everyone')];
-
-                $departments = $record->audience['departments'] ?? [];
-                $users = $record->audience['users'] ?? [];
-
-                return [
-                    ...($departments ? Department::getCachedOptions()->only($departments)->values()->all() : []),
-                    ...($users ? User::getCachedAllOptions()->only($users)->values()->all() : []),
-                ];
-            })
+            ->state(fn(Form $record): array => FormPresenter::audience((array) $record->audience))
             ->placeholder(__('resources/form/strings.nobody'))
             ->badge()
             ->columnSpanFull();
@@ -127,7 +118,7 @@ class FormInfolistPresenter
         return TextEntry::make('approvers')
             ->label(__('resources/form/strings.fields.approvers'))
             ->icon('heroicon-o-check-badge')
-            ->state(fn(Form $record): array => ($ids = $record->settings['approver_ids'] ?? []) ? User::getCachedAllOptions()->only($ids)->values()->all() : [])
+            ->state(fn(Form $record): array => FormSubmissionTablePresenter::names($record->settings['approver_ids'] ?? []))
             ->placeholder('-')
             ->badge()
             ->columnSpanFull();
@@ -138,7 +129,7 @@ class FormInfolistPresenter
         return TextEntry::make('publish_approvers')
             ->label(__('resources/form/strings.fields.publish_approvers'))
             ->icon('heroicon-o-shield-check')
-            ->state(fn(Form $record): array => ($ids = $record->settings['publish_approver_ids'] ?? []) ? User::getCachedAllOptions()->only($ids)->values()->all() : [])
+            ->state(fn(Form $record): array => FormSubmissionTablePresenter::names($record->settings['publish_approver_ids'] ?? []))
             ->placeholder('-')
             ->badge()
             ->columnSpanFull();
@@ -149,7 +140,7 @@ class FormInfolistPresenter
         return TextEntry::make('publish_pending')
             ->label(__('resources/form/strings.fields.publish_pending'))
             ->icon('heroicon-o-clock')
-            ->state(fn(Form $record): array => User::getCachedAllOptions()->only($record->awaiting['left'] ?? [])->values()->all())
+            ->state(fn(Form $record): array => FormSubmissionTablePresenter::names($record->awaiting['left'] ?? []))
             ->badge()
             ->color('warning')
             ->visible(fn(Form $record): bool => (bool) $record->awaiting)
@@ -184,7 +175,7 @@ class FormInfolistPresenter
             ->label(__('resources/form/strings.fields.status_totals'))
             ->icon('heroicon-o-chart-bar')
             ->state(function (Form $record): array {
-                $totals = $record->submittedTotals();
+                $totals = FormSubmissionResource::statusTotals($record)->where('unsent', 0)->pluck('total', 'status');
 
                 return collect(FormSubmissionStatus::cases())
                     ->reject(fn(FormSubmissionStatus $status) => $status === FormSubmissionStatus::Draft)

@@ -121,7 +121,7 @@ class FormSubmissionTablePresenter
     {
         return Group::make('form_id')
             ->label(__('resources/form_submission/strings.fields.form'))
-            ->getTitleFromRecordUsing(fn(FormSubmission $record): string => $record->revision->title)
+            ->getTitleFromRecordUsing(fn(FormSubmission $record): string => self::forms()[$record->form_id] ?? $record->revision->title)
             ->orderQueryUsing(fn(Builder $query) => $query->orderByDesc('form_id'))
             ->collapsible();
     }
@@ -253,7 +253,7 @@ class FormSubmissionTablePresenter
             });
     }
 
-    public static function exportAction(): Action
+    public static function exportAction(?Form $owner = null): Action
     {
         return self::dataAction('exportReports')
             ->icon('heroicon-o-arrow-down-tray')
@@ -264,8 +264,9 @@ class FormSubmissionTablePresenter
                 Select::make('table')
                     ->label(__('resources/form_submission/strings.fields.table'))
                     ->placeholder(__('resources/form_submission/strings.fields.main_table'))
-                    ->options(function (Get $get): array {
-                        $root = app(SubmissionProjection::class)->root((int) $get('form_id'));
+                    ->options(function (Get $get) use ($owner): array {
+                        $formId = (int) $get('form_id');
+                        $root = $owner?->getKey() === $formId ? $owner : app(SubmissionProjection::class)->root($formId);
 
                         return $root ? app(SubmissionProjection::class)->tables($root) : [];
                     }),

@@ -301,16 +301,34 @@ class FieldCatalog
             $this->fail('date_field_required');
         }
 
+        $this->checkApprovers($settings);
+    }
+
+    private function checkApprovers(array $settings): void
+    {
+        $lists = [];
+
         foreach (['approver_ids' => 'approvers', 'publish_approver_ids' => 'publish_approvers'] as $setting => $error) {
             $approvers = $settings[$setting] ?? [];
             $ids = array_filter((array) $approvers, 'is_int');
 
-            if (!is_array($approvers) || count(array_unique($ids)) !== count($approvers)
-                || ($ids && ($this->activeIds === null
-                    ? User::visibleOnBoard()->whereKey($ids)->count() !== count($ids)
-                    : array_diff($ids, $this->activeIds) !== []))) {
+            if (!is_array($approvers) || count(array_unique($ids)) !== count($approvers)) {
                 $this->fail($error);
-            } elseif ($ids && app(TenantService::class)->outsidePilot('forms', $ids)) {
+            } elseif ($ids) {
+                $lists[$error] = $ids;
+            }
+        }
+
+        if (!$lists) return;
+
+        $all = array_values(array_unique(array_merge(...array_values($lists))));
+        $active = $this->activeIds ?? User::visibleOnBoard()->whereKey($all)->pluck('id')->all();
+        $outside = app(TenantService::class)->outsidePilot('forms', $all);
+
+        foreach ($lists as $error => $ids) {
+            if (array_diff($ids, $active)) {
+                $this->fail($error);
+            } elseif (array_intersect($ids, $outside)) {
                 $this->fail("{$error}_pilot");
             }
         }

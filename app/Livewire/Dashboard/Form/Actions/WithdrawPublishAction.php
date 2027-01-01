@@ -15,7 +15,7 @@ class WithdrawPublishAction
         return DB::transaction(function () use ($root, $actor, $expectedLockVersion) {
             $fresh = Form::query()->whereKey($root->id)->lockForUpdate()->first();
 
-            if (!$fresh || !FormAccessPolicy::canBuild($actor) || $fresh->root_id !== null) {
+            if (!$fresh || !FormAccessPolicy::canEditForm($actor) || $fresh->root_id !== null) {
                 throw new RuntimeException(__('resources/form/strings.errors.not_allowed'));
             }
 

@@ -73,21 +73,29 @@ class FormPresenter
         ];
     }
 
+    public static function audience(array $audience): array
+    {
+        if (!empty($audience['all'])) return [__('resources/form/strings.everyone')];
+
+        $departments = $audience['departments'] ?? [];
+        $users = $audience['users'] ?? [];
+
+        return [
+            ...($departments ? Department::getCachedOptions()->only($departments)->values()->all() : []),
+            ...($users ? User::getCachedAllOptions()->only($users)->values()->all() : []),
+        ];
+    }
+
     public static function review(Form $root): array
     {
-        $audience = (array) $root->audience;
         $approvers = $root->settings['approver_ids'] ?? [];
-        $names = User::getCachedAllOptions();
+        $names = $approvers ? User::getCachedAllOptions() : [];
         $date = fn($value) => $value ? toJalali($value, 'j F Y، H:i') : 'بدون محدودیت';
-        $people = [
-            ...empty($audience['departments']) ? [] : Department::getCachedOptions()->only($audience['departments'])->values()->all(),
-            ...$names->only($audience['users'] ?? [])->values()->all(),
-        ];
 
         return [
             'facts' => [
-                'مخاطبان' => !empty($audience['all']) ? __('resources/form/strings.everyone') : (implode('، ', $people) ?: __('resources/form/strings.nobody')),
-                'تأییدکنندگان گزارش' => $approvers ? $names->only($approvers)->implode('، ') : 'بدون نیاز به تأیید',
+                'مخاطبان' => implode('، ', self::audience((array) $root->audience)) ?: __('resources/form/strings.nobody'),
+                'تأییدکنندگان گزارش' => $approvers ? implode('، ', array_map(fn(int $id) => $names[$id] ?? self::DEPARTED, $approvers)) : 'بدون نیاز به تأیید',
                 'شروع ثبت' => $date($root->opens_at),
                 'مهلت ثبت' => $date($root->closes_at),
             ],

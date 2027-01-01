@@ -4,7 +4,6 @@ namespace App\Models\Concerns;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
 
 trait HasFormIntake
 {
@@ -52,12 +51,6 @@ trait HasFormIntake
                 ->where('audience->all', true)
                 ->orWhereJsonContains('audience->users', $user->id)
                 ->when($department, fn(Builder $q) => $q->orWhereJsonContains('audience->departments', $department))));
-    }
-
-    public function submittedTotals(): Collection
-    {
-        return $this->submissions()->whereNotNull('submitted_at')->toBase()
-            ->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
     }
 
     public function allowsLateDate(int $userId, string $date): bool

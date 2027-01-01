@@ -34,7 +34,7 @@ class SubmissionsRelationManager extends RelationManager
 
     public static function getBadge(Model $ownerRecord, string $pageClass): ?string
     {
-        $count = FormSubmissionResource::listable($ownerRecord->submissions()->getQuery())->count();
+        $count = (int) FormSubmissionResource::statusTotals($ownerRecord)->sum('total');
 
         return $count ? convertToPersian($count) : null;
     }
@@ -61,7 +61,7 @@ class SubmissionsRelationManager extends RelationManager
                 FormSubmissionTablePresenter::reportDateFilter(),
             ])
             ->headerActions([
-                FormSubmissionTablePresenter::exportAction()
+                FormSubmissionTablePresenter::exportAction($this->getOwnerRecord())
                     ->fillForm(['form_id' => $this->getOwnerRecord()->getKey()])
                     ->hidden(!$this->getOwnerRecord()->live_id),
             ])

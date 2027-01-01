@@ -6,6 +6,7 @@ use App\Filament\Resources\FormResource;
 use App\Models\Form;
 use App\Models\User;
 use App\Services\Menu\Contracts\MenuNudge;
+use App\Support\FormAccessPolicy;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
@@ -13,7 +14,7 @@ class FormPublishNudge implements MenuNudge
 {
     public function body($subject, User $user): string
     {
-        $form = e($subject->title);
+        $form = e($this->name($subject));
 
         return match (true) {
             (bool) $subject->awaiting => "فرم «{$form}» منتظر تأیید انتشار شماست.",
@@ -81,9 +82,22 @@ class FormPublishNudge implements MenuNudge
 
     public function url($subject): ?string
     {
-        return $subject->awaiting
-            ? route('forms', ['review' => $subject->getKey()])
-            : FormResource::getUrl('view', ['record' => $subject->getKey()], panel: 'admin');
+        if ($subject->awaiting) return route('forms', ['review' => $subject->getKey()]);
+
+        $requester = User::find($this->requester($subject)[0] ?? null);
+
+        return $requester && FormAccessPolicy::canViewForm($requester)
+            ? FormResource::getUrl('view', ['record' => $subject->getKey()], panel: 'admin')
+            : null;
+    }
+
+    private function name(Form $form): string
+    {
+        return match (true) {
+            (bool) $form->awaiting => $form->title,
+            $this->outcome($form) === 'publish_returned' => $this->request($form)['title'] ?? '',
+            default => $form->live?->title ?? '',
+        };
     }
 
     private function outcome(Form $form): ?string
@@ -98,8 +112,13 @@ class FormPublishNudge implements MenuNudge
 
         if ($last !== 'publish_returned' && ($last !== 'publish' || end($steps) !== 'publish_approved')) return [];
 
-        $request = Arr::last($form->history, fn(array $entry) => $entry['action'] === 'publish_requested');
+        $request = $this->request($form);
 
         return $request ? [$request['by']] : [];
+    }
+
+    private function request(Form $form): ?array
+    {
+        return Arr::last($form->history ?? [], fn(array $entry) => $entry['action'] === 'publish_requested');
     }
 }

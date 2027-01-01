@@ -26,7 +26,7 @@ class PublishFormAction
         return DB::transaction(function () use ($root, $actor, $expectedLockVersion) {
             $fresh = Form::query()->whereKey($root->id)->lockForUpdate()->first();
 
-            if (!$fresh || !FormAccessPolicy::canBuild($actor) || $fresh->root_id !== null || $fresh->is_template) {
+            if (!$fresh || !FormAccessPolicy::canEditForm($actor) || $fresh->root_id !== null || $fresh->is_template) {
                 throw new RuntimeException(__('resources/form/strings.errors.not_allowed'));
             }
 
@@ -59,7 +59,20 @@ class PublishFormAction
         }, 3);
     }
 
-    public function publish(Form $fresh, int $userId, array $history = []): Form
+    public function finalize(int $formId, string $token, User $actor): Form
+    {
+        return DB::transaction(function () use ($formId, $token, $actor) {
+            $root = FillRules::lockPublishRequest($formId, $token, $actor);
+
+            if (array_diff($root->awaiting['left'], [$actor->id])) throw FillRules::fail('not_allowed');
+
+            $this->publish($root, $root->awaiting['by'], [['at' => now()->toIso8601String(), 'by' => $actor->id, 'action' => 'publish_approved']]);
+
+            return $root;
+        }, 3);
+    }
+
+    private function publish(Form $fresh, int $userId, array $history = []): Form
     {
         $this->validate($fresh);
 
@@ -102,7 +115,7 @@ class PublishFormAction
 
         $fresh->update([
             'awaiting' => ['token' => Str::random(20), 'by' => $actor->id, 'at' => $at, 'left' => array_values($approvers)],
-            'history' => [...($fresh->history ?? []), ['at' => $at, 'by' => $actor->id, 'action' => 'publish_requested']],
+            'history' => [...($fresh->history ?? []), ['at' => $at, 'by' => $actor->id, 'action' => 'publish_requested', 'title' => $fresh->title]],
             'lock_version' => $fresh->lock_version + 1,
         ]);
     }

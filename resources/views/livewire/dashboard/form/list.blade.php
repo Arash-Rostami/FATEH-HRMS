@@ -115,7 +115,7 @@
     </div>
 
     <x-slot:footer>
-        @if($rows->count() > $perPage)
+        @if($hasMore)
             <div wire:key="form-more" class="contents">
                 @if($perPage < 100 || $tab === 'waiting')
                     <x-ui.buttons.load-more page wire:key="form-load-more" action="loadMore" wrapper-class="!py-2"/>

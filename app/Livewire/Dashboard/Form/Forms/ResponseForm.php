@@ -23,29 +23,31 @@ class ResponseForm extends Form
         $this->answers = $this->state($fields, $values);
     }
 
-    public function keep(array $fields, array $stored, array $carried): array
+    public function keep(array $fields, array $stored, array $cleared, array $edited): array
     {
         $saved = $this->state($fields, $stored);
         $empty = $this->state($fields, []);
-        $kept = [];
+        $taken = [];
 
         foreach ($fields as $field) {
             $key = $field['key'];
-            if (!isset($saved[$key]) || $saved[$key] == $empty[$key]) continue;
+            if (!isset($saved[$key])) continue;
+
+            $blank = $saved[$key] == $empty[$key];
 
             if ($field['type'] === 'rows') {
-                $this->answers[$key] = $saved[$key] + $this->rows($key);
+                if (!$blank) $this->answers[$key] = $saved[$key] + $this->rows($key);
 
                 continue;
             }
 
-            if (!in_array($key, $carried, true) && ($this->answers[$key] ?? $empty[$key]) != $empty[$key]) continue;
+            if (in_array($key, $edited, true) || ($blank && !in_array($key, $cleared, true))) continue;
 
             $this->answers[$key] = $saved[$key];
-            $kept[] = $key;
+            $taken[] = $key;
         }
 
-        return $kept;
+        return $taken;
     }
 
     public function carry(array $fields, array $values, array $carried, array $edited): array

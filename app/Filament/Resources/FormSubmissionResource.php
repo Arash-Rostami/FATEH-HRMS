@@ -21,6 +21,7 @@ use Filament\Tables\Enums\RecordActionsPosition;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
 class FormSubmissionResource extends Resource
@@ -61,6 +62,20 @@ class FormSubmissionResource extends Resource
             ->when(!FormAccessPolicy::canManageResponses(), fn(Builder $query) => $query->where(fn(Builder $query) => $query
                 ->where('status', '!=', FormSubmissionStatus::Cancelled)
                 ->orWhere('user_id', Auth::id()))));
+    }
+
+    public static function statusTotals(Model $form): Collection
+    {
+        $formId = $form->getKey();
+        $viewer = Auth::id();
+
+        return once(function () use ($formId, $viewer): Collection {
+            return self::listable(FormSubmission::query()->where('form_id', $formId))
+                ->toBase()
+                ->selectRaw('status, submitted_at is null as unsent, count(*) as total')
+                ->groupBy('status', 'unsent')
+                ->get();
+        });
     }
 
     public static function getRecordTitle(?Model $record): ?string
@@ -120,6 +135,7 @@ class FormSubmissionResource extends Resource
             ->filtersFormColumns(2)
             ->groups([FormSubmissionTablePresenter::formGroup()])
             ->defaultGroup(FormSubmissionTablePresenter::formGroup())
+            ->groupingDirectionSettingHidden()
             ->recordActions([
                 self::viewAction(),
             ], RecordActionsPosition::AfterCells)

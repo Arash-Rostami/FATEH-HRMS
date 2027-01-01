@@ -18,24 +18,21 @@ class ApprovePublishAction
         return DB::transaction(function () use ($formId, $token, $actor) {
             $root = FillRules::lockPublishRequest($formId, $token, $actor);
             $left = array_values(array_diff($root->awaiting['left'], [$actor->id]));
-            $entry = ['at' => now()->toIso8601String(), 'by' => $actor->id, 'action' => 'publish_approved'];
 
             if ($left) {
                 $root->update([
                     'awaiting' => [...$root->awaiting, 'left' => $left],
-                    'history' => [...($root->history ?? []), $entry],
+                    'history' => [...($root->history ?? []), ['at' => now()->toIso8601String(), 'by' => $actor->id, 'action' => 'publish_approved']],
                 ]);
 
                 return $root;
             }
 
             try {
-                $this->publisher->publish($root, $root->awaiting['by'], [$entry]);
+                return $this->publisher->finalize($formId, $token, $actor);
             } catch (ValidationException) {
                 throw FillRules::fail('publish_invalid');
             }
-
-            return $root;
         }, 3);
     }
 }

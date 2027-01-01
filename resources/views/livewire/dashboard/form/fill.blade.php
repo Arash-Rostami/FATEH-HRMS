@@ -87,13 +87,13 @@
 
         @if($preview && $fields !== null)
             <div wire:key="form-fill-review" class="mt-6"
-                 x-on:confirmation-confirmed.window="if ($event.detail.params === {{ $formId }}) { {{ confirmDialogListener(['approve' => false, 'sendBack' => false]) }} }">
+                 x-on:confirmation-confirmed.window="if (String($event.detail.params) === 'publish,{{ $formId }},{{ $preview }}') { {{ confirmDialogListener(['approve' => false, 'sendBack' => false]) }} }">
                 <x-ui.forms.textarea name="reason" label="دلیل (برای برگشت)" wire:model="reason" :maxlength="ReturnPublishAction::REASON_LIMIT" mark/>
                 <div class="flex flex-wrap items-center justify-end gap-2 mt-6">
                     <x-ui.buttons.form variant="tonal" icon="undo" loading="sendBack"
-                                       x-on:click="{{ confirmDialog('sendBack', 'برگشت برای اصلاح', 'فرم برای اصلاح به سازنده برمی‌گردد. مطمئن هستید؟', $formId, 'dispatch', 'danger') }}">برگشت برای اصلاح</x-ui.buttons.form>
+                                       x-on:click="{{ confirmDialog('sendBack', 'برگشت برای اصلاح', 'فرم برای اصلاح به سازنده برمی‌گردد. مطمئن هستید؟', ['publish', $formId, $preview], 'dispatch', 'danger') }}">برگشت برای اصلاح</x-ui.buttons.form>
                     <x-ui.buttons.form icon="task_alt" loading="approve"
-                                       x-on:click="{{ confirmDialog('approve', 'تأیید انتشار', 'انتشار این فرم را تأیید می‌کنید؟', $formId) }}">تأیید</x-ui.buttons.form>
+                                       x-on:click="{{ confirmDialog('approve', 'تأیید انتشار', 'انتشار این فرم را تأیید می‌کنید؟', ['publish', $formId, $preview]) }}">تأیید</x-ui.buttons.form>
                 </div>
             </div>
         @endif

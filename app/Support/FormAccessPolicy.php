@@ -35,6 +35,20 @@ final class FormAccessPolicy
         return $user && ($user->permits('form', 'create') || $user->permits('form', 'update'));
     }
 
+    public static function canViewForm(User $user): bool
+    {
+        $user = self::actor($user);
+
+        return $user && $user->permits('form', 'view');
+    }
+
+    public static function canEditForm(User $user): bool
+    {
+        $user = self::actor($user);
+
+        return $user && $user->permits('form', 'update');
+    }
+
     public static function canApprovePublish(Form $root, ?User $user = null): bool
     {
         $user = self::actor($user);

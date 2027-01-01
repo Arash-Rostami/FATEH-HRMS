@@ -71,18 +71,10 @@ return new class extends Migration {
                 $table->index(['form_id', 'series_key', 'report_date']);
                 $table->index(['form_id', 'user_id', 'status', 'submitted_at']);
             });
-        } else {
-            if (!Schema::hasColumn('form_submissions', 'carry_state')) {
-                Schema::table('form_submissions', function (Blueprint $table) {
-                    $table->json('carry_state')->nullable()->after('answers');
-                });
-            }
-
-            if (!Schema::hasIndex('form_submissions', ['form_id', 'user_id', 'status', 'submitted_at'])) {
-                Schema::table('form_submissions', function (Blueprint $table) {
-                    $table->index(['form_id', 'user_id', 'status', 'submitted_at']);
-                });
-            }
+        } elseif (!Schema::hasColumn('form_submissions', 'carry_state')) {
+            Schema::table('form_submissions', function (Blueprint $table) {
+                $table->json('carry_state')->nullable()->after('answers');
+            });
         }
     }
 
