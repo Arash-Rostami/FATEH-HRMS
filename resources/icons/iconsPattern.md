@@ -7,6 +7,7 @@
 - The font file is the judge of a name, not `index.d.ts`. A name that exists only in the database goes in `safelist.json`.
 - Do not hand-copy font files or add `?v=`. Vite hashes them.
 - Open the heading below only for the build, the guard, or the tenant icons.
+- Never edit, commit or upload `resources/icons/generated/`; the build rewrites it.
 
 ## Story
 

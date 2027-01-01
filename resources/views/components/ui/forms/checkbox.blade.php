@@ -1,6 +1,6 @@
-@props(['name' => null, 'value' => null, 'live' => false, 'disabled' => false])
+@props(['name' => null, 'value' => null, 'live' => false, 'disabled' => false, 'halo' => true])
 
-<div class="relative isolate inline-flex items-center justify-center w-5 h-5 shrink-0 group-hover/cb:scale-105 transition-transform duration-300 ease-out">
+<div class="relative isolate inline-flex items-center justify-center w-5 h-5 shrink-0 {{ $halo ? 'group-hover/cb:scale-105' : '' }} transition-transform duration-300 ease-out">
     <input type="checkbox"
            @if($live)
                wire:model.live="{{ $name }}"
@@ -13,5 +13,7 @@
 
     <span class="material-symbols-rounded absolute text-[var(--md-sys-color-on-primary)] text-[15px] font-black scale-0 opacity-0 peer-checked:scale-100 peer-checked:opacity-100 pointer-events-none transition-all duration-300 ease-out">check</span>
 
-    <span class="absolute -inset-2.5 -z-10 rounded-xl pointer-events-none transition-colors duration-200 group-hover/cb:bg-[var(--md-sys-color-primary-container)] peer-hover:bg-[var(--md-sys-color-primary-container)] peer-disabled:hidden"></span>
+    @if($halo)
+        <span class="absolute -inset-2.5 -z-10 rounded-xl pointer-events-none transition-colors duration-200 group-hover/cb:bg-[var(--md-sys-color-primary-container)] peer-hover:bg-[var(--md-sys-color-primary-container)] peer-disabled:hidden"></span>
+    @endif
 </div>

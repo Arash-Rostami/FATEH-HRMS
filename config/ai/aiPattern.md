@@ -6,13 +6,24 @@
 - An AI control is `x-ui.buttons.form variant="ai"` or `x-ui.buttons.ai-corner`. No bare star. Never the word «AI».
 - Menu tiles and rail tabs get the halo and a small star inside the top-left. They do not get a purple fill.
 - A daily cap shows `x-ui.quota-meter`. Cap 0 stops the feature. A negative cap is the demo-off sentence.
-- Numbers live only in the limits heading below. Other docs point here. Do not restate them.
 - Open a heading below only for the button, tile, halo or limit you are changing.
 - Before changing a model, run each module's real prompt on it: a slower model can outlast that module's `timeout`.
 - A backup model must accept what its primary is sent: GLM rejects PDF, so it never backs up reports.
 - Backup model names come from env only; never default them in config.
+- Never show an AI look where the tenant switch is off; gate at the shared source (`feedAiOn()`, `tenantOff('<module>:ai')`).
+- `auto_awesome` is the only AI glyph and is reserved for AI.
+- The halo goes only on AI navigation and on containers hosting an open or running AI action; idle ones get none.
+- A generated suggestion is written only into an empty box and never overwrites typed text.
+- A new AI module repeats the `AiClient::DEMO_OFF` branch on its quota string, and any printed cap or meter clamps with `max(0, …)`.
+- A new instant AI feature charges and locks through `AiClient::throttle` / `charge`.
+- A module uses `model` or `fast_model`; never add a per-module model env.
+- Never log an AI response body; gateways echo prompts.
+- Do not remove the `response_format` fallback ladder in `AiClient`.
+- Messaging never reads the quota on ordinary renders; it loads it lazily through the `#[Renderless]` `aiEditQuota()`.
 
 ## Story
+
+2027-01-02 (moved from Rules): Numbers live only in the limits heading below. Other docs point here. Do not restate them.
 
 This file is the source for how every AI or smart feature looks. `viewPattern.md` §8.38 still holds: `variant="ai"`, `auto_awesome` reserved for AI. Where an older note says "amethyst", read `--ai-color`, `--ai-bg` and `--ai-text`. The recipes are unchanged.
 

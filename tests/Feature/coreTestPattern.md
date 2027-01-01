@@ -7,6 +7,16 @@
 - Livewire DB wiring wins where the two guides overlap. Do not copy it here.
 - Open §1a first, then only the section for the kind of test you are writing.
 - A test on the live MySQL dev database (`useMysql()`) never creates, alters or drops a table.
+- The tree mirrors `app/`: a check about one target lives in that target's mirrored file — no island/cross-target scan file, no ad-hoc test directory (root-level convention scanners like ViewConventionTest are the only exception).
+- Pin `role => 'user'` on every non-elevated factory user a policy depends on — `UserFactory` assigns the role randomly.
+- Cache/static/`once()` state is not transactional: clean every touched key in BOTH setUp and tearDown (`Cache::forget`/`flush`, the target's `reset()`, `Once::flush`, reflection reset).
+- A DB test asserts a before/after delta or scopes itself to rows it created — never an absolute count on the shared dev DB.
+- Create test users only via `User::factory()` — never a hardcoded or `safeEmail()` address (collides with dev-DB rows).
+- Always re-fetch a model (`Model::find($id)` → mutate) when testing a `saved`-hook branch — `wasRecentlyCreated` stays true on the just-created instance.
+- A cascade assertion carries a `REFERENTIAL_CONSTRAINTS` guard that skips when the FK is absent — the dev DB lacks the migration foreign keys.
+- `markTestSkipped` only for a genuinely unreachable branch, with a one-line note — never to dodge a fragile mock or an unfinished test.
+- Month-bucketing logic needs a test straddling a Jalali month boundary.
+- Rendered-HTML assertions match what the real `->html()` dump contains, never the blade source; prefer `assertNotFalse`/regex over raw `strpos` (a vanished needle returns silent false).
 
 ## Story
 

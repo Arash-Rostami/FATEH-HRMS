@@ -21,6 +21,23 @@
 - Previous values and sums never go into public Livewire state: `Fill` reads them again on every request. It keeps only two locked lists of field keys, `carried` (holds our suggestion) and `edited` (typed or cleared by the person, never refilled), saved with the draft in `form_submissions.carry_state` (keys only, never in exports, feed or history) and restored on mount. Render, save, submit and the first upload refresh untouched suggestions through one method (`Fill::suggest`, one lookup per request); a submit that finds one changed saves the draft and asks the person to review instead of sending.
 
 - A draft is created only through `Fill::persist`, the first upload included: it is what refuses an unreadable answer instead of dropping it.
+- A duplicate-form path uses `replicate()`, then nulls `root_id`, `version` and `live_id`; excluding them in `replicate()` leaves a model the hooks refuse to update.
+- Never save or delete a partly loaded `Form`: the hooks need `root_id` and `live_id` selected.
+- Never write `forms` or `form_submissions` with query-builder updates or deletes: model events and guards do not fire.
+- `AnswerEngine` alone normalises, shows or hides, calculates and validates answers; screens and `form.js` never repeat those rules.
+- The field key `form` is reserved: it is the screen's general error key.
+- A screen write locks in one order (user row if a slot is taken, root shared, submission), reads nothing unlocked before it, and carries the screen's revision.
+- Staff screens take titles from the live or the report's revision, never from the editable root.
+- A status change (not out of draft) deletes all participants' `forms-controller:nudge` rows; a pure `awaiting` step keeps them. Bells carry `FormNudge::stage`, so a late worker's stale row is replaced.
+- A returned report is fixed in `Fill` through `addressedTo`, not `availableTo`, and nothing is writable once it stops being returned.
+- `Detail` stamps `lockVersion` in `render`, and the message after a decision comes from the returned status, not the pressed button.
+- Admin report decisions are view-page header actions with the mounted `lockVersion`; never-submitted drafts are listed only for developers.
+- `compute()` without `$previous` leaves `running_total` empty; publish refuses a total-derived value as carry-over source, condition source or another total's argument.
+- Carry-over is top level only, fills only empty or untouched fields, and never touches a returned report.
+- Export and feed both read `SubmissionProjection` (approved only); never build a second column list.
+- A feed token is one-form only and opens no `auth:sanctum` route; the export access is re-checked in `ExportSubmissionsAction`.
+- The staff list never runs a count query: loaded rows, or `N+`.
+- A control that replaces the open `Fill` carries `data-form-leave`; a refused write dispatches no `form-saved`.
 
 ## Story
 

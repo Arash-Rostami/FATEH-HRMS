@@ -110,10 +110,10 @@
                                         </div>
                                         @php($urgentSms = $row['contact']['mobileTel'] && ! tenantOff('notify:sms'))
                                         @foreach($data['presets'] as $key => $preset)
-                                            <x-ui.modals.popover-item wire:key="reservation-daily-preset-{{ $row['reservation']->id }}-{{ $key }}" :icon="$preset['icon']" :label="$preset['label']" :last="$loop->last && ! $urgentSms" wire:click="reachOut({{ $row['reservation']->id }}, '{{ $key }}')" />
+                                            <x-ui.modals.popover-item wire:key="reservation-daily-preset-{{ $row['reservation']->id }}-{{ $key }}" :icon="$preset['icon']" :label="$preset['label']" :last="$loop->last && ! $urgentSms" wire:click="reachOut({{ $row['reservation']->id }}, '{{ $key }}')" wire:loading.attr="disabled" wire:target="reachOut,reachOutSms" />
                                         @endforeach
                                         @if($urgentSms)
-                                            <x-ui.modals.popover-item wire:key="reservation-daily-sms-{{ $row['reservation']->id }}" icon="sms" label="درخواست جابه‌جایی با پیامک" :last="true" wire:click="reachOutSms({{ $row['reservation']->id }})" />
+                                            <x-ui.modals.popover-item wire:key="reservation-daily-sms-{{ $row['reservation']->id }}" icon="sms" label="درخواست جابه‌جایی با پیامک" :last="true" wire:click="reachOutSms({{ $row['reservation']->id }})" wire:loading.attr="disabled" wire:target="reachOut,reachOutSms" />
                                         @endif
                                     </x-slot:content>
                                 </x-ui.modals.popover>

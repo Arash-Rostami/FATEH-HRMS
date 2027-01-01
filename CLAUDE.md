@@ -1,5 +1,9 @@
 # Project Instructions — Fateh
 
+## Shell commands: keep them checkable
+
+Use the Read, Grep, Glob and Edit tools for files. When a shell command is needed, keep it a single simple command with literal paths: no shell variables, no chains, no loops, so it can be checked and does not stop for approval.
+
 ## MANDATORY: Read skills before any other work
 
 On the very first turn of every session — before replying to the user, before any other action, and regardless of how trivial the user's opening message is (including a bare "hi") — you MUST read and internalize these skill files, then summarize their key rules to the user in at most five lines (subagents: read, do not summarize):
@@ -9,8 +13,8 @@ On the very first turn of every session — before replying to the user, before 
 3. `.claude/skills/ollama/SKILL.md` — only when the session is Ollama-native (launched via the Ollama pipeline); skip it in plain Claude Code sessions, where the delegation policy already carries the lanes
 
 Pattern docs are read through the map in `.claude/skills/code-reviewer/SKILL.md` (Steps 1–2): by trigger and by section, never every `*Pattern.md` and never a whole doc over 150 lines.
-Order: the NEVER OVERLOOK box (every task, the trivial lane included) -> Tier 1 once, only when the session touches Livewire or Blade -> the Tier 2 sections whose trigger matches -> the doc of the module you touch.
-When the pattern-doc gate denies an edit, read the section the map names for that doc, then retry.
+Order: the NEVER OVERLOOK box (every task, the trivial lane included) -> the `## Rules` part of each doc the map or the gate names, and of the module you touch. Open a `## Story` section only when a rule is vague or you get stuck mid-code.
+When the pattern-doc gate denies an edit, read that doc from line 1 to `## Story`, then retry.
 
 This is a hard prerequisite, not a best-effort suggestion. Do not greet, self-introduce, answer, or call any other tool until every required `Read` call (two in plain Claude Code sessions, three when the Ollama skill applies) has been issued and summarized. Only after the summary is delivered may you proceed to the user's actual request.
 
@@ -31,7 +35,7 @@ Before touching ANY user-panel form, input, button, empty state or modal, read `
 Before touching ANY button, chip, badge, tag, toggle or button group in the user panel, read the «NEVER AGAIN» block in `resources/css/userStylesPattern.md`. The short form, never to be broken:
 - **NO border** on any button, chip, badge, tag, toggle or group (floating dropdown panels keep their hairline; colour-swatch dots keep their `border-2` selected ring).
 - **NO `rounded-full` pills** in the user panel (round only for dots, ping rings, toggle knobs; user avatars are the `rounded-[28%]` squircle).
-- **Radius by rendered size:** 24–32px = `rounded-lg`; 36px and up = `rounded-xl`; count badges ≤24px = `rounded-lg`.
+- **Radius by rendered size:** 24–32px = `rounded-lg`; 36px and up = `rounded-xl`; count badges ≤24px = `rounded-lg` (2026-12-17 exception: 16–20px unread-count badges = `rounded-md`).
 - **Fill must differ from the page tone:** `bg-[var(--md-sys-color-surface-container-highest)]` (never append a second `bg-*` to a presenter-coloured chip).
 - **Badge padding, two tiers only:** compact `px-2 py-0.5 text-[10px]`; normal `px-2.5 py-1 text-[11px]`/`text-xs`.
 - `md3-btn-outlined` is deleted; never reintroduce outlined buttons. Reuse `x-ui.buttons.*` / `x-ui.forms.track` instead of hand-rolling.
@@ -44,10 +48,6 @@ Page panels (form/table/report panels) are `rounded-2xl bg-[var(--md-sys-color-s
 
 Every conditional branch (`@if`/`@elseif`/`@else`, `@forelse`/`@empty`) that can flip on user interaction (live search, `wire:click`, island refresh) MUST carry a `wire:key` on its root: directly on a single-root element, or via a `<div wire:key="..." class="contents">` wrapper for multi-root branches (never a `div` at `<tbody>`/`<tr>` level — key the `<tr>`). Keys are static, kebab-case, module-prefixed; branch keys never carry row ids; branches rooted in `<x-ui.empty>` (which swallows `$attributes`) always get the wrapper. Full rules + rationale: the "Morph-safety" section in `app/Livewire/livewirePattern.md`. Applies to every new or modified user-panel module, admin Livewire views included.
 
-## Review model (subagent mode, since 2026-08-30)
+## Pipeline lanes, reviews and models
 
-`FATEH_REVIEW_MODE='subagent'` in `~/.claude/pipelines/models.ps1` is the pipeline default: `.claude/hooks/post_tool_review.php` is INERT in every session — it never gates, it only tracks edit state for the Stop hook. Review ownership lives with the Lead's own harness subagents: after each coherent unit of work, the session spawns a FRESH reviewer subagent via the `Agent` tool (`claude-reviewer` on sonnet), applying the two lenses (correctness/security, then performance/pattern-consistency) with safe fixes applied by the Lead or a coder subagent. No API call is made for coding, delivery, unit review, or fixes. API calls survive in exactly three places: plan enrichment (`FATEH_PLAN_MODEL`, kimi-k3 class; plus the OpenAI refiner `FATEH_MAX_MODEL` when the user invokes max) and the end-stage review round (`FATEH_REVIEWER_MODEL_A` correctness/security + `FATEH_REVIEWER_MODEL_B` performance/pattern + `FATEH_UI_MODEL` minimax UI-lens whenever the stage's diff touched UI views; one round per stage, findings fixed by the Lead). Legacy per-write API gates (quick/gate/sensitive reviewers) remain in the hook and slot map only for not-yet-synced sibling projects — unset `FATEH_REVIEW_MODE` there keeps them working. See `.claude/skills/ollama/SKILL.md` for the full engine.
-
-## Claude pipeline lanes (plain Claude Code sessions)
-
-The session itself is the Lead: it owns all planning/architecture/review decisions (never delegated). Three lanes at intake — **Trivial** (single file, few lines): code directly, no delegation, no subagent review. **Standard**: enrichment by `claude-planner` on sonnet (opus for critical parts only) only if the Lead judges it genuinely adds value, then coder slices to `claude-coder` (parallel only across file-disjoint slices with worktree isolation, else sequential), closed by a mandatory `claude-reviewer` pass. **Complex** (schema/auth/destructive/multi-module): enrichment REQUIRED, then one explicit question — refine further via the OpenAI refiner (`FATEH_MAX_MODEL`)? (auto-satisfied if the user already said "max") — then as standard. **Models (owner's permanent order, 2026-12-23; overrides `FATEH_CC_*`):** ALWAYS ask the owner before spawning any opus or fable agent. every review of a job (Review 1, Review 2, re-reviews) runs on sonnet; exactly one final pass over the whole session's work, only when the owner says the session is done (never after each task), on opus, or fable only when it demands very deep critique. Planning a project or module is split by part: sonnet for normal parts, opus only for critical ones (schema, auth/access, destructive, security, chat). Safeguards: secrets in context → no delegation, work directly; subagent failure → absorb in-harness same turn. `vanilla mode` voids this entire section along with the other policies.
+Each pipeline (Claude, Ollama, NineRouter) gets its own delegation and review rules from the SessionStart hooks; Ollama details live in `.claude/skills/ollama/SKILL.md`.

@@ -1992,7 +1992,7 @@ class ContactTest extends TestCase
             . file_get_contents(resource_path('views/livewire/dashboard/messaging/staged-attachments.blade.php'));
 
         $this->assertStringContainsString("@include('livewire.dashboard.messaging.upload-progress')", $source);
-        $this->assertStringContainsString('x-on:livewire-upload-progress="uploadPct = $event.detail.progress"', $source);
+        $this->assertStringContainsString('x-on:livewire-upload-progress="uploadPct = $event.detail.progress; watchUpload(true)"', $source);
         $this->assertSame(1, substr_count($source, 'uploading > 0'));
         $this->assertStringContainsString('wire:click="clearAttachments" x-bind:disabled="uploading > 0"', $source);
     }

@@ -8,6 +8,11 @@
 - Do not mark a model `SkipsAutomaticCacheVersioning` unless it already has a proven reason. Chat models stay on the automatic bump.
 - Do not assert the old key was deleted. Assert `key()` changed.
 - Open a heading below only when the task needs that list.
+- A cache that depends on the viewer carries the user or department in its key.
+- Bump the version at once, never only inside `DB::afterCommit()` (tests roll back, so it never fires).
+- Never use `Cache::tags()`; the `database` store lacks it.
+- A non-model version key (`channel-read:{id}`, `Event::PUBLIC_VERSION_KEY`) has no automatic bump; bump it at the write site.
+- Do not mutate a collection read through `Cache::memo()`, and add no static memo to save the version read.
 
 ## Story
 

@@ -29,7 +29,7 @@
                                 @endforeach
                             </x-ui.forms.select>
                         </div>
-                        <x-ui.buttons.form wire:click="applyTemplate" variant="tonal" icon="content_copy" size="sm-icon" title="ساخت پیش‌نویس از الگو" aria-label="ساخت پیش‌نویس از الگو"/>
+                        <x-ui.buttons.form wire:click="applyTemplate" loading="applyTemplate" variant="tonal" icon="content_copy" size="sm-icon" title="ساخت پیش‌نویس از الگو" aria-label="ساخت پیش‌نویس از الگو"/>
                     </div>
                 @endif
 

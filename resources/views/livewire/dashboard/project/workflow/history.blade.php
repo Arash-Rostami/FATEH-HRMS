@@ -7,7 +7,7 @@
                 <span class="text-xs text-[var(--md-sys-color-on-surface)] truncate">{{ $wf->name }}</span>
             </div>
             @if($isOwner)
-                <x-ui.buttons.form wire:click="runAgain({{ $wf->id }})" variant="tonal" icon="replay" size="sm-icon" aria-label="اجرای دوباره" title="اجرای دوباره"/>
+                <x-ui.buttons.form wire:click="runAgain({{ $wf->id }})" loading="runAgain" variant="tonal" icon="replay" size="sm-icon" aria-label="اجرای دوباره" title="اجرای دوباره"/>
             @endif
         </div>
     @endforeach

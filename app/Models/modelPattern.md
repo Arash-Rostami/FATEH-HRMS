@@ -9,8 +9,23 @@
 - A model event listener returns `void`: a non-null return (`fn () => $x->delete()`) skips the listeners after it.
 - An `Event` made from an audience-limited record is private and shared with that audience: a public one shows its title to everyone.
 - Open "The lever" through "The cache rules" only when you add a cache. Open "Enums" only when you add or merge one.
+- A viewer-scoped cache key carries the department or user; a dept-free key leaks rows.
+- Livewire `#[Computed]` is per-request only: never `cache: true` with a literal key or on a method with parameters.
+- A write on another model than the versioned one needs a targeted `Cache::forget` or a hook that bumps the versioned class.
+- No inline `static::` listeners in a model; a moved hook keeps its original order and return value.
+- An attribute edited by a Filament enum `Select` needs a `set:` mutator storing `->value`, or hooks misread it.
+- "Current staff" is active, non-guest, not terminated: use `visibleOnBoard` / `currentStaff`, never an inline status and type pair; change all four spellings together.
+- Never `save()` Correspondence delivery bookkeeping; use `writeQuiet()`.
+- Approved, superseded, void and done letters keep their frozen fields; the hook guard stays.
+- `prunable()` / `prune()` stay in the model class, never in a concern (fatal collision).
+- Extract into a concern only byte-identical code, and extend the composition map in `ModelHooksTest`.
+- Month-scoped queries use `jalaliMonthBounds()`, never `whereMonth`.
+- Call `->reorder()` before re-sorting a relation that bakes in `orderBy`.
+- A new table or JSON column holding a department code is added to the department delete guard.
 
 ## Story
+
+2027-01-02 (moved from Rules): One enum per concept; merging two is a separately reviewed change.
 
 2026-12-28: a department feed's lottery published a public calendar event carrying the post's first 60 characters.
 

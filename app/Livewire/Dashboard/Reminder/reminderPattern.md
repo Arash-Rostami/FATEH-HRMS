@@ -7,6 +7,15 @@
 - Never mount the widget per row. Rows use `x-dashboard.reminder-trigger`; a layout without the navbar must mount its own host.
 - A scheduled reminder is delivered as a badge, a nudge, an edge toast, and email or SMS. The widget itself is not an automated signal.
 - Open the heading below for the part you are editing.
+- New mutating methods fetch unscoped via `getReminder()` and let the Action enforce the `user_id` 403; only `edit()` (no Action) 403s inline before hydrating the form (verified in `Main::edit()`, `Main::create/update`).
+- `badge` is a scoped-only signal: the create/update write paths force `form.inAppBadge = false` for a reminder without a host, and `complete()` strips it from a global reminder's recurrence successor.
+- The modal renders only while `$show` under `wire:key="reminder-panel-{$opened}"`, with `$opened` rising on every reopen so the teleported modal lands above another module's modal (a static key opens behind a ticket modal).
+- Keep the `@include`d list/form partials in `reminder.blade.php`: re-inlining them re-trips the ExtendBlade compile-complexity syntax error; re-verify a compile error with `compileString()` + `php -l` bisection.
+- Reminder counts read the per-request `Reminder::openForUser()` memo; any new builder write to `reminders` in a request that later reads a count must clear `$openByUser`.
+- No `wire:poll` in any variant — refresh comes from Dashboard Pulse's `reminder-changed` and page loads.
+- One non-embedded instance per page: the navbar mount, or the hidden `$embed` branch in `layouts/app.blade.php` when there is no navbar — never a second one (two instances open two modals).
+- The admin form edits only `user_id`/`title`/`notes`/`due_at`/`recurs`; never add `channels`, `completed_at` or `snoozed_until` fields — a naive field save bypasses the `complete()` successor spawn and the `notified_at` rearm.
+- The trigger's due dot hides with a server `display:none`, never `x-cloak` (a parent re-render restores `x-cloak` and hides the dot).
 
 ## Story
 

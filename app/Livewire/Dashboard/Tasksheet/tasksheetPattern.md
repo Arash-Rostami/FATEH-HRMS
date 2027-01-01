@@ -5,6 +5,14 @@
 - This page reports one user's work across TaskBoard and Project. Do not invent a second activity store.
 - Share and export go through the existing actions. A signed link re-checks access.
 - General Livewire rules stay in `livewirePattern.md`. Open a heading below only for the Tasksheet decision you are changing.
+- Completions are event-sourced: the latest done `StatusChange` in the window, credited to `payload.owner`, dropped when a later reopen exists — never read a past window from a task's current `status`.
+- Every mutating method opens with `if ($this->readOnly) return;`, and `updating()` 403s `GUARDED_WHEN_READ_ONLY` under the signed share — never relax either.
+- The six from/to date properties must never carry `#[Locked]`: `date` binds them as `wire:model="{{ $prefix }}Year"` and locking throws on any custom-range pick.
+- `report()` and `activityFeed()` are the only public entry points of `TasksheetService`; every caller, export included, sources its numbers from `report()`, never a second query path.
+- Read window/subject state only from the `#[Url]`-bound properties and `windowParams()`, never `request()` (lazy mounts and shared sends run without a query string); `viewingBaseline` stays out of share params.
+- `report()`/`activityFeed()` always receive the viewer; non-subject views pass through `restrict()` (masked tasks, no comment bodies).
+- The share radio binds `wire:model.live`, and its name/wire:keys carry the `$sfx` suffix because `share-fields` renders twice (popover + modal).
+- Export passes text cells through `convertToPersian()` and leaves counts, sums and ids numeric so Excel can sort and sum.
 
 ## Story
 

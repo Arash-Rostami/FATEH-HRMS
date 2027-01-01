@@ -631,7 +631,11 @@ class SuggestionTest extends TestCase
             ->call('openCreate')
             ->assertSee('id="suggestion-attachment"', false)
             ->assertSee('attach(', false)
-            ->assertSee('x-bind:disabled="uploading"', false);
+            ->assertSee('x-bind:disabled="uploading"', false)
+            ->assertSeeHtml('wire:key="forms-form.rule-checks"')
+            ->assertSeeHtml('wire:key="forms-form.purpose-checks"')
+            ->assertSeeHtml('value="simplify"')
+            ->assertDontSeeHtml('<x-ui.');
     }
 
     public function test_detail_feedback_and_decision_use_the_shared_radio()

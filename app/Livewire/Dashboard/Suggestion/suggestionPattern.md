@@ -3,11 +3,24 @@
 ## Rules
 
 - `SuggestionAccessPolicy` is the only place eligibility and review rows are computed. Neither panel reimplements it.
-- Self-fill and normal are two pipelines. They share one stage machine.
 - Any write based on a suggestion's reviews reloads them under `lockForUpdate()` inside its transaction.
 - Open the heading below for the stage or pipeline you are editing.
+- Every read path (list, detail, focus, search) goes through `canView` / `scopeVisibleTo`; change both together.
+- Write actions re-check `canView` and the role inside the locked transaction.
+- `departments[0]` is the home department, frozen at creation; never re-derive it from the live profile.
+- `MA` is never a stakeholder (index 1+) or referral department; admin edit strips it from index 1+ only.
+- `MA`/`MG` users cannot submit in either panel (department-less users neither, in the user panel); the admin path is only `CreateSuggestion::createSuggestionRecord()`.
+- Query a JSON array element as `departments->[0]`; `departments->0` silently matches nothing.
+- `syncStage()` does not read `Auth::user()`: the scheduler calls it.
+- `scopeAttentionRequired` mirrors the access policy; change them together.
+- Never change the stored `Review::AUTO_RESOLVE_COMMENT` text; translate it at display only.
+- The scheduler only fills `neutral` and never overwrites a given verdict; the deadline display keeps the same 48h `updated_at` window.
+- The senior decision maker is `isSeniorDecisionMaker()`, never `isCeo()`.
+- `SN-` ids stay Gregorian.
 
 ## Story
+
+2027-01-02 (moved from Rules): Self-fill and normal are two pipelines. They share one stage machine.
 
 Employee suggestion-box workflow: submit → team remark → department remarks → CEO/chairman decision → (accepted → optional referral implementation → closed). Two submission pipelines (**self-fill** vs **normal**) that converge on the same stage machine and the same access-control rules. Livewire v4.1 user panel + Filament v5 admin resource, Laravel 12, PHP 8.2. MySQL 5.7/8-compatible baseline.
 

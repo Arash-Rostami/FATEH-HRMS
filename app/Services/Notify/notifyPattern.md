@@ -3,9 +3,14 @@
 ## Rules
 
 - This is admin mail and SMS. It is not the menu badge, the bell nudge, or the edge toast.
-- A send job is `tries = 1`. A retry would send the message again.
 - A new trackable model uses `HasNotifyEvents`. Do not call the mailer from the model.
 - Open "The model hook" or "Extension recipes" only when you add a model or a channel.
+- Never put `HasNotifyEvents` on `NotifyRule`, `NotifyLog`, `User`, `Message`, `Permission`, `Credential`, or a hot/high-churn model — a rule save would fire rules about rules.
+- The validity window (`active_from`/`active_until`) is checked at fire time (`isLive()`), never in the rules cache.
+- `notifyFields()` returns literals only — no queries, no `__()`, no cache calls; it runs on the save hot path.
+- A model with private columns must override `notifyExcept()` before rules are built on it — placeholders relay user fields to recipients verbatim.
+- Rules fire only on per-model saves — `query()->update()`, `insert()`, `DB::table()` and `->delete()` fire no events.
+- The SMS provider key lies inside the request URL — every transport failure must be rewrapped as a fixed Persian message; never log or surface the URL or exception text.
 
 ## Story
 

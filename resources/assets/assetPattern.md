@@ -7,8 +7,14 @@
 - Streamed audio does not live under `public/build`. A locked file there breaks the build.
 - Do not hand-copy a web manifest into `public/`.
 - Open the heading below for images, fonts, or the build copy.
+- A sibling-app logo file name equals that sibling's `name` in the tenant's `app.siblings`.
+- Letterhead `.ttf` files under `resources/assets/fonts/` are deployed too: mPDF reads them from there.
+- Keep the service-worker precache to `build/assets` js/css without `filament-*`; do not widen it.
+- `VitePWA` keeps `manifest: false`, or every service-worker install fails.
 
 ## Story
+
+2027-01-02 (moved from Rules): Login music stays in `public/audio/music/login/`, so the menu player does not pick it up.
 
 Conventions for `resources/assets/` — static, non-hashed files copied verbatim to `public/build/assets/` by Vite, referenced by literal `asset('build/assets/...')` paths (not the Vite manifest).
 

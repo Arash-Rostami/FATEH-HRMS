@@ -7,6 +7,18 @@
 - Run only the single method a change touches, with `--filter`, one at a time, in the background.
 - Open §1 for the skeleton and §17 for the checklist. Open another section only for that topic.
 - `Livewire::withoutLazyLoading()` covers one component mount only. Call it again before each further `test()`.
+- The skeleton is copy-pasted, never shared — no base class or trait; every class extends `Tests\TestCase` with its own private `useMysql()`.
+- Never mutate or truncate `User`/`Department` master data — create fresh factory rows inside the transaction; they roll back.
+- Never hardcode IDs — auto-increments are not reset between tests; capture every id from the created model or query by a known attribute.
+- The actor is always `User::factory()->create(['status' => 'active'])` — an inactive actor silently empties dropdown/option lists.
+- Match the authorization test to the guard: `abort` guards assert the status (`assertStatus`), return-guards assert no mutation — never swap the two flavors.
+- `DB::afterCommit` never fires inside the never-committed test transaction — run the callback via the `setTransactionManager` override (§1 / `ChannelTest`).
+- Content rendered inside `@island` never appears in `->html()` — assert the computed/property that feeds the markup instead.
+- `->html()` assertions run against the whole DOM: `x-show`-hidden legend/example text is still present, so fixture values must not collide with it.
+- FULLTEXT-search tests inside the transaction stay `markTestSkipped` — never assert uncommitted FULLTEXT rows.
+- Pin month-scoped relative-date fixtures away from a Jalali month boundary (`pinToMidJalaliMonth`), or they fail only on the last day of a Jalali month.
+- Tag fixture rows with a unique marker (e.g. `zz`+uniqid) and query by it — real rows on the shared dev DB must not change the results.
+- Simulate a `?open=` deep-link arrival with `Livewire::withQueryParams([...])` or `->set('open', $id)` — calling `focusRecord($id)` directly never sets `open`.
 
 ## Story
 

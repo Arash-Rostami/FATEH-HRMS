@@ -4,11 +4,21 @@
 
 - Default is an Action. A Service needs a second real caller, or no Livewire dependency, or a real interface.
 - A Service does not know about Livewire, Forms, or toasts. It does not call an Action.
-- A trait is for logic that must run inside the class. Do not move that into a Service.
-- A master file sits outside its same-name folder. See "Folder convention".
 - Open "The one rule that decides everything" before adding a class. Open "`ProjectCharter`" or "`CorrespondencePdf`" only when you touch those.
+- Two exceptions to line two: MCP tools call a module's Form-free, `auth()`-free Action methods, and `CreateTaskAction` / `UpdateTaskAction` take `TaskForm`.
+- Check the consumers before treating `App\Services\ProjectTask\*` as one module's own.
+- Task counts (active, overdue, due soon) come from `TaskMetrics`, never counted by hand.
+- Read a project's cap, SLA, labels and roster through `$project->charter()`, never raw `settings`; check the deadline cap only when the deadline or project changed.
+- A service that changes an approval or access state re-checks the policy inside `execute()`.
+- A Service holding memoized per-request state is bound `scoped`, never `singleton`.
+- AI calls go through `Ai\AiClient`.
+- `SsoTokenService` has five copies (PHP in three repos, JS in two); change them all together.
 
 ## Story
+
+2027-01-02 (moved from Rules): A master file sits outside its same-name folder. See "Folder convention".
+
+2027-01-02 (moved from Rules): New canned text is a `TemplateService` bank, not a new service of constants.
 
 The single source of truth for **when logic becomes a Service class**, where it lives, and how it relates to Livewire `Actions/` and `app/Traits/`. Read this before adding any class to `app/Services/*` or before deciding "does this need its own class at all."
 

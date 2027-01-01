@@ -9,6 +9,12 @@
 - Episode access follows the visible parent. Do not add a second audience check per episode.
 - Open a heading below only for the pane you are editing.
 - Bind listeners on keyed, replaceable elements in the markup, not once in `init()`: an empty search removes the element.
+- Media, its endpoints and the presenter gate on tenant `knowledge:media` (the shell on `knowledge`); Reports is never hidden alone, and a disabled media view 404s before the library builds.
+- `Media::playableFor()` fetches the candidates first, then checks visibility by parent id through `library($user)->whereIn(…)`; never embed the whole `library()` subquery inside a candidate query.
+- Every new derived structure in `media.js` is cleared and refilled in `readLibrary()` (`byId`, `searchIndex`, `hitKeys`, `owners`); nothing may call `items.find()` on the hot path.
+- Changing `media.new_days` needs `ModelCacheVersion::bump(Media::class)`: `new_until` sits inside the cached catalog value.
+- The three header teleport targets are live DOM; a pane teleporting into another `<template x-teleport>` silently fails and its rows never appear.
+- Pin (`media-pin`, `pinned-media`) and bookmark (`media`, `saved_media`) are two scopes; never wire both to one.
 
 ## Story
 

@@ -2,11 +2,26 @@
 
 ## Rules
 
-- Wording is Persian only.
-- Reuse the AI Report concerns and the two-styles list. Write only the letter differences here.
 - Open the numbered heading below for the part you are editing. Do not read the whole file.
+- Approved / superseded / void / done letters are frozen: dirty changes to spec, subject, number, letterhead, type, direction, sign_mode, hash or status throw; parties/events/meta stay writable and incoming letters are not frozen.
+- Never write a letter's columns outside the hooks or a `*LetterAction`; delivery bookkeeping goes through `writeQuiet`, then `StateService::refreshUsersOrFlush()` after commit.
+- Every stored file sits under `correspondence/{id}/` on the `local` disk; attachment clicks go to `DownloadAttachmentAction` by letter id + INDEX (never a client path), pictures through `privateSrc`.
+- Staged composer uploads are removed with `removeUpload` only; `removeAttachment` deletes SAVED files.
+- The two workspace tags MUST carry different key words (`report` / `compose`): an identical key sends only a stub and the letter pane stays blank; a layout switch remounts the child and loses unsaved text.
+- Workspace child→parent events are browser-callable, so the parent re-checks access after every change and the child re-runs it in `load()`.
+- The public `/c/` link routes must never gain a tenant gate; already-sent links keep working while the module is off.
+- Every delivery affordance respects `correspondenceMailOn()` (notify + notify:mail tenant switches).
+- `paper.blade.php` is the ONE letter renderer (screen, link, admin preview, PDF); change letter layout only there.
+- No JS in Blade: every new factory is registered in `modules/correspondence.js` (+ chunk composer + Vitest); no Persian literals in JS.
+- Every new switch method is added to `$switchTargets` in `correspondence.blade.php`.
+- `LetterFlow::log` throws `too_many_events` at the cap (lifecycle 1000, everything else 900); edited/opened/sent/link_revoked are skipped silently by their callers instead.
+- `CorrectLetterAction` recomputes `content_hash` after the save, because the saving hook collapses spaces and an earlier hash would never match.
+- Letterhead font keys are append-only (frozen letters store them); the hook validates `style.font`/`latin_font` against `CorrespondenceFonts::known`.
+- Images are separate `image` blocks with our own path, never `<img>` in html blocks (the sanitizer drops img).
 
 ## Story
+
+2027-01-02 (moved from Rules): Reuse the AI Report concerns and the two-styles list. Write only the letter differences here.
 
 Official letters (`/correspondence`): outgoing and incoming, written simple or with AI (Smart mode), routed to approvers (sign) and readers (FYI), numbered on approval, printed on a letterhead, delivered to outside people by private link and/or PDF. Livewire v4, Filament v5 (read-only letters + letterhead CRUD), Laravel 12, PHP 8.2. General rules: `app/Livewire/livewirePattern.md`. Sibling to AI Report (`reportPattern.md`): it reuses the same AI concerns and the same two-styles/one-query list; only the differences are written here. Wording is Persian only.
 

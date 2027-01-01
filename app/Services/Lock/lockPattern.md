@@ -8,6 +8,19 @@
 - Holders bypass locks. A holder manages only their own slot. A developer manages all.
 - Do not mention the manager page, the credentials card, or these rules in a user legend or a release note.
 - Open the heading below for the slot, record lock, or position rule you are changing.
+- A lock gates only the locked module's own resource pages and relation managers, not widgets or analytics tabs (owner decision). No request middleware, no `LockResource`.
+- `lockable_id` 0 is the whole module, above 0 one record (`RECORD_MODULES`). The channel `owner` slot stays out of `Lock::SLOTS`, so a developer cannot write it through `slotFor`.
+- A record-taking `can*` passes the record to `permits()`; bulk delete on keyed records uses `authorizeIndividualRecords()`.
+- Resolve slots only through `Lock::slotFor` (identity-enforced); `ManageLocks` re-checks holder status in `boot()`.
+- Codes are 8 to 72 bytes (form and Action).
+- Reserve an unlock attempt with `RateLimiter::hit()` before hashing; one budget per user, never per module.
+- Only the missing-table error reads as "no locks" and it is never cached; every other query failure propagates.
+- A lock write bumps the cache again `afterCommit`.
+- `ClearModuleLock` is deliberately not limited to `lockableModules()`, so stale locks can be cleared.
+- Only a developer (or no actor) sets or moves the chairman/CEO position; a non-developer cannot change a holder's email, password, role, status or type, or delete a holder.
+- Those guards judge persisted state (`getOriginal`, re-read with `lockForUpdate`), never the filled model.
+- Tests run with `locks.disabled` true (`TestCase`); lock tests turn it off, and call `LockPolicy::flush()` after a tenant-off change.
+- Keep `LockPolicy::map` on its per-user `WeakMap`, not a flat static.
 
 ## Story
 

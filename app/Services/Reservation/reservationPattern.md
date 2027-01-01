@@ -5,7 +5,19 @@
 - A history tab does not load a lifetime of rows. The query is capped, then grouped.
 - Who may book is the reservation policy. Do not check it only in the view.
 - A bulk or raw write to reservations or resources bumps that model's cache version; the free-day counts depend on it.
+- `window_days = 0` means today-only (and both windows 0 locks the type) — read a policy value with a strict null check, never a falsey strip or a guessed default.
 - Open the heading below for the booking, calendar, or history rule you are changing.
+- Booking status invariants (cancel stamps, release trim, self-parent guard) run in Reservation model hooks — every write, calendar event and share included, goes through Eloquent, never a bulk query.
+- History queries keep the 500-row SQL cap (`HISTORY_QUERY_CAP`); never a bare `->get()` before the series fold.
+- In "all" history mode each row's status and cancel button read `history_bucket`, never `activeHistoryTab`.
+- The admin form keeps split-date merge, validation and range normalization in `mutateFormDataBefore*`, never `beforeCreate`/`beforeSave` (split fields are un-merged there).
+- The booking repeater hydrates from `User::bookingRows()` raw JSON — a fill through the flattened `booking()` accessor silently drops every per-type `max`.
+- An empty or missing booking permission denies the type (`BookingPermission::allows`).
+- A started booking is not user-cancellable; `Reservation::isCancellable()` gates every cancel button, series included.
+- User-panel booking validates inside the `BookAction` transaction with resource and user rows locked; the elevated-only range guard lives there, not in the shared validator pipeline.
+- `max_cancel_count` 0 disables user cancelling and never blocks booking; `ValidationService::cancelWindowDays()` is the single reader of the window.
+- The monthly quota counts `active` + `released` of the type whose start falls inside the booking's start Jalali month; cancelled rows never count.
+- `last_minute_hours` must be greater than `window_hours` and relieves only the monthly cap.
 
 ## Story
 

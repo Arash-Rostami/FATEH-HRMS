@@ -5470,6 +5470,26 @@ class ProjectTest extends TestCase
             ->set('activeProjectId', $otherProject->id);
     }
 
+    public function test_workflow_create_copy_buttons_disable_during_their_request(): void
+    {
+        [$owner, $project] = $this->ownerWithProject();
+        $assignee = User::factory()->create(['status' => 'active']);
+        Workflow::factory()->asTemplate()->create(['owner_id' => $owner->id, 'steps' => [$this->workflowStep(['assignee_user_ids' => [$assignee->id]])]]);
+        Workflow::factory()->active()->create(['owner_id' => $owner->id, 'project_id' => $project->id, 'steps' => [$this->workflowStep(['assignee_user_ids' => [$assignee->id]])]]);
+        Workflow::factory()->completed()->create(['owner_id' => $owner->id, 'project_id' => $project->id, 'steps' => [$this->workflowStep(['assignee_user_ids' => [$assignee->id]])]]);
+        Workflow::factory()->create(['owner_id' => $owner->id, 'project_id' => $project->id, 'steps' => [$this->workflowStep(['assignee_user_ids' => [$assignee->id]])]]);
+
+        Livewire::actingAs($owner)->test(WorkflowTab::class, ['activeProjectId' => $project->id])
+            ->assertSeeHtml('wire:target="applyTemplate"')
+            ->assertSeeHtml('wire:target="saveAsTemplate"')
+            ->assertSeeHtml('wire:target="runAgain"')
+            ->assertSeeHtml('wire:target="startWorkflow"')
+            ->call('openNewWorkflow')
+            ->assertSeeHtml('wire:target="saveWorkflow"')
+            ->call('addStep')
+            ->assertSeeHtml('wire:target="removeStep"');
+    }
+
     public function test_flipping_a_populated_steps_type_to_approval_clears_the_task_population_fields(): void
     {
         [$owner, $project] = $this->ownerWithProject();

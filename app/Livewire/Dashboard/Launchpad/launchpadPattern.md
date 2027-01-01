@@ -7,6 +7,21 @@
 - A live title in the same department is a replace, not a second row, and it never changes who can see the program.
 - Secrets are write-only. Never log a URL, a body, or a key.
 - Open the heading below for files, the token, refresh, or the safe edit.
+- Create and refresh write straight to the public disk under hashed names and delete only through CleansAttachedFiles.
+- The view token is issued once into a Locked property on open, never rendered elsewhere, never temporaryUrl().
+- The artifact iframe stays sandbox allow-scripts, never allow-same-origin.
+- The token file route and /go re-check access on every request, no cache, and answer every miss with the same empty 404.
+- Sizes live only in config/uploads.php; never a size value in config/launchpad.php.
+- A link row's host always comes from config('app.siblings'); the user never types a URL.
+- One link row per sibling site, app-wide; assertSiteFree refuses a second.
+- Never select the encrypted source outside the refresh Action, the safe-edit Action and manager-only details.
+- A credential never goes in the plain call body; the edit form restores that field.
+- No redirect following except the one validated sheets download hop; CURLOPT_FOLLOWLOCATION stays false.
+- The SSO handoff view stays fully escaped because the link pane iframe allows same-origin.
+- /go mints an SSO assertion only for a trusted email; everyone else gets the plain link.
+- Selects feeding canView or markSeenBy always include the settings column.
+- The indicator flushes again after the create/replace transaction commits; delete keeps no wrapping transaction.
+- A stored source changes only through the safe edit or the same-title replace.
 
 ## Story
 

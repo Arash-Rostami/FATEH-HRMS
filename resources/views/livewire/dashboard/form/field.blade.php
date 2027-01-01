@@ -66,29 +66,13 @@
             @break
 
         @case('multi_choice')
-            <div wire:key="form-multi-{{ $spot }}" class="w-full md3-input-group">
-                <p class="px-1 mb-1.5 text-xs font-medium {{ $errors->has($path) ? 'text-[var(--md-sys-color-error)]' : 'text-[var(--md-sys-color-on-surface-variant)]' }}">{{ $label }}@if($mark)<span class="text-[var(--md-sys-color-error)]"> *</span>@endif</p>
-                @if(count($options) <= 8)
-                    <div wire:key="form-checks-{{ $spot }}" class="md3-input flex flex-col items-stretch gap-1 py-2 {{ $errors->has($path) ? 'md3-input-error' : '' }}">
-                        @foreach($options as $value => $text)
-                            <label class="group/cb flex items-start gap-2 min-h-10 py-2.5 cursor-pointer text-sm text-[var(--md-sys-color-on-surface)]">
-                                <x-ui.forms.checkbox wire:model="{{ $path }}" :value="$value"/>
-                                <span>{{ $text }}</span>
-                            </label>
-                        @endforeach
-                    </div>
-                @else
+            <x-ui.forms.checkbox-group wire:key="form-multi-{{ $spot }}" :label="$label" :name="$path" :mark="$mark" :options="$options" wire:model="{{ $path }}">
+                @if(count($options) > 8)
                     <x-dashboard.member-picker wire:key="form-picker-{{ $spot }}" :model="$path" :mark="$mark" icon="sell" :avatars="false" :collapsed="false"
                                                :candidates="FormPresenter::candidates($options)"
                                                placeholder="جستجوی گزینه..." :list-label="$label" no-result="گزینه‌ای یافت نشد" empty-title="گزینه‌ای وجود ندارد"/>
                 @endif
-            </div>
-            @error($path)
-            <p wire:key="form-picker-error-{{ $spot }}" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in">
-                <span class="material-symbols-rounded text-[14px]">error</span>
-                {{ $message }}
-            </p>
-            @enderror
+            </x-ui.forms.checkbox-group>
             @break
 
         @case('person')

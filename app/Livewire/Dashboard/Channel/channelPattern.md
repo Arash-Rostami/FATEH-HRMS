@@ -5,10 +5,26 @@
 - Who may post, manage, or leave is `ChannelAccessPolicy`. The Action re-checks it. The view only displays it.
 - A project-linked channel cannot be deleted or made open by hand.
 - An archived project's channel is read-only. A new write path goes through `Channel::writableBy` or `abilities()['post']`; never check the role alone.
-- Island rules live in `livewirePattern.md`. Do not copy them here and then drift.
+- Null-guard every `ChannelMessage::lastIdForChannel()` caller — an empty channel returns `null`, and the forward-only cursor query rejects it until the caller early-returns.
+- A per-user unread total keeps the list-fetch action's JOIN shape, never `whereHas`/`wherePivot`, and states its `deleted_at` guards explicitly when built on `DB::table` (no SoftDeletes scope there).
 - Open the heading below only for the channel rule you are changing.
+- Membership is read and written through `Channel::memberUsers()` + `newPivotStatement()` — never instantiate `ChannelMember` in the user panel (array composite PK breaks `getQualifiedKeyName`).
+- `Channel::created` is the one owner-enrollment path — never create a channel bypassing it (a Filament-created channel is invisible to its owner without the hook).
+- The owner never leaves their own group (`ChannelAccessPolicy::canLeave` no-ops it) and can self-delete it only as the sole member, as a soft delete.
+- The owner is never a stored `channel_members.role`; it derives from `channels.owner_id`, and making a member owner resets their row to `member`.
+- Keep the 10-minute edit/delete window in all three mirrors (`SaveEditChannelMessageAction::EDIT_TIME_LIMIT`, `DeleteChannelMessageAction`, `Main::$editTimeLimit`), and keep edit/delete sender-scoped.
+- Raw pivot / query-builder writes fire no model events — dispatch the Reconcile jobs and bump `ch:rv:{id}` manually after them, never by `save()`.
+- Never bump `ch:rv` from a read path, and never socket-signal `ch:rv`/`ch:me`/typing keys — they ride the pulse; only true writes bump them.
+- Every footer variant that can be visible in an open room (composer, read-only bar, archived bar) carries `data-pulse`, and the root carries `data-signal`, or a viewer silently stays on old polling.
+- The chat outbox storage is shared with Contact — every outbox read filters by `scope` (a missing scope means contact); never rename the keys.
+- `writableBy` stays a role allow-list (`member`, `admin`), never a «not viewer» test — an unknown stored role fails closed.
+- An empty member sync deliberately purges every non-owner member (the sole-member delete path depends on it); the `manage-members` empty-submit confirm is its only guard.
+- Project-linked channels take no admins, no type change and no observer role — Project team chat sends through the same actions.
+- No `wire:poll`, no `HasMenuState`, no extra badge: one `ChannelNudge` (`channels-controller:nudge`) carries both the invite and unread signals, and the chatBase adaptive scheduler owns polling.
 
 ## Story
+
+2027-01-02 (moved from Rules): Island rules live in `livewirePattern.md`. Do not copy them here and then drift.
 
 Slack/Telegram-style **one-to-many broadcast channels**, fully isolated from the 1:1 `contacts` chat. One channel → many members → messages broadcast to all members. Built with Livewire v4.1 islands, Filament v5 admin, Laravel 12, PHP 8.2. MySQL 5.7-compatible baseline (production 8+).
 

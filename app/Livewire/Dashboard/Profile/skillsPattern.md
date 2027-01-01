@@ -8,6 +8,13 @@
 - A `sortBy` tuple returns the same number of values in every branch.
 - `report()` is for unexpected failures only. A `RuntimeException` is a toast, not a log line. Catch `ModelNotFoundException` and `QueryException` before it.
 - Open the heading below for the part you are changing.
+- "Endorsed" tier gates on `ENDORSEMENT_SATURATION_CAP` (4), never `ENDORSEMENT_THRESHOLD` (1).
+- `SkillService::approve()` may only `$skill->activate()` when the row carries a proposal (`requested_name` non-null); approving a catalog pick must never reactivate a deactivated skill.
+- Endorser uniqueness is app-level only: every endorsers read-modify-write holds `lockForUpdate()` inside a transaction, as `EndorseSkillAction`/`RevokeEndorsementAction` do; no DB constraint covers it.
+- Any component that renders the `skill-row` partial must implement `endorse(int, EndorseSkillAction)` + `revokeEndorsement(int, RevokeEndorsementAction)`, or the partial's `wire:click` 500s.
+- Non-owner access gates on `SkillRequestResource::canEdit()`, never a role-string check (`isAdmin()`/`role ===`).
+- Skill notices live only in the tab via `SkillUser::notify()`/`dismissNotice()`; never add a second parallel or bell (`sendToDatabase`) mechanism without migrating all three call sites.
+- Every write path into `last_used_context` keeps the 255-char cap (Livewire `validate` + Action `mb_strlen` guard); the admin Repeater never exposes the field.
 
 ## Story
 

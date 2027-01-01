@@ -3,10 +3,21 @@
 ## Rules
 
 - Tabs come only from `ProfilePresenter::tabs()`. Adding a tab is one array entry, one class, one view, and one placeholder. No new route.
-- A Livewire view that depends on component state does not get a composer.
 - A blank national ID is stored as null, never an empty string.
 - Settings import writes only the allowlist. A crafted file cannot set other keys.
 - An upload is validated again inside the action that stores it; the browser can replace the file after the first check.
+- Focus reads go through `User::isFocusing()`/`focusLabel()`, never a direct `focus_until?->isFuture()` (Busy AND a future timestamp both required).
+- Indefinite focus stores `focus_until = now() + User::INDEFINITE_FOCUS_MINUTES`, never `null`.
+- `focus_until` is its own column, never a `User::extra()` key (the admin bucket is wiped wholesale by the admin KeyValue field).
+- `Agent::$newToken` stays `protected`, never public, so the plain token never enters a Livewire snapshot.
+- A `settings()` toggle that needs a `document`/window listener or cross-mount sync lives in a store's `init()`, never the data factory (mounted 4x on this page).
+- A failed avatar re-validate resets `$this->form->image = null` before re-throwing, and `Info::updated()` never clears the error bag (it would wipe the upload error).
+- Document replacement matches by identity (`category` + `key`), never a filename prefix.
+- A custom document filename keeps the raw type text and ends with `_{timestamp}` (`DocumentPresenter::parseAttachments()` reads the uploaded time from it).
+- A stored document extension comes from the file's real content (`extension() ?: 'bin'`), never the client name.
+- A tab whose tenancy flag differs from its name is listed in `ProfilePresenter::TENANT_FLAGS`.
+- A new Profile form field carries its Persian label in `ProfileForm::validationAttributes()`; a new required rule also carries the `mark` in `info.blade.php` (ProfileTest pins the stars).
+- A new Settings localStorage key joins `EXPORT_KEYS`, or backup/restore skips it.
 - Open the heading below for the tab you are changing.
 
 ## Story

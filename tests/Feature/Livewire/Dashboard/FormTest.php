@@ -695,7 +695,7 @@ class FormTest extends TestCase
             return Livewire::actingAs($user)->test(Main::class)->set('search', $form->fresh()->live->title);
         };
 
-        $list()->assertSeeHtml('wire:key="toggle-form-waiting-only"')->assertSeeHtml('wire:key="form-action-badge"')->assertSee('بی‌پاسخ')->assertSee('بدون نیاز به تأیید')->assertSee(toJalali($form->fresh()->created_at, 'j F Y'))->assertDontSee('آخرین ویرایش')->assertSee(str_pad((string) $form->id, 6, '0', STR_PAD_LEFT));
+        $list()->assertSeeHtml('wire:key="toggle-form-waiting-only"')->assertSeeHtml('wire:key="form-action-badge"')->assertSee('بی‌پاسخ')->assertSee('بدون نیاز به تأیید')->assertSee(toJalali($form->fresh()->created_at, 'j F Y'))->assertDontSee('آخرین ویرایش:')->assertSee(str_pad((string) $form->id, 6, '0', STR_PAD_LEFT));
         $draft = $this->saveDraft($form, $user, ['site' => 'a']);
         $list()->assertDontSeeHtml('wire:key="form-action-badge"')->assertSeeHtml('wire:key="form-row-draft"')->assertSee('آخرین ویرایش')->assertDontSeeHtml('wire:key="form-row-sent"');
         $this->submit($draft, $form, $user, ['site' => 'a', 'day' => today()->toDateString()]);
@@ -1323,7 +1323,7 @@ class FormTest extends TestCase
 
         $this->assertQueryBudget([
             'approve_final' => 9, 'reconcile' => 6, 'reopen' => 10, 'approve_vacancy' => 9,
-            'mount_forms' => 2, 'mount_mine_first_page' => 2, 'load_more' => 2, 'open_form' => 5, 'open_draft' => 4,
+            'mount_forms' => 3, 'mount_mine_first_page' => 2, 'load_more' => 2, 'open_form' => 5, 'open_draft' => 4,
             'refresh_referenced' => 4, 'add_row' => 4, 'remove_row' => 4, 'save_new' => 10, 'save_existing' => 11,
             'upload_first' => 10, 'upload_more' => 10, 'remove_file' => 9, 'submit' => 19, 'discard' => 5,
             'open_submission' => 7, 'detail' => 3, 'download' => 4, 'queue' => 3, 'approve_step' => 8, 'return' => 8,

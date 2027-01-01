@@ -9,6 +9,12 @@
 - Open only the Signal heading, or the one indicator, that you are changing.
 - A view or open counter is bumped without touching `updated_at` and names only the viewer in `stateParticipants()`.
 - A nudge that lights a badge gates `show()` on `isFresh()`, or editing an old item relights it.
+- A quiet write that changes a nudge's truth (query-builder update, bulk insert, `withoutTimestamps`) dispatches `ReconcileNudgeJob` itself; the model event will not.
+- Stale nudge rows are removed through `NudgeService::purge()` (pluck ids, then delete by id); a direct `data->menu_key` JSON-filter delete deadlocked production.
+- A nudge key must end in the exact literal `:nudge` suffix, or its `badge_suppress` bare-key lookup silently no-ops — such a key opts out of `badgeSuppressesCreate` explicitly.
+- Nudge and toast recipients resolve through `User::visibleOnBoard()`; only rules about the user's own data (reminders, shared events, due-soon) keep `User::active()`.
+- An off-module edge is never skipped at registration: filtering is read-time only, and `edges:prune-stale` deletes rows of unregistered rules.
+- The ephemeral toast is one global `<x-ui.modals.toast/>`: feed it with `dispatch('toast', …)` and never `show-toast` or Filament `Notification::send()` in the user panel.
 
 ## Story
 

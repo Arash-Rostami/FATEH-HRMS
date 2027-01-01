@@ -849,6 +849,21 @@ class ReservationTest extends TestCase
         $this->travelBack();
     }
 
+    public function test_daily_reach_out_rows_disable_during_their_request()
+    {
+        [$viewer, $colleague, $desk, $tag] = $this->dailySetup();
+        $profile = Profile::where('user_id', $colleague->id)->first();
+        $profile
+            ? $profile->update(['cellphone' => '09120000000'])
+            : Profile::factory()->create(['user_id' => $colleague->id, 'cellphone' => '09120000000']);
+        $colleague->update(['presence' => 'onsite']);
+        $this->dailyBook($colleague, $desk, '2026-10-10');
+        $component = $this->dailyOpen($viewer, $tag);
+
+        $component->assertSeeHtml('wire:target="reachOut,reachOutSms"');
+        $this->travelBack();
+    }
+
     public function test_reach_out_sms_sends_chat_plus_a_sender_prefixed_sms_and_checks_every_precondition()
     {
         config(['services.kavenegar.key' => 'K']);

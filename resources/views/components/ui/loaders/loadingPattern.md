@@ -5,12 +5,18 @@
 - Four loading kinds only. No fifth. No hand-rolled spinner.
 - Load more uses `x-ui.buttons.load-more`. Inside an island, pass `island`.
 - A page change or an in-place refresh uses `x-ui.loaders.spin-badge`.
-- A fresh page open uses `#[Lazy]` plus `placeholder()`, shaped like the page. Channel and Contact are the only exclusions.
 - A save uses `x-ui.buttons.form`. Use `x-ui.loaders.bar` only when the action is slow, and wrap the bar. Never put `wire:loading` on the bar itself.
 - Do not put `x-ui.placeholder` inside a lazy module's own view.
 - An AI result uses `x-ui.loaders.ai-shimmer`. Do not paste the markup.
 - Before deleting a loader, grep PHP `view('components.ui.loaders` as well as Blade.
 - The table below is the detail. Open it only when the task needs that kind.
+- Every class mounted through `dynamic-component` with `lazy` needs its own `placeholder()`, or the skeleton is silently empty.
+- A page skeleton draws the real `x-ui.title` with pill placeholders in `actions`, never a grey title bar.
+- Reminder, ReleaseRequest (button modals) and TeamChat are never `#[Lazy]` or `#[Defer]`.
+- Scope a per-row loader's `wire:target` with the call arguments, or every row spins.
+- The admin page loader is `page-transition.blade.php`; do not delete it or its render hook.
+- A button that only does `fetch()` uses a local Alpine glyph swap: `spin-badge` and `x-ui.buttons.form` never animate for it.
+- After any Livewire version change, re-check `SupportLazyLoading::$disableWhileTesting` (used by adaptive lazy).
 
 ## Story
 

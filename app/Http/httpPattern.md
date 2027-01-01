@@ -3,12 +3,25 @@
 ## Rules
 
 - An inactive user cannot hold a session. The check is at login and on every request.
-- Inside `withMiddleware` registration, call only `env()`. Never `config()`.
 - A stored file is grade 1, 2 or 3. Do not invent a fourth way.
 - Grade 3 writes go through the module's own writers, never `StoresAttachedFiles`. Serve them only through the download action.
 - A public letter link returns the same empty 404 for every miss. Do not check the tenant switch there.
 - `sendBeacon` routes exclude CSRF and answer JSON, never a redirect.
 - Open a heading below only for the middleware or grade you are editing.
+- `UpdateLastSeen` is registered in both `web` and the admin panel and logs out the `web` guard; keep both, and a failed `last_seen` touch never fails the request.
+- "Online" is read only through `User::ONLINE_MINUTES` / `User::onlineSince()`, never a boolean column or a literal interval.
+- Both login modes keep the same card height; SMS-code tries are counted before comparing, and success leaves through `$this->js()`, not `redirect()`.
+- After login, never return to the remembered URL when its path is exactly `/launchpad`.
+- A grade 2 folder needs the authorized route and the `.htaccess` rewrite in `setup-container.sh` and `verify-health.sh`; never upload `public/.htaccess` blindly.
+- Launchpad files use a path token, never `temporaryUrl()` or a signed query (the sandboxed iframe sends no cookie).
+- Public letter tokens are stored only as sha256 and compared with `hash_equals`; HEAD never records an open; `TRUSTED_PROXIES` must be set.
+- The Launchpad SSO page keeps `Referrer-Policy: strict-origin` (never `no-referrer`), its CSP and `no-store`.
+- The push `endpoint` host allow-list is the SSRF guard; an endpoint owned by another account needs the same keys to be taken over or deleted.
+- `/offline` stays outside the session stack, with inline CSS only (no `@vite`, no JS).
+- A token route has no logged-in user and skips the inactive-user seals: re-check `isActive()` per call and apply pilot modules for the token owner.
+- `/media` stays an unnamed redirect, and its POST routes carry `tenant.on:knowledge:media`.
+- The chat rewrite goes through `ChatRewriteController`, never a Livewire method, and the client never retries it.
+- One test file per controller.
 
 ## Story
 

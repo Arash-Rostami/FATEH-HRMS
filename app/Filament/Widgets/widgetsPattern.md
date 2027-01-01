@@ -5,10 +5,19 @@
 - The class suffix is the kind: `Chart`, `Table`, or `Widget`. The class name matches the file name.
 - A new chart lands in the charts tab by itself. Do not edit `Dashboard.php` to list it.
 - HR charts are org-wide. Operational and Structural charts are scoped to the viewer's department. Do not flatten that.
-- A new admin resource gets a stats tab on `ModuleAnalyticsWidget` in the same change. Call the method as a property, not `$this->xData()`.
 - Org-wide counts are current staff only. VIP is not excluded.
 - A chart over cached data sets `$pollingInterval = null`: Filament polls every 5 seconds by default.
 - Open the heading below for the widget you are changing.
+- A new stats tab is registered in three places (`getAllTabs`, `getActiveStatsCount`, `statsSchema`); a tab key that is not a module word needs a `TAB_MODULES` entry.
+- Each chart data method is `get{Key}Data()`, matching its filter key; HR query logic lives in `HrAnalyticsService` (shared with the user panel), not in the widget.
+- A chart data method called directly caches with `ModelCacheVersion::rememberGlobal`, not `#[Computed(cache: true)]`. (`#[Computed(cache: true)]` works only through no-argument property access.) Call the method as a property, not `$this->xData()`.
+- Current staff is `User::currentStaff` / `User::CURRENT_STAFF_SQL` with UNALIASED `users` and `profiles` tables; the employment-status breakdown keeps terminated people on purpose.
+- When joining `users` onto a `profiles` query, qualify `id`, `created_at` and `status`.
+- Online and available stats bind `User::onlineSince()` and enum values, never literals.
+- A top-N query needs a deterministic tie-breaker; null or invalid buckets go to an "other" dataset, never dropped.
+- Dashboard tabs stay server-driven (`livewireProperty`), so the inactive tab's widgets are not mounted.
+- Renaming `AccountWidget` means updating its explicit `->widgets()` registration.
+- One test file per widget, no island files; the reflection helper must not be named `call`.
 
 ## Story
 

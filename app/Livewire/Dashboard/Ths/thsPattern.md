@@ -6,10 +6,16 @@
 - A closed ticket stays closed. Do not reopen it or change its assignee.
 - The mirror task is read-only except inside `Task::syncingFromTicket()`.
 - The ticket code stays Gregorian. Do not convert it to Jalali.
-- The details drawer is gone. Do not restore it.
 - Open the numbered rule below for the action you are changing.
+- A ticket write Action runs in `DB::transaction` and re-checks `TicketAccessPolicy` on the `lockForUpdate` row.
+- System reply prefixes live on the ticket Actions (`REPLY_PREFIX`) and are parsed by `TicketPresenter::replyKind`; never retype the literal, and a human reply whose body would start with one goes through `SubmitTicketReplyAction::neutralised()`.
+- `selectedTicket` is built by `TicketPresenter::snapshot` from the `SNAPSHOT_KEYS` whitelist; requester/assignee ship `id` + `name` only.
+- Ticket labels resolve only through the `HasTicketOptions` accessors (`type_label`/`area_label`); stored keys are never rewritten.
+- The ticket thread copies the Project activity grammar; do not redesign one side, change both modules together.
 
 ## Story
+
+2027-01-02 (moved from Rules): The details drawer is gone. Do not restore it.
 
 Earlier ticket behaviour that is not in this file lives in `statePattern.md` (ThsNudge, ThsBadge) and `filamentPattern.md` (admin `ThsResource`).
 

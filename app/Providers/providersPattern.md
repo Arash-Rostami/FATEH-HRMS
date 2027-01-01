@@ -5,10 +5,18 @@
 - Branching view data gets a composer class. A one-line `with()` may stay inline.
 - A Livewire view that depends on component state does not get a composer.
 - The view name passed to `View::composer()` is the real name. A layout is `layouts.app`, not `components.layouts.app`.
-- Do not put the weather scene or the header scene back in a composer.
 - Open the heading below only for the composer you are changing.
+- Composers are classes in `app/View/Composers/`, registered in `ViewServiceProvider::COMPOSERS`; keep the order where composers share a view (`MenuStateComposer` before `NavUnreadComposer`). Tests go in `ViewServiceProviderTest`.
+- A composer variable must not share a name with the component's `@props`: the unset prop overwrites it with null.
+- A new lazy JS chunk is registered in three places: `ModuleChunkComposer::MODULE_CHUNKS`, `ModuleAssetChunksComposer::MODULES`, `vite.config.mjs`.
+- `AccountOnboardingComposer`'s cache key and TTL are shared with other onboarding readers; do not change them alone.
+- Keep `->deferLoading()` on all Filament tables, with no per-table opt-out (owner); tests turn it off in `TestCase`.
+- The tenant module-off guard stays a `RouteMatched` listener, not route middleware (a closure breaks `route:cache`).
+- A new named rate limiter gets its own bucket (never the shared numeric `throttle:30,1`), with an IP ceiling sized for a shared office NAT.
 
 ## Story
+
+2027-01-02 (moved from Rules): Do not put the weather scene or the header scene back in a composer.
 
 ### Class-based composers live in `app/View/Composers/`
 

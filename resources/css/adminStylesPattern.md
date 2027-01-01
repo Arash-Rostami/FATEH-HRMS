@@ -6,8 +6,20 @@
 - Light, dark, and the colour theme come from the user panel. Do not hardcode a Filament palette.
 - Open the heading below only for the Filament part you are styling.
 - A section that lifts or animates traps its dropdowns behind later buttons. Raise it only while one is open (`:has(...[aria-expanded="true"])`).
+- Motion classes (`ai-halo`, `reaction-burst`, `animate-logo-shine`, `animate-pulsate`, `header-scene`) have no static half in the admin bundle; copy it into `filament.css` before use.
+- Do not rewrite `@keyframes` in `filament.css`; inherit them from `animation.css`.
+- `->extraAttributes()` on a `Section` lands on the outer `.fi-sc-section`; style the inner `.fi-section` with a descendant selector.
+- Content modals are 85dvh by the shared rule and confirm modals size to content; add no per-modal height.
 
 ## Story
+
+2027-01-02 (moved from Rules): Never add `direction: ltr` to the modal header quick-actions strip; it jumps onto the title.
+
+2027-01-02 (moved from Rules): The global helper-text style stays; a long hint opts out per field with the `helper-flow` class.
+
+2027-01-02 (moved from Rules): A new theme with a pale light primary needs its own `text-primary-700/800/900` re-derive entry in `filament.css`.
+
+2027-01-02 (moved from Rules): The sidebar pill `width`/`padding` transition belongs on the closed state only, or uncollapse overshoots.
 
 2026-12-30: the form builder's people list opened under the create and cancel buttons, because `.fi-section:hover` moves the box and gives it its own layer.
 

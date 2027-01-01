@@ -4,14 +4,24 @@
 
 - These classes are static and framework-light. Every screen, action, bulk path, report, calendar, badge and the admin panel asks them. Never a hand-rolled check.
 - Authorization lives here. Lifecycle lives in model hooks (`Task::booted`, `TaskDetail`, `Project::booted`). Metrics live in `App\Services\ProjectTask\TaskMetrics`.
-- Do not put these back here: `CorrespondencePdf` and `CorrespondenceFonts` live in `app/Services/Correspondence/`; `ProjectCharter` lives in `app/Services/ProjectTask/`; `FaultTolerantGlobalSearchProvider` lives in `app/Services/Search/`; `FilamentPanelCustomizer` lives in `app/Providers/Filament/`.
 - A new "who may do X" question becomes a policy verb here first. Every caller uses it: Livewire action, Kanban, bulk action, Filament page or action, search. A Filament action also needs the panel's `update` permission (`filamentPattern.md`).
 - Never read `settings.deadline`, `sla`, `labels` or `auto_archive_days` directly. Go through the charter.
 - Keep policies side-effect free and query-light. They run per card. Use already-loaded relations (`relationLoaded('project')`, `detail`) and `CycleLinkResolver::prime` for the cycle flag.
 
 - Open the verb table below only for the policy you are editing.
+- Task rights call `canManageTasks`; member and department rights call `canManageAudience`.
+- `canMove` ignores "archived" on purpose: changing the status of an archived done task is the reopen path.
+- Agent/MCP ticket reads call `TicketAccessPolicy::canView` with `elevatedBypass: false`.
+- `canPost` fails closed; it and `Channel::scopeWritableBy` read the one `POST_ROLES` constant.
+- Every channel membership, type, admin, delete or leave Action re-checks the policy; Blade only displays.
+- The Launchpad file route re-checks `canView` on every request; never cache it.
+- Give `FormAccessPolicy` a fully loaded user: a partial select or a profile without `employment_status` skips the staff check.
+- The form data feed matches its token ability literally (never `can()`), and the issuer passes `canExport` on every request.
+- Uploads are named with `FileNamer` (not profile files or chat attachments); never rename or rewrite stored paths.
 
 ## Story
+
+2027-01-02 (moved from Rules): Do not put these back here: `CorrespondencePdf` and `CorrespondenceFonts` live in `app/Services/Correspondence/`; `ProjectCharter` lives in `app/Services/ProjectTask/`; `FaultTolerantGlobalSearchProvider` lives in `app/Services/Search/`; `FilamentPanelCustomizer` lives in `app/Providers/Filament/`.
 
 Files, each with its verb table below: `TaskAccessPolicy`, `ProjectAccessPolicy`, `TicketAccessPolicy`, `SuggestionAccessPolicy` (review-stage gate, unchanged), `AiReportAccessPolicy`, `CorrespondenceAccessPolicy`, `LockPolicy` and `TopPositionPolicy`, `ChannelAccessPolicy`, `LaunchpadAccessPolicy`, `TasksheetAccessPolicy`, `FileNamer`.
 

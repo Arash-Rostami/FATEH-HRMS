@@ -2,13 +2,25 @@
 
 ## Rules
 
-- This file is the screen only. The engine lives in `aiReportPattern.md`.
 - A report is owner-private until it is saved and shared. Sharing replaces the recipient list.
 - Never log or show the gateway URL or key.
 - Temp files are deleted on success, failure, and any model delete.
 - Open the heading below for the screen part you are changing.
+- Never rename the folder or class to `Report`/`Reports` — the component name is the tenant module slot (`app.off: reports` must not hide it).
+- `mount(?AiReport $report = null)`: test `$report?->exists`, never `!== null` (the route-less request binds a blank model).
+- `BlockCatalog::resolveBlock()` is the ONE parser for `p:b` refs — never hand-roll the regex again.
+- Quota is the cache counter `ai-report:quota:{uid}:{date}` consumed once per run inside the generate lock; deleting a report never refunds.
+- Refunds fire only inside `markFailed`, exactly once (update scoped to `status = generating`), to the version's `quota_day`; only `too_large`/`blocked` refund nothing.
+- A stale or retried job compares the stored `run` token and returns silently — never overwrite or fail a newer run.
+- The gateway may ignore the strict schema: `BlockCatalog::validate()` re-checks every bound server-side — never trust the schema alone.
+- Never log, print or toast the raw gateway response; the job logs only `ai-report.http` with `report_id`/`status`/`code` fields.
+- `activeTab` and `search` must stay unlocked — a `#[Locked]` prop is not client-writable and the view-toggle writes `activeTab` back.
+- `updating()` misses `data_set` writes, so every bulk-select path must gate on `!$readOnly` (see `canBulkSelect`).
+- Every action re-checks the policy on the locked row and writes through a condition-scoped update inside the transaction.
 
 ## Story
+
+2027-01-02 (moved from Rules): This file is the screen only. The engine lives in `aiReportPattern.md`.
 
 - 2026-12-24: share, unshare, open, delete and active changes refresh only the recipients concerned (`refreshUsersOrFlush`); read any later «flushes `StateService`» that way.
 

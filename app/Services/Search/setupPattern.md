@@ -5,6 +5,14 @@
 - Navigation search and content search are two engines. Do not mix their result shapes.
 - A new searchable module follows the section the map names. Do not add a third engine.
 - Open §3 to make a module searchable. Open §5 for a deep-link action string.
+- A resource `scope()` calls the owning module's own visibility scopes, showing neither more nor less than the module does.
+- A confidential title or text never appears in results for a non-owner.
+- Register a new resource in `ContentService::$resources`; an unregistered one returns nothing.
+- `selectList()` skips secret and heavy columns and includes every column `titleFor`, `subtitleFor` and `action` read.
+- A custom search filter escapes `\ % _` through `SearchResource::like()`.
+- A fast-growing table sets `$recencyMonths` (6) and has a `created_at` index in its own create migration.
+- Keep the result item shape stable; the palette JS and record focus depend on it.
+- `AuthorityResource` stays unregistered until the owner decides.
 
 ## Story
 

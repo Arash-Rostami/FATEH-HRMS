@@ -6,6 +6,12 @@ A job is a thin wrapper around a Service or Model method. It holds no business r
 
 Do not retry a send or a provider call. These stay `tries = 1`: `SendNotifyRuleJob`, `SendNotifyChunkJob`, `SendReminderSmsJob`, `GenerateReportJob`, `GenerateCorrespondenceJob`, `SendCorrespondenceJob`. `RefreshLaunchpadJob` is `tries = 1` and always succeeds. `SendChatPushJob` uses `maxExceptions = 1` plus `retryUntil`, not `tries`. The row below is the contract for each job. Open that row only for the job you are changing.
 
+- Class names are verb-first and end in `Job`; the test is `<Job>Test`.
+- A `DB::table` or query `update` fires no model event, so no job runs; dispatch it yourself.
+- After changing a job or nudge class run `php artisan queue:restart`; an FPM reload is not enough.
+- An AI job `timeout` is clamped to `retry_after` minus a margin; keep redis and database `retry_after` at 310 or more.
+- Keep the old job-class aliases until the `failed_jobs` check for the old names returns 0.
+
 ## Story
 
 | Job | Dispatched from | Notes |

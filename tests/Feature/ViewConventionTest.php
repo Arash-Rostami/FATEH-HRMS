@@ -32,6 +32,7 @@ class ViewConventionTest extends TestCase
         'livewire/dashboard/taskboard/tools.blade.php',
         'livewire/dashboard/ths/create.blade.php',
         'livewire/dashboard/analytics.blade.php',
+        'livewire/dashboard/form/field.blade.php',
     ];
 
     private const ALLOWED_ANIMATE_PULSE = [

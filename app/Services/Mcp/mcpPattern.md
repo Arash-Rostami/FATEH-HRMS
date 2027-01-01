@@ -6,6 +6,13 @@
 - The agent acts as that user. It does not get a blanket admin view.
 - Abilities are `<key>:read` and `<key>:write` from `McpService`. Do not invent a third.
 - Open the heading below for the tool or token rule you are changing.
+- A module's key MUST equal its `config/modules.php` id; its tools are gated by `<key>:mcp` and vanish with the module.
+- `allowed()` admits only a real expiring Sanctum token with no `*`, on the module's `<key>:mcp` switch, for an active user with a trusted email; changing the email kills every key.
+- Tokens carry explicit abilities from `McpService::abilities()` plus an expiry, read-only by default, never `*`; an inactive or untrusted user cannot mint one.
+- Lists answer at most 30 rows; write tools share one 10/min per-user budget (`AgentTool`, spent before validation and on replays).
+- Every create tool requires `request_id`, replays through `once()` on a `sha1(json_encode(...))` fingerprint and keeps clock/config checks inside the fresh-create closure.
+- A create tool calls the panel Action's form-free split, never `Model::create`, and validates lengths against the column size, not the panel rule.
+- A tool that exposes another module's rows also requires that module's `<other>:read` and its `<other>:mcp` switch (shape of the Projects task tools).
 
 ## Story
 

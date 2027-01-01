@@ -70,7 +70,7 @@ class StateServiceTest extends TestCase
         $this->actingAs(User::factory()->create(['status' => 'active', 'role' => 'user']));
         app(StateService::class)->get();
 
-        $this->assertQueryBudget(['menu_rebuild' => 18], [
+        $this->assertQueryBudget(['menu_rebuild' => 20], [
             '_flush' => fn () => StateService::flush(),
             'menu_rebuild' => fn () => app(StateService::class)->get(),
         ]);

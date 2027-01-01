@@ -2,13 +2,25 @@
 
 ## Rules
 
-- The screen rules live in `reportPattern.md`. This file is the engine.
 - A new AI feature inside a module is a `<module>:ai` view, not a new module. Settings go in `config/ai/<module>.php`.
 - Never log the gateway URL, the key, or the prompt body.
 - Quota is charged once and refunded at most once, except the `no_refund` codes.
 - Open the heading below for the flow, the block spec, or the shared client.
+- At most 2 provider calls per run; the text part with `FINAL REMINDER` stays LAST, after inline media.
+- Reports are validated by `BlockCatalog` (caps from `config('ai.report.spec.*')`): extra columns are rejected, never silently cut; totals are not recomputed at generation time.
+- Never hard-code a cap number in prompt text; use the `{placeholders}`.
+- The assumptions section heading is pinned on every write path; block merge skips the fallback assumptions section.
+- A manual block edit re-authorizes under lock and keeps the stored block type; `retotal` never overwrites a typed, unit or average total.
+- A shared report is frozen (refine forks a private copy); rename, revert and manual edit need it active and unshared; every action goes through `AiReportAccessPolicy`.
+- A refund lands on the version's recorded `quota_day`; manual edit, revert, share, print and copy are free.
+- Upload sizes are read only from `config('ai.report.upload.*')`.
+- `config/ai.php` holds the shared gateway only, no module keys; read settings through `AiClient::setting()`.
+- AI output is cleaned with `AiClient::cleanText` and parsed with `AiClient::parseJson`; a caller that must degrade catches `RequestException`.
+- A job that needs an upload after the request copies it to its own tmp folder and adds that folder to `filesystems.tmp_prune.roots`.
 
 ## Story
+
+2027-01-02 (moved from Rules): The screen rules live in `reportPattern.md`. This file is the engine.
 
 Governing doc for `app/Services/AiReport/`, `GenerateReportJob`, the `AiReport` model and its admin resource. UI structure and Livewire gotchas live in `app/Livewire/Dashboard/AiReport/reportPattern.md`.
 

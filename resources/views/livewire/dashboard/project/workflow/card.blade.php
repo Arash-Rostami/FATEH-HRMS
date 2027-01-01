@@ -42,11 +42,11 @@
                 @if($isDraft)
                     <div wire:key="workflow-card-draft-actions-{{ $wf->id }}" class="contents">
                         <x-ui.buttons.form wire:click="openEditWorkflow({{ $wf->id }})" size="sm-icon" variant="tonal" icon="edit" title="ویرایش" aria-label="ویرایش"/>
-                        <x-ui.buttons.form wire:click="startWorkflow({{ $wf->id }})" size="sm-icon" variant="tonal" icon="play_arrow" title="شروع چرخه" aria-label="شروع چرخه"/>
+                        <x-ui.buttons.form wire:click="startWorkflow({{ $wf->id }})" loading="startWorkflow" size="sm-icon" variant="tonal" icon="play_arrow" title="شروع چرخه" aria-label="شروع چرخه"/>
                     </div>
                 @endif
                 <x-ui.buttons.form wire:key="workflow-card-copy-{{ $wf->id }}" wire:click="runAgain({{ $wf->id }}, true)" size="sm-icon" variant="tonal" icon="content_copy" loading="runAgain" title="تکثیر چرخه (پیش‌نویس تازه)" aria-label="تکثیر چرخه"/>
-                <x-ui.buttons.form wire:click="saveAsTemplate({{ $wf->id }})" size="sm-icon" variant="tonal" icon="bookmark_add" title="ذخیره به‌عنوان الگو" aria-label="ذخیره به‌عنوان الگو"/>
+                <x-ui.buttons.form wire:click="saveAsTemplate({{ $wf->id }})" size="sm-icon" variant="tonal" icon="bookmark_add" loading="saveAsTemplate" title="ذخیره به‌عنوان الگو" aria-label="ذخیره به‌عنوان الگو"/>
                 <x-ui.buttons.form x-on:click="{{ confirmDialog('cancelWorkflow', 'لغو چرخه', 'اجرای این چرخه متوقف شود؟ وظیفهٔ ناتمام مرحلهٔ فعلی به حالت «توقف» می‌رود', $wf->id, 'dispatch', 'danger') }}" size="sm-icon" variant="tonal" icon="cancel" title="لغو چرخه" aria-label="لغو چرخه"/>
             </div>
         @endif

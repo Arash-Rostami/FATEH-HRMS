@@ -11,6 +11,10 @@
 - No `onOneServer()` until a second scheduler host exists. No `runInBackground()` except `presence:reset-stale`, whose re-pass can sleep 2 minutes. `model:prune` gets it only if it ever exceeds a minute.
 - `reminders:sweep-due` stays at :00. Its windows are sliding (`due_at <= now()` and `due_at > now() - 1 day`). Delivery is idempotent. It is a safety net behind each reminder's own due job. Tests call the command, not the schedule time. Do not move it without re-reading `ConsoleCommandsTest`.
 - The time table and the temp sweeper are below. Open them only when you change a schedule line.
+- `storage:prune-tmp` never walks a disk: it deletes only the top level of `filesystems.tmp_prune.roots` plus Livewire's own `livewire-tmp` inbox appended in code; a module whose temp files must outlive the request adds one root entry there (AI Report is the one example), anything parked outside these roots is unreachable and unswept.
+- Prune-tmp deletion is age-only (mtime, default 24h) and whole-unit: a folder with one fresh file inside is kept, never a partial delete. Write temp files by copy (`storeAs`/`put`), never by rename or move-in — a moved-in file keeps its old mtime and is swept early.
+- PruneTmpStorage never follows or deletes symlinks: a symlink unit is kept, a symlinked root is refused.
+- `launchpad:refresh-plan` (`Schedule::call` → `RefreshLaunchpadAction::plan()`) only queues delayed `RefreshLaunchpadJob`s, never calls an API itself, and `config('launchpad.refresh.limit')` stays at 43 or lower so its dispatch window closes before the :45 hourly task.
 
 ## Story
 

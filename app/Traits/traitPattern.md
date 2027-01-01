@@ -8,8 +8,14 @@
 - Do not write `$open` from JavaScript for a local UI state. That property is the search chip.
 - Open "Livewire-component behavior traits" or "Model traits" only for the trait you are changing.
 - `StoresAttachedFiles` relabels `.weba`/`.m4a` as audio only under `messages/` and `channel_messages/`; a new chat storage directory must be added there or voice shows as video.
+- In `App\Traits\Filament` / `App\Traits\Livewire`, `use`-import every vendor class at the top — a body name like `Filament\Actions\Action` resolves inside the trait namespace and fails at runtime; grouped imports carry the full prefix.
+- A class calling `StoresAttachedFiles::storeAttachments()` must also use `CleansAttachedFiles` — the batch rollback calls `deleteStoredFiles()`; the single `storeAttachment()` needs only one trait.
 
 ## Story
+
+2027-01-02 (moved from Rules): Move a copied meter/label helper onto `FormatsMeters` only when its behaviour is identical for every input; clamped or level-based variants stay local.
+
+2027-01-02 (moved from Rules): Before composing a Presenter mixin or `HasDateSpan` into a new consumer, re-check the contract the trait bakes in — Contact (read model) and Reservation (span shape) prove it does not transfer automatically.
 
 - 2026-12-27: voice messages. The content detector reports audio-only WebM/MP4 as `video/*`, which put recordings in the video filters; the chat-directory relabel in `storeAttachment` fixes it at write time.
 

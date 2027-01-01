@@ -5,8 +5,25 @@
 - The task modal is `ManagesTaskModal`, shared with Project. Do not build a second modal.
 - Who may move, edit, or delete a task is `TaskAccessPolicy`. The Action re-checks it.
 - General Livewire rules stay in `livewirePattern.md`. Open a heading below only for the board rule you are changing.
+- Any new state/method the shared task modal needs goes in `ManagesTaskModal`, never in `TaskBoard\Main` alone — Project renders the same blade and would crash on the missing variable.
+- Turning a task into a project creates the project inside the task-save transaction (`resolvePendingProject`), never on button click — a click-time create leaves orphan projects when the task is never saved.
+- Every meta-key write path enforces `^[a-z0-9_]+$` — the meta blade interpolates raw keys into `wire:click`/`wire:model` with no view-level escaping.
+- An unknown `?tab=` value resolves to `my-tasks` (`switchTab()`); it must never widen the query past the tab scope.
+- `clampViewMode()` runs in `mount()`, `updatedViewMode()`, `setViewMode()` AND the top of `render()` — the `?view=` URL value lands after `mount()`, so without the render clamp a bogus or tenant-off view survives.
+- Never name a component method `hydrate*`/`dehydrate*` — Livewire runs them as lifecycle hooks and injects their arguments.
+- `isPendingApproval()` is a plain method and stays out of `$appends` — appended it serializes into every `toArray()` and leaks pending state into caches and exports.
+- Any `project` eager-load that feeds approval/freeze logic selects `settings` + `owner_id` — a `project:id,name` partial read made `requires_approval` null and auto-approved the task under the dragger.
+- Task rows are written per-model, never as one raw bulk query — the archived⇒done clearing, the approval freeze and workflow advance live in `Task`'s model hooks (`BulkMoveTasksAction` updates each model inside one transaction for exactly this reason).
+- Raw SQL touching the `rank` column backticks it — reserved word on MySQL 8+ (production).
+- `userPickerResults()` intval-maps the pinned user ids before the raw `orderByRaw` pin — form arrays are untyped and the cast is the SQL-injection guard.
+- A raw/bulk write on a model a `MenuNudge` triggers on fires no Eloquent event — the write path explicitly dispatches `ReconcileNudgeJob->afterCommit()`, unless a native model-event trigger on the same class already covers it.
+- Carbon traps: `startOfDay()`-class mutators change the model attribute in place (use `->copy()`); in Carbon 3 read the diff off the anchor (`$created_at->diffInHours(now())`, never `now()->diffInHours($created_at)` — negative, dead-codes the branch).
+- The task deadline cap goes through `Project::deadlineCapExceeded()` / `ResolvesTaskDeadline::guardProjectDeadline()` only (it compares against `endOfDay()` — task deadlines are noon-anchored) and never clamps existing rows.
+- The reply/activity composer body rule keeps `onUpdate: false` — live-entangled, it would flash the `required_without` error on every keystroke.
 
 ## Story
+
+2027-01-02 (moved from Rules): List/table row icons keep the card's exact icon classes — the icon font renders them at 24px (the owner's size standard); only the group-header icons carry `!text-[Npx]`.
 
 The TaskBoard ("برد وظایف") is the user-panel kanban: a four-column board (todo / in-progress / pending / done) with fractional-index drag-reorder, a rich create/edit/view modal shared with Project's Kanban tab via the `ManagesTaskModal` trait, weighted-checklist progress, ambient urgency, archive, calendar sync, and a full admin Filament mirror. This doc is the single source for every TaskBoard-specific rule; the general Livewire/Filament conventions live in `app/Livewire/livewirePattern.md` and `app/Filament/filamentPattern.md`.
 

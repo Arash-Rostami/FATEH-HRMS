@@ -35,7 +35,7 @@
                     </div>
 
                     @if(count($steps) > 1)
-                        <x-ui.buttons.form wire:key="workflow-step-remove-{{ $i }}" wire:click="removeStep({{ $i }})" variant="tonal" size="sm-icon" icon="delete_outline" title="حذف مرحله" aria-label="حذف مرحله"/>
+                        <x-ui.buttons.form wire:key="workflow-step-remove-{{ $i }}" wire:click="removeStep({{ $i }})" loading="removeStep" variant="tonal" size="sm-icon" icon="delete_outline" title="حذف مرحله" aria-label="حذف مرحله"/>
                     @endif
                 </div>
 
@@ -114,7 +114,7 @@
     <div class="flex items-center justify-end gap-2 pt-2 border-t border-[color-mix(in_srgb,var(--md-sys-color-outline-variant)_30%,transparent)] mt-2">
         <x-ui.buttons.form wire:click="addStep" variant="tonal" icon="add">افزودن مرحله</x-ui.buttons.form>
 
-        <x-ui.buttons.form type="button" wire:click="saveWorkflow" icon="task_alt">
+        <x-ui.buttons.form type="button" wire:click="saveWorkflow" loading="saveWorkflow" icon="task_alt">
             ذخیره چرخه
         </x-ui.buttons.form>
     </div>

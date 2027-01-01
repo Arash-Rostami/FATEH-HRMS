@@ -6,11 +6,27 @@
 - A template or a rerun creates a draft. It does not start the work.
 - Archive is not delete. Approval comes before completion.
 - The task modal is the shared `ManagesTaskModal`. Do not build a second one.
-- Labels use `x-ui.forms.tags`. Do not bring back the blur-to-add field.
 - Open a heading below only for the pane you are changing.
 - A new project tab that reads by `activeProjectId` uses `GuardsProjectAccess`; a removed member keeps an open page.
+- The shell islands (`sidebar`, `workspace`) carry `always: true` — a trigger in a teleported modal ships unscoped, and an island without the flag answers with an empty skip and stays stale.
+- A tab component reaches the shared task modal only through a `project-…task…` `Livewire.dispatch` bridge to `Main`; the modal trait's methods are not on a tab's own `$wire`.
+- A new tab goes into `ProjectPresenter::tabs()`, all three `Main` tab-key whitelists, the JS `TAB_DOMAIN`/`TAB_REFRESH_EVENT` pair and `Main::TAB_DOMAIN` — both wirings, or the tab never live-refreshes.
+- The `?tab=` whitelist runs in `render()`, never `mount()` — the `#[Url]` fill arrives after a lazy mount; the fallback tab is `workflow`.
+- A `#[Defer]` tab placeholder repeats the real root: same `x-data`, same refresh listener; a top-level child whose shape differs from the real view carries its own `wire:key`.
+- A reply is deletable only as a comment or attachment; the system entries are the permanent audit record.
+- An edited comment is marked in `payload['edited_at']`, never `updated_at` — reaction saves touch `updated_at`.
+- Workflow templates stay owner-only; the server guard is `ProjectAccessPolicy::canUseTemplate` (owner or admin panel).
+- The admin project form has no owner gate on members or departments by design; `canManageAudience` is the user-panel boundary only.
+- The sidebar list filter is `Main::$listFilter`; `projectFilter` is the shared task modal's own picker property — the two names must never swap or collide.
+- Search scopes only `myProjects`' rows in PHP; the shared membership query feeds `pendingInviteProjects` too and must never be search-scoped.
+- Inside a method that `_tick()` awaits, never call `stopPolling()`/`startPolling()` — `_tick()`'s own tail is the only rescheduler; a second chain doubles the polling forever.
+- The workspace chain fills height with `flex-1 min-h-0` at every level, never `h-full`/`min-h-full` — a percentage height lets the chat composer float off the bottom.
+- Every overdue/due-soon/SLA/approval number reads `TaskMetrics` or `ReportingService::summary` — one definition; header, list, Report, Kanban and badges must agree.
+- A team-chat message body is a `dir="auto"` `span` inside the bubble, never `dir="auto"` on the bubble — a Latin message under a Persian name would be pinned RTL.
 
 ## Story
+
+2027-01-02 (moved from Rules): Labels use `x-ui.forms.tags`. Do not bring back the blur-to-add field.
 
 - 2026-12-24: `openProjectTask` had no view check, and with no active project `where('project_id', null)` matched everyone's personal tasks. It checks `TaskAccessPolicy::canView`. Kanban, Calendar, Analytics, Report and Workflow re-check visibility in a `rendering` trait hook (one query per render).
 - 2026-12-24: project archive uses `archived_at` (`Main::toggleArchive`, owner only, refused while a task is not `done`, an approval is pending or a workflow is active). An archived project takes no new task (`CreateTaskAction`) or workflow start, and its team chat is read-only. The sidebar has Contact-style chips (`Main::$listFilter`: all, done, archived; `done` runs one extra query only while selected; do not rename it `projectFilter`, the shared modal trait reads that name); task pickers skip archived projects except the one already on the task or in the board filter.

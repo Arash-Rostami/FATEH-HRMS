@@ -66,47 +66,19 @@
                 <div>
                     <p class="text-sm font-bold mb-3 flex items-center gap-2 text-[var(--md-sys-color-on-surface)]">
                         <span class="material-symbols-rounded text-base text-[var(--md-sys-color-secondary)]">lightbulb</span>
-                        پیشنهاد با کدام اصل سازمان هماهنگ است؟
+                        <span>پیشنهاد با کدام اصل سازمان هماهنگ است؟<span class="text-[var(--md-sys-color-error)]"> *</span></span>
                     </p>
 
-                    <x-dashboard.member-picker
-                        wire:key="suggestion-create-rule-picker"
-                        mark
-                        model="form.rule"
-                        :live="true"
-                        :candidates="collect($rules)->map(fn ($label, $code) => ['id' => $code, 'name' => $label])->values()->all()"
-                        height="h-48"
-                        :search="false"
-                        list-label="نمایش فهرست اصول سازمان"
-                        no-result="اصلی یافت نشد"
-                        empty-title="اصلی برای انتخاب وجود ندارد"
-                    />
-                    @if($msg = $errors->first('form.rule') ?: $errors->first('form.rule.*'))
-                        <p wire:key="suggestion-create-rule-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $msg }}</p>
-                    @endif
+                    <x-ui.forms.checkbox-group wire:key="suggestion-create-rule-picker" id="form.rule" tabindex="-1" name="form.rule" :options="$rules" wire:model.live="form.rule"/>
                 </div>
 
                 <div>
                     <p class="text-sm font-bold mb-3 flex items-center gap-2 text-[var(--md-sys-color-on-surface)]">
                         <span class="material-symbols-rounded text-base text-[var(--md-sys-color-secondary)]">rocket_launch</span>
-                        این پیشنهاد موجب کدام بهبودها خواهد شد؟
+                        <span>این پیشنهاد موجب کدام بهبودها خواهد شد؟<span class="text-[var(--md-sys-color-error)]"> *</span></span>
                     </p>
 
-                    <x-dashboard.member-picker
-                        wire:key="suggestion-create-purpose-picker"
-                        mark
-                        model="form.purpose"
-                        :live="true"
-                        :candidates="collect($purposes)->map(fn ($label, $code) => ['id' => $code, 'name' => $label])->values()->all()"
-                        height="h-48"
-                        :search="false"
-                        list-label="نمایش فهرست بهبودها"
-                        no-result="بهبودی یافت نشد"
-                        empty-title="بهبودی برای انتخاب وجود ندارد"
-                    />
-                    @if($msg = $errors->first('form.purpose') ?: $errors->first('form.purpose.*'))
-                        <p wire:key="suggestion-create-purpose-error" class="flex items-center gap-1 mt-1 text-[12px] font-medium text-[var(--md-sys-color-error)] animate-toast-in"><span class="material-symbols-rounded text-[14px]">error</span>{{ $msg }}</p>
-                    @endif
+                    <x-ui.forms.checkbox-group wire:key="suggestion-create-purpose-picker" id="form.purpose" tabindex="-1" name="form.purpose" :options="$purposes" wire:model.live="form.purpose"/>
                 </div>
             </div>
 

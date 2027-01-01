@@ -6,11 +6,18 @@
 - Brand env keys stay commented out, not blank. A blank value beats the tenant fallback.
 - A module on/off switch is one `config/modules.php` entry, gated with `tenantOff()` at the shared source.
 - A department list as a `modules` value is a pilot: hidden from everyone else. Pilot what a logged-in person sees or clicks, never pre-login switches, background sending or `feed:lottery`. A piloted module that notifies people still reaches outsiders. Mark a piloted spot with `x-ui.pilot-mark` (menu, quick access and side rail already do).
-- Phases 2 and 3 are not built. Do not start them unless asked.
 - Before switching a piece off, find what hid itself to make room for it, and show it again.
 - Open "Behavioral flags", "Plan-tier feature flags", or "Module off list" only for the flag you are changing.
+- Each `config/tenants/<slug>.php` must self-fold `_base` (`array_replace_recursive(require __DIR__.'/_base.php', ...)`); Laravel's own loader otherwise clobbers the master's folded entry with the raw array.
+- `config('tenants')` holds a `_base` key at runtime; every iterator over it must skip `_base`.
+- `config/app.php` reads the tenant array by plain `require`, never `config('tenants…')` — app.php loads before tenants.php.
+- A blank `APP_OFF=` counts as set and hides nothing, overriding the tenant's `modules` map — comment the line out instead.
+- The module-off guard is the `RouteMatched` listener in `AppServiceProvider`, never route middleware (a closure breaks `route:cache`).
+- A config file name is one word (`chat.php`, `ai/contact.php`) — the name shapes its env keys; renaming one needs `config:clear`/`config:cache` on deploy.
 
 ## Story
+
+2027-01-02 (moved from Rules): Phases 2 and 3 are not built. Do not start them unless asked.
 
 - 2026-12-31: pilot modules. `'forms' => ['PBS', 'PS', 'BS']` (department codes) resolves to `config('app.pilot')`, only while `APP_OFF` is unset. `ApplyPilotModules` runs after login (web group, admin `authMiddleware`, `/mcp`): for a user outside the list who is not a developer it adds the key to `app.off` for that request and repeats the 404 check (`TenantService::abortIfOff`), so every existing `tenantOff()` gate follows. Guests, jobs and the scheduler see a pilot as ON. `chat.pulse` skips the check on purpose. Cost while a pilot exists: one versioned read of `User::getCachedActiveDeptMap()` (two cache round trips, no query); none otherwise. A default view cannot be piloted. A shared cache that filters by `tenantOff()` must carry the hidden list in its key (`notify:trackables` does). `feed:lottery` is banned: its save hook would delete the countdown event when an outsider edits the feed. Nudges and web push are registered or sent outside the request, so an outsider can get a bell dot or a push whose link 404s.
 - 2026-12-27: `contact:voice` off removed the microphone but left the send button hidden, because it hides on an empty box to give the microphone its place. No send button showed until the person typed.

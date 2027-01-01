@@ -12,6 +12,29 @@
 - Anything that must run on page load cannot live only in a lazily fetched body (`/lazy/{name}`): warm that body on load.
 - A request or upload that locks the UI needs its own time limit: on a dropped network Livewire neither resolves nor rejects it.
 - An `x-bind:class` that toggles `hidden` uses the object form: a string binding cannot remove a class a Livewire morph already put there.
+- An element carrying both `x-show` and `:style` binds `:style` as the object form, never a string: the string rewrites the whole style attribute and clobbers `display:none` or a JS-set inline style.
+- A lazy per-route Alpine chunk (`components/alpine/modules/<name>.js`) registers through `registerModuleData({...})`; a bare `alpine:init` listener never fires there once a second `wire:navigate` has happened.
+- Never put `x-init="init()"` on a root whose `x-data` object defines `init()`; Alpine already calls it once and a second call stacks listeners that `destroy()` never removes.
+- `@entangle` sits inline in the `x-data` object literal beside the spread factory, never buried in a factory argument: Livewire recognizes entangle only by scanning that literal.
+- A PHP value inside an Alpine expression attribute goes through `@js()` inside a double-quoted attribute, never raw `{{ }}` and never a single-quoted attribute.
+- The chat composer textareas stay `dir="rtl"` with the JS `autoDirection`, never `[unicode-bidi:plaintext]`: plaintext on an empty box resolves LTR and parks the caret on the left.
+- Never cache a DOM reference by field when its element lives in a conditional branch; re-fetch or re-bind at every point that branch can remount, not once at the original cache site.
+- A `@keydown.window` handler with `.prevent` fires on every focus target; global shortcuts skip `.prevent` and call `$event.preventDefault()` inside a guard for `INPUT`/`TEXTAREA`/`SELECT`/`isContentEditable`.
+- Wrapper entrance animations use fill-mode `backwards`; only exit keyframes keep `forwards`: a filled animation keeps a containing block and traps the fixed maximize overlay.
+- A new `.max-widget` consumer binds both classes off `max || maxLeaving` / `maxLeaving` (a named slot: `<key-match> && maxLeaving`); bare `max` loses the graceful close.
+- A `restoreMaximize` validates the stored value against the live DOM and self-heals with `_persistMaximize(null)`; a stale entry that passes must not hide the chrome with no visible panel.
+- A maximize host keeps its maximizing scroll container `relative` with no z-index; a z-index there traps the fixed backdrop and card under the page chrome.
+- A route whose maximize-capable content is gated behind a query-string tab gets a tab-aware `$maxScope`, never the route-name `$moduleChunk` fallback.
+- A store class that drives a first-paint class gets the paired synchronous FOUC head-script (mode-manager/prefs-manager); an Alpine class alone flashes.
+- A store value a Blade binding reads through a method needs a store-owned reactive property behind it; a method reading `localStorage` or a permission is invisible to Alpine's tracking.
+- A getter memoized on top of another getter invalidates by comparing the inner getter's returned array by reference, never by reading one of its private cache fields.
+- A new pin, tag or mute scope gets its own map and storage key in the store; a scope missing from a store's key registry no-ops or cross-contaminates ids.
+- A factory consumed as `{ ...factory() }` never exposes state through a `get x()` accessor; the spread freezes the value, so use a method.
+- One `data-fancybox` group per rendering surface: two surfaces showing the same images get distinct prefixes, or the lightbox lists every image twice.
+- The lone `Fancybox.bind` stays on `document.documentElement` and the Hash plugin stays deleted; never add a history write to a lightbox, modal or pane.
+- A `data-fancybox` caption from user-controlled text always goes through the shared `formatCaption`; the default caption path renders `innerHTML` and it is a stored-XSS hole.
+- A submit button carrying `wire:loading.attr` also carries its own `wire:target`, or an unrelated request (e.g. an upload signing call) re-enables it mid-flow.
+- A reaction-emoji list exists once in `stores/emoji.js` and is mirrored by hand into the PHP allow-list; the two arrays drift silently and a stale list rejects picks with a swallowed 422.
 
 ## Story
 

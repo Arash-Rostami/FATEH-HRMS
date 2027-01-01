@@ -6,6 +6,16 @@
 - A new admin resource asks `permits()`. Do not hand-roll a role check.
 - "No permission row" is cached too, so a permission written without model events needs the Permission cache version bumped.
 - Open "Mental model" and "Resource-level gating" below when you touch access. Do not read the whole file.
+- A new gate adds the same developer bypass as the existing ones.
+- Every resource uses `AuthorizesByPermission`, and its `moduleKey()` must be a key in `Permission::availableModules()`.
+- A resource-level `canX` override does not block in-table row or bulk actions; gate them through `permits()` / `getAuthorizationResponse`.
+- An override of `canViewForRecord()` calls `parent::`.
+- Children that exist only inside a relation manager stay ungated on purpose; add no per-child permission module unless the owner asks.
+- A new resource appears in the permission form only after the `permission_modules` cache is cleared (`optimize:clear`).
+- Never wrap a reactively invalidated cache in `once()`.
+- The developer role is never grantable from the UI.
+- Nobody can delete their own permission row, and the `permission` module is never grantable or lockable.
+- A module lock is a permission denial inside `permits()`: add no separate lock checks, and keep `GuardsModuleLock` on the page bases.
 
 ## Story
 

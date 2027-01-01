@@ -4,10 +4,20 @@
 
 - There is no membership gate. Every active user can reach every other active user.
 - Who may do something in a shared helper is the same policy the Channel side uses. Do not fork it.
-- Island rules live in `livewirePattern.md`. This file is the Contact contract only.
 - Open the heading below only for the contact rule you are changing.
+- A thread window or pagination query on `messages` splits by direction through the `$direction` closure with `FORCE INDEX (idx_sent_covering)`; one `orWhere` pair on a hot thread is a measured ~10,000× slowdown.
+- Never pin `FORCE INDEX (idx_sent_covering)` on the `MATCH(body)` search query — MySQL throws 1191 and search fails from three characters on.
+- Every write on a `messages` row keeps the sender-scoped + `toActivePeer()` guards; an archived chat is read-only history.
+- `MarkMessagesAsReadAction`'s explicit `ReconcileNudgeJob` dispatch stays — the bulk `read_at` update fires no model event, so nothing else clears the sitewide bell.
+- Keep the server-checked properties `#[Locked]` (`activeUserId`, `contactsLimit`, `editTimeLimit`, `lastDeleted`, `messagesLimit`, `focusAnchorId`, `focusOlder`, `focusNewer`, `newMessagesAnchorId`, `pollStamp`).
+- Never reintroduce `chat-ready`/`dispatchReady` — the deep-link scroll lives race-free in `contact.js` init().
+- The poll runs both islands: sidebar `refreshUnread` always, messages `refreshActive` only with a conversation open; never revert to sidebar-only.
+- No new badge, nudge or `HasMenuState` from this module; unread is `data-total-unread` + the push-notify observer only.
+- `FetchThreadAction`, `SendMessageAction::create()` and `SaveEditAction::edit()` serve the MCP tools: no Form objects, no `auth()`; only `execute()` touches them.
 
 ## Story
+
+2027-01-02 (moved from Rules): Island rules live in `livewirePattern.md`. This file is the Contact contract only.
 
 The internal **one-to-one messenger** (`/contacts`). Every active user is reachable by every other active user — there is **no membership gate** (unlike the sibling `channels` module, which is one-to-many broadcast with a `channel_members` gate). Built with Livewire v4.1 islands, Filament v5 admin, Laravel 12, PHP 8.2. MySQL 5.7-compatible baseline (production 8+).
 

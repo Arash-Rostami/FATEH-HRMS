@@ -3,7 +3,7 @@
 ## Rules
 
 - Every `@if`, `@else`, `@forelse`, or `@empty` that can flip on a click carries a static `wire:key` on its root.
-- A new module is `#[Lazy]` plus `placeholder()`, except Channel and Contact.
+- A new module is `#[Lazy]` plus `placeholder()`, except Channel and Contact. The placeholder is shaped like the page.
 - Who may do something is a policy verb. The Action re-checks whatever the view hides.
 - Do not put a multi-line `@php` block with its own `if` or `match` between an `@if` and an HTML tag. Move that into a Presenter.
 - A public property that reaches a query builder (relations, columns, per-page) is `#[Locked]`; unlocked, the browser can rewrite it.
@@ -11,8 +11,51 @@
 - Open "Checklist" and "What NOT to do" before a new module. Open one other heading only when the task names it.
 - Dropping a staged file or a form's state also clears its errors (`resetErrorBag`/`resetValidation`); `$form->reset()` does not.
 - A `#[Lazy]` component reads the query string through `#[Url]`, never `request()`: `mount()` runs on a POST without it.
+- Inside `@island` only `$this`, public properties and `$this->computed` exist; `render()`'s extra `view()` data never reaches an island.
+- An `x-on:click` that must update an island is scoped `$wire.$island('name').method()`; a `wire:click` inside an island scopes its response to that island, so an action that must refresh a region outside every island is triggered `x-on:click="$wire.method()"` instead; `$island('name').$refresh()` is not a real method. On `close-button`: `close=""` plus `wire:click`.
+- A new `<x-ui.buttons.load-more>` consumer inside an island must pass `island="<name>"`, or the click is full-scope and silently dead.
+- Inside `@island` never use `x-ref` or `<template x-if>`; use `getElementById` and `x-show`.
+- Never island-wrap a component that renders `x-ui.modals.base` or any other `@entangle`-based wrapper.
+- An `@entangle` on an undeclared array key silently never binds — seed the keys server-side before every render.
+- Inside `@island`, or when the expression has `&&`/`||`/`===`, use the block `@php … @endphp` form; the parenthesized `@php(...)` breaks compilation there.
+- Capture `const wire = this.$wire` once before the `await` in any JS method whose own response can remove the triggering element.
+- Every attachment write AND deletion on the public disk goes through `StoresAttachedFiles` + `CleansAttachedFiles`, never raw `Storage::`/`->store()`.
+- Read a `TemporaryUploadedFile`'s name/mime/size BEFORE `store()`/`storeAs()` — the same-disk move relocates it; the shared trait captures first.
+- Any key interpolated into a `wire:model`/`wire:set`/`@error` path is dot-free alphanumeric (`Str::random()`, never `uniqid('', true)`).
+- A component with `wire:model` on a file input carries `WithFileUploads` — omitting it fails only at the first real upload.
+- `{!! !!}` on a dual-authored HTML column only after `Str::sanitizeHtml()`; comment/reply bodies go through `renderComment()`, never raw.
+- A full render of a Filament RichEditor column carries the `rich-colors` class, or its color spans resolve to invalid CSS.
+- A client-settable `$sort`/`$sortDir` reaches `orderBy` only through a column whitelist and a strict asc/desc check — `orderBy()` does not parameterize column names.
+- A new free-text search clause uses `INSTR(col, ?) > 0`, not `LIKE '%…%'` (`%`/`_` metacharacters and the JSON-escape mismatch both fail silently).
+- A `hasMore`-style flag is derived from data (`take(N+1)` → `count() > N`, or the paginator's `hasMorePages`), never a stored guess or an `>=` bound, and every `loadMore` recomputes it.
+- A Blade view auto-receives only public properties; a `#[Computed]` is read as `$this->name` or passed explicitly by `render()`.
+- `#[Computed(cache: true)]` builds a global key with no user/instance scope — only for org-wide-identical values; a rate-limited third-party call is cached in the Action with `Cache::flexible()`, the callback throwing and only the call site catching.
+- Never spread a mixin or factory that has `get` properties into an object literal — getters freeze or crash the whole `x-data` init; use a direct call or `Object.defineProperties`.
+- An Alpine `:class`/`x-show` reading a Livewire property always writes `$wire.name` — a bare variable is a silently swallowed error.
+- On a `<x-component>` tag an Alpine binding is `x-bind:attr=`, never bare `:attr=` (Blade claims it as PHP), and a conditional attribute is `:name="$expr"`, never a bare `{{ }}` echo or `@disabled()` pseudo-attribute (the whole tag then renders as literal text).
+- A `@json()` value sits inside a single-quoted attribute — a double-quoted one truncates at the first `"` and kills Alpine.
+- A `wire:click` under `x-teleport="body"` that silently does nothing becomes `x-on:click="$wire.method()"`.
+- An anonymous Blade component whose root should receive caller attributes echoes `{{ $attributes }}` — otherwise `x-show`/`wire:*` are silently dropped.
+- `<x-ui.empty>` swallows `$attributes` — its branch keys go on a keyed `contents` wrapper, never the component tag.
+- A multi-root conditional branch wraps in `<div wire:key="…" class="contents">`; at table level key the `<tr>` itself; branch keys never carry row ids.
+- A `#[Lazy]` placeholder root carries no `x-data`, except the scope-transplant ones (Home, TaskBoard, FAQ, Authority, Dms, Launchpad, Knowledge Library, Project Calendar), whose placeholder repeats the real root's constant factory byte-identically.
+- A hardcoded link to a `#[Url(as: 'tab')]` page uses `?tab=`, never the raw property name — `?activeTab=` is a silent no-op.
+- A cross-module `@include` that calls presenter methods binds `['presenter' => …]` explicitly at the call site.
+- `resources/js/core/chart.js` is the Chart.js UMD build — `await import()` it for the side effect and read `window.Chart`; destructuring the namespace yields `undefined`.
+- A nested Livewire component's blade always renders its outer root element; the `@if` goes inside it.
+- `#[Validate]`'s array form is a rules map only when its first key is non-numeric — key every entry explicitly.
+- A plain `wire:click` action is queued per component, so a double-click cannot run it concurrently; an Alpine-fired `$wire`/`$island` call bypasses that queue — a save/send/delete/invite path that is not already idempotent server-side carries a re-invocation guard (lock, dedupe marker or rate limit).
+- An `x-ui.buttons.form` that saves, sends, creates or removes passes `loading="<method>"`; without it the button never disables and a second click runs the action again after the first.
+- `Event::$date_jalali` is a virtual attribute whose getter and setter speak Gregorian `Y-m-d` (misnamed, keep it) — convert the Jalali input before writing it and the stored date back to Jalali for the UI.
+- A `:for` host built from an id uses `(new Model)->forceFill(['id' => …])`; `Model::make(['id' => …])` drops `id` (not fillable).
 
 ## Story
+
+2027-01-02 (moved from Rules): Attachments render as real previews at both stages: staged files get a thumbnail plus a chip list, stored images get an object-cover Fancybox thumbnail — never a bare icon+name link, never a composer with no staged list.
+
+2027-01-02 (moved from Rules): The DMS doc table stays page-scrolled with unbounded growth — never add a sticky `<thead>` through a height-capped scroll container (header/body columns desync and load-more scrolls internally).
+
+- 2027-01-01: the double-fire census found the workflow create/copy family (applyTemplate, saveAsTemplate, saveWorkflow, history's runAgain) and the reservation reach-out popover rows firing with neither the disable pair nor a server guard; the six triggers now carry `loading=` / the disabled pair, view-only. Queued ≠ deduplicated — the `loading=` prop is the guard, and omitting it is how every hole arises.
 
 - 2026-12-28: `/tasksheet?user=X` showed the viewer's own sheet, because the lazy `mount()` read `request()->query('user')`; every test disabled lazy loading.
 - 2026-12-27: chat kept a rejected file's red error after the file was removed or the chat switched. `removeAttachment` (ChatComposer, TeamChat) and the Contact/Channel room resets now clear it.

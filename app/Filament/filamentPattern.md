@@ -10,6 +10,43 @@
 - Open "Core idea", "Key structural rules", "Design rules" and "Final rules" first. Open one numbered rule only when the task names it.
 - A conditionally `disabled()` field is still validated; give it `validatedWhenNotDehydrated(false)` if a stored value can fail its own rule.
 - An export column holding user-written text passes `spreadsheetText()`: Filament exports offer CSV by default and do not escape formulas.
+- Resource pages import `CreateRecord`/`EditRecord`/`ListRecords`/`ViewRecord` from `App\Filament\Pages\`, and every RelationManager extends `App\Filament\RelationManagers\RelationManager`, never the vendor classes (exception presentation and dropped-file wiring live there).
+- `FilamentResourceSwitch` is used only by the PRIMARY resource of a switch group; a secondary resource with it fatals every request at Filament discovery.
+- On any Filament evaluate()-backed closure name the params `$query` / `$record` (`->query()`, `modifyQueryUsing`, Group hooks, `getStateUsing`); a misnamed untyped param silently mutates a throwaway builder (filter/sort no-ops) or crashes — `$q` is valid only inside `TernaryFilter::queries()` and a plain `->when()`.
+- Group objects go in `->groups([...])`, never `->filters([...])` (500); `->sortable()` on an accessor-only column is a silent no-op — use `->sortable(query: ...)`.
+- `->live()` only when a sibling or options closure truly reads the field; one read-only consumer is `->live(onBlur: true)` and a zero-consumer `->live()` costs a round trip per keystroke.
+- A `visibleJs`/`hiddenJs` gate is never complete alone: mirror the condition server-side (`dehydrated`/`saved` closure + `validatedWhenNotDehydrated(false)` + gate-mirrored `required`), and a consumer whose server-visible Section must APPEAR keeps `->live()`.
+- `Get`/`Set` import from `Filament\Schemas\Components\Utilities\` (never `Filament\Forms\Get`), and any presenter signature referencing `Closure` needs `use Closure;` — an unimported type 500s the page.
+- Inside a closure on a dot-nested field (e.g. `metadata.*`) read a sibling top-level field via `$livewire->data[...]`, never `Get $get` — a relative `Get` read renders the field inert for every existing record.
+- A Select backed by a string enum carries the enum object in state: never `(string)`-cast a `$get()` value, and a model attribute edited through a bare `->options(Enum::class)` select needs a `set:` mutator storing `->value` plus `instanceof BackedEnum` closure checks.
+- `TagsInput` has no `maxItems()` and `TextInput` has no `min()`/`max()` in this install (they break the form on render); caps go through `->rules(['array', 'max:N'])` and `->numeric()->minValue()/maxValue()`.
+- A nullable-by-design column is `->nullable()` in the migration (the form's `->nullable()` alone 1048s on save), and a form `->default()` beats the migration default on Create — keep the two aligned.
+- A key that must not change after creation is `->disabledOn('edit')` with the model hook as the real guard.
+- An optional relationship `Repeater` uses `defaultItems(0)` + conditional `required` + a `null` return from `mutateRelationshipDataBefore*Using` (never `array_values()` on its dehydration — strips the `record-{id}` keys and every edit deletes and recreates each child).
+- Inside a `Section::relationship()` attachments Repeater, `name`/`mime`/`size` are `Hidden` siblings filled inside `saveUploadedFileUsing` — `afterStateUpdated` also fires for stored items and saves `{path}` only.
+- A mixed-media FileUpload (image + video) drops `->image()` (it forces the image rule and 422s every video mime); `maxSize()` is KB and must sit under the PHP/Livewire 100M ceilings.
+- A `PersianDateFieldService` embedded date is assembled at save time: consuming closures read `{prefix}_year/_month/_day` through `PersianDateFieldService::assemble()`, never the bare `{prefix}` field.
+- Write-path invariants live in the model hook (a `ToggleColumn` or bulk update bypasses page hooks), and a field's sync/side-effect hook is wired on every admin surface that can edit it — a page hook does not cover a RelationManager's table EditAction.
+- A custom table Action gated on record state also checks `Resource::canEdit($record)` in `->visible()` and `abort_unless(..., 403)` in `->action()`; a custom header Action that creates rows gates `canCreate()` + `authorize('create')` and forces immutable columns server-side.
+- A locked submitter/author display is a `Placeholder` with a `$record === null`-gated fallback, the value injected in `mutateFormDataBeforeCreate` — never a `disabled()->dehydrated(true)` relationship Select.
+- A user/owner select scopes through `visibleOnBoardOr($get('<fk>'))` so the saved value stays selectable on edit.
+- Row-level table actions are `->tooltip($label)->iconButton()`, never `->label()`; header actions keep their labels.
+- Every date-range filter routes through `FilamentFilters::jalaliDateRangeFilter()` so it follows the `persian_dates` preference; `->native(false)` alone is not a Jalali calendar.
+- Every date a user reads follows the `toJalaliSmart` standard via the model's `HasJalaliAdminLabels` labels (or the exact format already used in that resource); never a fresh inline format.
+- Admin icons are Heroicons, user-panel icons Material Symbols; an admin-picked icon rendered in the user panel goes through its closed-enum translation (`->getMaterialIcon()`), never the raw stored string, and conversely.
+- Every admin resource ships a `FilamentAdminGuide` `guideTabs()` and, for meaningful aggregates, a tab in `ModuleAnalyticsWidget` — both are never-skip fan-outs.
+- Bulk Activate/Deactivate updates `$records->each(...)` inside a `DB::transaction`, never a query-level `UPDATE` (model hooks must fire).
+- Every new count column is a `CountUpColumn`, and the Count Up plugin's `autoAnimateStats` stays off (its stat-card override is still Filament-4).
+- An infolist outer `Section`/`Tabs` always carries `->extraAttributes(['class' => 'fi-infolist-panel'])`, and a RichEditor-stored column renders with `->html()`/`->prose()`; export enum columns humanize via `tryFrom($state)?->getLabel()` in `formatStateUsing`, never raw enum values. Never set `Tabs` `contained(false)`.
+- An exporter eager-loads through `modifyQuery()` — `getEloquentQuery` does not exist on the exporter base and calling it is a fatal.
+- A `RichEditor` title column uses the `getRecordTitle()` lever with `strip_tags()`, never `$recordTitleAttribute` (raw HTML renders literally in the heading and breadcrumb).
+- A navigation badge returns `null` when zero (`(string) $count ?: null`) and exists only where a pending state is actionable.
+- Exception messages thrown from a model hook or Action go through `__()`, and a lang file never gets a second top-level array with an already-existing key name (the earlier block silently disappears).
+- A blank JSON sub-field persists as explicit `null`/`[]`, never an absent key — strip blanks in `mutateFormDataBefore{Create,Save}` whenever a query or validator treats an absent key as unrestricted.
+- Task/Project/Ths admin parity comes from the model hooks; every overdue/at-risk figure uses `TaskMetrics::overdue()/active()`, never a hand-written `deadline < now()`.
+- An RM that surfaces soft-deleted rows drops `SoftDeletingScope` in its own `getEloquentQuery()` and pairs the prune column with restore plus a `->visible(fn($r) => !$r->trashed())` delete.
+- Any Alpine `x-data` factory a Filament view uses is registered on `alpine:init` in `resources/js/core/filament.js` — the admin bundle never loads main.js.
+- Tests: one `<Module>ResourceTest.php` per resource, trait-contract tests in `tests/Feature/Traits/Filament/` (not `Feature/Filament/`), deletes via `\Filament\Actions\DeleteAction::class`, `setLocale('fa')` wherever a `__()` string is asserted; table-action data flows only through `mountTableAction()` → `set('mountedActions.0.data.*')` → `callMountedTableAction()`, and fields under a `Section::relationship()` are nested in `fillForm(['<rel>' => [...]])`.
 
 ## Story
 

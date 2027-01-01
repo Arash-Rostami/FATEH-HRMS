@@ -1,14 +1,30 @@
 ## Rules
 
-- The uniformity programme is closed. Do not reopen it. Follow the checklist below for every new or touched user-panel piece.
-- No border on a panel, button, chip, badge, or tab. Floating panels may keep a hairline.
-- Page panel is `rounded-2xl`, `surface`, `shadow-sm`. A small box is `rounded-xl` and `surface-container-highest`.
-- No pill. 24–32px is `rounded-lg`. 36px and up is `rounded-xl`.
-- Two badge sizes only: `px-2 py-0.5 text-[10px]`, or `px-2.5 py-1 text-[11px]`.
-- Open "ALWAYS-APPLY CHECKLIST", then §7 and the §15.7 paragraph for the kind of piece you are building. Do not read the whole file.
+- Follow the checklist below for every new or touched user-panel piece. Open "ALWAYS-APPLY CHECKLIST", then §7 and the §15.7 paragraph for the kind of piece you are building. Do not read the whole file.
 - `.header-scene` CSS picks children by `nth-child`: add new markup only at the end of the scene layer.
+- `animation.css` holds only motion — statics live in `dashboard.css`; never re-declare a moved static in both, and a moved class gains no admin consumers unless its statics are copied into `filament.css`.
+- No entry animation inside a module root at mount: no `animate-slide-up-fade`, no `animate-delay-*`, no nth-child stagger; a module root says `animate-fade-page` (§1.1.1 of viewPattern), its skeleton root stays bare.
+- Every infinite animation carries a `prefers-reduced-motion` off-switch; `.animate-shimmer`/`.animate-slide-up-fade` need `motion-reduce:!animate-none` (the plain modifier loses to their `!important`).
+- No static hex/rgb in components — tokens and `color-mix()` only (the documented physical-white and dark-mode exceptions stay); always pair a `primary` fill with its `on-primary` token (magneta/obsidian carry a dark on-primary).
+- Fill lives in the INACTIVE branch: never leave a static `bg-[var(--md-sys-color-surface-container-highest)]` on an element whose `:class` also sets an active fill — in the built CSS the `highest` rule wins at equal specificity.
+- Never append `shadow-sm` to an element carrying `modal-lift` or a layered/shadow-2xl shadow — the smaller utility wins.
+- Before adding `contain: layout` (or `transform`/`filter`) to a container, grep it and its descendants for `position: fixed/absolute` — a contained/transformed ancestor re-anchors them.
+- A grid/flex item in an `auto-rows-fr`/`flex-1` track under an `overflow-hidden` ancestor needs `min-h-0`/`min-w-0`, or oversized content silently clips instead of shrinking.
+- A row accent `::before` lives on the first `<td>`, never the `<tr>` — table paint order buries a row-level pseudo behind the cell background.
+- Never derive a chip/badge background from `currentColor` when that same `currentColor` is also the text colour — use an inverted `surface`/`on-surface` pair instead.
+- Light mode stays pixel-identical: dark fixes ride `dark:`/`.dark`/`:root.dark` only; a solid Tailwind-colour chip gains `dark:bg-{c}-400 dark:text-{c}-950`.
+- Size everything in rem/Tailwind units, never fixed px — the root font scales 80–130% (`fontSizeLevel`) and fixed px ignores it.
+- Phone: form fields keep 16px text (iOS zoom); full-height panes use `dvh`/`svh`, never `vh`.
+- The `base-select` block in `dashboard.css` stays unlayered (never move it into a layer) and the legacy `@supports not (appearance: base-select)` fallback stays alive.
+- Never override `--md-sys-color-primary` on the navbar (the account dropdown uses primary as text on surface) — new toolbar-chrome colours go through `--toolbar-*`.
+- Row hover actions are the one `.row-reveal` class — never a hand-spelled `opacity-0 … group-hover:` run, never `max-sm:opacity-100`.
+- A deeply nested multi-function/multi-comma arbitrary value (e.g. `bg-[repeating-linear-gradient(...)]`) silently fails Tailwind extraction and renders ZERO CSS — use a plain inline `style` attribute instead.
 
 ## Story
+
+2027-01-02 (moved from Rules): The uniformity programme is closed. Do not reopen it.
+
+2027-01-02 (moved from Rules): Only animate `transform`/`opacity`, never width/height/padding/margin; a shimmer loop moves exactly one background tile per cycle (183.333% keyframe travel for a 220% background) or the highlight jumps.
 
 - 2026-12-24: festive days added. 25/26 Dec reuse `.scene-tree` with another picture (gifts, snow globe); 1 Jan reuses the particles for fireworks or bubbles plus one text element at the end. A shimmer loop must move exactly one background tile (`183.333%` for a 220% background), or the highlight jumps.
 > **STATUS 2026-12-12: the button/chip/badge and page-panel uniformity programme is COMPLETE and owner-approved in the browser. Do not reopen it; follow these rules for all new UI.**
@@ -49,7 +65,7 @@
 > | Modal / dialog animation | one fixed style | two per-browser Profile pickers (forms+messages, guide/menu/search) + one «disable animations» switch |
 > | Back button (phone) | left the page | closes the top overlay first (`x-layer`) |
 > | File attach | hand-written label / drop-zone / bare input | `x-ui.forms.attach` |
-> | Multi-select | `x-ui.forms.select multiple` / checkbox grids | `x-dashboard.member-picker`, collapsed by default |
+> | Multi-select | `x-ui.forms.select multiple` / checkbox grids | `x-dashboard.member-picker`, collapsed by default (up to 8 fixed non-person options: `x-ui.forms.checkbox-group`) |
 > | Tab pane clipping | focused search ring and floating label cut at the pane edge | `#project-tab-pane` carries `p-2 -m-2` (any `overflow-y-auto` pane needs edge room for focus rings) |
 
 # User Panel Design System & CSS Architecture
@@ -478,7 +494,7 @@ Position is leading everywhere (RTL: icon right of the label); icon-only outside
 | Leading icon | 20px `material-symbols-rounded`, `right-0 pr-3`, color `on-surface-variant` → `primary` on `group-focus-within`; field gets `pr-10` |
 | Search (`ui.forms.search`) | `h-12`, `rounded-xl`, `text-base` (16px, no iOS zoom), tinted `.md3-input` fill (no border), NO focus ring (owner pick B, 2026-12-14: the fill deepens on hover/focus, the icon turns primary, class `md3-noring` opts out of the base ring; the app-menu searches follow it: phone `md3-fill rounded-xl`, desktop on the primary bar a translucent on-primary fill that strengthens on hover/focus, no border), `pr-10 pl-20`, search icon 20px right, clear `close` button `w-8 h-8 rounded-lg` at the left (hover `primary-container`), maximize trigger at `left-10`; debounce 500ms |
 | Searchable select | same field; panel = glass popover (below), `rounded-xl`, `p-1.5`, rows `rounded-lg`, hover = selected = `primary-container`/`on-primary-container`, selected bold with `check` at the end; max 50 results, Persian-normalized (`ي→ی`, `ك→ک`) |
-| Multi select (any ids/codes) | `<x-dashboard.member-picker>`: search row + collapsed toggle row (count badge, name chips), `max-h-N` list of `rounded-lg` rows with the squared checkbox, footer with select-all, count and a close button; hover = selected = `primary-container` (`ui.forms.select multiple` no longer exists) |
+| Multi select (any ids/codes) | `<x-dashboard.member-picker>`: search row + collapsed toggle row (count badge, name chips), `max-h-N` list of `rounded-lg` rows with the squared checkbox, footer with select-all, count and a close button; hover = selected = `primary-container` (`ui.forms.select multiple` no longer exists; up to 8 fixed non-person options: `x-ui.forms.checkbox-group`) |
 | Tags (`ui.forms.tags`) | `.md3-input` container with floating label; chips inside (`rounded-xl`, `surface-container-high`, `outline-variant/40`, remove `w-6 h-6 rounded-lg`, hover `primary-container`), inline input, add button `w-8 h-8 rounded-lg` at the left |
 | Validation | `.md3-input-error` (bottom border `2px error`, label `error`) + `mt-1 text-[12px] font-medium text-[error]` row with a 14px `error` icon; no `animate-pulse` |
 | Checkbox (`ui.forms.checkbox`) | 20x20, `rounded-[6px]`, `border-2` (`outline-variant` 80%) on `surface-container-highest` 40%; checked = `primary` fill/border + 15px `check` icon in `on-primary`; hover border `primary` 70%; focus `ring-4`; 40px `rounded-xl` hover halo (`primary-container`) behind the box |
