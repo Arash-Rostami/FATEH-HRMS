@@ -87,7 +87,7 @@
         @case('file')
             @php($saved = $files[$spot] ?? [])
             <div class="flex flex-col gap-2">
-                @if(count($saved) < StoreFormFileAction::MAX_PER_FIELD)
+                @if(!$preview && count($saved) < StoreFormFileAction::MAX_PER_FIELD)
                     <div wire:key="form-attach-{{ $spot }}" class="contents">
                         <x-ui.forms.attach id="{{ $path }}" :heading="$label" :mark="$mark" wire:model="form.uploads.{{ $spot }}" :append="false"
                                            :accept="StoreFormFileAction::MIMES" mimes="PDF، تصویر، Word، Excel، متن"
@@ -106,7 +106,7 @@
             @break
 
         @case('calculated')
-            <x-ui.forms.input :label="$label" :name="'calc.' . $spot" :disabled="true" value="{{ $calculated[$spot] ?? '' }}"/>
+            <x-ui.forms.input :label="$label" :name="'calc.' . $spot" :hint="$units[$field['key']] ?? null" :disabled="true" value="{{ $calculated[$spot] ?? '' }}"/>
             @break
 
         @case('prefilled')
@@ -120,7 +120,7 @@
         @case('decimal')
         @case('slider')
         @case('duration')
-            <x-ui.forms.input :label="$label" :name="$path" :mark="$mark" :hint="$hint" wire:model="{{ $path }}" inputmode="decimal" dir="ltr"/>
+            <x-ui.forms.input :label="$label" :name="$path" :mark="$mark" :hint="$units[$field['key']] ?? $hint" wire:model="{{ $path }}" inputmode="decimal" dir="ltr"/>
             @break
 
         @default

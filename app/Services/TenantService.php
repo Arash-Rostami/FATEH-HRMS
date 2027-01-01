@@ -77,6 +77,22 @@ final class TenantService
         return true;
     }
 
+    public function outsidePilot(string $module, array $ids): array
+    {
+        $departments = config("app.pilot.{$module}");
+
+        if (!$departments) {
+            return [];
+        }
+
+        $map = User::getCachedActiveDeptMap();
+        $outside = array_filter($ids, fn (int $id): bool => !in_array($map->get($id), $departments, true));
+
+        return $outside
+            ? User::query()->whereKey($outside)->get(['id', 'role'])->reject(fn (User $user): bool => $user->isDeveloper())->modelKeys()
+            : [];
+    }
+
     public function offName(string $name): bool
     {
         if (!config('app.off')) {

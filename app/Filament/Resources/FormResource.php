@@ -6,6 +6,7 @@ use App\Filament\Resources\FormResource\Pages\CreateForm;
 use App\Filament\Resources\FormResource\Pages\EditForm;
 use App\Filament\Resources\FormResource\Pages\ListForms;
 use App\Filament\Resources\FormResource\Pages\ViewForm;
+use App\Filament\Resources\FormResource\RelationManagers\SubmissionsRelationManager;
 use App\Filament\Resources\FormResource\Schemas\FormFormPresenter;
 use App\Filament\Resources\FormResource\Schemas\FormInfolistPresenter;
 use App\Filament\Resources\FormResource\Schemas\FormTablePresenter;
@@ -47,7 +48,7 @@ class FormResource extends Resource
     protected static function permits(string $action, ?Model $record = null): bool
     {
         return FormAccessPolicy::isEligible()
-            &&!($action === 'delete' && $record?->live_id)
+            &&!($action === 'delete' && ($record?->live_id || $record?->awaiting))
             && static::traitPermits($action, $record);
     }
 
@@ -62,7 +63,7 @@ class FormResource extends Resource
             Action::make('edit')
                 ->icon('heroicon-m-pencil')
                 ->url(static::getUrl('edit', ['record' => $record]))
-                ->visible(static::canEdit($record)),
+                ->visible(static::canEdit($record) && !$record->awaiting),
         ];
     }
 
@@ -118,6 +119,7 @@ class FormResource extends Resource
                     FormFormPresenter::audienceUsers(),
                     FormFormPresenter::audienceDepartments(),
                     FormFormPresenter::approvers(),
+                    FormFormPresenter::publishApprovers(),
                 ])
                 ->columns(2)
                 ->columnSpanFull(),
@@ -148,6 +150,9 @@ class FormResource extends Resource
                                     FormInfolistPresenter::rules(),
                                     FormInfolistPresenter::audience(),
                                     FormInfolistPresenter::approvers(),
+                                    FormInfolistPresenter::publishApprovers(),
+                                    FormInfolistPresenter::publishPending(),
+                                    FormInfolistPresenter::publishReturn(),
                                     FormInfolistPresenter::completionText(),
                                     FormInfolistPresenter::divider(),
                                     FormInfolistPresenter::creator(),
@@ -195,9 +200,9 @@ class FormResource extends Resource
             ])
             ->recordActions([
                 self::viewAction(),
-                self::editAction(),
+                self::editAction()->hidden(fn(Form $record): bool => (bool) $record->awaiting),
                 FormTablePresenter::copyAction()->iconButton()->tooltip(__('resources/form/strings.actions.copy')),
-                self::deleteAction(),
+                self::deleteAction()->databaseTransaction(),
             ], RecordActionsPosition::AfterCells)
             ->striped()
             ->emptyStateIcon('heroicon-o-bookmark')
@@ -223,6 +228,13 @@ class FormResource extends Resource
     public static function getNavigationGroup(): ?string
     {
         return __('resources/form/strings.nav_group');
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            SubmissionsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

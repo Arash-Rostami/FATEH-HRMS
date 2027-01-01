@@ -5,6 +5,7 @@ namespace App\Livewire\Dashboard\Form\Presentation;
 use App\Enums\FormSubmissionStatus;
 use App\Livewire\Dashboard\Form\Actions\FillRules;
 use App\Livewire\Dashboard\Form\Actions\StoreFormFileAction;
+use App\Models\Department;
 use App\Models\Form;
 use App\Models\FormSubmission;
 use App\Models\User;
@@ -72,6 +73,28 @@ class FormPresenter
         ];
     }
 
+    public static function review(Form $root): array
+    {
+        $audience = (array) $root->audience;
+        $approvers = $root->settings['approver_ids'] ?? [];
+        $names = User::getCachedAllOptions();
+        $date = fn($value) => $value ? toJalali($value, 'j F Y، H:i') : 'بدون محدودیت';
+        $people = [
+            ...empty($audience['departments']) ? [] : Department::getCachedOptions()->only($audience['departments'])->values()->all(),
+            ...$names->only($audience['users'] ?? [])->values()->all(),
+        ];
+
+        return [
+            'facts' => [
+                'مخاطبان' => !empty($audience['all']) ? __('resources/form/strings.everyone') : (implode('، ', $people) ?: __('resources/form/strings.nobody')),
+                'تأییدکنندگان گزارش' => $approvers ? $names->only($approvers)->implode('، ') : 'بدون نیاز به تأیید',
+                'شروع ثبت' => $date($root->opens_at),
+                'مهلت ثبت' => $date($root->closes_at),
+            ],
+            'expired' => (bool) $root->closes_at?->isPast(),
+        ];
+    }
+
     public static function stepper(array $fields, array $pages, array $shown, array $open, int $step): array
     {
         return array_map(fn(int $page, int $index) => [
@@ -131,12 +154,14 @@ class FormPresenter
                     ['skip_next', 'primary', 'گزارش بعدی خودکار باز می‌شود', 'در «در انتظار اقدام من» پس از تأیید یا برگشت، گزارش منتظر بعدی باز می‌شود. دلیل برگشت پیشین هم بالای گزارشِ دوباره ثبت‌شده دیده می‌شود.'],
                     ['undo', 'secondary', 'گزارش برگشت‌خورده', 'دلیل را بالای گزارش می‌بینید. آن را اصلاح و «ثبت دوباره» کنید؛ حتی اگر فرم بسته شده باشد، تا وقتی فرم برای شماست. گزارش در انتظار تأیید را نمی‌توانید ویرایش کنید.'],
                     ['block', 'error', 'گزارش لغوشده', 'لغو قابل بازگشت نیست. گزارش و دلیل آن را فقط می‌خوانید و اگر لازم باشد گزارش تازه ثبت می‌کنید.'],
+                    ['verified', 'tertiary', 'تأیید پیش از انتشار', 'اگر تأییدکنندهٔ انتشار فرمی باشید، آن را در «در انتظار اقدام من» پیش‌نمایش می‌بینید و تأیید می‌کنید یا با ذکر دلیل برمی‌گردانید. در پیش‌نمایش چیزی ذخیره نمی‌شود. فرم پس از تأیید همه منتشر می‌شود.'],
                 ])],
             ],
             'notes' => [
                 'بعضی فرم‌ها برای هر فرد، تاریخ یا مورد فقط یک گزارش می‌پذیرند.',
                 'هر فیلد فایل تا ' . convertToPersian(StoreFormFileAction::MAX_PER_FIELD) . ' فایل و هر گزارش تا ' . convertToPersian(intdiv(StoreFormFileAction::MAX_TOTAL_KB, 1024)) . ' مگابایت فایل می‌پذیرد.',
-                '«در انتظار اقدام من» هم گزارش‌هایی را دارد که باید تأیید کنید و هم گزارش‌های برگشت‌خوردهٔ خودتان.',
+                '«در انتظار اقدام من» گزارش‌هایی که باید تأیید کنید، گزارش‌های برگشت‌خوردهٔ خودتان و فرم‌های منتظر تأیید انتشار شما را دارد.',
+                'اگر همین فرم را در جای دیگری هم پیش‌نویس کرده باشید، با «ادامه روی پیش‌نویس موجود» نوشته‌های این صفحه حفظ می‌شود.',
             ],
         ];
     }
@@ -269,7 +294,23 @@ class FormPresenter
             $engine->visibility($definition, $answers),
             self::files($answers, $submission->id),
             hints: self::hints($definition['fields'], $found['carried'], $answers),
+            units: self::units($definition['fields']),
         );
+    }
+
+    public static function units(array $fields): array
+    {
+        $types = FieldCatalog::types($fields);
+
+        return collect($fields)
+            ->flatMap(fn(array $field) => [$field, ...($field['fields'] ?? [])])
+            ->mapWithKeys(fn(array $field) => [$field['key'] => match (true) {
+                $field['type'] === 'duration' => __('resources/form/strings.units.minutes'),
+                ($field['calc']['op'] ?? null) === 'duration' => __('resources/form/strings.units.' . (($types[$field['calc']['args'][0]] ?? null) === 'date' ? 'days' : 'minutes')),
+                default => null,
+            }])
+            ->filter()
+            ->all();
     }
 
     public static function calculated(array $fields, array $values, string $prefix = ''): array
@@ -308,7 +349,7 @@ class FormPresenter
         return $files;
     }
 
-    public static function answers(array $fields, array $values, array $visible, array $files, string $prefix = '', array $hints = []): array
+    public static function answers(array $fields, array $values, array $visible, array $files, string $prefix = '', array $hints = [], array $units = []): array
     {
         $items = [];
 
@@ -324,11 +365,11 @@ class FormPresenter
                 'label' => $field['label'],
                 'type' => $field['type'],
                 'wide' => ($field['width'] ?? 'full') !== 'half' || $field['type'] === 'rows' || $field['type'] === 'heading',
-                'text' => $value === null || in_array($field['type'], ['rows', 'file'], true) ? null : self::text($field, $value),
+                'text' => $value === null || in_array($field['type'], ['rows', 'file'], true) ? null : trim(self::text($field, $value) . ' ' . ($units[$field['key']] ?? '')),
                 'files' => $files[$spot] ?? [],
                 'hint' => $hints[$spot] ?? null,
                 'rows' => $field['type'] === 'rows'
-                    ? array_map(fn(array $row) => self::answers($field['fields'], $row, $visible, $files, "{$spot}.{$row['_id']}."), $value ?? [])
+                    ? array_map(fn(array $row) => self::answers($field['fields'], $row, $visible, $files, "{$spot}.{$row['_id']}.", units: $units), $value ?? [])
                     : [],
             ];
         }

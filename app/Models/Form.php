@@ -19,6 +19,8 @@ class Form extends Model
         HasFormPublishing,
         HasFormHooks;
 
+    public const NUDGE_KEY = 'forms-controller:publish-nudge';
+
     protected $fillable = [
         'root_id',
         'version',
@@ -33,6 +35,7 @@ class Form extends Model
         'closes_at',
         'closed_at',
         'history',
+        'awaiting',
         'lock_version',
     ];
 
@@ -68,6 +71,7 @@ class Form extends Model
             'closes_at' => 'datetime',
             'closed_at' => 'datetime',
             'history' => 'array',
+            'awaiting' => 'array',
             'lock_version' => 'integer',
         ];
     }

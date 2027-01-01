@@ -76,6 +76,17 @@ class FillRules
         return [$current, $root];
     }
 
+    public static function lockPublishRequest(int $formId, string $token, User $actor): Form
+    {
+        $root = Form::query()->whereKey($formId)->lockForUpdate()->first();
+
+        if (!$root || !FormAccessPolicy::isEligible($actor)) throw self::fail('not_allowed');
+        if (($root->awaiting['token'] ?? null) !== $token) throw self::fail('publish_moved');
+        if (!FormAccessPolicy::canApprovePublish($root, $actor)) throw self::fail('not_allowed');
+
+        return $root;
+    }
+
     public static function root(int $id, bool $shared = false): Form
     {
         return Form::query()

@@ -31,6 +31,8 @@ export default function form() {
     const read = () => Object.fromEntries(Object.entries(answers()).map(([key, value]) => [key, serialise(value)]))
 
     const dirty = () => {
+        if (wire.preview) return false
+
         const now = answers()
 
         return Object.keys(now).some((key) => serialise(now[key]) !== base[key])
@@ -136,6 +138,11 @@ export default function form() {
 
             clearTimeout(timer)
             timer = setTimeout(() => wire.$refresh(), 500)
+        },
+
+        turn(by) {
+            this.$root.scrollIntoView({ behavior: 'smooth' })
+            wire.$set('step', wire.step + by)
         },
 
         mark() {

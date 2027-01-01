@@ -28,6 +28,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Grouping\Group;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
@@ -114,6 +115,15 @@ class FormSubmissionTablePresenter
             ->sortable()
             ->color('gray')
             ->toggleable();
+    }
+
+    public static function formGroup(): Group
+    {
+        return Group::make('form_id')
+            ->label(__('resources/form_submission/strings.fields.form'))
+            ->getTitleFromRecordUsing(fn(FormSubmission $record): string => $record->revision->title)
+            ->orderQueryUsing(fn(Builder $query) => $query->orderByDesc('form_id'))
+            ->collapsible();
     }
 
     public static function statusFilter(): SelectFilter

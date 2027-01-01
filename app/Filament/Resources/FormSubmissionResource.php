@@ -51,13 +51,16 @@ class FormSubmissionResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
-            ->when(!Auth::user()->isDeveloper(), fn(Builder $query) => $query
-                ->whereNotNull('submitted_at')
-                ->when(!FormAccessPolicy::canManageResponses(), fn(Builder $query) => $query->where(fn(Builder $query) => $query
-                    ->where('status', '!=', FormSubmissionStatus::Cancelled)
-                    ->orWhere('user_id', Auth::id()))))
-            ->with('user:id,name');
+        return self::listable(parent::getEloquentQuery())->with('user:id,name');
+    }
+
+    public static function listable(Builder $query): Builder
+    {
+        return $query->when(!Auth::user()->isDeveloper(), fn(Builder $query) => $query
+            ->whereNotNull('submitted_at')
+            ->when(!FormAccessPolicy::canManageResponses(), fn(Builder $query) => $query->where(fn(Builder $query) => $query
+                ->where('status', '!=', FormSubmissionStatus::Cancelled)
+                ->orWhere('user_id', Auth::id()))));
     }
 
     public static function getRecordTitle(?Model $record): ?string
@@ -115,6 +118,8 @@ class FormSubmissionResource extends Resource
                 FormSubmissionTablePresenter::reportDateFilter(),
             ])
             ->filtersFormColumns(2)
+            ->groups([FormSubmissionTablePresenter::formGroup()])
+            ->defaultGroup(FormSubmissionTablePresenter::formGroup())
             ->recordActions([
                 self::viewAction(),
             ], RecordActionsPosition::AfterCells)

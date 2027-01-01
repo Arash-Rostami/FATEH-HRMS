@@ -3,7 +3,8 @@
 <div dir="rtl" class="w-full h-full relative px-4 py-4 md:px-6 md:py-8 overflow-y-auto animate-fade-page">
     <div class="max-w-[88rem] shell-wide mx-auto page-wrapper">
         @php($rows = match($tab) { 'mine' => $this->submissions, 'waiting' => $this->waiting, default => $this->forms })
-        @php($count = $rows->count() > $perPage ? $perPage . '+' : $rows->count())
+        @php($publishing = $tab === 'waiting' ? $this->publishing : collect())
+        @php($count = min($rows->count(), $perPage) + $publishing->count() . ($rows->count() > $perPage ? '+' : ''))
         <x-ui.title icon="fact_check" :count="$count" :title="match($tab) { 'mine' => 'گزارش‌های من', 'waiting' => 'در انتظار اقدام من', default => 'فرم‌ساز' }">
             <x-slot:actions>
                 <x-ui.buttons.module-links :active="$tab" :tabs="[
@@ -44,12 +45,12 @@
 
         @php($shown = ($formId || $submissionId) && !$listing)
         <div class="flex flex-col md:flex-row gap-4" x-data="{ busy: 0 }" x-on:attach-busy.window="busy = Math.max(0, busy + ($event.detail.busy ? 1 : -1))">
-            <aside @class(['w-full md:w-80 shrink-0', 'max-md:hidden' => $shown]) x-bind:inert="busy > 0" wire:loading.class="max-md:hidden" wire:target="openForm,openSubmission">
+            <aside @class(['w-full md:w-80 shrink-0', 'max-md:hidden' => $shown]) x-bind:inert="busy > 0" wire:loading.class="max-md:hidden" wire:target="openForm,openSubmission,openPreview">
                 @include('livewire.dashboard.form.list')
             </aside>
 
             <main @class(['flex-1 min-w-0', 'max-md:hidden' => ($formId || $submissionId) && $listing])
-                  wire:loading.class.remove="max-md:hidden" wire:target="openForm,openSubmission"
+                  wire:loading.class.remove="max-md:hidden" wire:target="openForm,openSubmission,openPreview"
                   x-layer.mobile="($wire.formId || $wire.submissionId) && !$wire.listing" x-layer-close="window.attachBusy || $refs.formBack.click()">
                 @if($formId || $submissionId)
                     <div wire:key="form-back" class="md:hidden mb-3" x-bind:inert="busy > 0">
@@ -57,13 +58,13 @@
                     </div>
                 @endif
 
-                <div wire:loading.block wire:target="openForm,openSubmission" class="w-full">
+                <div wire:loading.block wire:target="openForm,openSubmission,openPreview" class="w-full">
                     <x-ui.loaders.skeleton.detail label="در حال بارگذاری جزئیات"/>
                 </div>
 
-                <div wire:loading.remove wire:target="openForm,openSubmission">
+                <div wire:loading.remove wire:target="openForm,openSubmission,openPreview">
                     @if($formId)
-                        <livewire:dashboard.form.fill :form-id="$formId" :submission-id="$submissionId" wire:key="form-fill-{{ $formId }}-{{ $submissionId }}"/>
+                        <livewire:dashboard.form.fill :form-id="$formId" :submission-id="$submissionId" :preview="$preview" wire:key="form-fill-{{ $formId }}-{{ $submissionId }}-{{ $preview }}"/>
                     @elseif($submissionId)
                         <livewire:dashboard.form.detail :submission-id="$submissionId" wire:key="form-detail-{{ $submissionId }}"/>
                     @else

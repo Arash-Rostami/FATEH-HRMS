@@ -48,6 +48,12 @@ class Main extends Component
     #[Locked]
     public bool $listing = false;
 
+    #[Url]
+    public ?int $review = null;
+
+    #[Locked]
+    public ?string $preview = null;
+
     #[Computed]
     public function forms(): Collection
     {
@@ -103,6 +109,16 @@ class Main extends Component
     }
 
     #[Computed]
+    public function publishing(): Collection
+    {
+        return Form::query()
+            ->waitingForPublishApproval(Auth::user())
+            ->when($this->search !== '', fn(Builder $query) => $query->whereRaw('INSTR(title, ?) > 0', [$this->search]))
+            ->orderBy('id')
+            ->get(['id', 'title', 'awaiting']);
+    }
+
+    #[Computed]
     public function approverNames(): Collection
     {
         return User::getCachedActiveOptions();
@@ -130,6 +146,22 @@ class Main extends Component
     public function mount(): void
     {
         $this->formId ??= $this->shared;
+
+        if ($this->review) $this->openPreview($this->review);
+    }
+
+    public function openPreview(int $id): void
+    {
+        $this->review = null;
+        $this->tab = 'waiting';
+        $row = $this->publishing->firstWhere('id', $id);
+
+        if (!$row) return;
+
+        $this->formId = $id;
+        $this->preview = $row->awaiting['token'];
+        $this->submissionId = $this->shared = null;
+        $this->listing = false;
     }
 
     public function restoreAfterFocus(): void
@@ -140,7 +172,7 @@ class Main extends Component
     public function openForm(int $id): void
     {
         $this->formId = $id;
-        $this->submissionId = $this->shared = null;
+        $this->submissionId = $this->shared = $this->preview = null;
         $this->listing = false;
     }
 
@@ -165,6 +197,7 @@ class Main extends Component
         $fix = $own && FormAccessPolicy::canResubmit($row, Auth::user());
         $this->formId = $draft || $fix ? (int) $row->form_id : null;
         $this->submissionId = $draft ? null : $row->id;
+        $this->preview = null;
         $this->listing = false;
 
         if ($this->tab === 'forms' && !$draft) {
@@ -189,7 +222,7 @@ class Main extends Component
     #[On('forms-changed')]
     public function refreshLists(?int $decided = null): void
     {
-        unset($this->forms, $this->submissions, $this->waiting);
+        unset($this->forms, $this->submissions, $this->waiting, $this->publishing);
 
         if (!$decided || $decided !== $this->submissionId || $this->tab !== 'waiting') return;
 
@@ -204,7 +237,7 @@ class Main extends Component
     #[On('form-closed')]
     public function backToList(): void
     {
-        $this->formId = $this->submissionId = $this->shared = null;
+        $this->formId = $this->submissionId = $this->shared = $this->preview = null;
         $this->listing = false;
         $this->refreshLists();
     }
@@ -231,8 +264,11 @@ class Main extends Component
 
     private function titled(string $relation): Closure
     {
-        $term = '%' . addcslashes($this->search, '\\%_') . '%';
+        return fn(Builder $query) => $query->whereRelation($relation, 'title', 'like', $this->term());
+    }
 
-        return fn(Builder $query) => $query->whereRelation($relation, 'title', 'like', $term);
+    private function term(): string
+    {
+        return '%' . addcslashes($this->search, '\\%_') . '%';
     }
 }

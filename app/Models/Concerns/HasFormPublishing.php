@@ -2,10 +2,24 @@
 
 namespace App\Models\Concerns;
 
+use App\Models\User;
+use App\Support\FormAccessPolicy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 
 trait HasFormPublishing
 {
+    public function scopeWaitingForPublishApproval(Builder $query, User $user): void
+    {
+        if (!FormAccessPolicy::isEligible($user)) {
+            $query->whereKey([]);
+
+            return;
+        }
+
+        $query->whereNull('root_id')->whereJsonContains('awaiting->left', $user->id);
+    }
+
     public function hasUnpublishedChanges(): bool
     {
         return !$this->live_id

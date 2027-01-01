@@ -141,6 +141,13 @@ class FormFormPresenter
             ->label(__('resources/form/strings.fields.approvers'));
     }
 
+    public static function publishApprovers(): Select
+    {
+        return self::userSelect('settings.publish_approver_ids')
+            ->label(__('resources/form/strings.fields.publish_approvers'))
+            ->helperText(__('resources/form/strings.hints.publish_approvers'));
+    }
+
     public static function completionText(): Textarea
     {
         return Textarea::make('settings.completion_text')

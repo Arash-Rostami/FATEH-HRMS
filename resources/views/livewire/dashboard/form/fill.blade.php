@@ -1,3 +1,5 @@
+@use('App\Livewire\Dashboard\Form\Actions\ReturnPublishAction')
+
 <div dir="rtl"
      x-data="form"
      x-on:attach-busy.window="onBusy($event.detail.busy)"
@@ -7,11 +9,25 @@
     <x-ui.forms.card class="max-md:!p-4">
         @if($fields === null)
             <div wire:key="form-fill-closed" class="contents">
-                <x-ui.empty icon="event_busy" title="این فرم اکنون برای ثبت باز نیست"/>
+                <x-ui.empty icon="event_busy" :title="$preview ? 'این فرم دیگر در انتظار تأیید شما نیست' : 'این فرم اکنون برای ثبت باز نیست'"/>
             </div>
         @else
             <div wire:key="form-fill-body" class="contents">
                 <x-ui.title icon="edit_note" :title="$this->root->live->title"/>
+
+                @if($review)
+                    <div wire:key="form-fill-facts" class="mb-4">
+                        <x-ui.notice-card icon="visibility" class="!bg-[var(--md-sys-color-surface-container-highest)] !shadow-none">
+                            <p class="text-sm font-bold text-[var(--md-sys-color-on-surface)]">پیش‌نمایش برای تأیید انتشار. چیزی ذخیره نمی‌شود</p>
+                            @foreach($review['facts'] as $name => $value)
+                                <p class="mt-1 text-sm text-[var(--md-sys-color-on-surface)] wrap-break-word">{{ $name }}: {{ $value }}</p>
+                            @endforeach
+                            @if($review['expired'])
+                                <p wire:key="form-fill-expired" class="mt-2 text-sm font-bold text-[var(--md-sys-color-error)]">مهلت ثبت گذشته است. فرم پس از انتشار «مهلت تمام‌شده» خواهد بود</p>
+                            @endif
+                        </x-ui.notice-card>
+                    </div>
+                @endif
 
                 @if($moved)
                     <div wire:key="form-fill-moved" class="mb-4">
@@ -42,9 +58,9 @@
                 @if($steps)
                     <div wire:key="form-fill-steps" class="flex items-center justify-between gap-2 mt-6">
                         <x-ui.buttons.form variant="tonal" icon="arrow_forward" loading="step" x-bind:disabled="uploading > 0 || $wire.step === 0"
-                                           x-on:click="$root.scrollIntoView({ behavior: 'smooth' }); $wire.$set('step', $wire.step - 1)">قبلی</x-ui.buttons.form>
+                                           x-on:click="turn(-1)">قبلی</x-ui.buttons.form>
                         <x-ui.buttons.form variant="tonal" icon="arrow_back" loading="step" x-bind:disabled="uploading > 0 || $wire.step >= {{ count($steps) - 1 }}"
-                                           x-on:click="$root.scrollIntoView({ behavior: 'smooth' }); $wire.$set('step', $wire.step + 1)">بعدی</x-ui.buttons.form>
+                                           x-on:click="turn(1)">بعدی</x-ui.buttons.form>
                     </div>
                 @endif
 
@@ -63,6 +79,25 @@
         </p>
         @enderror
 
+        @if($taken)
+            <div wire:key="form-fill-taken" class="flex justify-end mt-2">
+                <x-ui.buttons.form variant="tonal" icon="edit_note" wire:click="adopt" loading="adopt">ادامه روی پیش‌نویس موجود</x-ui.buttons.form>
+            </div>
+        @endif
+
+        @if($preview && $fields !== null)
+            <div wire:key="form-fill-review" class="mt-6"
+                 x-on:confirmation-confirmed.window="if ($event.detail.params === {{ $formId }}) { {{ confirmDialogListener(['approve' => false, 'sendBack' => false]) }} }">
+                <x-ui.forms.textarea name="reason" label="دلیل (برای برگشت)" wire:model="reason" :maxlength="ReturnPublishAction::REASON_LIMIT" mark/>
+                <div class="flex flex-wrap items-center justify-end gap-2 mt-6">
+                    <x-ui.buttons.form variant="tonal" icon="undo" loading="sendBack"
+                                       x-on:click="{{ confirmDialog('sendBack', 'برگشت برای اصلاح', 'فرم برای اصلاح به سازنده برمی‌گردد. مطمئن هستید؟', $formId, 'dispatch', 'danger') }}">برگشت برای اصلاح</x-ui.buttons.form>
+                    <x-ui.buttons.form icon="task_alt" loading="approve"
+                                       x-on:click="{{ confirmDialog('approve', 'تأیید انتشار', 'انتشار این فرم را تأیید می‌کنید؟', $formId) }}">تأیید</x-ui.buttons.form>
+                </div>
+            </div>
+        @endif
+
         <div class="flex flex-wrap items-center justify-end gap-2 mt-6">
             @if($draftId && !$returnedId)
                 <div wire:key="form-fill-discard" class="contents">
@@ -70,7 +105,7 @@
                                        x-on:click="{{ confirmDialog('discard', 'حذف پیش‌نویس', 'پیش‌نویس و فایل‌های آن حذف می‌شود. مطمئن هستید؟', null, 'dispatch', 'danger') }}">حذف پیش‌نویس</x-ui.buttons.form>
                 </div>
             @endif
-            @if($fields !== null)
+            @if($fields !== null && !$preview)
                 <div wire:key="form-fill-write" class="contents">
                     <x-ui.buttons.form variant="tonal" icon="draft" x-on:click="mark()" wire:click="save" loading="save" x-bind:disabled="uploading > 0">{{ $returnedId ? 'ذخیرهٔ تغییرات' : 'ذخیرهٔ پیش‌نویس' }}</x-ui.buttons.form>
                     @if(!$steps || $step === count($steps) - 1)

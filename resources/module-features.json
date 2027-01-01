@@ -2251,6 +2251,14 @@
             {
                 "en": "Fill in forms with drafts and file attachments, submit them for approval, and return them with a reason for correction.",
                 "fa": "فرم‌ها را با پیش‌نویس و پیوست فایل پر کنید، برای تأیید بفرستید و با ذکر دلیل برای اصلاح بازگردانید."
+            },
+            {
+                "en": "A form can require approval before it is published: every chosen approver previews it and either approves it or returns it with a reason.",
+                "fa": "می‌توانید انتشار فرم را به تأیید وابسته کنید: هر تأییدکننده فرم را پیش‌نمایش می‌بیند و آن را تأیید می‌کند یا با ذکر دلیل برمی‌گرداند."
+            },
+            {
+                "en": "In the admin panel each form shows its filled reports with their count and exports its own data, and the list of all reports is grouped by form.",
+                "fa": "در پنل مدیریت، هر فرم گزارش‌های پرشدهٔ خود را با تعدادشان نشان می‌دهد و خروجی داده‌های خودش را دارد؛ فهرست همهٔ گزارش‌ها هم بر پایهٔ فرم گروه‌بندی شده است."
             }
         ],
         "unique": [

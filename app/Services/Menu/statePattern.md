@@ -11,12 +11,15 @@
 - A nudge that lights a badge gates `show()` on `isFresh()`, or editing an old item relights it.
 - A quiet write that changes a nudge's truth (query-builder update, bulk insert, `withoutTimestamps`) dispatches `ReconcileNudgeJob` itself; the model event will not.
 - Stale nudge rows are removed through `NudgeService::purge()` (pluck ids, then delete by id); a direct `data->menu_key` JSON-filter delete deadlocked production.
+- Every nudge key ends in the word `nudge`: dismiss, prune and the pulse count find rows by `%nudge`.
 - A nudge key must end in the exact literal `:nudge` suffix, or its `badge_suppress` bare-key lookup silently no-ops — such a key opts out of `badgeSuppressesCreate` explicitly.
 - Nudge and toast recipients resolve through `User::visibleOnBoard()`; only rules about the user's own data (reminders, shared events, due-soon) keep `User::active()`.
 - An off-module edge is never skipped at registration: filtering is read-time only, and `edges:prune-stale` deletes rows of unregistered rules.
 - The ephemeral toast is one global `<x-ui.modals.toast/>`: feed it with `dispatch('toast', …)` and never `show-toast` or Filament `Notification::send()` in the user panel.
 
 ## Story
+
+- 2027-01-02: the form publish bell was first keyed `forms-controller:publish`; dismiss, prune and pulse never matched it.
 
 - 2027-01-01: the new Gallery badge would have relit for old albums after the 30-day prune, because `PhotoNudge::show` checked only `active`.
 
@@ -69,7 +72,7 @@ App\Services\Menu\
 │   ├── SpecialDays.php             key=special-days          isActive = !StateService::viewedToday('calendar') && OrgFacts::hasSpecialDays() (roster-based, 2026-12-21)
 │   ├── TasksTodo.php               key=tasks-controller      isActive = auth()->user() !== null && Task::getTodoCount($user->id) > 0   (per-user)
 │   ├── EnergyTestBadge.php         key=energy-controller     isActive = $user !== null && EnergyTest::canSubmit($user->id)
-│   ├── FormBadge.php               key=forms-controller      isActive = FormSubmission::waitingFor($u)->exists()   (a submitted report awaiting my seat and not my own, or my returned report while the form is still addressed to me; module off or not staff → nothing)
+│   ├── FormBadge.php               key=forms-controller      isActive = FormSubmission::waitingFor($u)->exists() || Form::waitingForPublishApproval($u)->exists()   (a submitted report awaiting my seat and not my own, my returned report while the form is still addressed to me, or a form awaiting my publish approval; module off or not staff → nothing)
 │   ├── ThsBadge.php                key=ths-controller        isActive = auth()->user() !== null && Ticket::hasUnclosedActionFor($user->id)
 │   ├── DmsBadge.php                key=dms-controller        isActive = auth()->user() !== null && DMS::hasPendingFor($user->id)
 │   ├── TasksImminent.php           key=tasks-deadline        isActive = one of the user's non-done/pending tasks has deadline ≤3 days out or overdue (Task::urgency_state kind ∈ {overdue,due}); no dot surface, bell-only
@@ -153,7 +156,7 @@ all structurally identical (no per-user method, no sub-interface).
 | `TasksTodo` | `tasks-controller` | `auth()->user() !== null && Task::getTodoCount($user->id) > 0` |
 | `EnergyTestBadge` | `energy-controller` | `$user !== null && EnergyTest::canSubmit($user->id)` |
 | `AgentBadge` | `profile-controller` | `$user !== null && $user->expiringMcpTokenCount() > 0` (a live MCP token with 6 days or fewer left; see the per-indicator section) |
-| `FormBadge` | `forms-controller` | `auth()->user() !== null && FormSubmission::query()->waitingFor($user)->exists()`; `rev()` = «count\|max(updated_at)» of the same set |
+| `FormBadge` | `forms-controller` | `auth()->user() !== null` and `FormSubmission::waitingFor($user)` or `Form::waitingForPublishApproval($user)` exists; `rev()` = «count\|max(updated_at)» of both sets |
 | `ThsBadge` | `ths-controller` | `auth()->user() !== null && Ticket::hasUnclosedActionFor($user->id)` |
 | `DmsBadge` | `dms-controller` | `auth()->user() !== null && DMS::hasPendingFor($user->id)` |
 | `TasksImminent` | `tasks-deadline` | `auth()->user() !== null` and one of the user's non-done/pending tasks (`forUser`) has a deadline that is overdue or ≤3 days out (`Task::urgency_state['kind']` ∈ `{overdue, due}`) |
@@ -651,6 +654,7 @@ declare several triggers sharing the same key.
 | `Reply` (Ticket) | created, deleted | the `$reply` itself (repliable_type-guarded; `ThsReplyNudge`, key `ths-controller:reply-nudge`, item_id = reply id, so a dismissed row never silences later replies and reply ids never meet ticket ids) | `ThsReplyNudge::show()`: closed+rated -> false; own reply and not an action recipient -> false | action recipients + requester/assignee minus the reply author (none once closed) |
 | `Ticket` (reply rows) | updated | none (prune only, no reconcile) | n/a | `ThsReplyNudge` deletes the ticket's reply rows for users who left the recipient set; all of them when closed+rated or withdrawn |
 | `FormSubmission` (`FormNudge`) | updated (status or awaiting changed) | self | `true` | submitted: `awaiting` minus the sender; draft: none; else the sender; always minus the last history actor; `visibleOnBoard()` |
+| `Form` (`FormPublishNudge`, key `forms-controller:publish-nudge`) | updated (`awaiting` or `live_id` changed), deleted (root) | self | `true`; `stage` = last `publish_requested` history position | waiting: `awaiting.left`; returned or published: the requester; withdrawn: none; `visibleOnBoard()` |
 | `DMS` | created, updated, deleted | self | `true` | `DMS::pendingRecipients()` |
 | `Read` | created, updated, deleted | `$read->dms` | `true` | `DMS::pendingRecipients()` |
 | `Channel` | deleted, forceDeleted | self | `true` | invited∪unread (cleanup) |

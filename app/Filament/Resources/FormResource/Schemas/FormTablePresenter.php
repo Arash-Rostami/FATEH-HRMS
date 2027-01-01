@@ -7,6 +7,7 @@ use App\Filament\Resources\FormResource;
 use App\Filament\Resources\FormResource\Schemas\Helper\FormPacker;
 use App\Livewire\Dashboard\Form\Actions\PublishFormAction;
 use App\Livewire\Dashboard\Form\Actions\ToggleIntakeAction;
+use App\Livewire\Dashboard\Form\Actions\WithdrawPublishAction;
 use App\Models\Form;
 use Closure;
 use Filament\Actions\Action;
@@ -44,8 +45,13 @@ class FormTablePresenter
     {
         return IconColumn::make('changes')
             ->label(__('resources/form/strings.fields.changes'))
-            ->state(fn(Form $record): ?bool => $record->live_id && $record->hasUnpublishedChanges() ? true : null)
-            ->icon('heroicon-o-pencil-square')
+            ->state(fn(Form $record): ?string => match (true) {
+                (bool) $record->awaiting => FormStatus::Waiting->value,
+                $record->live_id && $record->hasUnpublishedChanges() => 'changed',
+                default => null,
+            })
+            ->icon(fn(string $state): string => $state === FormStatus::Waiting->value ? 'heroicon-o-clock' : 'heroicon-o-pencil-square')
+            ->tooltip(fn(?string $state): ?string => $state === FormStatus::Waiting->value ? FormStatus::Waiting->getLabel() : null)
             ->color('warning')
             ->toggleable();
     }
@@ -109,15 +115,38 @@ class FormTablePresenter
             ->icon('heroicon-o-rocket-launch')
             ->color('success')
             ->requiresConfirmation()
-            ->modalDescription(__('resources/form/strings.actions.publish_description'))
-            ->visible(fn(Form $record): bool => FormResource::canEdit($record) && !$record->is_template && $record->hasUnpublishedChanges())
+            ->modalDescription(fn(Form $record): string => __('resources/form/strings.actions.' . (empty($record->settings['publish_approver_ids']) ? 'publish_description' : 'publish_request_description')))
+            ->visible(fn(Form $record): bool => FormResource::canEdit($record) && !$record->is_template && !$record->awaiting && $record->hasUnpublishedChanges())
             ->action(function (Form $record, $livewire): void {
                 abort_unless(FormResource::canEdit($record), 403);
 
-                self::attempt(function () use ($record, $livewire) {
-                    app(PublishFormAction::class)->execute($record, auth()->user(), $livewire->lockVersion);
+                self::attempt(function () use ($record, $livewire): string {
+                    $revision = app(PublishFormAction::class)->execute($record, auth()->user(), $livewire->lockVersion);
                     $livewire->lockVersion = $record->lock_version;
-                }, __('resources/form/strings.notifications.published'));
+
+                    return __('resources/form/strings.notifications.' . ($revision ? 'published' : 'publish_requested'));
+                });
+            });
+    }
+
+    public static function withdrawAction(): Action
+    {
+        return Action::make('withdrawPublish')
+            ->label(__('resources/form/strings.actions.withdraw'))
+            ->icon('heroicon-o-arrow-uturn-left')
+            ->color('warning')
+            ->requiresConfirmation()
+            ->modalDescription(__('resources/form/strings.actions.withdraw_description'))
+            ->visible(fn(Form $record): bool => FormResource::canEdit($record) && (bool) $record->awaiting)
+            ->action(function (Form $record, $livewire): void {
+                abort_unless(FormResource::canEdit($record), 403);
+
+                self::attempt(function () use ($record, $livewire): string {
+                    app(WithdrawPublishAction::class)->execute($record, auth()->user(), $livewire->lockVersion);
+                    $livewire->lockVersion = $record->lock_version;
+
+                    return __('resources/form/strings.notifications.withdrawn');
+                });
             });
     }
 
@@ -144,10 +173,11 @@ class FormTablePresenter
             ->action(function (Form $record) use ($open): void {
                 abort_unless(FormResource::canEdit($record), 403);
 
-                self::attempt(
-                    fn() => app(ToggleIntakeAction::class)->execute($record, auth()->user(), $open),
-                    __('resources/form/strings.notifications.' . ($open ? 'opened' : 'closed')),
-                );
+                self::attempt(function () use ($record, $open): string {
+                    app(ToggleIntakeAction::class)->execute($record, auth()->user(), $open);
+
+                    return __('resources/form/strings.notifications.' . ($open ? 'opened' : 'closed'));
+                });
             });
     }
 
@@ -177,10 +207,10 @@ class FormTablePresenter
             ->beforeReplicaSaved(fn(Form $replica) => FormPacker::resetReplica($replica, $template));
     }
 
-    private static function attempt(Closure $operation, string $success): void
+    private static function attempt(Closure $operation): void
     {
         try {
-            $operation();
+            $success = $operation();
         } catch (ValidationException $e) {
             Notification::make()
                 ->title(__('resources/form/strings.notifications.publish_failed'))

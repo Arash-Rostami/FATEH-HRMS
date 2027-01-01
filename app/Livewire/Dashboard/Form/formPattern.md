@@ -5,11 +5,20 @@
 - Generic module: no industry, job or client concept in code. Anything specific is a per-form setting.
 - `forms` holds roots (`root_id` null, editable) and revisions (frozen). A published revision is never updated or deleted; publish again instead.
 - `PublishFormAction` is the only way a definition, audience or approver list goes live. It validates through `FieldCatalog` and normalises the audience.
+- Publish approvers (`settings.publish_approver_ids`, optional) make publish set `forms.awaiting` `{token, by, at, left}` on the root instead of a revision. All must approve; the requester cannot be one; the last approval publishes through `PublishFormAction::publish` without `canBuild`, in the requester's name, and records nothing if validation fails.
+- Approve and return lock the root and match the screen's `awaiting.token` (never `lock_version`, which moves on request, return, withdraw and publish only). Return needs a reason of at most 500 characters; any builder with edit access may withdraw.
+- While `awaiting` is set, edit, publish and delete are blocked in the UI and under the lock (`HasFormHooks` refuses a delete or a title, definition, audience or settings change); close, open, late date, copy and template stay allowed. Do not block through `canEdit`: withdraw would disappear.
+- The publish preview is the one staff screen that reads the editable root: `Fill` with a locked `preview` token, loaded only while the viewer is in `left` and the token matches, set as its own `live`. It has no draft, no series lookup and no file inputs, and `persist` refuses.
+- `HasFormHooks` refreshes the menu of old and new publish participants whenever `awaiting` changes; `FormPublishNudge` tells pending approvers, then the requester.
+- A second tab's `draft_exists` keeps the typed answers; `Fill::adopt` moves them onto the existing draft, taking its values only where this screen is empty or suggested.
+- Copy and template clear the audience, both approver lists and `awaiting`.
+- Fill and publish approvers must be active and inside the module pilot (developers excepted), checked in `FieldCatalog`.
+- The form's reports relation manager lists through `FormSubmissionResource::listable`, so its badge counts what it lists.
 - Empty audience means nobody. This differs from `HasAudience`.
 - Who may do what lives in `App\Support\FormAccessPolicy`; who can fill lives in `Form::scopeAvailableTo`. No check of its own anywhere else.
 - A field key keeps its type for the life of the form, also after removal (`retired`, taken only from the previous revision).
 - The builder saves real types: `v` integer 1, ids and `late_days` integers, `required` a bool, `calc.args` and `fields` lists.
-- Each tenant file states `forms` itself (on for `persol`, off for `fateh` and `demo`); a tenant that omits it gets it on. `APP_OFF` replaces the tenant map, so it must list `forms` too.
+- Each tenant file states `forms` itself (a pilot for `persol`: PBS, PS, BS; off for `fateh` and `demo`); a tenant that omits it gets it on. `APP_OFF` replaces the tenant map, so it must list `forms` too.
 - A confirm dialog on a report passes the report id and its listener checks it: the dialog outlives the component that opened it, and the next report may already be open.
 - A field code is unique across the whole form, table columns included (`FieldPickers::uses`); `distinct()` only sees one repeater.
 - Admin screens refuse anyone who fails `FormAccessPolicy::isEligible`, whatever their grants.
@@ -27,7 +36,7 @@
 - `AnswerEngine` alone normalises, shows or hides, calculates and validates answers; screens and `form.js` never repeat those rules.
 - The field key `form` is reserved: it is the screen's general error key.
 - A screen write locks in one order (user row if a slot is taken, root shared, submission), reads nothing unlocked before it, and carries the screen's revision.
-- Staff screens take titles from the live or the report's revision, never from the editable root.
+- Staff screens take titles from the live or the report's revision, never from the editable root; the only exceptions are the publish preview, its approval list row and its bell, where the root is frozen while waiting.
 - A status change (not out of draft) deletes all participants' `forms-controller:nudge` rows; a pure `awaiting` step keeps them. Bells carry `FormNudge::stage`, so a late worker's stale row is replaced.
 - A returned report is fixed in `Fill` through `addressedTo`, not `availableTo`, and nothing is writable once it stops being returned.
 - `Detail` stamps `lockVersion` in `render`, and the message after a decision comes from the returned status, not the pressed button.
@@ -37,9 +46,12 @@
 - Export and feed both read `SubmissionProjection` (approved only); never build a second column list.
 - A feed token is one-form only and opens no `auth:sanctum` route; the export access is re-checked in `ExportSubmissionsAction`.
 - The staff list never runs a count query: loaded rows, or `N+`.
+- The `mount_forms` query budget is 3: the viewer's profile (audience department), the list, and the approver names when that cache is cold.
 - A control that replaces the open `Fill` carries `data-form-leave`; a refused write dispatches no `form-saved`.
 
 ## Story
+
+2027-01-02: forms gained a second approval before publishing; the waiting root is frozen, which is why its preview, list row and bell may read the editable title.
 
 2026-12-31: the first upload saved through `store()` and silently dropped an unreadable number.
 

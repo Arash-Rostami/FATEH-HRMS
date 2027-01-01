@@ -63,10 +63,13 @@ class FormPacker
             'closes_at' => null,
             'closed_at' => null,
             'history' => [],
+            'awaiting' => null,
             'lock_version' => 0,
             'user_id' => auth()->id(),
             'is_template' => $template,
             'definition' => Arr::except($replica->definition ?? [], 'retired'),
+            'audience' => ['all' => false, 'users' => [], 'departments' => []],
+            'settings' => Arr::except($replica->settings ?? [], ['approver_ids', 'publish_approver_ids']),
         ]);
     }
 
@@ -95,6 +98,7 @@ class FormPacker
                 'late_days' => filled($settings['late_days'] ?? null) ? (int) $settings['late_days'] : null,
                 'per_page' => in_array((int) ($settings['per_page'] ?? 0), [0, FieldCatalog::PER_PAGE], true) ? null : (int) $settings['per_page'],
                 'approver_ids' => $ids($settings['approver_ids'] ?? []),
+                'publish_approver_ids' => $ids($settings['publish_approver_ids'] ?? []),
                 'completion_text' => trim((string) ($settings['completion_text'] ?? '')),
             ], filled(...)),
         ];
@@ -110,7 +114,7 @@ class FormPacker
             'closes_at' => $form->closes_at?->toDateTimeString(),
             'definition' => ['fields' => self::unpackFields($fields, FieldCatalog::types($fields))],
             'audience' => ($form->audience ?? []) + ['all' => false, 'users' => [], 'departments' => []],
-            'settings' => ($form->settings ?? []) + ['unique_by' => [], 'series_by' => [], 'approver_ids' => [], 'per_page' => FieldCatalog::PER_PAGE],
+            'settings' => ($form->settings ?? []) + ['unique_by' => [], 'series_by' => [], 'approver_ids' => [], 'publish_approver_ids' => [], 'per_page' => FieldCatalog::PER_PAGE],
         ];
     }
 

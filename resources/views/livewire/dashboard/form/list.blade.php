@@ -1,3 +1,4 @@
+@use('App\Enums\FormStatus')
 @use('App\Enums\FormSubmissionStatus')
 @use('App\Livewire\Dashboard\Form\Presentation\FormPresenter')
 @php($reports = in_array($tab, ['mine', 'waiting'], true))
@@ -11,10 +12,10 @@
 
     @forelse($rows->take($perPage) as $row)
         @php($title = $reports ? $row->revision->title : $row->title)
-        @php($open = $reports ? ($formId && $submissionId === $row->id) || (!$submissionId && $row->status === FormSubmissionStatus::Draft && $formId === (int) $row->form_id) : !$submissionId && $formId === $row->id)
+        @php($open = !$preview && ($reports ? ($formId && $submissionId === $row->id) || (!$submissionId && $row->status === FormSubmissionStatus::Draft && $formId === (int) $row->form_id) : !$submissionId && $formId === $row->id))
         <div wire:key="form-{{ $tab }}-{{ $row->id }}" @if($reports) data-rf="form-{{ $row->id }}" @endif class="group">
             <x-ui.row-card :title="$title"
-                           :selected="$reports ? $submissionId === $row->id || ($row->status === FormSubmissionStatus::Draft && $formId === (int) $row->form_id) : $formId === $row->id"
+                           :selected="!$preview && ($reports ? $submissionId === $row->id || ($row->status === FormSubmissionStatus::Draft && $formId === (int) $row->form_id) : $formId === $row->id)"
                            :needs-action="$tab === 'waiting' || ($reports ? $row->status === FormSubmissionStatus::Returned : !$row->draft_edited_at && !$row->last_sent_at)"
                            badge-key="form-action-badge"
                            :data-form-leave="!$open"
@@ -72,10 +73,42 @@
             </x-ui.row-card>
         </div>
     @empty
-        <div wire:key="form-list-empty-{{ $tab }}" class="contents">
-            <x-ui.empty icon="inbox" variant="list" :title="$search !== '' ? 'موردی یافت نشد' : match($tab) { 'mine' => 'هنوز گزارشی ندارید', 'waiting' => 'گزارشی در انتظار شما نیست', default => 'فرمی برای تکمیل وجود ندارد' }"/>
-        </div>
+        @if($publishing->isEmpty())
+            <div wire:key="form-list-empty-{{ $tab }}" class="contents">
+                <x-ui.empty icon="inbox" variant="list" :title="$search !== '' ? 'موردی یافت نشد' : match($tab) { 'mine' => 'هنوز گزارشی ندارید', 'waiting' => 'موردی در انتظار شما نیست', default => 'فرمی برای تکمیل وجود ندارد' }"/>
+            </div>
+        @endif
     @endforelse
+
+    @if($publishing->isNotEmpty())
+        <div wire:key="form-publishing" class="space-y-2">
+            <p class="px-1 pt-2 text-[11px] font-bold text-[var(--md-sys-color-on-surface-variant)]">منتظر تأیید انتشار</p>
+            @foreach($publishing as $row)
+                @php($open = $preview && $formId === $row->id)
+                <div wire:key="form-publishing-{{ $row->id }}" class="group">
+                    <x-ui.row-card :title="$row->title" :selected="$open" :needs-action="true" badge-key="form-action-badge" :data-form-leave="!$open"
+                                   wire:click="openPreview({{ $row->id }})"
+                                   x-on:keydown.enter.self.prevent="$el.click()"
+                                   x-on:keydown.space.self.prevent="$el.click()">
+                        <x-slot:head>
+                            <span class="ms-auto">
+                                <x-ui.decor.status-pill color="tertiary" :title="FormStatus::Waiting->getLabel()"/>
+                            </span>
+                        </x-slot:head>
+                        <x-slot:meta>
+                            <span class="flex items-center gap-1 min-w-0">
+                                <span class="material-symbols-rounded text-sm">person</span>
+                                <span class="truncate">{{ $this->approverNames->get($row->awaiting['by'], FormPresenter::DEPARTED) }}</span>
+                            </span>
+                        </x-slot:meta>
+                        <x-slot:footer>
+                            <span class="text-[11px] text-[var(--md-sys-color-on-surface-variant)]">{{ toJalali($row->awaiting['at'], 'j F Y') }}</span>
+                        </x-slot:footer>
+                    </x-ui.row-card>
+                </div>
+            @endforeach
+        </div>
+    @endif
 
     <div wire:loading.flex wire:target="switchTab" class="justify-center p-4">
         <x-ui.loaders.spin-badge text="در حال بارگذاری..."/>

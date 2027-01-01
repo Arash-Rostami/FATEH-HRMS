@@ -3,6 +3,7 @@
 namespace App\Services\Form;
 
 use App\Models\User;
+use App\Services\TenantService;
 
 class FieldCatalog
 {
@@ -300,14 +301,18 @@ class FieldCatalog
             $this->fail('date_field_required');
         }
 
-        $approvers = $settings['approver_ids'] ?? [];
-        $ids = array_filter((array) $approvers, 'is_int');
+        foreach (['approver_ids' => 'approvers', 'publish_approver_ids' => 'publish_approvers'] as $setting => $error) {
+            $approvers = $settings[$setting] ?? [];
+            $ids = array_filter((array) $approvers, 'is_int');
 
-        if (!is_array($approvers) || count(array_unique($ids)) !== count($approvers)
-            || ($ids && ($this->activeIds === null
-                ? User::visibleOnBoard()->whereKey($ids)->count() !== count($ids)
-                : array_diff($ids, $this->activeIds) !== []))) {
-            $this->fail('approvers');
+            if (!is_array($approvers) || count(array_unique($ids)) !== count($approvers)
+                || ($ids && ($this->activeIds === null
+                    ? User::visibleOnBoard()->whereKey($ids)->count() !== count($ids)
+                    : array_diff($ids, $this->activeIds) !== []))) {
+                $this->fail($error);
+            } elseif ($ids && app(TenantService::class)->outsidePilot('forms', $ids)) {
+                $this->fail("{$error}_pilot");
+            }
         }
     }
 

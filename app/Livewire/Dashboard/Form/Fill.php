@@ -3,9 +3,11 @@
 namespace App\Livewire\Dashboard\Form;
 
 use App\Enums\FormSubmissionStatus;
+use App\Livewire\Dashboard\Form\Actions\ApprovePublishAction;
 use App\Livewire\Dashboard\Form\Actions\DiscardDraftAction;
 use App\Livewire\Dashboard\Form\Actions\FillRules;
 use App\Livewire\Dashboard\Form\Actions\RemoveFormFileAction;
+use App\Livewire\Dashboard\Form\Actions\ReturnPublishAction;
 use App\Livewire\Dashboard\Form\Actions\SaveDraftAction;
 use App\Livewire\Dashboard\Form\Actions\StoreFormFileAction;
 use App\Livewire\Dashboard\Form\Actions\SubmitSubmissionAction;
@@ -70,19 +72,28 @@ class Fill extends Component
     #[Locked]
     public array $edited = [];
 
+    #[Locked]
+    public ?string $preview = null;
+
+    #[Locked]
+    public bool $taken = false;
+
+    public string $reason = '';
+
     private array $lookups = [];
 
-    public function mount(int $formId, ?int $submissionId = null): void
+    public function mount(int $formId, ?int $submissionId = null, ?string $preview = null): void
     {
         $this->formId = $formId;
         $this->returnedId = $submissionId;
+        $this->preview = $preview;
         $draft = $this->draft;
         $this->draftId = $draft?->id;
         $this->lockVersion = $draft?->lock_version;
 
         if (!$this->root) return;
 
-        if (!$draft) $this->lastSent = FormSubmission::lastSentId(Auth::id(), $formId);
+        if (!$draft && !$this->preview) $this->lastSent = FormSubmission::lastSentId(Auth::id(), $formId);
 
         $this->revisionId = (int) $this->root->live_id;
         $this->moved = $draft && (int) $draft->revision_id !== $this->revisionId;
@@ -97,6 +108,14 @@ class Fill extends Component
     #[Computed]
     public function root(): ?Form
     {
+        if ($this->preview) {
+            $root = Form::query()
+                ->waitingForPublishApproval(Auth::user())
+                ->find($this->formId, ['id', 'live_id', 'title', 'definition', 'settings', 'audience', 'opens_at', 'closes_at', 'awaiting']);
+
+            return ($root?->awaiting['token'] ?? null) === $this->preview ? $root->setRelation('live', $root) : null;
+        }
+
         if ($this->returnedId && !$this->draft) return null;
 
         return Form::query()
@@ -108,6 +127,8 @@ class Fill extends Component
     #[Computed]
     public function draft(): ?FormSubmission
     {
+        if ($this->preview) return null;
+
         return FormSubmission::query()
             ->where('user_id', Auth::id())
             ->where('form_id', $this->formId)
@@ -133,7 +154,11 @@ class Fill extends Component
         $sent = $this->attempt(function () use ($save, $action) {
             [$saved, $answers, $refreshed] = $this->persist($save);
 
-            if ($refreshed) throw FillRules::fail('suggestion_changed');
+            if ($refreshed) {
+                $this->showStepOf(array_flip(array_map(fn(string $key) => "form.answers.{$key}", $refreshed)));
+
+                throw FillRules::fail('suggestion_changed');
+            }
 
             return $action->execute($saved, $answers, $saved->lock_version, (int) $this->revisionId, Auth::user());
         });
@@ -149,6 +174,38 @@ class Fill extends Component
         $this->dispatch('toast', message: 'پیش‌نویس حذف شد', type: 'success');
         $this->dispatch('form-closed');
         $this->skipRender();
+    }
+
+    public function adopt(): void
+    {
+        $this->resetValidation();
+        $this->taken = false;
+        unset($this->draft);
+        $draft = $this->draft;
+
+        if (!$draft || !$this->root) return;
+
+        $this->draftId = $draft->id;
+        $this->lockVersion = $draft->lock_version;
+        $this->moved = (int) $draft->revision_id !== $this->revisionId;
+        $kept = $this->form->keep($this->fields(), $draft->answers ?? [], $this->carried);
+        $this->carried = array_values(array_diff($this->carried, $kept));
+        $this->edited = array_values(array_unique([...$this->edited, ...$kept]));
+        $this->dispatch('forms-changed');
+    }
+
+    public function approve(ApprovePublishAction $action): void
+    {
+        $this->decide(fn() => $action->execute($this->formId, (string) $this->preview, Auth::user())->awaiting ? 'تأیید شما ثبت شد' : 'فرم تأیید و منتشر شد');
+    }
+
+    public function sendBack(ReturnPublishAction $action): void
+    {
+        $this->decide(function () use ($action) {
+            $action->execute($this->formId, (string) $this->preview, $this->reason, Auth::user());
+
+            return 'فرم برای اصلاح برگشت داده شد';
+        });
     }
 
     public function addRow(string $key): void
@@ -218,15 +275,25 @@ class Fill extends Component
             'fields' => $fields,
             'visible' => $visible,
             'calculated' => FormPresenter::calculated($fields, $values),
+            'units' => FormPresenter::units($fields),
             'references' => FormPresenter::references($fields, $tracked ? [...$settings['series_by'] ?? [], $settings['date_field'] ?? null] : []),
             'hints' => FormPresenter::hints($fields, $found['carried']) + FormPresenter::lateHint($settings, $this->returnedId),
             'files' => $this->draftId ? FormPresenter::files($this->stored(), $this->draftId) : [],
+            'review' => $this->preview ? FormPresenter::review($this->root) : null,
         ]);
     }
 
     protected function announceInvalidOn(): array
     {
-        return ['save', 'submit', 'discard', 'removeFile', '_finishUpload'];
+        return ['save', 'submit', 'discard', 'removeFile', '_finishUpload', 'approve', 'sendBack'];
+    }
+
+    private function decide(Closure $write): void
+    {
+        $this->resetValidation();
+        $this->dispatch('toast', message: $write(), type: 'success');
+        $this->dispatch('form-closed');
+        $this->skipRender();
     }
 
     private function fields(): array
@@ -311,7 +378,7 @@ class Fill extends Component
         $definition = $this->root->live->definition;
         $fields = $this->fields();
         $clean = $engine->normalize($definition, $this->payload());
-        $tracked = array_filter($series->sources($definition)) !== [];
+        $tracked = !$this->preview && array_filter($series->sources($definition)) !== [];
         $found = $tracked ? $this->lookUp($series, $clean) : self::NOTHING_FOUND;
         $suggested = $engine->normalize($definition, $found['carried']);
 
@@ -329,14 +396,14 @@ class Fill extends Component
         return [$clean, $tracked, $found, $visible, $values];
     }
 
-    private function recheck(): bool
+    private function recheck(): array
     {
-        if ($this->returnedId || (int) $this->root->live_id !== $this->revisionId) return false;
+        if ($this->preview || $this->returnedId || (int) $this->root->live_id !== $this->revisionId) return [];
 
         $before = $this->form->answers;
         $this->suggest(app(AnswerEngine::class), app(SeriesLookup::class));
 
-        return $this->form->answers !== $before;
+        return array_keys(array_filter($this->form->answers, fn(mixed $value, string $key) => $value !== ($before[$key] ?? null), ARRAY_FILTER_USE_BOTH));
     }
 
     private function lookUp(SeriesLookup $series, array $clean): array
@@ -380,7 +447,7 @@ class Fill extends Component
 
     private function persist(SaveDraftAction $action): array
     {
-        if (!$this->root) throw FillRules::fail('not_allowed');
+        if ($this->preview || !$this->root) throw FillRules::fail('not_allowed');
 
         $fields = $this->fields();
 
@@ -419,11 +486,13 @@ class Fill extends Component
     private function attempt(Closure $write): mixed
     {
         $this->resetValidation();
+        $this->taken = false;
 
         try {
             return $write();
         } catch (ValidationException $e) {
             unset($this->root);
+            $this->taken = ($e->errors()['form'][0] ?? null) === __('resources/form/strings.errors.draft_exists');
 
             $errors = collect($e->errors())
                 ->mapWithKeys(fn(array $messages, string $key) => [$key === 'form' || str_starts_with($key, 'form.') ? $key : "form.answers.{$key}" => $messages])

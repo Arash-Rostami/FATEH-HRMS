@@ -5,6 +5,7 @@ namespace App\Filament\Resources\FormResource\Schemas;
 use App\Enums\FormStatus;
 use App\Enums\FormSubmissionStatus;
 use App\Filament\Resources\FormResource\Schemas\Helper\FormOutline;
+use App\Livewire\Dashboard\Form\Presentation\FormPresenter;
 use App\Models\Department;
 use App\Models\Form;
 use App\Models\User;
@@ -70,7 +71,7 @@ class FormInfolistPresenter
         return TextEntry::make('blockers')
             ->label(__('resources/form/strings.fields.blockers'))
             ->icon('heroicon-o-exclamation-triangle')
-            ->state(fn(Form $record): array => once(fn() => app(FieldCatalog::class)->errors($record->definition, $record->settings ?? [], $record->live?->definition, empty($record->settings['approver_ids']) ? null : User::getCachedActiveOptions()->keys()->all())))
+            ->state(fn(Form $record): array => once(fn() => app(FieldCatalog::class)->errors($record->definition, $record->settings ?? [], $record->live?->definition, empty($record->settings['approver_ids']) && empty($record->settings['publish_approver_ids']) ? null : User::getCachedActiveOptions()->keys()->all())))
             ->placeholder(__('resources/form/strings.no_blockers'))
             ->listWithLineBreaks()
             ->bulleted()
@@ -132,6 +133,40 @@ class FormInfolistPresenter
             ->columnSpanFull();
     }
 
+    public static function publishApprovers(): TextEntry
+    {
+        return TextEntry::make('publish_approvers')
+            ->label(__('resources/form/strings.fields.publish_approvers'))
+            ->icon('heroicon-o-shield-check')
+            ->state(fn(Form $record): array => ($ids = $record->settings['publish_approver_ids'] ?? []) ? User::getCachedAllOptions()->only($ids)->values()->all() : [])
+            ->placeholder('-')
+            ->badge()
+            ->columnSpanFull();
+    }
+
+    public static function publishPending(): TextEntry
+    {
+        return TextEntry::make('publish_pending')
+            ->label(__('resources/form/strings.fields.publish_pending'))
+            ->icon('heroicon-o-clock')
+            ->state(fn(Form $record): array => User::getCachedAllOptions()->only($record->awaiting['left'] ?? [])->values()->all())
+            ->badge()
+            ->color('warning')
+            ->visible(fn(Form $record): bool => (bool) $record->awaiting)
+            ->columnSpanFull();
+    }
+
+    public static function publishReturn(): TextEntry
+    {
+        return TextEntry::make('publish_return')
+            ->label(__('resources/form/strings.fields.publish_return'))
+            ->icon('heroicon-o-arrow-uturn-right')
+            ->state(fn(Form $record): ?string => self::returned($record))
+            ->color('warning')
+            ->visible(fn(Form $record): bool => self::returned($record) !== null)
+            ->columnSpanFull();
+    }
+
     public static function completionText(): TextEntry
     {
         return TextEntry::make('completion_text')
@@ -178,6 +213,15 @@ class FormInfolistPresenter
     public static function updatedAt(): TextEntry
     {
         return self::timestamp('updated_at', 'heroicon-o-arrow-path');
+    }
+
+    private static function returned(Form $record): ?string
+    {
+        $last = collect($record->history)->last(fn(array $entry) => str_starts_with($entry['action'], 'publish'));
+
+        return ($last['action'] ?? null) === 'publish_returned'
+            ? (User::getCachedAllOptions()[$last['by']] ?? FormPresenter::DEPARTED) . ': ' . $last['note']
+            : null;
     }
 
     private static function timestamp(string $name, string $icon): TextEntry

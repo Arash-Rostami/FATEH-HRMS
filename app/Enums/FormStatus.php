@@ -10,6 +10,7 @@ enum FormStatus: string implements HasColor, HasLabel
 {
     case Template = 'template';
     case Draft = 'draft';
+    case Waiting = 'waiting';
     case Closed = 'closed';
     case Scheduled = 'scheduled';
     case Expired = 'expired';
@@ -19,7 +20,7 @@ enum FormStatus: string implements HasColor, HasLabel
     {
         return match (true) {
             $form->is_template => self::Template,
-            !$form->live_id => self::Draft,
+            !$form->live_id => $form->awaiting ? self::Waiting : self::Draft,
             (bool) $form->closed_at => self::Closed,
             (bool) $form->opens_at?->isFuture() => self::Scheduled,
             (bool) $form->closes_at?->isPast() => self::Expired,
@@ -38,7 +39,7 @@ enum FormStatus: string implements HasColor, HasLabel
             self::Template => 'info',
             self::Draft, self::Expired => 'gray',
             self::Closed => 'danger',
-            self::Scheduled => 'warning',
+            self::Scheduled, self::Waiting => 'warning',
             self::Open => 'success',
         };
     }

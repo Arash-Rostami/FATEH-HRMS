@@ -82,6 +82,7 @@ return array_replace_recursive(require __DIR__ . '/_base.php', [
         'channel:ai' => false,
         'contact:ai' => false,
         'feed:ai' => false,
+        'forms:ai' => false,
         'ai-report' => false,         // hides the AI report module: route 404, menu, admin resource, badges
         'launchpad' => false,
         'service-badges' => false,       // years-of-service star/moon/sun badges (Status card + About-me modal); unlisted = on

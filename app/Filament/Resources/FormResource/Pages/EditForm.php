@@ -29,6 +29,12 @@ class EditForm extends EditRecord
         parent::mount($record);
 
         $this->lockVersion = $this->getRecord()->lock_version;
+
+        if ($this->getRecord()->awaiting) {
+            Notification::make()->title(__('resources/form/strings.errors.waiting'))->warning()->send();
+
+            $this->redirect($this->getRedirectUrl());
+        }
     }
 
     protected function mutateFormDataBeforeFill(array $data): array
@@ -46,8 +52,8 @@ class EditForm extends EditRecord
         return DB::transaction(function () use ($record, $data) {
             $fresh = Form::query()->whereKey($record->getKey())->lockForUpdate()->first();
 
-            if (!$fresh || $fresh->lock_version !== $this->lockVersion) {
-                Notification::make()->title(__('resources/form/strings.errors.stale'))->danger()->persistent()->send();
+            if (!$fresh || $fresh->awaiting || $fresh->lock_version !== $this->lockVersion) {
+                Notification::make()->title(__('resources/form/strings.errors.' . ($fresh?->awaiting ? 'waiting' : 'stale')))->danger()->persistent()->send();
 
                 throw (new Halt)->rollBackDatabaseTransaction();
             }
