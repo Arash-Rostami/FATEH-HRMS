@@ -50,6 +50,14 @@ class ResponseForm extends Form
         return $taken;
     }
 
+    public function overflowing(array $fields, array $stored): ?array
+    {
+        $saved = $this->state($fields, $stored);
+
+        return collect($fields)->first(fn(array $field) => $field['type'] === 'rows'
+            && count(($saved[$field['key']] ?? []) + $this->rows($field['key'])) > AnswerEngine::MAX_ROWS);
+    }
+
     public function carry(array $fields, array $values, array $carried, array $edited): array
     {
         foreach ($fields as $field) {

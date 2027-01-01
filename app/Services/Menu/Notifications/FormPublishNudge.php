@@ -18,7 +18,7 @@ class FormPublishNudge implements MenuNudge
 
         return match (true) {
             (bool) $subject->awaiting => "فرم «{$form}» منتظر تأیید انتشار شماست.",
-            $this->outcome($subject) === 'publish_returned' => "فرم «{$form}» برای اصلاح برگشت خورد. دلیل را در صفحهٔ فرم ببینید.",
+            $this->outcome($subject) === 'publish_returned' => "فرم «{$form}» برای اصلاح برگشت خورد.",
             default => "فرم «{$form}» تأیید و منتشر شد.",
         };
     }
@@ -93,11 +93,9 @@ class FormPublishNudge implements MenuNudge
 
     private function name(Form $form): string
     {
-        return match (true) {
-            (bool) $form->awaiting => $form->title,
-            $this->outcome($form) === 'publish_returned' => $this->request($form)['title'] ?? '',
-            default => $form->live?->title ?? '',
-        };
+        if ($form->awaiting) return $form->title;
+
+        return $this->request($form)['title'] ?? ($this->outcome($form) === 'publish_returned' ? '' : $form->live?->title ?? '');
     }
 
     private function outcome(Form $form): ?string

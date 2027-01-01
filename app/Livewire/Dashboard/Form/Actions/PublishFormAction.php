@@ -64,9 +64,23 @@ class PublishFormAction
         return DB::transaction(function () use ($formId, $token, $actor) {
             $root = FillRules::lockPublishRequest($formId, $token, $actor);
 
-            if (array_diff($root->awaiting['left'], [$actor->id])) throw FillRules::fail('not_allowed');
+            $left = array_values(array_diff($root->awaiting['left'], [$actor->id]));
+            $step = ['at' => now()->toIso8601String(), 'by' => $actor->id, 'action' => 'publish_approved'];
 
-            $this->publish($root, $root->awaiting['by'], [['at' => now()->toIso8601String(), 'by' => $actor->id, 'action' => 'publish_approved']]);
+            if ($left) {
+                $root->update([
+                    'awaiting' => [...$root->awaiting, 'left' => $left],
+                    'history' => [...($root->history ?? []), $step],
+                ]);
+
+                return $root;
+            }
+
+            try {
+                $this->publish($root, $root->awaiting['by'], [$step]);
+            } catch (ValidationException) {
+                throw FillRules::fail('publish_invalid');
+            }
 
             return $root;
         }, 3);

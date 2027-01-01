@@ -6,6 +6,8 @@ use App\Enums\FormSubmissionStatus;
 use App\Models\Form;
 use App\Models\FormSubmission;
 use App\Models\User;
+use App\Services\TenantService;
+use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -39,7 +41,10 @@ final class FormAccessPolicy
     {
         $user = self::actor($user);
 
-        return $user && $user->permits('form', 'view');
+        return $user
+            && $user->canAccessPanel(Filament::getPanel('admin'))
+            && app(TenantService::class)->outsidePilot('forms', [$user->id]) === []
+            && $user->permits('form', 'view');
     }
 
     public static function canEditForm(User $user): bool

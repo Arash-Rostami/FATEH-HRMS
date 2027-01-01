@@ -190,6 +190,14 @@ class Fill extends Component
 
         if ($draft?->id !== $offered || !$this->root) return;
 
+        if ($full = $this->form->overflowing($this->fields(), $draft->answers ?? [])) {
+            $this->taken = $offered;
+            $this->addError('form', __('resources/form/strings.errors.rows_limit', ['field' => $full['label']]));
+            $this->showStepOf(["form.answers.{$full['key']}" => true]);
+
+            return;
+        }
+
         $this->draftId = $draft->id;
         $this->lockVersion = $draft->lock_version;
         $this->moved = (int) $draft->revision_id !== $this->revisionId;

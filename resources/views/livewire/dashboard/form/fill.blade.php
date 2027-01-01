@@ -87,7 +87,7 @@
 
         @if($preview && $fields !== null)
             <div wire:key="form-fill-review" class="mt-6"
-                 x-on:confirmation-confirmed.window="if (String($event.detail.params) === 'publish,{{ $formId }},{{ $preview }}') { {{ confirmDialogListener(['approve' => false, 'sendBack' => false]) }} }">
+                 x-on:confirmation-confirmed.window="if (String($event.detail.params) === @js("publish,{$formId},{$preview}")) { {{ confirmDialogListener(['approve' => false, 'sendBack' => false]) }} }">
                 <x-ui.forms.textarea name="reason" label="دلیل (برای برگشت)" wire:model="reason" :maxlength="ReturnPublishAction::REASON_LIMIT" mark/>
                 <div class="flex flex-wrap items-center justify-end gap-2 mt-6">
                     <x-ui.buttons.form variant="tonal" icon="undo" loading="sendBack"

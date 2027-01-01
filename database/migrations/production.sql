@@ -67,6 +67,12 @@ CREATE TABLE IF NOT EXISTS `form_submissions` (
   CONSTRAINT `form_submissions_form_id_revision_id_foreign` FOREIGN KEY (`form_id`, `revision_id`) REFERENCES `forms` (`root_id`, `id`),
   CONSTRAINT `form_submissions_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+SET @q = IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'forms' AND COLUMN_NAME = 'awaiting'), 'DO 0', 'ALTER TABLE `forms` ADD COLUMN `awaiting` JSON NULL AFTER `history`');
+PREPARE s FROM @q; EXECUTE s; DEALLOCATE PREPARE s;
+SET @q = IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'form_submissions' AND COLUMN_NAME = 'carry_state'), 'DO 0', 'ALTER TABLE `form_submissions` ADD COLUMN `carry_state` JSON NULL AFTER `answers`');
+PREPARE s FROM @q; EXECUTE s; DEALLOCATE PREPARE s;
+SET @q = IF(EXISTS(SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'form_submissions' AND INDEX_NAME = 'form_submissions_form_id_user_id_status_submitted_at_index'), 'DO 0', 'ALTER TABLE `form_submissions` ADD KEY `form_submissions_form_id_user_id_status_submitted_at_index` (`form_id`, `user_id`, `status`, `submitted_at`)');
+PREPARE s FROM @q; EXECUTE s; DEALLOCATE PREPARE s;
 
 -- mark as run so `php artisan migrate` skips them
 SET @b = (SELECT COALESCE(MAX(batch), 0) + 1 FROM `migrations`);

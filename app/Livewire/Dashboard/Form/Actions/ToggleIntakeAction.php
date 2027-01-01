@@ -15,7 +15,7 @@ class ToggleIntakeAction
         return DB::transaction(function () use ($root, $actor, $open) {
             $fresh = Form::query()->whereKey($root->id)->lockForUpdate()->first();
 
-            if (!$fresh || !FormAccessPolicy::canBuild($actor) || $fresh->root_id !== null || $fresh->is_template || !$fresh->live_id) {
+            if (!$fresh || !FormAccessPolicy::canEditForm($actor) || $fresh->root_id !== null || $fresh->is_template || !$fresh->live_id) {
                 throw new RuntimeException(__('resources/form/strings.errors.not_allowed'));
             }
 
